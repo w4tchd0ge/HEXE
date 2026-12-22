@@ -410,6 +410,8 @@ async fn after_the_tutorial_tours_are_few_quiet_and_one_card_each() {
             // PT-E9.1: no chapter teaches the filter language (chapter 2
             // only clicks the 5xx chip), so the filter field's card stays.
             "traffic-filter",
+            // MR: no chapter teaches match and replace, so its card stays.
+            "match-replace",
         ],
         "the tours a post-tutorial user can still meet"
     );

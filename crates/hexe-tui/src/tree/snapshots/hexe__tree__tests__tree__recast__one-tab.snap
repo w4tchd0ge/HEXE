@@ -3,7 +3,7 @@ source: crates/hexe-tui/src/tree/tests.rs
 expression: tree_text
 ---
 Window "HEXE" #root
-  StatsBar "project · clock" #stats
+  Bar(top) "project · clock" #stats
   Place(recast) "Recast" ctx=recast #recast
     TabList "Recast tabs" #tabs
       Tab "#3" = «GET /login» [focusable, selected] {nav.confirm "Select" primary agent=read, recast.close_tab "Close" destructive} #recast-tab:3

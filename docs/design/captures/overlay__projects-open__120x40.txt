@@ -1,6 +1,6 @@
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
  Traffic ▾ proxy ▾    2xx 3xx 4xx 5xx ● assets  19 of 20 │ #11 · proxy · 13:41:17 UTC             coupon applied twice?
-   #▼ Method Path                           Status  Size │─ Request · 245 B ────────────────────────── brief  raw  hex ─
+   #▼ Method Path                           Status  Size │─ Request ────────────────────────────────── brief  raw  hex ─
    20 GET    /se┏ Open project ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
    19 GET    /ac┃› Type to filter, or a path                                                           ┃
    18 GET    /ap┃▸ No other projects yet  New project… creates one                                     ┃) Firefox/131.0
@@ -17,8 +17,8 @@
     7 GET    /api/v1/users/42                  200   266 │
     6 GET    /search?q=hexe&sort=name&page=1   200  2844 │
     5 GET    /account                          200   441 │
-    4 POST   /login                            302   217 │
-    2 GET    /static/app.js                    200  3784 │─ Response · 156 B · 56 ms ─────── raw  decoded  hex  render ─
+    4 POST   /login                            302   217 │ 245 B │ / find
+    2 GET    /static/app.js                    200  3784 │─ Response ─────────────────────── raw  decoded  hex  render ─
     1 GET    /                                 200   481 │  1 HTTP/1.1 201 Created
                                                          │  2 Server: shopd/2.4
                                                          │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
@@ -36,5 +36,5 @@
                                                          │
                                                          │
                                                          │
- assets hides 1: images, media, CSS, fonts, source maps  │
+ assets hides 1: images, media, CSS, fonts, source maps  │ 156 B · 56 ms │ / find
  Traffic › Open project │ Intercept off                                                          Enter pick · Esc close

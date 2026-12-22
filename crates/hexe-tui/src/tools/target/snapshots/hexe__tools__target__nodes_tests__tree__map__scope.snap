@@ -1,0 +1,25 @@
+---
+source: crates/hexe-tui/src/tools/target/nodes_tests.rs
+assertion_line: 151
+expression: checked(&app)
+---
+Window "HEXE" #root
+  Lens(map) "Map" = "scope" ctx=target #map
+    Region "Scope" [focusable] ctx=scope #scope
+      List "Rules" [focusable] ctx=list count=3@0 #rules
+        ListItem "[x] 192.0.2.0/24" [focusable, focused, selected] #include-1
+          CheckBox "Enabled" = "on" {mouse.target_rule_toggle "Enable or disable rule" primary} #toggle
+        ListItem "[x] *.acme.test" #include-2
+          CheckBox "Enabled" = "on" {mouse.target_rule_toggle "Enable or disable rule" primary} #toggle
+        ListItem "[x] cdn.acme.test" #exclude-1
+          CheckBox "Enabled" = "on" {mouse.target_rule_toggle "Enable or disable rule" primary} #toggle
+    Toolbar "Controls" #controls
+      Button "Add include rule" {target.rule.add_include "Add include rule" primary} #target.rule.add_include-dab600c2
+      Button "Add exclude rule" {target.rule.add_exclude "Add exclude rule" primary} #target.rule.add_exclude-d8366d08
+      Button "Edit scope rule" {target.rule.edit "Edit scope rule" primary} #target.rule.edit-6976e7b1
+      Button "Remove scope rule" {target.rule.remove "Remove scope rule" primary} #target.rule.remove-b1872949
+      Button "Import scope rules" {target.scope.import "Import scope rules" primary} #target.scope.import-37edaadc
+      Button "Export scope rules" {target.scope.export "Export scope rules" primary} #target.scope.export-831cd25d
+      Button "Show site map" {target.show_site_map "Show site map" primary} #target.show_site_map-b4aaaddf
+      Button "Show scope rules" {target.show_scope "Show scope rules" primary} #target.show_scope-e3c113ea
+      Button "Show credentials" {target.show_credentials "Show credentials" primary} #target.show_credentials-414c59fc

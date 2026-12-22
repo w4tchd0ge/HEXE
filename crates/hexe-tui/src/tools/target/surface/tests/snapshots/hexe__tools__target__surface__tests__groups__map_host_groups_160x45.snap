@@ -2,48 +2,48 @@
 source: crates/hexe-tui/src/tools/target/surface/tests/groups.rs
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                            
- ◆               │ surface  scope 3  creds     in scope hide:404 hide:static  5 │                                                                               
-                 │   ● in scope · ○ partly                      Req Status Sev. │                                                                               
-  Traffic      – │   ▼ Open Ports Identified  3 hosts                           │                                                                               
-  Held         0 │ ● ▶ shop.acme.test  192.0.2.10  22 80 443 8…  23 ▄▄▄▄▄▄ HIGH │                                                                               
-▸ Map          5 │ ● ▼ fs01.corp.acme.test  192.0.2.20                          │                                                                               
-  Findings     – │       445 smb  Windows Server 2016                      HIGH │                                                                               
-  Signals      0 │       3389 rdp                                               │                                                                               
-  Jobs         0 │       5985 winrm                                             │                                                                               
-                 │ × ▶ cdn.acme.test  443 https                  12 ▄▄▄▄▄▄      │                                                                               
-                 │▸  ▼ No Open Ports Identified  2 hosts                        │                                                                               
-  Bench          │ ●   quiet.acme.test  192.0.2.30                              │                                                                               
-  Recast       0 │ ●   silent.acme.test  192.0.2.40                             │                                                                               
-  Ritual       0 │                                                              │                                                                               
-  Scanner      0 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                               Nothing selected                                
-                 │                                                              │                        Select a host, service or path                         
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-  Apprentice   0 │                                                              │                                                                               
-  ○ off          │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-  Proxy          │                                                              │                                                                               
-  ○ 127.0.0.1    │                                                              │                                                                               
-    :8080        │                                                              │                                                                               
-  Intercept off  │                                                              │                                                                               
+ intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
+ ← Places            Map hosts │ / filter…       in scope hide:404 hide:static   5 │                                                                            
+                               │ all  • visited 0  ◌ found 0                       │                                                                            
+ 5 hosts · 4 in scope          │   a group of hosts · select a host                │                                                                            
+                               │                                                   │                                                                            
+ [x] http(s)                 4 │                                                   │                                                                            
+ [x] smb                     1 │                                                   │                                                                            
+ [x] ssh                     1 │                                                   │                                                                            
+ [x] rdp/vnc                 1 │                                                   │                                                                            
+ [x] other                   1 │                                                   │                                                                            
+                               │                                                   │                                                                            
+ ▼ Open Ports Identified     3 │                                                   │                                                                            
+ ● shop.acme.test           23 │                                                   │                                                                            
+ ● fs01.corp.acme.test         │                                                   │                                                                            
+ × cdn.acme.test            12 │                                                   │                                                                            
+▸▼ No Open Ports Identified  2 │                                                   │                                                                            
+ ● quiet.acme.test             │                                                   │                                                                            
+ ● silent.acme.test            │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                              Nothing selected                              
+                               │                                                   │                       Select a host, service or path                       
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+  Scope rules              3 › │                                                   │                                                                            
+  Credentials                › │                                                   │                                                                            
+                               │                                                   │                                                                            
+  Apprentice                 0 │                                                   │                                                                            
+  ○ off                        │                                                   │                                                                            
  Map › No Open Ports Identified │ Intercept off                        Left collapse group · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

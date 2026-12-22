@@ -2,9 +2,9 @@
 source: crates/hexe-tui/src/tools/target/tests/g2.rs
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
  Map ▾ surface  scope  creds   / filter…         hide:404 hide:static   3 hosts 
-   Host, service, path   No rules · all in scope                Req Status Sev. 
+ all  • visited 0  ◌ found 0                            No rules · all in scope 
  ┏ Edit command · nmap: SSH algorithms, host key, auth methods · 192.0.2.1… ━━┓ 
  ┃ ── ▾ Speed ─────────────────────────────────────────────────────────────── ┃ 
  ┃   Timing [nmap default     ▾]     Min rate [       ]     Retries [   ]     ┃ 

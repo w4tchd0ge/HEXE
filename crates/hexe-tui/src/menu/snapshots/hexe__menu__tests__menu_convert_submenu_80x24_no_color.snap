@@ -2,12 +2,12 @@
 source: crates/hexe-tui/src/menu/tests.rs
 expression: none
 ---
- inte┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓▁▁▁▁▁▁▁▁▁ │ findings 0
-    · 1-68 default
+ inte┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0
+    · 1-5 default u | 5-46 default | 46-79 default u
  Reca┃  ↻   Cast request          Ctrl+Space █
     · 0-1 r | 1-5 default br | 5-46 default
- [ Ca┃      Change method             GET  ▸ █… ]  [ Cast Settings ]  [ + New ]
-    · 1-5 default br | 5-79 default
+   ▶ ┃      Change method             GET  ▸ █tual      Cast Settings  Tab list
+    · 1-3 r | 3-5 default br | 5-79 default
 ─ Req┃───────────────────────────────────────█ponse ────────────────────────────
     · 0-80 default
   1 G┃  ↦   Send to Recast            Ctrl+R █
@@ -46,7 +46,7 @@ expression: none
     · 5-76 default
      ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ▾ 13 more ┛┃  Base64-encode             ┃
     · 5-76 default
-                                        │     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-    · 40-76 default
+ 54 B │ / find                          │     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+    · 1-76 default
  Recast │ Intercept off              ✓ Sent to Recast #1 · Alt+Shift+R shows it
     · 1-7 default b | 8-23 default | 37-79 default b

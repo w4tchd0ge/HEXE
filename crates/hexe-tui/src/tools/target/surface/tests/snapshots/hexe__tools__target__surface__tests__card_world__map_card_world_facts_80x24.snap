@@ -2,21 +2,21 @@
 source: crates/hexe-tui/src/tools/target/surface/tests/card_world.rs
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
  Map ▾ surface  scope 3  creds   / filter…    in scope hide:404 hide:static   3 
 ─ GET /search ─────────────────────── endpoint · shop.acme.test:443 · in scope ─
+  → Recast ^R   → Ritual  Traffic  Copy URL  × Exclude  Points  Tag…  Note…     
 ─ Facts ───────────────────────────────────────────────────────────────────────█
-  Tags                                                                         █
-  Note                                                                         █
  Seen        Nov 18 11:06 to Nov 20 15:53 UTC · 3 requests                     █
  Sources     proxy · recast                                                    █
  Scope       rule *.acme.test                                                  █
 ─ Requests 3 · GET ────────────────────────────────────────────────────────────█
   #19  200  1.1 KiB  proxy                                                     █
-  #20  200  1.1 KiB  proxy                                                     │
-▸ #21  200  1.1 KiB  proxy                                                     │
-─ Params 3 ────────────────────────────────────────────────────────────────────│
+  #20  200  1.1 KiB  proxy                                                     █
+▸ #21  200  1.1 KiB  proxy                                                     █
+─ Params 3 ────────────────────────────────────────────────────────────────────█
   query  q     a                                                  +2 elsewhere │
+  query  page  1                                                               │
 ─ Peek ───────────────────────────────────────────────────────────  brief  raw ─
                                                                                 
                                                                                 

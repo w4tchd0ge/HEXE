@@ -22,6 +22,10 @@ use crate::action::Action;
 use crate::apprentice::cards::{self, safe, Seg, Tone};
 use crate::apprentice::{ApprenticeCmd as Cmd, LensTab};
 use crate::hit::{HitMap, HitTarget, LayoutNote};
+use crate::tools::lens_tree::{Nodes, Placer};
+use hexe_core::tree::{NodeSpec, Role, TreeText};
+
+use super::tree::Ids;
 use crate::keymap::Context;
 use crate::shell::context_line::{
     Badge, BadgeKind, ContextLine, Field, FilterSlot, Item, Switcher,
@@ -294,6 +298,25 @@ pub fn render(
     buf.set_style(area, theme.base());
     let lay = layout(lens, area);
     let two = lens.view == LensTab::Inbox && lens.level.has_exchange();
+    // ST5: the frame's tree (the list's window as this frame draws it);
+    // every pane, row and button below is placed as its node.
+    let window = lay.list.map_or_else(super::tree::Window::default, |l| {
+        super::tree::window(lens, view_body(lens, l))
+    });
+    let built = super::tree::build(lens, window, cx.show_focus);
+    let nodes = Nodes::new(
+        NodeSpec::new(
+            crate::dispatch::root_key(),
+            Role::Window,
+            TreeText::hexe("HEXE"),
+        )
+        .child(built.spec),
+        built.resolve,
+    );
+    let hits = &mut Placer {
+        map: hits,
+        nodes: &nodes,
+    };
     if let Some(l) = lay.list {
         hits.note(index, LINE_SLOT, LayoutNote::Area(l));
     }
@@ -306,8 +329,9 @@ pub fn render(
             height: l.height.saturating_sub(1),
             ..l
         };
-        hits.push(
+        hits.node(
             body,
+            Ids::pane(LIST),
             HitTarget::Pane {
                 tool: index,
                 pane: LIST,
@@ -316,8 +340,9 @@ pub fn render(
         draw_list(lens, index, body, buf, hits, cx);
     }
     if let Some(d) = lay.detail {
-        hits.push(
+        hits.node(
             d,
+            Ids::pane(DETAIL),
             HitTarget::Pane {
                 tool: index,
                 pane: DETAIL,
@@ -415,12 +440,54 @@ pub fn header_line(lens: &ApprenticeLens) -> (String, bool) {
     }
 }
 
+/// The body the view of the list column `list` (row 0 included) draws its
+/// rows in: under the context line, the trust line (at most two rows),
+/// the temporary-project line, and the view's own header or switcher.
+/// The same arithmetic as [`draw_list`] and each view's drawing, for the
+/// frame's tree (its window).
+pub(super) fn view_body(lens: &ApprenticeLens, list: Rect) -> Rect {
+    let area = Rect {
+        y: list.y.saturating_add(1),
+        height: list.height.saturating_sub(1),
+        ..list
+    };
+    if area.height == 0 || area.width == 0 {
+        return Rect { height: 0, ..area };
+    }
+    let (text, _) = header_line(lens);
+    let room = area.width.saturating_sub(1);
+    let header = u16::try_from(word_wrap(&text, room.max(8)).len().min(2)).unwrap_or(2);
+    let mut y = area.y.saturating_add(header).min(area.bottom());
+    if lens.data.temporary && y < area.bottom() {
+        y += 1;
+    }
+    let body = Rect {
+        y,
+        height: area.bottom().saturating_sub(y),
+        ..area
+    };
+    let head = |r: Rect| Rect {
+        y: r.y.saturating_add(1),
+        height: r.height.saturating_sub(1),
+        ..r
+    };
+    match lens.view {
+        LensTab::Inbox | LensTab::Activity => head(body),
+        LensTab::Thread if lens.data.snap.threads.len() > 1 && body.height > 2 => Rect {
+            y: body.y + 2,
+            height: body.height - 2,
+            ..body
+        },
+        _ => body,
+    }
+}
+
 fn draw_list(
     lens: &ApprenticeLens,
     index: TabId,
     area: Rect,
     buf: &mut Buffer,
-    hits: &mut HitMap,
+    hits: &mut Placer<'_>,
     cx: &RenderCx,
 ) {
     let theme = cx.theme;
@@ -791,7 +858,7 @@ fn draw_memory(
     index: TabId,
     area: Rect,
     buf: &mut Buffer,
-    hits: &mut HitMap,
+    hits: &mut Placer<'_>,
     cx: &RenderCx,
 ) {
     let theme = cx.theme;
@@ -825,7 +892,7 @@ fn draw_memory(
         }
         buf.set_line(area.x, y, &Line::from(spans), row_w);
         if let Some(a) = &l.action {
-            hits.push(rect, HitTarget::Button(Box::new(a.clone())));
+            hits.node(rect, Ids::memory(i), HitTarget::Button(Box::new(a.clone())));
         }
     }
     // A3: the view's scroll bar, over its last column.
@@ -846,7 +913,7 @@ fn draw_thread_strip(
     lens: &ApprenticeLens,
     area: Rect,
     buf: &mut Buffer,
-    hits: &mut HitMap,
+    hits: &mut Placer<'_>,
     theme: &Theme,
 ) {
     const GAP: u16 = 3;
@@ -910,7 +977,7 @@ fn draw_thread_strip(
             break;
         }
         put(buf, x, area.y, wdt, &label, style);
-        hits.push(Rect::new(x, area.y, wdt, 1), at(i));
+        hits.node(Rect::new(x, area.y, wdt, 1), Ids::thread(i), at(i));
         x += wdt + GAP;
     }
 }
@@ -943,7 +1010,7 @@ fn draw_inbox(
     index: TabId,
     area: Rect,
     buf: &mut Buffer,
-    hits: &mut HitMap,
+    hits: &mut Placer<'_>,
     cx: &RenderCx,
 ) {
     let theme = cx.theme;
@@ -1095,8 +1162,9 @@ fn draw_inbox(
             ));
         }
         buf.set_line(rect.x, y, &Line::from(spans), rect.width);
-        hits.push(
+        hits.node(
             rect,
+            Ids::handoff(r.id),
             HitTarget::Row {
                 tool: index,
                 pane: LIST,
@@ -1330,7 +1398,7 @@ fn draw_thread(
     index: TabId,
     area: Rect,
     buf: &mut Buffer,
-    hits: &mut HitMap,
+    hits: &mut Placer<'_>,
     cx: &RenderCx,
 ) {
     let theme = cx.theme;
@@ -1415,8 +1483,9 @@ fn draw_thread(
         }
         buf.set_line(rect.x, y, &Line::from(spans), rect.width);
         if let Some(id) = l.handoff {
-            hits.push(
+            hits.node(
                 rect,
+                Ids::handoff(id),
                 HitTarget::Row {
                     tool: index,
                     pane: LIST,
@@ -1547,7 +1616,7 @@ fn draw_activity(
     index: TabId,
     area: Rect,
     buf: &mut Buffer,
-    hits: &mut HitMap,
+    hits: &mut Placer<'_>,
     cx: &RenderCx,
 ) {
     let theme = cx.theme;
@@ -1869,7 +1938,7 @@ fn draw_cage(
     index: TabId,
     area: Rect,
     buf: &mut Buffer,
-    hits: &mut HitMap,
+    hits: &mut Placer<'_>,
     cx: &RenderCx,
 ) {
     let theme = cx.theme;
@@ -1934,7 +2003,7 @@ fn draw_detail(
     index: TabId,
     area: Rect,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut Placer<'_>,
     cx: &RenderCx,
 ) {
     let theme = cx.theme;
@@ -2220,7 +2289,12 @@ fn draw_detail(
             }
             DLine::Card(row) => {
                 let r = Rect::new(area.x + 2, y, inner, 1);
-                row.draw(r, frame, hits);
+                // The window's card component pushes its own regions;
+                // they are adopted as the card's nodes.
+                let from = hits.mark();
+                row.draw(r, frame, hits.map);
+                hits.nodes
+                    .adopt_since(hits.map, from, super::tree::card_node);
             }
         }
     }

@@ -82,6 +82,16 @@ pub struct BrowserPlanView {
     /// The argv with Hexglass's flags taken out as one group (the confirm
     /// dialog draws it as one expandable token; `docs/ux/browser.md`).
     pub grouped: hexe_core::browser::args::GroupedArgv,
+    /// One line per user extension the project turns on (BX-E): loaded
+    /// with what it asks for, or why not. Names and manifest text are
+    /// someone else's: escaped when drawn.
+    pub user_extensions: Vec<String>,
+    /// User extensions loaded by this plan (the `ext n` chip once it runs).
+    pub user_loaded: usize,
+    /// User extensions that are on but wait for the user's consent on this
+    /// machine (a received project, changed files): asked before the
+    /// confirm dialog.
+    pub waiting: Vec<super::browser_ext::ExtView>,
 }
 
 /// A running browser's numbers (the Jobs strip).
@@ -120,6 +130,8 @@ pub enum BrowserNotice {
     Started {
         /// The listener's port.
         port: u16,
+        /// User extensions it loaded (BX-E).
+        extensions: usize,
     },
     /// The running browser's numbers.
     Status(Box<BrowserStatus>),
@@ -161,6 +173,8 @@ pub(super) struct BrowserSlot {
     live_bridge: StdMutex<Option<SocketAddr>>,
     /// The Chrome shortcuts the waiting plan wrote into the manifest.
     planned_shortcuts: StdMutex<Option<hexe_core::browser::extension::Shortcuts>>,
+    /// User extensions the running browser loaded (BX-E, the `ext n` chip).
+    pub(super) user_loaded: std::sync::atomic::AtomicUsize,
     /// Tests: the environment a plan sees (a fake browser on `PATH`).
     #[cfg(test)]
     env: StdMutex<Option<Env>>,
@@ -239,7 +253,7 @@ impl BrowserSlot {
     }
 
     /// `[browser]` as last configured.
-    fn settings(&self) -> BrowserSettings {
+    pub(super) fn settings(&self) -> BrowserSettings {
         self.settings
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
@@ -501,7 +515,7 @@ async fn plan_into(inner: &Arc<Inner>) -> BrowserNotice {
     let result = build_plan(inner).await;
     let mut state = inner.browser.state.lock().await;
     match result {
-        Ok((plan, listener, bridge)) => {
+        Ok(((plan, listener, bridge), ext)) => {
             let id = inner.browser.next.fetch_add(1, Ordering::Relaxed) + 1;
             let view = BrowserPlanView {
                 id,
@@ -514,6 +528,9 @@ async fn plan_into(inner: &Arc<Inner>) -> BrowserNotice {
                 warnings: plan.warnings.clone(),
                 argv: plan.argv_display(),
                 grouped: plan.argv_grouped(),
+                user_extensions: user_ext_lines(&plan, ext.lines),
+                user_loaded: plan.user_loaded(),
+                waiting: ext.waiting,
             };
             let stats = listener.stats();
             // HEXE's own from now on: the Apprentice refuses it while the
@@ -590,7 +607,7 @@ async fn start_bridge(inner: &Arc<Inner>, project: String) -> Option<(BridgeList
     }
 }
 
-async fn build_plan(inner: &Arc<Inner>) -> Result<Built, String> {
+async fn build_plan(inner: &Arc<Inner>) -> Result<(Built, ExtPlan), String> {
     let Some(dir) = project_dir(inner) else {
         return Err("No project directory · HEXE's browser keeps its CA in the project".to_owned());
     };
@@ -629,6 +646,7 @@ async fn build_plan(inner: &Arc<Inner>) -> Result<Built, String> {
             first_exchange_id: FIRST_EXCHANGE_ID,
             own_listeners: own,
             pages: inner.pages.clone(),
+            rewriter: inner.rewriter(),
         },
     )
     .await
@@ -652,6 +670,20 @@ async fn build_plan(inner: &Arc<Inner>) -> Result<Built, String> {
     };
     tokio::spawn(forward_events(inner.clone(), listener.port(), rx));
     let scope = inner.scope.get();
+    // BX-E: the project's extensions allowed for their current files load;
+    // the rest are lines, or wait for the question.
+    let i2 = inner.clone();
+    let s2 = settings.clone();
+    let (to_load, ext_lines, waiting, report) =
+        tokio::task::spawn_blocking(move || super::browser_ext::plan_list(&i2, &s2))
+            .await
+            .unwrap_or_default();
+    if !report.views.is_empty() || !report.unlisted.is_empty() {
+        inner
+            .ui
+            .deliver(EngineNotice::BrowserExtensions(Arc::new(report)))
+            .await;
+    }
     let input = PlanInput {
         settings,
         project: dir,
@@ -665,6 +697,7 @@ async fn build_plan(inner: &Arc<Inner>) -> Result<Built, String> {
         start_url: String::new(),
         upstream_unverified: !inner.options.upstream_tls_verify,
         bridge: seed,
+        user_extensions: to_load,
     };
     match launch::plan(input).await {
         Ok(plan) => {
@@ -676,13 +709,47 @@ async fn build_plan(inner: &Arc<Inner>) -> Result<Built, String> {
                 }
                 b => b,
             };
-            Ok((plan, listener, bridge))
+            Ok((
+                (plan, listener, bridge),
+                ExtPlan {
+                    lines: ext_lines,
+                    waiting,
+                },
+            ))
         }
         Err(why) => {
             close_planned(&inner.browser, None, listener, bridge).await;
             Err(why)
         }
     }
+}
+
+/// What a plan says about the project's user extensions besides what it
+/// loads (BX-E).
+struct ExtPlan {
+    /// Lines for entries not loaded (refused, not listed, waiting).
+    lines: Vec<String>,
+    /// Entries waiting for the user's question.
+    waiting: Vec<super::browser_ext::ExtView>,
+}
+
+/// The confirm dialog's user-extension lines: what the plan loaded (name,
+/// version, permissions) or why not, then `others`.
+fn user_ext_lines(plan: &LaunchPlan, others: Vec<String>) -> Vec<String> {
+    let mut out: Vec<String> = plan
+        .user_extensions
+        .iter()
+        .map(|(name, r)| match r {
+            Ok(i) => format!(
+                "{name} {} · {} · allowed on this machine",
+                i.manifest.version,
+                i.manifest.permissions_line()
+            ),
+            Err(why) => format!("{name} · not loaded · {why}"),
+        })
+        .collect();
+    out.extend(others);
+    out
 }
 
 /// Moves the listener's events into the main proxy channel. An upstream
@@ -746,6 +813,11 @@ async fn launch_planned(inner: &Arc<Inner>, id: u64) -> Option<BrowserNotice> {
         }
     };
     let port = listener.port();
+    let extensions = plan.user_loaded();
+    inner
+        .browser
+        .user_loaded
+        .store(extensions, Ordering::Relaxed);
     let listener = Arc::new(listener);
     *inner
         .browser
@@ -782,7 +854,7 @@ async fn launch_planned(inner: &Arc<Inner>, id: u64) -> Option<BrowserNotice> {
         task,
     };
     tracing::info!(port, "managed browser started");
-    Some(BrowserNotice::Started { port })
+    Some(BrowserNotice::Started { port, extensions })
 }
 
 /// Owns a running browser until it is gone (module docs).
@@ -850,6 +922,7 @@ async fn supervise(
         .lock()
         .unwrap_or_else(PoisonError::into_inner) = None;
     inner.browser.set_live_bridge(None);
+    inner.browser.user_loaded.store(0, Ordering::Relaxed);
     inner.bridge.launched("", None);
     if let Some(b) = bridge {
         b.shutdown().await;

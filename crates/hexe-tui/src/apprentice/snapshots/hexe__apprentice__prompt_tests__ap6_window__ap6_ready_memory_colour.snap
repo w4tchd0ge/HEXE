@@ -1,10 +1,9 @@
 ---
 source: crates/hexe-tui/src/apprentice/ap6_window_tests.rs
-assertion_line: 300
 expression: "app.styled_at(Depth::TrueColor)"
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
-    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-160 text@surface
+ intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0
+    · 0-1 @surface | 1-15 text_muted@surface u | 15-17 border@surface u | 17-22 text_muted@surface u | 22-69 text@surface u | 69-158 text_muted@surface u | 158-160 text@surface u
  ◆               │ proxy ▾   / filter…            2xx 3xx 4xx 5xx  static scope │
     · 0-1 @surface | 1-17 text_muted@surface | 17-18 border | 18-19 @selection | 19-25 selection_fg@selection b | 25-29 text_muted@surface | 29-31 key@surface b | 31-50 text_disabled@surface | 50-80 text_muted@surface | 80-81 border
                  │                                                              │─ Request ─────────────────────────────────────────────────────────────────────
@@ -23,16 +22,16 @@ expression: "app.styled_at(Depth::TrueColor)"
     · 2-6 text | 15-16 text_disabled | 17-81 border
                  │                                                              │
     · 17-81 border
+  Bench          │                                                              │
+    · 2-7 text_muted | 17-81 border
+  Recast       0 │                                                              │                              No request selected
+    · 2-8 text | 15-16 text_disabled | 17-81 border | 111-130 text_muted b
+  Ritual       0 │                                                              │                             Select one in Traffic
+    · 2-8 text | 15-16 text_disabled | 17-81 border | 110-131 text_muted
+  Scanner      0 │                                                              │                         Ctrl+R Recast · Alt+I Ritual
+    · 2-9 text | 15-16 text_disabled | 17-81 border | 106-112 key b | 113-121 text_muted | 122-127 key b | 128-134 text_muted
                  │                                                              │
     · 17-81 border
-  Bench          │                                                              │                              No request selected
-    · 2-7 text_muted | 17-81 border | 111-130 text_muted b
-  Recast       0 │                                                              │                             Select one in Traffic
-    · 2-8 text | 15-16 text_disabled | 17-81 border | 110-131 text_muted
-  Ritual       0 │                                                              │                         Ctrl+R Recast · Alt+I Ritual
-    · 2-8 text | 15-16 text_disabled | 17-81 border | 106-112 key b | 113-121 text_muted | 122-127 key b | 128-134 text_muted
-  Scanner      0 │                                                              │
-    · 2-9 text | 15-16 text_disabled | 17-81 border
                  │                                                              │
     · 17-81 border
                  │                                                              │
@@ -75,21 +74,21 @@ expression: "app.styled_at(Depth::TrueColor)"
     · 17-81 border | 91-159 border_focus@surface
                  │                                                              │          ┃                                                                  ┃
     · 17-81 border | 91-159 border_focus@surface
+                 │                                                              │          ┃                                                                  ┃
+    · 17-81 border | 91-159 border_focus@surface
+                 │                                                              │          ┃                                                                  ┃
+    · 17-81 border | 91-159 border_focus@surface
+                 │                                                              │          ┃                                                                  ┃
+    · 17-81 border | 91-159 border_focus@surface
+                 │                                                              │          ┃                                                                  ┃
+    · 17-81 border | 91-159 border_focus@surface
+                 │                                                              │          ┃                                                                  ┃
+    · 17-81 border | 91-159 border_focus@surface
+                 │                                                              │          ┃ > ask the Apprentice · main…                                     ┃
+    · 17-81 border | 91-93 border_focus@surface | 93-95 accent@surface | 95-96 text_disabled@surface r | 96-158 text_disabled@surface | 158-159 border_focus@surface
   Apprentice   0 │                                                              │          ┃                                                                  ┃
     · 2-12 text | 15-16 text_disabled | 17-81 border | 91-159 border_focus@surface
-  ● T1 · local   │                                                              │          ┃                                                                  ┃
+  ● T1 · local   │                                                              │          ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
     · 2-3 info | 4-6 info b | 7-14 text_muted | 17-81 border | 91-159 border_focus@surface
-                 │                                                              │          ┃                                                                  ┃
-    · 17-81 border | 91-159 border_focus@surface
-                 │                                                              │          ┃                                                                  ┃
-    · 17-81 border | 91-159 border_focus@surface
-  Proxy          │                                                              │          ┃                                                                  ┃
-    · 2-7 text_muted | 17-81 border | 91-159 border_focus@surface
-  ○ 127.0.0.1    │                                                              │          ┃ > ask the Apprentice · main…                                     ┃
-    · 2-3 text_muted | 4-13 text | 17-81 border | 91-93 border_focus@surface | 93-95 accent@surface | 95-96 text_disabled@surface r | 96-158 text_disabled@surface | 158-159 border_focus@surface
-    :8080        │                                                              │          ┃                                                                  ┃
-    · 4-9 text | 17-81 border | 91-159 border_focus@surface
-  Intercept off  │                                                              │          ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-    · 2-15 text | 17-81 border | 91-159 border_focus@surface
  Apprentice │ Intercept off                                                  Enter send · M-Z open · Sh-F9 halt · Esc hide · ^G go to · ^P palette · M-; menu
     · 0-1 @surface | 1-12 accent@surface b | 12-77 text_muted@surface | 77-83 key@surface b | 83-88 text@surface | 88-90 border@surface | 90-94 key@surface b | 94-99 text@surface | 99-101 border@surface | 101-107 key@surface b | 107-112 text@surface | 112-114 border@surface | 114-118 key@surface b | 118-123 text@surface | 123-125 border@surface | 125-128 key@surface b | 128-134 text@surface | 134-136 border@surface | 136-139 key@surface b | 139-147 text@surface | 147-149 border@surface | 149-153 key@surface b | 153-160 text@surface

@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/ui/tests.rs
 expression: screen
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
  Apprentice ▾ inbox  thread  activity  cage  memory                             
  your pentest data never leaves this box                                        
                                                                                 

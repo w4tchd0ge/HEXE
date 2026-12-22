@@ -79,6 +79,9 @@ pub enum Role {
     TextInput,
     /// A multi-line text input.
     MultilineTextInput,
+    /// A find field over its parent's content (a message pane's find
+    /// bar): its value is the query, its description the match count.
+    SearchBox,
     /// A menu.
     Menu,
     /// A menu item.
@@ -121,8 +124,13 @@ pub enum Role {
     Place(Cow<'static, str>),
     /// A resizable split; its divider is a child `Splitter`.
     Split,
-    /// The lens shell's top bar.
-    StatsBar,
+    /// A shell bar (the top bar, the left bar): three [`Role::BarSlot`]
+    /// children it packs (§8.2, F13).
+    Bar(BarEdge),
+    /// One of a bar's three areas; its children are the bar's entries in
+    /// packed order. Its key is not part of its children's ids (§8.2), so
+    /// an entry keeps its id in whichever slot it sits.
+    BarSlot(SlotPos),
     /// A form field.
     Field(FieldKind),
     /// A custom widget's node (hex view, diff, editor), by widget name.
@@ -130,8 +138,6 @@ pub enum Role {
         /// The widget.
         widget: Cow<'static, str>,
     },
-    /// A legacy view not yet described (§14).
-    Opaque,
 }
 
 impl Role {
@@ -168,6 +174,7 @@ impl Role {
             Self::ComboBox => "ComboBox",
             Self::TextInput => "TextInput",
             Self::MultilineTextInput => "MultilineTextInput",
+            Self::SearchBox => "SearchBox",
             Self::Menu => "Menu",
             Self::MenuItem => "MenuItem",
             Self::Dialog => "Dialog",
@@ -187,10 +194,10 @@ impl Role {
             Self::Lens(_) => "Lens",
             Self::Place(_) => "Place",
             Self::Split => "Split",
-            Self::StatsBar => "StatsBar",
+            Self::Bar(_) => "Bar",
+            Self::BarSlot(_) => "BarSlot",
             Self::Field(_) => "Field",
             Self::Custom { .. } => "Custom",
-            Self::Opaque => "Opaque",
         }
     }
 
@@ -204,8 +211,74 @@ impl Role {
             Self::Finding(id) => id.to_string(),
             Self::Lens(n) | Self::Place(n) | Self::Custom { widget: n } => n.to_string(),
             Self::Field(k) => field_word(k).into(),
+            Self::Bar(e) => e.name().into(),
+            Self::BarSlot(p) => p.word().into(),
             _ => return None,
         })
+    }
+}
+
+/// Which shell bar a [`Role::Bar`] node is (§8.2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BarEdge {
+    /// The one-row bar above everything (`#stats`).
+    Top,
+    /// The column on the left (`#rail`).
+    Left,
+}
+
+impl BarEdge {
+    /// Its name in `[ui.bars]` and snapshots: `top`, `left`.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Top => "top",
+            Self::Left => "left",
+        }
+    }
+}
+
+/// One of a bar's three areas along its axis: start is left (top bar) or
+/// top (left bar), end is right or bottom (§8.2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SlotPos {
+    /// Left / top.
+    Start,
+    /// Middle.
+    Mid,
+    /// Right / bottom.
+    End,
+}
+
+impl SlotPos {
+    /// All three, in drawing order.
+    pub const ALL: [SlotPos; 3] = [SlotPos::Start, SlotPos::Mid, SlotPos::End];
+
+    /// The axis-free word: `start`, `mid`, `end`.
+    pub fn word(self) -> &'static str {
+        match self {
+            Self::Start => "start",
+            Self::Mid => "mid",
+            Self::End => "end",
+        }
+    }
+
+    /// The slot's name on `edge`, its node key and config word: `left`,
+    /// `mid`, `right` on the top bar; `top`, `mid`, `bottom` on the left.
+    pub fn name(self, edge: BarEdge) -> &'static str {
+        match (edge, self) {
+            (BarEdge::Top, Self::Start) => "left",
+            (BarEdge::Top, Self::End) => "right",
+            (BarEdge::Left, Self::Start) => "top",
+            (BarEdge::Left, Self::End) => "bottom",
+            (_, Self::Mid) => "mid",
+        }
+    }
+
+    /// The slot `edge` calls `word` (the inverse of [`Self::name`]).
+    pub fn parse(edge: BarEdge, word: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|p| p.name(edge) == word)
     }
 }
 
@@ -221,6 +294,26 @@ fn field_word(k: &FieldKind) -> &'static str {
         FieldKind::Map { .. } => "map",
         FieldKind::Bytes { .. } => "bytes",
         FieldKind::Toggle { .. } => "toggle",
+    }
+}
+
+/// An optional `EntityRef` as its ref text in serde (`NodeSpec::entity`).
+pub(super) mod entity_text_opt {
+    use serde::{Deserialize, Deserializer, Serializer};
+
+    use crate::graph::view::EntityRef;
+
+    pub fn serialize<S: Serializer>(e: &Option<EntityRef>, s: S) -> Result<S::Ok, S::Error> {
+        match e {
+            Some(e) => s.collect_str(e),
+            None => s.serialize_none(),
+        }
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Option<EntityRef>, D::Error> {
+        Option::<String>::deserialize(d)?
+            .map(|t| t.parse().map_err(serde::de::Error::custom))
+            .transpose()
     }
 }
 

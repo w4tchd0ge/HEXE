@@ -1,0 +1,160 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests/shares/sources.rs
+expression: tree
+---
+Window "HEXE" #root
+  Lens(map) "Map" = "services" ctx=target #map
+    Toolbar "Path" #share-path
+      Button "Services" {shares.close "Shares: back to the services" secondary} #back
+      Label «nas.corp.acme.test» #host
+      Button «/» [expanded] {mouse.shares_crumb "Go to a folder of the path" secondary} #crumb-0
+    Toolbar "Entries shown" #share-show
+      Button "all" [expanded] {shares.show.all "Shares: show the folder" secondary} #all
+      Button "changed" = "0" {shares.show.changed "Shares: show what changed" secondary} #changed
+      Button "interesting" = "0" {shares.show.interesting "Shares: show interesting names" secondary} #interesting
+      Button "not opened" = "0" {shares.show.not_opened "Shares: show folders not opened yet" secondary} #not opened
+      Label «as svc_ftp · read» #account
+    Toolbar "Share actions" #share-verbs
+      Button "Re-list" {shares.relist "Shares: list this folder again" secondary} #relist
+      Button "Find" {find.open "Find in message" secondary} #find
+      Button "Download…" [disabled] #download
+      Button "Copy path" [disabled] #copy
+    List "Beside" count=8@0 #share-beside
+      ListItem «ADMIN$» {mouse.shares_parent "Go to a folder beside this one" primary} #beside-0
+      ListItem «Finance$» {mouse.shares_parent "Go to a folder beside this one" primary} #beside-1
+      ListItem «IPC$» {mouse.shares_parent "Go to a folder beside this one" primary} #beside-2
+      ListItem «IT» {mouse.shares_parent "Go to a folder beside this one" primary} #beside-3
+      ListItem «Scans» {mouse.shares_parent "Go to a folder beside this one" primary} #beside-4
+      ListItem «/export/data» {mouse.shares_parent "Go to a folder beside this one" primary} #beside-5
+      ListItem «/srv/backup» {mouse.shares_parent "Go to a folder beside this one" primary} #beside-6
+      ListItem «/» [selected] {mouse.shares_parent "Go to a folder beside this one" primary} #beside-7
+    Region "Share browser" [focusable] ctx=services #shares
+      Group "Share browser" ctx=sitemap #sitemap
+        Group "Share browser" ctx=list #list
+          Table "Listing" = «ftp://192.0.2.30/» [focusable, focused] ctx=map_tree count=0@0 #listing
+            Row "Columns" #header
+              ColumnHeader "Flag" #flag
+              ColumnHeader "Name" #name
+              ColumnHeader "Size" #size
+              ColumnHeader "Modified" #modified
+    DescriptionList "Details" = «/» #share-details
+      Term "URL" #term-0
+      Definition «ftp://192.0.2.30/» #def-0
+    AlertDialog «Browse / on nas.corp.acme.test?» #share-ask
+      Paragraph «As svc_ftp · in scope» #ask-line-0
+      Paragraph «Lists one folder per press. No file is read.» #ask-line-1
+      Paragraph «Asked once for this FTP root, until you leave the host.» #ask-line-2
+      Paragraph «FTP is not encrypted: these credentials will cross the wire in cleartext.» #ask-line-3
+      Code "Command" = «/usr/bin/nxc ftp 192.0.2.30 --port 21 -u svc_ftp -p '\u{AB}cred:svc_ftp-cred\u{BB}' --ls=.» #ask-command
+    Toolbar "Controls" #controls
+      Button "Shares: back to the services" {shares.close "Shares: back to the services" primary} #shares.close-0d610249
+      Button "Go to a folder of the path" {mouse.shares_crumb "Go to a folder of the path" primary} #mouse.shares_crumb-774dbccd
+      Button "Shares: list this folder again" {shares.relist "Shares: list this folder again" primary} #shares.relist-a49a6c9a
+      Button "Shares: show the folder" {shares.show.all "Shares: show the folder" primary} #shares.show.all-bd7862ec
+      Button "Shares: show what changed" {shares.show.changed "Shares: show what changed" primary} #shares.show.changed-18bae201
+      Button "Shares: show interesting names" {shares.show.interesting "Shares: show interesting names" primary} #shares.show.interesting-7c99ffb7
+      Button "Shares: show folders not opened yet" {shares.show.not_opened "Shares: show folders not opened yet" primary} #shares.show.not_opened-5e5a57b1
+      Button "Search or filter" {nav.search "Search or filter" primary} #nav.search-619ac0c9
+      Button "Confirm" {nav.confirm "Confirm" primary} #nav.confirm-5d18ff0f
+      Button "Cancel or close" {nav.cancel "Cancel or close" primary} #nav.cancel-2290bb1b
+  Bar(top) "Stats bar" #stats
+    BarSlot(start) "Left" #left
+      Button "Intercept" = "off" {proxy.intercept_toggle "Toggle intercept" primary} #intercept
+      Button "Held" = "0" {proxy.show_intercept "Go to Proxy intercept" navigation agent=read} #held
+    BarSlot(mid) "Middle" #mid
+      Label "Traffic" = "0.0 Mb/s" #traffic
+    BarSlot(end) "Right" #right
+      Button "Findings" = "0" {shell.findings_menu "Open the findings menu" navigation agent=read} #findings
+  Bar(left) "Rail" #rail
+    BarSlot(start) "Top" #top
+      Button "Places" {map.places "Map: back to Places on the left bar" primary} #map-back
+    BarSlot(mid) "Middle" #mid
+      Region "Map hosts" ctx=target #map-hosts
+        Status "Hosts" = "4 hosts · 3 in scope" #count
+        Group "Service kinds" #kinds
+          CheckBox "http(s)" = "on" — "4 services" {map.kind.http "Map: show or hide http(s) services" primary} #http
+          CheckBox "smb" = "on" — "1 service" {map.kind.smb "Map: show or hide smb services" primary} #smb
+          CheckBox "ssh" = "on" — "1 service" {map.kind.ssh "Map: show or hide ssh services" primary} #ssh
+          CheckBox "rdp/vnc" = "on" — "1 service" {map.kind.remote "Map: show or hide rdp/vnc services" primary} #remote
+          CheckBox "other" = "on" — "4 services" {map.kind.other "Map: show or hide other services" primary} #other
+        Group "Hosts" ctx=services #services
+          Group "Hosts" ctx=sitemap #sitemap
+            Group "Hosts" ctx=list #list
+              List "Hosts" [focusable] {mouse.map_hosts_scroll "Scroll the Map's hosts" navigation, mouse.map_hosts_scroll "Scroll the Map's hosts" navigation} ctx=map_tree count=4@0 #hosts
+                ListItem «shop.acme.test» = "23 requests" — "in scope" {mouse.map_select_row "Select" primary} #row-dfa55886c0382604
+                ListItem «fs01.corp.acme.test» — "in scope" {mouse.map_select_row "Select" primary} #row-809a9a949511f61f
+                ListItem «nas.corp.acme.test» — "in scope" [selected] {mouse.map_select_row "Select" primary} #row-fe3d5c34773567e6
+                ListItem «cdn.acme.test» = "12 requests" — "excluded" {mouse.map_select_row "Select" primary} #row-d589bfbdb821f980
+    BarSlot(end) "Bottom" #bottom
+      Group "Map views" #map-views
+        Button "Scope rules" = "3" {target.show_scope "Show scope rules" primary} #scope
+        Button "Credentials" = "0" {target.show_credentials "Show credentials" primary} #creds
+      Button "Apprentice" {apprentice.toggle "Apprentice window" primary agent=read} #apprentice
+  TabList "Places" [hidden] #places
+    Tab "Recast" {recast.switch_to "Go to Recast" primary agent=read} #recast
+    Tab "Ritual" {tab.select.4 "Go to Ritual" primary agent=read} #ritual
+    Tab "Transmuter" {tab.select.7 "Go to Transmuter" primary agent=read} #transmuter
+    Tab "Scry" {tab.select.8 "Go to Scry" primary agent=read} #scry
+    Tab "Dashboard" {tab.select.1 "Go to Dashboard" primary agent=read} #dashboard
+    Tab "Extensions" {tab.select "Go to tool" primary agent=read} #extensions
+    Tab "Settings" {settings.show "Go to Settings" primary agent=read} #settings
+  Menu "Go to" [collapsed] {shell.go_menu "Open navigation menu" navigation agent=read} #go-menu
+    MenuItem "Traffic" {lens.traffic "Go to Traffic" primary agent=read} #lens.traffic
+    MenuItem "Held" {lens.held "Go to Held" primary agent=read} #lens.held
+    MenuItem "Map" {lens.map "Go to Map" primary agent=read} #lens.map
+    MenuItem "Findings" {findings.show "Go to Findings" primary agent=read} #findings.show
+    MenuItem "Signals" {lens.signals "Go to Signals" primary agent=read} #lens.signals
+    MenuItem "Jobs" {lens.jobs "Go to Jobs" primary agent=read} #lens.jobs
+    MenuItem "Apprentice" {apprentice.show "Go to Apprentice" primary agent=read} #apprentice.show
+    MenuItem "Start the tutorial" {tutorial.start "Start the tutorial" primary} #tutorial.start
+    MenuItem "Practice tasks" {tutorial.practice "Practice tasks" primary} #tutorial.practice
+    MenuItem "Open example project" {example.open "Open example project" primary} #example.open
+    MenuItem "Recast" {recast.switch_to "Go to Recast" primary agent=read} #recast.switch_to
+    MenuItem "Ritual" {tab.select.4 "Go to Ritual" primary agent=read} #tab.select.4
+    MenuItem "Transmuter" {tab.select.7 "Go to Transmuter" primary agent=read} #tab.select.7
+    MenuItem "Scry" {tab.select.8 "Go to Scry" primary agent=read} #tab.select.8
+    MenuItem "HEXE's browser" {browser.launch "Open HEXE's browser…" primary} #browser.launch
+    MenuItem "Dashboard" {tab.select.1 "Go to Dashboard" primary agent=read} #tab.select.1
+    MenuItem "Settings" {settings.show "Go to Settings" primary agent=read} #settings.show
+    MenuItem "Extensions" {extensions.show "Go to Extensions" primary agent=read} #extensions.show
+    MenuItem "Recast" {bench.open.1 "Go to bench item 1" primary agent=read} #bench.open.1
+    MenuItem "Ritual" {bench.open.2 "Go to bench item 2" primary agent=read} #bench.open.2
+    MenuItem "Scanner" {bench.open.3 "Go to bench item 3" primary agent=read} #bench.open.3
+  Menu "Mode" [collapsed] {shell.mode_menu "Open mode menu" navigation agent=read} #mode-menu
+    MenuItem "Insertion points" [disabled] {insertion.toggle "Reveal insertion points" primary} #insertion.toggle
+    MenuItem "Mark rows" [disabled] {mode.mark_rows "Mode: mark rows" primary} #mode.mark_rows
+    MenuItem "Resize panes" [disabled] {mode.resize "Mode: resize panes" primary} #mode.resize
+    MenuItem "Intercept" {proxy.intercept_toggle "Toggle intercept" primary} #proxy.intercept_toggle
+  Menu "Space" [collapsed] {leader.open "Open Space menu" navigation agent=read} #space-menu
+    MenuItem "Traffic" {lens.traffic "Go to Traffic" primary agent=read} #lens.traffic
+    MenuItem "Held" {lens.held "Go to Held" primary agent=read} #lens.held
+    MenuItem "Map" {lens.map "Go to Map" primary agent=read} #lens.map
+    MenuItem "Findings" {findings.show "Go to Findings" primary agent=read} #findings.show
+    MenuItem "Signals" {lens.signals "Go to Signals" primary agent=read} #lens.signals
+    MenuItem "Jobs" {lens.jobs "Go to Jobs" primary agent=read} #lens.jobs
+    MenuItem "Apprentice" {apprentice.show "Go to Apprentice" primary agent=read} #apprentice.show
+    MenuItem "views…" {shell.view_menu "Open view menu" primary agent=read} #shell.view_menu
+    MenuItem "include" {target.scope.include "Add to scope" primary} #target.scope.include
+    MenuItem "exclude" {target.scope.exclude "Exclude from scope" primary} #target.scope.exclude
+    MenuItem "run ▸" [disabled] {target.run_action "Run action on service…" primary} #target.run_action
+    MenuItem "in Traffic" [disabled] {map.show_in_traffic "Show these requests in Traffic" primary} #map.show_in_traffic
+    MenuItem "filter" {nav.search "Search or filter" primary} #nav.search
+    MenuItem "search bodies" [disabled] {find.search_bodies "Search bodies" primary} #find.search_bodies
+    MenuItem "pivot" {graph.pivot_open "Pivot (next actions)" primary} #graph.pivot_open
+    MenuItem "go to id…" [disabled] {find.go_to_id "Go to request id…" primary} #find.go_to_id
+    MenuItem "palette" {app.palette "Open command palette" primary agent=read} #app.palette
+    MenuItem "last 5 minutes" [disabled] {history.filter.since "Toggle history filter: last 5 minutes (since:5m)" primary} #history.filter.since
+    MenuItem "newest 500" [disabled] {history.filter.last "Toggle history filter: newest 500 (last:500)" primary} #history.filter.last
+    MenuItem "modes…" {shell.mode_menu "Open mode menu" primary agent=read} #shell.mode_menu
+    MenuItem "bench" {shell.bench "Show the bench" primary agent=read} #shell.bench
+    MenuItem "dashboard" {tab.select.1 "Go to Dashboard" primary agent=read} #tab.select.1
+    MenuItem "extensions" {extensions.show "Go to Extensions" primary agent=read} #extensions.show
+    MenuItem "settings" {settings.show "Go to Settings" primary agent=read} #settings.show
+    MenuItem "variables…" {vars.show "Variables…" primary} #vars.show
+    MenuItem "hooks…" {hooks.show "Hooks…" primary} #hooks.show
+    MenuItem "projects…" {project.menu "Projects…" primary} #project.menu
+    MenuItem "keys" {app.help "Show keyboard shortcuts" primary agent=read} #app.help
+    MenuItem "quit" {app.quit "Quit hexe" primary} #app.quit
+    MenuItem "scan with nmap…" {target.services.scan "Scan with nmap…" primary} #target.services.scan
+    MenuItem "import scan…" {target.services.import "Import scan…" primary} #target.services.import
+  Status "Status line" #status

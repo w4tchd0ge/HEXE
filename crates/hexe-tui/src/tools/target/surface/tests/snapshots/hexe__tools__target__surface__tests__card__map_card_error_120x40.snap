@@ -2,43 +2,43 @@
 source: crates/hexe-tui/src/tools/target/surface/tests/card.rs
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
- Map ▾ surface  scope 3  creds      in scope hide:404  3 │ POST /api/v1/cart   endpoint · shop.acme.test:443 · in scope 
-   ● in scope · ○ partly                 Req Status Sev. │                                                              
- ● ▼ shop.acme.test  192.0.2.10           23 ▄▄▄▄▄▄      │                                                              
-       22 ssh  OpenSSH 9.7p1                             │                                                              
-       80 http  nginx · not browsed                      │                                                              
-     ▼ 443 https  nginx 1.24.0            23 ▄▄▄▄▄▄      │                                                              
-         /  GET                            1 ▄▄▄▄▄▄      │                                                              
-         /account  GET                     2 ▄▄▄▄▄▄      │                                                              
-         /admin  GET                       1 ▄▄▄▄▄▄      │                  This card could not be read                 
-       ▼ /api/v1                          12 ▄▄▄▄▄▄      │                  Enter or click to try again                 
-▸          cart  POST                      4 ▄▄▄▄▄▄ HIGH │ database is locked·[31mxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… 
-           debug  unseen · ffuf 403                      │                                                              
-           export  GET  ?fmt ?from         1 ▄▄▄▄▄▄ MED  │                                                              
-           orders  GET                     2 ▄▄▄▄▄▄      │                                                              
-         ▼ users                           5 ▄▄▄▄▄▄      │                                                              
-             1  GET                        1 ▄▄▄▄▄▄      │                                                              
-           ▶ 42  GET PUT DELETE            3 ▄▄▄▄▄▄      │                                                              
-             9001  GET                     1 ▄▄▄▄▄▄      │                                                              
-         /backup  unseen · ffuf 200                      │                                                              
-         /favicon.ico  GET                 1 ▄▄▄▄▄▄      │─ #23 · recast · 11:07:03 UTC ──── 194 B · 4 ms   brief  raw ─
-         /login  POST                      1 ▄▄▄▄▄▄      │ POST /api/v1/cart HTTP/1.1                                   
-         /search  GET  ?page ?q ?sort      3 ▄▄▄▄▄▄      │ Cookie: sid=c0ffee1234                                       
-       ▶ /static  2 files                  2 ▄▄▄▄▄▄      │ Content-Type: application/json                               
-       8080 http  Jetty 11 · not browsed                 │ +2 Host · Content-Length                                     
- ● ▼ fs01.corp.acme.test  192.0.2.20                     │ {"sku":"A-1001","qty":-3,"coupon":"WELCOME10"}               
-       445 smb  Windows Server 2016                 HIGH │ ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄ 
-       3389 rdp                                          │ HTTP/1.1 201 Created                                         
-       5985 winrm                                        │ Content-Type: application/json                               
- × ▶ cdn.acme.test  443 https             12 ▄▄▄▄▄▄      │ +1 Content-Length                                            
-                                                         │ {"ok": true, "items": -3}                                    
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
- cart │ Intercept off       Enter retry · Esc back · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+ ← Places     Map hosts │ /   in scope hide:404 hide:static  3 │ POST /api/v1/cart                  endpoint · in scope 
+                        │ all  • visited 14  ◌ found 2         │  → Recast ^R   → Ritual  Traffic  Copy URL  × Exclude  
+ 3 hosts · 2 in scope   │     ssh 22  OpenSSH 9.7p1            │─ #23 · recast · 11:07:03 UTC ───── 194 B   brief  raw ─
+                        │     http 80  nginx · not browsed     │ POST /api/v1/cart HTTP/1.1                             
+ [x] http(s)          4 │   ▼ https 443  nginx 1.24.0  23      │ Cookie: sid=c0ffee1234                                 
+ [x] smb              1 │     • /  GET                  1      │ Content-Type: application/json                         
+ [x] ssh              1 │     • /account  GET           2      │ +2 Host · Content-Length                               
+ [x] rdp/vnc          1 │     • /admin  GET             1      │ {"sku":"A-1001","qty":-3,"coupon":"WELCOME10"}         
+ [x] other            1 │     ▼ /api/v1                12      │ ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄ 
+                        │▸      • cart  POST            4 HIGH │ HTTP/1.1 201 Created                                   
+▸● shop.acme.test    23 │       ◌ debug  found by ffuf 403     │ Content-Type: application/json                         
+ ● fs01.corp.acme.test  │       • export  GET  ?fmt …   1 MED  │ +1 Content-Length                                      
+ × cdn.acme.test     12 │       • orders  GET           2      │ {"ok": true, "items": -3}                              
+                        │       ▼ users                 5      │                                                        
+                        │         • 1  GET              1      │                                                        
+                        │         ▶ 42  GET PUT DELE…   3      │                                                        
+                        │         • 9001  GET           1      │                                                        
+                        │     ◌ /backup  found by ffuf 200     │                                                        
+                        │     • /favicon.ico  GET       1      │                                                        
+                        │     • /login  POST            1      │                                                        
+                        │     • /search  GET  ?page …   3      │                                                        
+                        │     ▶ /static  2 files        2      │                                                        
+                        │     http 8080  Jetty 11 · not brows… │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │               This card could not be read              
+                        │                                      │               Enter or click to try again              
+                        │                                      │ database is locked·[31mxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… 
+  Scope rules       3 › │                                      │                                                        
+  Credentials         › │                                      │                                                        
+                        │                                      │                                                        
+  Apprentice          0 │                                      │                                                        
+  ○ off                 │                                      │                                                        
+ Map › cart │ Intercept off           Enter retry · Esc back · M-V views · F8 mode · ^G go to · ^P palette · Space menu

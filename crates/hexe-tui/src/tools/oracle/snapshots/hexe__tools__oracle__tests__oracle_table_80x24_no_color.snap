@@ -1,10 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/oracle/tests.rs
-assertion_line: 1309
 expression: none
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
-    · 1-68 default
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0
+    · 1-79 default u
  Signals ▾ oracle ▾  │ Interactions 4 ▾ · oast.fun ✓ 22:23:32 UTC [ Poll now ]
     · 0-1 r | 1-9 default br | 9-10 default | 11-17 default bu | 18-22 default | 23-37 default bu | 38-78 default
  Payload  ssrf1.c58bduhe008dovpvhvugmz6kfa5g00001.oast.fun         [ Copy new ]
@@ -13,8 +12,8 @@ expression: none
     · 0-1 default | 2-16 default b | 17-80 default
 dns http smtp  payload:all
     · 0-26 default
-     # UTC      Type Payload   Custom Client IP       Detail
-    · 5-60 default b
+    #▲ UTC      Type Payload   Custom Client IP       Detail
+    · 4-60 default b
     10 22:23:30 DNS  …a5g00001 —      192.0.2.53      NS query
     · 4-62 default
     11 22:23:31 DNS  …a5g00001 ssrf1  192.0.2.53      A query
@@ -27,8 +26,8 @@ dns http smtp  payload:all
 
 
 
-─ Interaction #12 · HTTP ───────────────────────────────────────────────────────
-    · 0-80 default
+─ Interaction #12 · HTTP ───────────────────────────────────── brief  raw  hex ─
+    · 0-68 default | 70-73 default bu | 75-80 default
  from 203.0.113.7:51544 · ssrf1 · Copied · 22:23:32 UTC
     · 1-55 default
  payload ssrf1.c58bduhe008dovpvhvugmz6kfa5g00001.oast.fun
@@ -39,11 +38,11 @@ dns http smtp  payload:all
     · 1-4 default b | 5-16 default | 79-80 default b
  Host: ssrf1.c58bduhe008dovpvhvugmz6kfa5g00001.oast.fun                        █
     · 1-55 default | 79-80 default b
- User-Agent: curl/8.5.0                                                        █
-    · 1-23 default | 79-80 default b
- Accept: */*                                                                   █
-    · 1-12 default | 79-80 default b
-                                                                               │
-    · 79-80 default
+ User-Agent: curl/8.5.0                                                        │
+    · 1-80 default
+ Accept: */*                                                                   │
+    · 1-80 default
+  112 B │ / find
+    · 2-16 default
  Signals │ Intercept off  M-C copy payload · ^G go to · ^P palette · Space menu
     · 1-8 default b | 9-24 default | 26-29 default b | 30-44 default | 45-47 default b | 48-55 default | 56-58 default b | 59-68 default | 69-74 default b | 75-79 default

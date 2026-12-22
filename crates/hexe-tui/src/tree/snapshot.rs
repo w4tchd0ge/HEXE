@@ -2,7 +2,7 @@
 //! per node in tree order, two spaces of indent per level.
 //!
 //! ```text
-//! Role(detail) "label" = value — description [state, …] {action "Label" kind, …} ctx=… count=total@first #key
+//! Role(detail) "label" = value — description [state, …] {action "Label" kind, …} ctx=… count=total@first entity=… #key
 //! ```
 //!
 //! Only the parts a node has are written. HEXE's own text is quoted
@@ -16,7 +16,7 @@
 use std::fmt::Write as _;
 
 use hexe_core::http::display::is_hidden_char;
-use hexe_core::tree::{AgentExposure, Origin, TreeText};
+use hexe_core::tree::{AgentExposure, NodeKey, Origin, TreeText};
 
 use super::build::{Node, Tree};
 
@@ -24,9 +24,55 @@ use super::build::{Node, Tree};
 pub fn snapshot(tree: &Tree) -> String {
     let mut out = String::new();
     for n in tree.preorder() {
-        line(&mut out, n);
+        line(&mut out, n, n.depth, false);
     }
     out
+}
+
+/// `node` and its descendants in the snapshot format, indented from
+/// `node.depth - base` (the tree watch, `semantic-tree.md` §11). With
+/// `redact`, a target's text is its byte length (see [`marked`]).
+pub fn subtree(tree: &Tree, node: &Node, base: u16, redact: bool) -> String {
+    let mut out = String::new();
+    let mut stack = vec![node];
+    while let Some(n) = stack.pop() {
+        line(&mut out, n, n.depth.saturating_sub(base), redact);
+        stack.extend(tree.children(n).iter().rev());
+    }
+    out
+}
+
+/// One node's line in the snapshot format at indent `depth` (no newline).
+pub fn node_line(n: &Node, depth: u16, redact: bool) -> String {
+    let mut out = String::new();
+    line(&mut out, n, depth, redact);
+    out.pop();
+    out
+}
+
+/// A text as the snapshot writes it: `"HEXE's"`, `«target's»`,
+/// `plugin(id)«plugin's»`. With `redact` every text but HEXE's own is
+/// replaced by its byte length, `‹12 bytes›` / `plugin(id)‹12 bytes›` (no
+/// untrusted text can forge it: it is always inside `«…»`, whose markers
+/// it cannot contain).
+pub fn marked(t: &TreeText, redact: bool) -> String {
+    let mut out = String::new();
+    text(&mut out, t, redact);
+    out
+}
+
+/// A key's segment as the snapshot writes it. With `redact`, an entity's
+/// ref (a host, a path: target text) and a plugin's own key are their
+/// byte length.
+pub fn key_text(key: &NodeKey, redact: bool) -> String {
+    match key {
+        NodeKey::Entity(e) if redact => format!("entity:‹{} bytes›", e.to_string().len()),
+        // A plugin's key may carry what it read from a target (a row's host).
+        NodeKey::Plugin { plugin, key } if redact => {
+            format!("plugin:{}:‹{} bytes›", escape_untrusted(plugin), key.len())
+        }
+        k => escape_untrusted(&k.encoded()),
+    }
 }
 
 /// `tree__<view>__<scenario>.txt`, or `None` unless both names are
@@ -65,7 +111,25 @@ pub fn escape_untrusted(text: &str) -> String {
     out
 }
 
-fn text(out: &mut String, t: &TreeText) {
+fn text(out: &mut String, t: &TreeText, redact: bool) {
+    // A plugin's text may be what it read from a target, and a future
+    // origin is untrusted: with `redact` only HEXE's own text stays.
+    if redact && t.origin != Origin::Hexe {
+        match &t.origin {
+            Origin::Plugin(id) => {
+                let _ = write!(
+                    out,
+                    "plugin({})‹{} bytes›",
+                    escape_untrusted(id),
+                    t.text.len()
+                );
+            }
+            _ => {
+                let _ = write!(out, "‹{} bytes›", t.text.len());
+            }
+        }
+        return;
+    }
     let body = escape_untrusted(&t.text);
     match &t.origin {
         Origin::Hexe => {
@@ -84,23 +148,28 @@ fn text(out: &mut String, t: &TreeText) {
     }
 }
 
-fn line(out: &mut String, n: &Node) {
-    for _ in 0..n.depth {
+fn line(out: &mut String, n: &Node, depth: u16, redact: bool) {
+    for _ in 0..depth {
         out.push_str("  ");
     }
     out.push_str(n.role.name());
     if let Some(d) = n.role.detail() {
-        let _ = write!(out, "({})", escape_untrusted(&d));
+        // An entity's ref is target text (a host, a path).
+        if redact && matches!(n.role, hexe_core::tree::Role::EntityRef(_)) {
+            let _ = write!(out, "(‹{} bytes›)", d.len());
+        } else {
+            let _ = write!(out, "({})", escape_untrusted(&d));
+        }
     }
     out.push(' ');
-    text(out, &n.label);
+    text(out, &n.label, redact);
     if let Some(v) = &n.value {
         out.push_str(" = ");
-        text(out, v);
+        text(out, v, redact);
     }
     if let Some(d) = &n.description {
         out.push_str(" — ");
-        text(out, d);
+        text(out, d, redact);
     }
     if !n.state.is_empty() {
         out.push_str(" [");
@@ -120,7 +189,7 @@ fn line(out: &mut String, n: &Node) {
             }
             out.push_str(&escape_untrusted(a.name.as_str()));
             out.push(' ');
-            text(out, &a.label);
+            text(out, &a.label, redact);
             out.push(' ');
             out.push_str(a.kind.word());
             if a.agent != AgentExposure::Never {
@@ -135,6 +204,14 @@ fn line(out: &mut String, n: &Node) {
     if let Some(c) = n.count {
         let _ = write!(out, " count={}@{}", c.total, c.first_shown);
     }
-    let _ = write!(out, " #{}", escape_untrusted(&n.key.encoded()));
+    if let Some(e) = &n.entity {
+        // An entity's ref is target text (a host, a path).
+        if redact {
+            let _ = write!(out, " entity=‹{} bytes›", e.to_string().len());
+        } else {
+            let _ = write!(out, " entity={}", escape_untrusted(&e.to_string()));
+        }
+    }
+    let _ = write!(out, " #{}", key_text(&n.key, redact));
     out.push('\n');
 }

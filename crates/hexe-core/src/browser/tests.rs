@@ -91,6 +91,7 @@ fn spec_for(h: &Harness, profile: &Path, url: &str) -> args::ArgsSpec {
         extra_disable_features: vec![],
         start_url: url.into(),
         bridge_port: None,
+        user_extensions: vec![],
     }
 }
 
@@ -317,6 +318,26 @@ fn unconnected(peer: &str) -> bool {
     peer.ends_with(" 0.0.0.0:0") || peer.ends_with(&format!(" [{}]:0", "0".repeat(32)))
 }
 
+/// True for a loopback X11 display socket (`127.0.0.1:60NN`, `[::1]:60NN`,
+/// the /proc/net/tcp6 hex form of `::1`): the browser's own display
+/// connection never leaves the box, so it is not egress (QA-2510).
+fn x11_display(peer: &str) -> bool {
+    let Some((_, addr)) = peer.split_once(' ') else {
+        return false;
+    };
+    let Some((host, port)) = addr.rsplit_once(':') else {
+        return false;
+    };
+    let Ok(port) = port.parse::<u16>() else {
+        return false;
+    };
+    if !(6000..6100).contains(&port) {
+        return false;
+    }
+    let host = host.trim_start_matches('[').trim_end_matches(']');
+    host.starts_with("127.") || host == "::1" || host == "00000000000000000000000001000000"
+}
+
 /// One browser run with `argv` for `wait`, sampling its sockets; returns
 /// the peers seen and the most readable processes in one sample.
 async fn run_and_watch(
@@ -421,7 +442,12 @@ async fn startup_and_idle(wait: Duration, with_hexglass: bool) {
         .unwrap_or_else(|| listener.clone());
     let foreign: Vec<_> = peers
         .iter()
-        .filter(|p| !unconnected(p) && !p.ends_with(&listener) && !p.ends_with(&bridge_addr))
+        .filter(|p| {
+            !unconnected(p)
+                && !x11_display(p)
+                && !p.ends_with(&listener)
+                && !p.ends_with(&bridge_addr)
+        })
         .collect();
     if let Some(b) = &bridge {
         let c = b.counters();
@@ -747,6 +773,11 @@ async fn b_webrtc_sends_no_udp_around_the_proxy_with_hexglass() {
 }
 
 async fn webrtc_case(with_hexglass: bool) {
+    webrtc_case_with(with_hexglass, false).await;
+}
+
+/// [`webrtc_case`], optionally with the BX-E probe extension loaded.
+async fn webrtc_case_with(with_hexglass: bool, with_ext: bool) {
     let Some(found) = browser_or_skip("b_webrtc") else {
         return;
     };
@@ -792,6 +823,14 @@ async fn webrtc_case(with_hexglass: bool) {
         let b = hexglass(&h, &prof.path).await;
         spec.bridge_port = Some(b.local_addr().port());
         Some(b)
+    } else {
+        None
+    };
+    let _probe = if with_ext {
+        let (port, _) = user_ext_egress::sentinel().await;
+        let src = user_ext_egress::probe_extension(port, None, false, false);
+        spec.user_extensions = user_ext_egress::install_probe(&prof.path, src.path());
+        Some(src)
     } else {
         None
     };
@@ -998,6 +1037,13 @@ async fn b_typing_in_the_omnibox_sends_nothing_with_hexglass() {
 }
 
 async fn typing_case(with_hexglass: bool) {
+    typing_case_with(with_hexglass, false).await;
+}
+
+/// [`typing_case`], optionally with the BX-E probe extension loaded (its
+/// own requests, to `*.ext.test` and a loopback sentinel, are not typing
+/// traffic).
+async fn typing_case_with(with_hexglass: bool, with_ext: bool) {
     let Some(found) = browser_or_skip("b_typing") else {
         return;
     };
@@ -1016,6 +1062,14 @@ async fn typing_case(with_hexglass: bool) {
         let b = hexglass(&h, &prof.path).await;
         spec.bridge_port = Some(b.local_addr().port());
         Some(b)
+    } else {
+        None
+    };
+    let _probe = if with_ext {
+        let (port, _) = user_ext_egress::sentinel().await;
+        let src = user_ext_egress::probe_extension(port, None, false, false);
+        spec.user_extensions = user_ext_egress::install_probe(&prof.path, src.path());
+        Some(src)
     } else {
         None
     };
@@ -1066,6 +1120,9 @@ async fn typing_case(with_hexglass: bool) {
     let leaked: Vec<_> = seeded
         .iter()
         .filter(|(host, _, _)| !SEEDED_RESIDUE.contains(&host.as_str()))
+        .filter(|(host, _, _)| {
+            !(with_ext && (host.ends_with(user_ext_egress::EXT_HOSTS) || host == "127.0.0.1"))
+        })
         .collect();
     assert!(leaked.is_empty(), "typing sent requests: {leaked:?}");
 }
@@ -1229,3 +1286,6 @@ async fn b_hexglass_menu_connects_and_a_page_is_refused() {
     );
     bridge.shutdown().await;
 }
+
+#[path = "user_ext_egress_tests.rs"]
+mod user_ext_egress;

@@ -101,6 +101,10 @@ pub struct Peek {
     /// Its rule draws the focus cue (`━ ▸`, U9: the Map card's preview takes
     /// focus; Traffic's peek never does).
     pub focused: bool,
+    /// The host's own switch on the rule: each view and whether it is lit
+    /// (the Map's preview offers the message role's views). Empty: `brief
+    /// raw` by [`Peek::view`].
+    pub switch: Vec<(ViewCmd, bool)>,
 }
 
 impl Peek {
@@ -114,6 +118,32 @@ impl Peek {
     /// Closes it.
     pub fn close(&mut self) {
         self.open = false;
+    }
+
+    /// The switch on its rule: (label, action, lit).
+    pub fn items(&self) -> Vec<(&'static str, Action, bool)> {
+        if self.switch.is_empty() {
+            return switch_items(self.view).to_vec();
+        }
+        self.switch
+            .iter()
+            .filter_map(|(view, lit)| {
+                let label = match view {
+                    ViewCmd::Brief => "brief",
+                    ViewCmd::Raw => "raw",
+                    ViewCmd::Hex => "hex",
+                    ViewCmd::Decoded => crate::tools::decoded::SWITCH,
+                    ViewCmd::Peek => return None,
+                };
+                Some((label, Action::View(*view), *lit))
+            })
+            .collect()
+    }
+
+    /// Cells its switch takes on the rule.
+    fn switch_cells(&self) -> u16 {
+        let labels: Vec<&str> = self.items().iter().map(|(l, _, _)| *l).collect();
+        switch_width(&labels)
     }
 
     /// The brief scroll of `part` (0 request, 1 response) for record `id`
@@ -1249,6 +1279,13 @@ pub fn render(
             }
         }
     }
+    draw_dividers(&parts, frame, theme);
+    drawn
+}
+
+/// Draws what parts the two messages: the dashed rule (stacked) or the
+/// `│` column (side by side).
+pub fn draw_dividers(parts: &Parts, frame: &mut Frame, theme: &Theme) {
     if let Some(d) = parts.dashed.filter(|d| d.height > 0) {
         let glyph = theme.glyphs.dashed_rule();
         let n = usize::from(d.width.saturating_sub(2));
@@ -1268,7 +1305,6 @@ pub fn render(
                 .set_string(sep.x, y, crate::shell::SEPARATOR, style);
         }
     }
-    drawn
 }
 
 /// Rows the brief of `ed` asks for (logical lines, counted up to a cap so
@@ -1286,7 +1322,7 @@ fn push_fold(fold: Option<Rect>, hits: &mut HitMap) {
 }
 
 /// The muted line where a response would be.
-fn no_response(s: &HistorySummary, area: Rect, frame: &mut Frame, theme: &Theme) {
+pub fn no_response(s: &HistorySummary, area: Rect, frame: &mut Frame, theme: &Theme) {
     if area.is_empty() {
         return;
     }
@@ -1299,7 +1335,7 @@ fn no_response(s: &HistorySummary, area: Rect, frame: &mut Frame, theme: &Theme)
 
 /// The peek's rule: the exchange header, the comment, the response meta
 /// and the view switch (fitted as the module docs say).
-fn draw_rule(
+pub fn draw_rule(
     peek: &Peek,
     s: Subject<'_>,
     line1_shown: bool,
@@ -1313,7 +1349,7 @@ fn draw_rule(
     let size = s.response.and(sum.response_len);
     let metas = meta_variants(status, size, response_took(sum, s.response.is_some()));
     let heads = exchange_headers(sum, s.now);
-    let switch = switch_width(&["brief", "raw"]);
+    let switch = peek.switch_cells();
     // `─ ` + header + ` ` … ` ` + meta + `  ` + switch + `─`.
     let fits = |head: &str, meta: &[String]| -> bool {
         let meta_w = if meta.is_empty() {
@@ -1369,8 +1405,8 @@ fn draw_switch_on_rule(
     hits: &mut HitMap,
     theme: &Theme,
 ) -> u16 {
-    let items = switch_items(peek.view);
-    let sw = switch_width(&["brief", "raw"]);
+    let items = peek.items();
+    let sw = peek.switch_cells();
     let right = rect.right().saturating_sub(1);
     let sx = right.saturating_sub(sw);
     if sx <= rect.x + 2 {

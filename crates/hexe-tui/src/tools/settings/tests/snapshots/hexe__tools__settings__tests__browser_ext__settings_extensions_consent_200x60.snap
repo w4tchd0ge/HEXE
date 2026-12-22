@@ -1,0 +1,64 @@
+---
+source: crates/hexe-tui/src/tools/settings/tests/browser_ext.rs
+expression: app.screen()
+---
+ intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0 
+ ◆               │ Settings ▾ / filter…                                                                                                                                                                 
+                 │─ Sections ───────────────│─ Browser · [browser] ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Traffic      – │   Proxy                  │   Binary                unset · searches PATH                               Empty searches PATH · extra flags: config.toml only                           
+  Held         0 │   Scope                  │   Profile               [project]  throwaway                       1 of 2   Keep the profile with the project, or fresh each launch                       
+  Map          0 │ ▸ Browser                │   Refuse out of scope   [ ] off                                             Opt-in: refuse out of scope · excluded: always refused                        
+  Findings     – │   Display                │                                                                                                                                                           
+  Signals      0 │   Mouse                  │   Extensions ────────────────────────────────────────                                                                                                     
+  Jobs         0 │   Clipboard              │   Unpacked extension folders · turned on per project · their traffic goes through HEXE                                                                    
+                 │   Render                 │ ▸ [x] cookie-editor  ! changed · allow again · 1.4.2 · cookies, storage · #3f9a1c0b  /home/u/extensions/cookie-editor                                     
+  Bench          │   Oracle                 │   [x] json-viewer    allowed · 1.4.2 · storage · #3f9a1c0b  /home/u/extensions/json-viewer                                                                
+  Recast       0 │   Apprentice             │   [ ] vpn-helper     ! refused · asks for proxy  /home/u/extensions/vpn-helper                                                                            
+  Ritual       0 │   Scanner                │   ! this project turns on dark\x1b[31mreader, which is not in your list                                                                                   
+  Scanner      0 │   Jobs                   │   [ Allow this project's extensions… ]                                                                                                                    
+                 │   Findings               │   + add extension                                                                                                                                         
+                 │   Target                 │                                                                                                                                                           
+                 │   Wordlists              │                                                                                                                                                           
+                 │   Startup                │                                                                                                                                                           
+                 │     Tutorial             │                                                                                                                                                           
+                 │   Logging                │                                                                                                                                                           
+                 │   Keymap                 │                                                                                                                                                           
+                 │ ── read-only ──          │                                                                                                                                                           
+                 │   Editors                │                                                                                                                                                           
+                 │     Tools                │                                                                                                                                                           
+                 │     Actions              │     ┏ Allow this project's browser extensions? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                  
+                 │     Project              │     ┃                                                                                                  ┃                                                  
+                 │   Files                  │     ┃  This project turns on 1 browser extension that is not allowed on this machine (files changed    ┃                                                  
+                 │                          │     ┃  since you allowed them, or a received project). Extensions run inside HEXE's browser and can    ┃                                                  
+                 │                          │     ┃  read every page it opens:                                                                       ┃                                                  
+                 │                          │     ┃  · cookie-editor · ! changed · allow again · 1.4.2 · cookies, storage · #3f9a1c0b ·              ┃                                                  
+                 │                          │     ┃  /home/u/extensions/cookie-editor                                                                ┃                                                  
+                 │                          │     ┃  An allowed extension loads until its files change. Not now: HEXE's browser opens without them.  ┃                                                  
+                 │                          │     ┃                                Tab then Enter allows · Esc not now                               ┃                                                  
+                 │                          │     ┃                                                                                                  ┃                                                  
+                 │                          │     ┃                                     [ Allow ]   [ Not now ]                                      ┃                                                  
+                 │                          │     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                                  
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │ [browser.extensions] cookie-editor ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Apprentice   0 │                          │ An unpacked extension folder · Space: on for this project · Enter: folder · Del: remove                                                                   
+  ○ off          │                          │ On: its files as they are now are allowed on this machine · Changed files ask again before HEXE's browser loads them                                      
+ Settings › Allow this project's browser extensions? │ Intercept off

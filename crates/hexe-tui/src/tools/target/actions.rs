@@ -327,6 +327,28 @@ pub enum TargetCmd {
     /// click; not bindable).
     #[allow(dead_code)] // the minimap is a scroll bar since playtest A3
     MapScrollTo(u64),
+    /// Map hosts page (MAP-E2): `← Places`, the left bar shows the places
+    /// again and the hosts go back into the Map's rows.
+    MapPlaces,
+    /// Map hosts page (MAP-E2): the hosts on the left bar again; the keys
+    /// go to them.
+    MapHosts,
+    /// Map hosts page (MAP-E2): check or uncheck a kind of service.
+    MapKind(super::kinds::Kind),
+    /// Map (MAP-E2): list every path, the visited ones, or the ones only
+    /// found.
+    MapSeen(super::kinds::Seen),
+    /// Map (MAP-E2): the insertion points of the selected path's newest
+    /// request, in Recast (opens a tab; sends nothing).
+    MapInsertionPoints,
+    /// Map sources (MAP-SRC): the file browser of a listed share.
+    Share(ShareCmd),
+    /// Select row `n` of the Map (a row's own node action; a click is the
+    /// row's press; not bindable).
+    MapSelectRow(u64),
+    /// Scroll the Map's hosts page one step (`true`: down; the wheel; not
+    /// bindable).
+    MapHostsScroll(bool),
     /// Map lens (U9): back one node in the card's breadcrumb trail.
     MapBack,
     /// Map lens (U9): forward one node in the card's breadcrumb trail.
@@ -395,6 +417,65 @@ pub enum TargetCmd {
     EditResetAt(u16),
     /// Edit command: choice `n` of the open field's menu. Not bindable.
     EditPick(u16),
+}
+
+/// What the Map's file browser can do (MAP-SRC, `docs/ux/map.md` §32).
+/// Only [`ShareCmd::Relist`], [`ShareCmd::Download`] and opening a folder
+/// nobody listed start a tool, and each asks first (rule 9).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ShareCmd {
+    /// Open the file browser on the selected share row (from the store).
+    Open,
+    /// Back to the services.
+    Close,
+    /// Up one folder (at the share's top: back to the services).
+    Up,
+    /// List the shown folder again (one request, after its confirmation).
+    Relist,
+    /// Download the selected file as evidence (asks for every file).
+    Download,
+    /// Copy the selected entry's UNC path.
+    CopyPath,
+    /// Which entries the listing shows.
+    Show(ShareChip),
+    /// Go to folder `n` of the path (0: the share's top; a crumb's click).
+    Crumb(u16),
+    /// Go to row `n` of the parent column (a click).
+    Parent(u64),
+    /// Select row `n` of the listing (a row's own node action).
+    Select(u64),
+}
+
+/// The file browser's chips: the folder, or a flat answer over the share.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum ShareChip {
+    /// The shown folder.
+    #[default]
+    All,
+    /// Everything a re-list marked `+ − ~`.
+    Changed,
+    /// Names that often hold secrets.
+    Interesting,
+    /// Folders nobody has listed.
+    NotOpened,
+    /// The find's hits, over every listed share.
+    Find,
+}
+
+impl ShareChip {
+    /// The chips of the bar, in order.
+    pub const BAR: [ShareChip; 4] = [Self::All, Self::Changed, Self::Interesting, Self::NotOpened];
+
+    /// Its word on the bar.
+    pub fn word(self) -> &'static str {
+        match self {
+            Self::All => "all",
+            Self::Changed => "changed",
+            Self::Interesting => "interesting",
+            Self::NotOpened => "not opened",
+            Self::Find => "find",
+        }
+    }
 }
 
 impl TargetCmd {
@@ -482,6 +563,29 @@ impl TargetCmd {
             Self::CredTest,
             Self::CredRecheck,
             Self::MapPeek,
+            Self::MapPlaces,
+            Self::MapHosts,
+            Self::MapKind(super::kinds::Kind::Http),
+            Self::MapKind(super::kinds::Kind::Smb),
+            Self::MapKind(super::kinds::Kind::Ssh),
+            Self::MapKind(super::kinds::Kind::Database),
+            Self::MapKind(super::kinds::Kind::Mail),
+            Self::MapKind(super::kinds::Kind::Remote),
+            Self::MapKind(super::kinds::Kind::Other),
+            Self::MapSeen(super::kinds::Seen::All),
+            Self::MapSeen(super::kinds::Seen::Visited),
+            Self::MapSeen(super::kinds::Seen::Found),
+            Self::MapInsertionPoints,
+            Self::Share(ShareCmd::Open),
+            Self::Share(ShareCmd::Close),
+            Self::Share(ShareCmd::Up),
+            Self::Share(ShareCmd::Relist),
+            Self::Share(ShareCmd::Download),
+            Self::Share(ShareCmd::CopyPath),
+            Self::Share(ShareCmd::Show(ShareChip::All)),
+            Self::Share(ShareCmd::Show(ShareChip::Changed)),
+            Self::Share(ShareCmd::Show(ShareChip::Interesting)),
+            Self::Share(ShareCmd::Show(ShareChip::NotOpened)),
             Self::MapShowInTraffic,
             Self::MapFocusCard,
             Self::MapBack,
@@ -759,6 +863,75 @@ impl TargetCmd {
             Self::MapScrollTo(_) => {
                 return ("mouse.map_scroll_to", "Scroll the Map tree", C::Mouse)
             }
+            Self::MapPlaces => ("map.places", "Map: back to Places on the left bar"),
+            Self::MapHosts => ("map.hosts", "Map: hosts on the left bar"),
+            Self::MapKind(k) => {
+                use super::kinds::Kind as K;
+                match k {
+                    K::Http => ("map.kind.http", "Map: show or hide http(s) services"),
+                    K::Smb => ("map.kind.smb", "Map: show or hide smb services"),
+                    K::Ssh => ("map.kind.ssh", "Map: show or hide ssh services"),
+                    K::Database => ("map.kind.database", "Map: show or hide database services"),
+                    K::Mail => ("map.kind.mail", "Map: show or hide mail services"),
+                    K::Remote => ("map.kind.remote", "Map: show or hide rdp/vnc services"),
+                    K::Other => ("map.kind.other", "Map: show or hide other services"),
+                }
+            }
+            Self::MapSeen(s) => {
+                use super::kinds::Seen as S;
+                match s {
+                    S::All => ("map.seen.all", "Map: list every path"),
+                    S::Visited => ("map.seen.visited", "Map: list visited paths only"),
+                    S::Found => ("map.seen.found", "Map: list found paths only"),
+                }
+            }
+            Self::MapInsertionPoints => (
+                "map.insertion_points",
+                "Insertion points of the selected path's request",
+            ),
+            Self::Share(c) => {
+                use ShareChip as F;
+                use ShareCmd as S;
+                match c {
+                    S::Open => ("shares.open", "Browse the selected share"),
+                    S::Close => ("shares.close", "Shares: back to the services"),
+                    S::Up => ("shares.up", "Shares: up one folder"),
+                    S::Relist => ("shares.relist", "Shares: list this folder again"),
+                    S::Download => ("shares.download", "Shares: download the selected file…"),
+                    S::CopyPath => ("shares.copy_path", "Shares: copy the selected path"),
+                    S::Show(F::All) => ("shares.show.all", "Shares: show the folder"),
+                    S::Show(F::Changed) => ("shares.show.changed", "Shares: show what changed"),
+                    S::Show(F::Interesting) => {
+                        ("shares.show.interesting", "Shares: show interesting names")
+                    }
+                    S::Show(F::NotOpened) => (
+                        "shares.show.not_opened",
+                        "Shares: show folders not opened yet",
+                    ),
+                    S::Show(F::Find) => {
+                        return (
+                            "mouse.shares_find",
+                            "Shares: show the find's hits",
+                            C::Mouse,
+                        )
+                    }
+                    S::Crumb(_) => {
+                        return ("mouse.shares_crumb", "Go to a folder of the path", C::Mouse)
+                    }
+                    S::Parent(_) => {
+                        return (
+                            "mouse.shares_parent",
+                            "Go to a folder beside this one",
+                            C::Mouse,
+                        )
+                    }
+                    S::Select(_) => return ("mouse.shares_select", "Select", C::Mouse),
+                }
+            }
+            Self::MapSelectRow(_) => return ("mouse.map_select_row", "Select", C::Mouse),
+            Self::MapHostsScroll(_) => {
+                return ("mouse.map_hosts_scroll", "Scroll the Map's hosts", C::Mouse)
+            }
             Self::MapBack => ("map.back", "Back one node in the Map card"),
             Self::MapForward => ("map.forward", "Forward one node in the Map card"),
             Self::MapCrumb(_) => return ("mouse.map_crumb", "Go to a Map card crumb", C::Mouse),
@@ -831,6 +1004,7 @@ mod tests {
         assert_eq!(ids.len(), all.len());
         assert!(all.iter().all(|c| c.meta().0.starts_with("target.")
             || c.meta().0.starts_with("map.")
+            || c.meta().0.starts_with("shares.")
             || c.meta().0.starts_with("edit_command.")));
         assert!(all.iter().all(|c| c.meta().2 != Category::Mouse));
         assert!(!all.contains(&TargetCmd::ToggleRow(0)), "not bindable");

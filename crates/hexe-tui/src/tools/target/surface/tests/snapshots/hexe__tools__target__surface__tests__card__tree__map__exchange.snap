@@ -1,0 +1,22 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests/card.rs
+expression: "crate::tree::snapshot(&tree)"
+---
+Window "HEXE" #root
+  Lens(map) "Map" = "site map" ctx=target #map
+    Region "Exchange" [focusable] ctx=list #exchange
+      Article "Exchange" ctx=map_card #lines
+        RequestView "Request" = «POST /api/v1/cart HTTP/1.1 · 174» [focusable, focused, read-only] {recast.send_to "Send to Recast" secondary, ritual.send_to "Send to Ritual (selection becomes a payload position)" secondary, transmuter.send_to "Send to Transmuter" secondary, scry.send_to "Send to Scry" secondary, exchange.show_in_traffic "Show this exchange in Traffic" secondary, save.request "Save request to file…" secondary, leader.open "Open Space menu" secondary} ctx=editor entity=request:23 #request
+          TabList "View" #view
+            Tab "brief" {view.brief "View: brief" primary agent=read} #brief
+            Tab "raw" [selected] {view.raw "View: raw" primary agent=read} #raw
+            Tab "hex" {view.hex "View: hex" primary agent=read} #hex
+          SearchBox "Find" [focusable, collapsed] {find.open "Find in message" primary agent=read, find.next "Find: next match" navigation agent=read, find.prev "Find: previous match" navigation agent=read, find.mode "Find: mode…" secondary, find.case "Find: match case" secondary, find.selection "Find: selection only" secondary, find.close "Find: close" secondary agent=read} ctx=text_input #find
+          Status "Size" = "174 B" #size
+        ResponseView "Response" = «HTTP/1.1 201 Created · 101» [focusable, read-only] {recast.send_to "Send to Recast" secondary, ritual.send_to "Send to Ritual (selection becomes a payload position)" secondary, transmuter.send_to "Send to Transmuter" secondary, scry.send_to "Send to Scry" secondary, exchange.show_in_traffic "Show this exchange in Traffic" secondary, save.response "Save response to file…" secondary, leader.open "Open Space menu" secondary} ctx=editor entity=request:23 #response
+          TabList "View" #view
+            Tab "raw" [selected] {view.raw "View: raw" primary agent=read} #raw
+            Tab "decoded" {view.decoded "View: decoded (content coding undone)" primary agent=read} #decoded
+            Tab "hex" {view.hex "View: hex" primary agent=read} #hex
+          SearchBox "Find" [focusable, collapsed] {find.open "Find in message" primary agent=read, find.next "Find: next match" navigation agent=read, find.prev "Find: previous match" navigation agent=read, find.mode "Find: mode…" secondary, find.case "Find: match case" secondary, find.selection "Find: selection only" secondary, find.close "Find: close" secondary agent=read} ctx=text_input #find
+          Status "Size" = "101 B · 4 ms" #size

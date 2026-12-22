@@ -269,7 +269,7 @@ typing keys (letters, `?`, Enter, arrows) for the widget.
 | Copy new Oracle payload | `Alt+C` (in an editor it inserts instead, see `[editor]`) |
 | Go to Oracle | `Alt+Shift+C` (`Alt+Shift+O` is never used: `ESC O` is the SS3 prefix) |
 | Toggle intercept | `Ctrl+T` (from any tool) |
-| Create finding from this (the selected request; an editor selection becomes its first highlight; never switches tools) | `Alt+F` (never `Ctrl+Shift+F`: without kitty it arrives as `Ctrl+F`, Forward) |
+| Create finding from this (the selected request; an editor selection becomes its first highlight; never switches tools) | `Alt+F` (never `Ctrl+Shift+F`: without kitty it arrives as `Ctrl+F`, Find) |
 | Add as evidence to finding (a picker of recent findings) | (palette and menus) |
 | Go to Findings | `Alt+Shift+F`; `F` in the navigation menu (`Ctrl+Shift+G` went to the menu, Q1) |
 | Open navigation menu (` Go to `; every context, text entry included) | `Ctrl+G`, `Ctrl+Shift+G` (*provisional*; without kitty `Ctrl+Shift+G` arrives as `Ctrl+G`, the same action) |
@@ -281,17 +281,18 @@ typing keys (letters, `?`, Enter, arrows) for the widget.
 | Show raw / rendered response, Save renderer as default for images / SVG / HTML / PDF | (chips and palette) |
 | Pan a page wider than the pane left / right, to its left / right edge (`render.pan_left`, `render.pan_right`, `render.pan_start`, `render.pan_end`; renderer audit run 5, R5-1) | no default chord (the user picks them; palette). With the Render view focused the unbound `←` / `→` pan by 8 columns and `Shift+←` / `Shift+→` go to the edges; the horizontal wheel and `Shift`+wheel pan too |
 | Next render image backend / protocol (this session), Save render image backend and protocol as default (`render.image_backend`, `render.image_protocol`, `render.save_image_defaults`) | (palette; [`docs/CONFIG.md`](CONFIG.md) `[render]`) |
-| Forward / drop intercepted message | `Ctrl+F` / `Ctrl+D` (act only in Proxy › Intercept; elsewhere, HTTP history included, a toast says where to go or `Nothing intercepted`) |
+| Find (`find.open`; user decision 2026-12-21): starts the search of whatever has the focus | `Ctrl+F` (from anywhere). A message pane opens its bottom bar (find; find and replace where the message can be edited: Recast's request, a held message), a list or table opens its filter, and with nothing to search a toast says so. In the bar: `Enter` / `Shift+Enter` next / previous match, `Tab` to the replace field (`Enter` there replaces), `Esc` closes; modes Plain, Regex (`${1}` groups), Escape (`\r \n \t \xNN`) and Recipe (a saved Transmuter recipe on each match); [`docs/ux/message-views.md`](ux/message-views.md) §3 |
+| Forward intercepted message | `Ctrl+Space` in Proxy (user decision 2026-12-21: the chord that casts in Recast; acts only in Proxy › Intercept, in HTTP history a toast says where to go or `Nothing intercepted`; from another tool: the palette) |
+| Drop intercepted message | `Ctrl+D` (acts only in Proxy › Intercept; elsewhere a toast says where to go or `Nothing intercepted`) |
 | Scry: Mark response as A (`scry.anchor`; the shown Recast response; again on the same one clears it) | `Shift+F12` (**provisional**) |
 | Scry: Compare with A (`scry.compare`; opens the Scry overlay, A vs the shown response) | `Ctrl+F12` (**provisional**) |
 | Scry: Clear anchor A (`scry.clear_anchor`) | (palette) |
 | Scanner: Mark row to compare (`scanner.mark`; the selected scan or issue as A, then B; again unmarks) | `m` in `[scanner]` (**provisional**, QC3; not `Space`, the Space menu there), row menu and palette |
 
-Because `Ctrl+F` is Forward, editor find (not built yet) takes
-`Alt+/`, with `F3` / `Shift+F3` for next / previous; read-only panes keep
-`/`. `Alt+F` is Create finding from this, in editors too
+`Ctrl+F` is Find since 2026-12-21 (it was Forward; Forward moved to
+`Ctrl+Space` in Proxy). `Alt+F` is Create finding from this, in editors too
 (`docs/ux/findings.md` §8). `Ctrl+Shift+F` has no default: a legacy
-terminal would deliver it as `Ctrl+F` and forward the held message.
+terminal would deliver it as `Ctrl+F`.
 Forward all and Toggle intercepting responses have no
 default key (palette and toolbar).
 
@@ -468,15 +469,20 @@ Ritual's Cancel attack in the template editor.
 Copy URL, Copy as curl command and Copy as HTTP request (`Message`
 category) have no default key; they are in the palette.
 
-Mouse on the tab strip: click selects, double-click renames, middle click
-closes, `+` opens a tab, `‹ ›` step. A click on the target bar edits it; a
-click on `↻` cancels the send.
+Mouse on the tab list (the left bar's page in Recast from 100 cells; under
+100 the context line's switcher): click selects, double-click renames,
+middle click closes, the wheel steps through the tabs. A click on the
+target edits it; a click on `↻ Cancel` cancels the send.
 
-Lens shell (Q2): the action bar under the context line has `[ Cast ]`,
-`[ Follow redirect ]` (only while a `3xx` waits and Follow redirects is
-off), `[ Cast Settings ]` and `[ + New ]`, each the same action as its key;
-the attempts strip on the context line (`attempts 1 200  2 400`) selects
-an attempt on click. Provisional keys:
+The action row under the context line (`docs/ux/recast.md` §A): the wide
+`▶ Cast`, the attempts between `‹ ›` (` 1 200   2 400 `, a click shows
+one), the method, `redirects on|off`, `→ Ritual`, `[ Follow redirect ]`
+(only while a `3xx` waits and Follow redirects is off) and, muted at the
+right, `Group…`, `Cast Settings` and `+ New`, each the same action as its
+key. The tab list's search (`recast.search`) looks through every tab and
+attempt; `recast.hit_next` / `recast.hit_prev` step between the marked
+hits (no default chords, `docs/ux/keybindings.md` §3.11). Provisional
+keys:
 
 | Action | Keys |
 |---|---|

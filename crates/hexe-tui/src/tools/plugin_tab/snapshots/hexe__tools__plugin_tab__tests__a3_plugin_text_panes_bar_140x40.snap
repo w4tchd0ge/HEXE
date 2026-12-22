@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/plugin_tab/tests.rs
-assertion_line: 4170
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                        
+ intercept off │ held 0                                0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                             findings 0 
  ◇ Host notes    host-notes                                                                                                                 
 ━ ▸ Details ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Log ───────────────────────────────────────────────────────────────
  key 0   value 0                                                     █│ log line 0 with some words                                         █

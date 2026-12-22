@@ -1,23 +1,22 @@
 ---
 source: crates/hexe-tui/src/tools/jobs/tests.rs
-assertion_line: 792
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                                                                    
+ intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0 
  ◆               │ tools  scans                                                                                                                                                                  6 jobs 
                  │━ ▸ Jobs · 1 queued ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ + Run a tool ━
-  Traffic      – │   Status        #   Action                       Target                                                                                                      UTC      Duration Exit  
+  Traffic      – │   Status        #▼  Action                       Target                                                                                                      UTC      Duration Exit  
   Held         0 │   ◷ queued      #6  nmap                         192.0.2.7                                                                                                   —        —        —     
   Map          0 │   ! interrupted #5  nmap                         scanme.example                                                                                              22:18:22 1m 03s   —     
   Findings     – │   ■ cancelled   #4  nmap                         10.0.0.0/24                                                                                                 22:17:22 1m 03s   —     
   Signals      0 │   ✗ failed      #3  subfinder                    example.com                                                                                                 22:16:22 1m 03s   1     
 ▸ Jobs         1 │   ✗ timed out   #2  ffuf                         https://app.test/FUZZ                                                                                       22:15:22 1m 03s   sig 15
                  │ ▸ ✓ done        #1  nmap                         10.0.0.1                                                                                                    22:14:22 1m 03s   0     
-                 │                                                                                                                                                                                      
   Bench          │                                                                                                                                                                                      
   Recast       0 │                                                                                                                                                                                      
   Ritual       0 │                                                                                                                                                                                      
   Scanner      0 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
                  │                                                                                                                                                                                      
                  │                                                                                                                                                                                      
                  │                                                                                                                                                                                      
@@ -54,12 +53,12 @@ expression: app.screen()
                  │                                                                                                                                                                                      
                  │                                                                                                                                                                                      
                  │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
   Apprentice   0 │                                                                                                                                                                                      
   ○ off          │                                                                                                                                                                                      
-                 │                                                                                                                                                                                      
-                 │                                                                                                                                                                                      
-  Proxy          │                                                                                                                                                                                      
-  ○ 127.0.0.1    │                                                                                                                                                                                      
-    :8080        │                                                                                                                                                                                      
-  Intercept off  │                                                                                                                                                                                      
  Jobs › 6/6 │ Intercept off                                                                        r again · Enter results · n run · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

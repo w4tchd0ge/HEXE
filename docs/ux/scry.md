@@ -551,6 +551,48 @@ hang; `Esc` closes as always.
 mouse selection works in the side-by-side editors only; the overlay has no
 context menu.
 
+## 11. Tree schema [ST5, built]
+
+Scry (the Comparer) on the semantic tree (`docs/arch/semantic-tree.md` §16 WP-T5,
+D13; builder `crates/hexe-tui/src/tools/scry/tree.rs`, pinned by
+`tree__scry__two-items` in `tools/scry/snapshots/` and the `tree__scry__*.txt`
+captures). Ported as it is (user 2026-12-17): the screens did not change. Each
+frame builds the tree with the rows each list draws and the bar groups that fit
+(the rest `HIDDEN`); pane titles and list rows are drawn from the nodes and every
+click region is placed as its node (a bar button's press is its node's action, a
+row keeps its `Row` press, the diffs their editor gestures). Keys after `#`,
+`«…»` is target-written text. No node action is offered to agents.
+
+```text
+Window "HEXE"                                                              #root
+└─ Place(scry) "Scry"  ctx=scry                                             #scry
+   ├─ Region "Item 1" = "Item 1 · #2"?                                      #list-1
+   │  └─ List "Items" count ctx=list [focused while no item is]             #items
+   │     └─ ListItem "#2" = «first line» — "312 B · Proxy #12 · response" [selected = picked, focused?]   #item-2
+   ├─ Region "Item 2" …                                                     #list-2
+   ├─ Toolbar "Compare"                                                     #bar
+   │  ├─ Group "Compare" [hidden when it does not fit]                      #compare
+   │  │  └─ Label "Compare:" · Button "Words" {scry.words} · Button "Bytes" {scry.bytes} [selected = shown mode]
+   │  ├─ Group "Differences"  (once compared)                               #differences
+   │  │  └─ Button "◂" {scry.prev_diff} · Label "1/2" · Button "▸" {scry.next_diff} · Label "<kind>" · Label "coarse"
+   │  │     | Label "Identical" | "Comparing…" | "Not compared"
+   │  ├─ Group "View" → Label "Text" [selected] · Button "Hex" {scry.view_cycle} (the inactive one is the button)
+   │  └─ Group "Legend" → Label "modified" · "removed" · "added"
+   ├─ Region "Item 1 diff" = "Item 1 diff · #1 · 64 B"?                     #diff-1
+   │  └─ Document "Diff" = "2 differences"? [read-only, focused?] ctx=editor   #viewer
+   ├─ Region "Item 2 diff" …                                                #diff-2
+   └─ Region "Unified diff" = "Unified diff · #1 ↔ #2 · …"  (unified layout, instead of the two sides)   #unified
+      └─ Document "Diff" ctx=editor                                         #viewer
+```
+
+The shared `{view.hex}` and `{view.raw}` of every message view work in Scry
+too (both sides as hex, or as text again); `{scry.view_cycle}` keeps
+toggling.
+
+- **Chain (pinned):** a list `list` → `scry`; a diff `editor` → `scry`.
+- **Keys:** an item is `item-<n>` (its session number; no core `NodeKey` names a
+  Scry item, so the key is a slot spelled from it).
+
 ## Tutorial checklist
 - Main tutorial:  none
 - First visit:    none

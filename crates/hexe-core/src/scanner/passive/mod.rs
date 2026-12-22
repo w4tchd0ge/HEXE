@@ -45,7 +45,7 @@ use crate::history::{HistoryId, HistoryResult, HistoryStore, InsertObserver, Too
 use crate::http::{HttpMessage, Span};
 use crate::insertion::Context;
 use crate::matcher::{EvidenceSpan, HitRecord, MatcherId, PayloadView, TransactionId};
-use crate::net::Target;
+use crate::net::{Scheme, Target};
 use crate::plugin::{
     FindingSide, PassiveHit, PassiveInput, PluginContext, PluginHost, PluginRegistry, Source,
 };
@@ -54,6 +54,7 @@ use crate::scope::SharedScope;
 use super::check::{Check, CheckInfo};
 use super::dedup::{path_template, IssueBook, IssueKey, Recorded};
 use super::error::CheckLoadError;
+use super::gate::ScanGate;
 use super::outcome::Issue;
 use super::view::Judged;
 
@@ -88,6 +89,109 @@ pub struct PassiveExchange<'a> {
     pub request: &'a [u8],
     /// The raw response bytes, if any.
     pub response: Option<&'a [u8]>,
+}
+
+impl PassiveExchange<'_> {
+    /// This exchange's URL scheme, from its target (`http` or `https`).
+    pub fn scheme(&self) -> Scheme {
+        self.target.scheme
+    }
+
+    /// The request's `Referer` header as a [`Referrer`] (the referring page),
+    /// or `None` when the request carries none. Parsed from the stored request
+    /// bytes through the hostile-safe HTTP parser — never panics on a truncated
+    /// or malformed head.
+    pub fn referrer(&self) -> Option<Referrer> {
+        let request = HttpMessage::request(Bytes::copy_from_slice(cut(self.request)));
+        let value = request.header_value("referer")?;
+        Some(Referrer::from_value(value))
+    }
+
+    /// The **pair context** (roadmap §2 G8): this exchange's scheme and its
+    /// referring-page context, derived from the stored target and request bytes
+    /// only — never a second request. Cross-message passive checks (mixed
+    /// content, a cookie observed over cleartext) judge from this view and still
+    /// read nothing but observed bytes.
+    pub fn pair_context(&self) -> PairContext {
+        PairContext {
+            scheme: self.scheme(),
+            referrer: self.referrer(),
+        }
+    }
+}
+
+/// A request's referring page, from its `Referer` header. Carries the raw
+/// header value (untrusted bytes, never interpolated anywhere) and the scheme
+/// parsed from it, if the value was an absolute URL.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Referrer {
+    value: Vec<u8>,
+    scheme: Option<Scheme>,
+}
+
+impl Referrer {
+    /// The referrer from a raw `Referer` header value.
+    fn from_value(value: &[u8]) -> Self {
+        Self {
+            value: value.to_vec(),
+            scheme: scheme_of_url(value),
+        }
+    }
+
+    /// The raw header value bytes (untrusted; do not interpolate).
+    pub fn value(&self) -> &[u8] {
+        &self.value
+    }
+
+    /// The referring URL's scheme, if it was an absolute URL.
+    pub fn scheme(&self) -> Option<Scheme> {
+        self.scheme
+    }
+
+    /// True when the referring page was loaded over HTTPS.
+    pub fn is_secure(&self) -> bool {
+        self.scheme == Some(Scheme::Https)
+    }
+}
+
+/// The scheme/referrer pair context of one observed exchange (roadmap §2 G8).
+/// A read-only view over stored bytes: it sends nothing and holds no evidence.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PairContext {
+    scheme: Scheme,
+    referrer: Option<Referrer>,
+}
+
+impl PairContext {
+    /// This exchange's URL scheme.
+    pub fn scheme(&self) -> Scheme {
+        self.scheme
+    }
+
+    /// The referring page, if the request carried a `Referer`.
+    pub fn referrer(&self) -> Option<&Referrer> {
+        self.referrer.as_ref()
+    }
+
+    /// True when this exchange travelled over cleartext HTTP.
+    pub fn is_cleartext(&self) -> bool {
+        matches!(self.scheme, Scheme::Http)
+    }
+
+    /// True for the mixed-content shape: a cleartext exchange whose referring
+    /// page was loaded over HTTPS (an `https` page pulling an `http`
+    /// subresource). The fact two of the §4 checks judge; detection stays with
+    /// those checks.
+    pub fn is_mixed_content(&self) -> bool {
+        self.is_cleartext() && self.referrer.as_ref().is_some_and(Referrer::is_secure)
+    }
+}
+
+/// The scheme of an absolute URL (the `scheme` before `://`), or `None` for a
+/// relative or schemeless value. Never panics on arbitrary bytes.
+fn scheme_of_url(value: &[u8]) -> Option<Scheme> {
+    let sep = value.windows(3).position(|w| w == b"://")?;
+    Scheme::from_bytes(&value[..sep])
 }
 
 /// What a retroactive sweep did.
@@ -236,6 +340,16 @@ impl PassiveRunner {
     pub fn with_scope(mut self, scope: SharedScope) -> Self {
         self.core.scope = Some(scope);
         self.reconfigured()
+    }
+
+    /// Attaches the shared [`ScanGate`] (roadmap §2 G1): the passive runner
+    /// takes the gate's scope, so it judges exactly the rows the active runner
+    /// driven by the same gate may probe — one meaning of "in scope" for
+    /// observing and for probing alike. The gate's budget is not used here:
+    /// passive checks send nothing, so they spend nothing.
+    #[must_use]
+    pub fn with_gate(self, gate: &ScanGate) -> Self {
+        self.with_scope(gate.scope().clone())
     }
 
     /// The plugin registry whose `passive_check` surfaces also run; their
@@ -869,6 +983,149 @@ mod tests {
         assert_eq!(cut(&raw).len(), head + MAX_PASSIVE_BODY);
         assert_eq!(cut(b"GET / HTTP/1.1\r\n"), b"GET / HTTP/1.1\r\n");
         assert_eq!(cut(b""), b"");
+    }
+
+    // ---- G8 pair context (roadmap §2) ------------------------------------
+
+    fn exchange<'a>(target: &'a Target, request: &'a [u8]) -> PassiveExchange<'a> {
+        PassiveExchange {
+            id: HistoryId(1),
+            source: &ToolSource::Proxy,
+            target,
+            request,
+            response: None,
+        }
+    }
+
+    #[test]
+    fn pair_context_reads_scheme_from_the_target() {
+        let https = Target::new(Scheme::Https, "shop.test", 443);
+        let http = Target::new(Scheme::Http, "shop.test", 80);
+        let req = b"GET / HTTP/1.1\r\nHost: shop.test\r\n\r\n";
+        assert_eq!(exchange(&https, req).scheme(), Scheme::Https);
+        assert!(!exchange(&https, req).pair_context().is_cleartext());
+        assert_eq!(exchange(&http, req).scheme(), Scheme::Http);
+        assert!(exchange(&http, req).pair_context().is_cleartext());
+    }
+
+    #[test]
+    fn pair_context_parses_the_referer_header() {
+        let http = Target::new(Scheme::Http, "cdn.test", 80);
+        let req = b"GET /a.js HTTP/1.1\r\nHost: cdn.test\r\nReferer: https://shop.test/p\r\n\r\n";
+        let cx = exchange(&http, req).pair_context();
+        let referrer = cx.referrer().expect("a referrer");
+        assert_eq!(referrer.value(), b"https://shop.test/p");
+        assert_eq!(referrer.scheme(), Some(Scheme::Https));
+        assert!(referrer.is_secure());
+        // An https page pulling this http subresource is the mixed-content shape.
+        assert!(cx.is_mixed_content());
+    }
+
+    #[test]
+    fn mixed_content_needs_both_a_cleartext_hop_and_a_secure_referrer() {
+        let https = Target::new(Scheme::Https, "shop.test", 443);
+        let http = Target::new(Scheme::Http, "cdn.test", 80);
+        // https subresource, https referrer: not mixed content.
+        let secure = b"GET /a.js HTTP/1.1\r\nHost: cdn.test\r\nReferer: https://shop.test/\r\n\r\n";
+        assert!(!exchange(&https, secure).pair_context().is_mixed_content());
+        // http subresource, http referrer: cleartext throughout, not mixed.
+        let plain = b"GET /a.js HTTP/1.1\r\nHost: cdn.test\r\nReferer: http://shop.test/\r\n\r\n";
+        let cx = exchange(&http, plain).pair_context();
+        assert!(cx.is_cleartext());
+        assert!(!cx.is_mixed_content());
+        assert_eq!(cx.referrer().and_then(Referrer::scheme), Some(Scheme::Http));
+    }
+
+    #[test]
+    fn referrer_is_none_when_absent_and_schemeless_when_relative() {
+        let http = Target::new(Scheme::Http, "cdn.test", 80);
+        let none = b"GET / HTTP/1.1\r\nHost: cdn.test\r\n\r\n";
+        assert!(exchange(&http, none).referrer().is_none());
+        // A relative referrer has no scheme (and so is not a mixed-content hit).
+        let relative = b"GET / HTTP/1.1\r\nHost: cdn.test\r\nReferer: /prev\r\n\r\n";
+        let r = exchange(&http, relative).referrer().expect("a referrer");
+        assert_eq!(r.scheme(), None);
+        assert!(!exchange(&http, relative).pair_context().is_mixed_content());
+    }
+
+    #[test]
+    fn pair_context_does_not_panic_on_a_truncated_head() {
+        let http = Target::new(Scheme::Http, "cdn.test", 80);
+        // A head cut mid-header-value: parsing must not panic; no referrer.
+        let truncated = b"GET / HTTP/1.1\r\nHost: cdn.test\r\nRefer";
+        let cx = exchange(&http, truncated).pair_context();
+        assert_eq!(cx.scheme(), Scheme::Http);
+        let _ = cx.referrer();
+    }
+
+    /// A simple reference for the scheme of an absolute URL: the text before
+    /// `://`, lowercased, must be exactly `http` or `https`.
+    fn reference_scheme(value: &[u8]) -> Option<Scheme> {
+        let sep = value.windows(3).position(|w| w == b"://")?;
+        match value[..sep].to_ascii_lowercase().as_slice() {
+            b"http" => Some(Scheme::Http),
+            b"https" => Some(Scheme::Https),
+            _ => None,
+        }
+    }
+
+    proptest::proptest! {
+        /// Parsing the pair context from arbitrary request bytes never panics,
+        /// and the referrer scheme matches the reference (untrusted input,
+        /// roadmap §2 G8 / rule 2).
+        #[test]
+        fn pair_context_is_panic_free_over_arbitrary_bytes(
+            value in proptest::collection::vec(proptest::num::u8::ANY, 0..64),
+        ) {
+            let http = Target::new(Scheme::Http, "h.test", 80);
+            let mut req = b"GET / HTTP/1.1\r\nHost: h.test\r\nReferer: ".to_vec();
+            req.extend_from_slice(&value);
+            req.extend_from_slice(b"\r\n\r\n");
+            let cx = exchange(&http, &req).pair_context();
+            // A header value cannot contain CR/LF/NUL and still be one value;
+            // compare against the parser's own view of the value.
+            if let Some(r) = cx.referrer() {
+                proptest::prop_assert_eq!(r.scheme(), reference_scheme(r.value()));
+            }
+        }
+    }
+
+    /// G1: the passive runner judges through the gate's **live** scope. A row
+    /// that is in scope is inspected; after the gate's scope is narrowed through
+    /// the shared handle, the same row is out of scope and yields nothing — the
+    /// scope change applies to passive judging as it does to active probing.
+    #[test]
+    fn a_scope_change_through_the_gate_applies_to_passive_judging() {
+        use crate::scope::{Scope, ScopeRule, SharedScope};
+
+        let scope = SharedScope::new(Scope::new().include(ScopeRule::host("shop.test").unwrap()));
+        let gate = ScanGate::new(scope.clone());
+        let runner = PassiveRunner::builtin()
+            .expect("built-ins")
+            .with_gate(&gate);
+
+        let target = Target::new(Scheme::Https, "shop.test", 443);
+        let req = b"GET / HTTP/1.1\r\nHost: shop.test\r\n\r\n";
+        let resp = b"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n<p>";
+        let ex = PassiveExchange {
+            id: HistoryId(1),
+            source: &ToolSource::Proxy,
+            target: &target,
+            request: req,
+            response: Some(resp),
+        };
+        assert!(
+            !runner.inspect(&ex).is_empty(),
+            "in scope: the html response is judged"
+        );
+
+        // Narrow the gate's scope to exclude the host; the same row is now out
+        // of scope and nothing is judged.
+        scope.set(Scope::new().include(ScopeRule::host("other.test").unwrap()));
+        assert!(
+            runner.inspect(&ex).is_empty(),
+            "out of scope after the change: nothing judged"
+        );
     }
 
     #[tokio::test]

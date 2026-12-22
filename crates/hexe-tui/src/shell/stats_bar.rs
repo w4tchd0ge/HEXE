@@ -25,12 +25,16 @@ use std::time::{Duration, Instant, SystemTime};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::Style;
-use ratatui::text::{Line, Span};
+use ratatui::text::Span;
 
+use hexe_core::tree::BarEdge;
+
+use super::bars::BarLayout;
 use super::glyphs::{Glyph, Glyphs};
 use crate::action::{Action, InterceptCmd};
-use crate::hit::{HitMap, HitTarget, LayoutNote};
+use crate::hit::{HitMap, LayoutNote};
 use crate::theme::Theme;
+use crate::ui::roles::bar::{BarItem, Form};
 
 /// Samples kept per ring (about the last minute).
 pub const RING: usize = 60;
@@ -140,6 +144,12 @@ pub struct Raw {
     pub unseen: usize,
     /// The book's newest entry (`seq`).
     pub newest_seq: u64,
+    /// Proxy match-and-replace rules that are on (0 while paused; MR).
+    pub rules: usize,
+    /// Project proxy rules that are on but wait for consent (MR review).
+    pub rules_waiting: usize,
+    /// User extensions loaded in HEXE's browser (BX-E).
+    pub ext: usize,
 }
 
 /// What the bar draws, derived from the rings at the last sample.
@@ -162,6 +172,14 @@ pub struct Shown {
     pub unseen: usize,
     /// The book's newest `seq` at the last reading.
     pub newest_seq: u64,
+    /// Proxy match-and-replace rules that are on (MR): the `M&R n` chip.
+    pub rules: usize,
+    /// Project proxy rules that are on but wait for consent (MR review):
+    /// the chip adds `· n waiting`.
+    pub rules_waiting: usize,
+    /// User extensions loaded in HEXE's running browser (BX-E): the
+    /// `ext n` chip.
+    pub ext: usize,
 }
 
 /// A fake reading source for tests (the bar under `cfg(test)` never reads
@@ -218,6 +236,9 @@ impl StatsBar {
             findings: raw.findings,
             unseen: raw.unseen,
             newest_seq: raw.newest_seq,
+            rules: raw.rules,
+            rules_waiting: raw.rules_waiting,
+            ext: raw.ext,
         };
         let changed = shown != self.shown;
         self.shown = shown;
@@ -298,7 +319,9 @@ pub fn local_offset() -> Option<i32> {
     }
 }
 
-/// A part of the bar that can be dropped to fit.
+/// A part of the bar that yields to fit, in [`DROP_ORDER`]: each is a
+/// yield step of its entry ([`crate::ui::roles::bar`], ranked by its place
+/// in that order).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Part {
     /// The RAM sparkline.
@@ -313,7 +336,9 @@ pub enum Part {
     Project,
 }
 
-/// The order parts are dropped in when the row is too narrow.
+/// The order parts yield in when the row is too narrow; then the
+/// findings' `· M new` shortens to `+M`. Intercept, held, the traffic
+/// number and findings never go.
 pub const DROP_ORDER: [Part; 5] = [
     Part::RamSpark,
     Part::TrafficSpark,
@@ -321,6 +346,17 @@ pub const DROP_ORDER: [Part; 5] = [
     Part::Ram,
     Part::Project,
 ];
+
+/// The yield rank of `part` (its place in [`DROP_ORDER`], from 1).
+fn rank(part: Part) -> u16 {
+    DROP_ORDER
+        .iter()
+        .position(|p| *p == part)
+        .map_or(0, |i| u16::try_from(i + 1).unwrap_or(u16::MAX))
+}
+
+/// The findings' `· M new` → `+M` step: after every part.
+const RANK_SHORT_FINDINGS: u16 = 6;
 
 /// Everything [`render`] draws, built by the app from state.
 #[derive(Debug, Clone)]
@@ -337,195 +373,250 @@ pub struct Bar {
     pub glyphs: Glyphs,
 }
 
-/// How the findings segment is spelled.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Unseen {
-    /// `findings 4 · 2 new`.
-    Words,
-    /// `findings 4 +2`.
-    Short,
-}
-
-/// One drawn segment: its spans and the action a click runs.
-struct Seg {
-    spans: Vec<Span<'static>>,
-    action: Option<Action>,
-    findings: bool,
-    /// Drawn in the group flush with the row's right end (the project name
-    /// and the clock); the rest read from the left.
-    right: bool,
-}
-
-impl Seg {
-    fn width(&self) -> usize {
-        self.spans.iter().map(Span::width).sum()
-    }
-}
-
-/// The segments of `bar` with `dropped` parts left out.
-fn segments(bar: &Bar, dropped: &[Part], unseen: Unseen, theme: &Theme) -> Vec<Seg> {
+/// The entries of `bar` that have something to show now, with their
+/// forms (widest first), in [`super::bars::ENTRIES`] order.
+fn entries(bar: &Bar, theme: &Theme) -> Vec<(&'static str, Vec<Form<'static>>)> {
+    use crate::ui::roles::bar::Form as F;
     let muted = theme.muted();
     let text = Style::default().fg(theme.text);
     let hot = theme.accented();
-    let keep = |p: Part| !dropped.contains(&p);
-    let mut out = Vec::new();
-    // Intercept: the word changes with the state (survives no colour).
-    out.push(Seg {
-        spans: vec![if bar.intercept {
-            Span::styled("intercept on", hot)
-        } else {
-            Span::styled("intercept off", muted)
-        }],
-        action: Some(Action::ToggleIntercept),
-        findings: false,
-        right: false,
-    });
-    out.push(Seg {
-        spans: if bar.held > 0 {
-            vec![Span::styled(format!("held {}", bar.held), hot)]
-        } else {
-            vec![Span::styled("held ", muted), Span::styled("0", text)]
-        },
-        action: Some(Action::Intercept(InterceptCmd::ShowIntercept)),
-        findings: false,
-        right: false,
-    });
     let s = &bar.shown;
-    let mut traffic = vec![
+    let mut out: Vec<(&'static str, Vec<Form<'static>>)> = Vec::new();
+    // Intercept: the word changes with the state (survives no colour).
+    out.push((
+        "intercept",
+        vec![F::line(
+            vec![if bar.intercept {
+                Span::styled("intercept on", hot)
+            } else {
+                Span::styled("intercept off", muted)
+            }],
+            Some(Action::ToggleIntercept),
+            0,
+        )],
+    ));
+    out.push((
+        "held",
+        vec![F::line(
+            if bar.held > 0 {
+                vec![Span::styled(format!("held {}", bar.held), hot)]
+            } else {
+                vec![Span::styled("held ", muted), Span::styled("0", text)]
+            },
+            Some(Action::Intercept(InterceptCmd::ShowIntercept)),
+            0,
+        )],
+    ));
+    // MR: traffic is being altered; in `warn` so it is never missed.
+    if s.rules > 0 || s.rules_waiting > 0 {
+        let words = if s.rules_waiting > 0 {
+            format!("M&R {} · {} waiting", s.rules, s.rules_waiting)
+        } else {
+            format!("M&R {}", s.rules)
+        };
+        out.push((
+            "rules",
+            vec![F::line(
+                vec![Span::styled(words, Style::default().fg(theme.warn))],
+                Some(Action::Rules(crate::action::RulesCmd::Open)),
+                0,
+            )],
+        ));
+    }
+    // BX-E: code the user added runs in HEXE's browser; in `warn` like
+    // M&R, and a click opens the list.
+    if s.ext > 0 {
+        out.push((
+            "ext",
+            vec![F::line(
+                vec![Span::styled(
+                    format!("ext {}", s.ext),
+                    Style::default().fg(theme.warn),
+                )],
+                Some(Action::BrowserExt(crate::action::BrowserExtCmd::Open)),
+                0,
+            )],
+        ));
+    }
+    let number = vec![
         Span::styled(format!("{}.{}", s.tenths / 10, s.tenths % 10), text),
         Span::styled(" Mb/s", muted),
     ];
-    if keep(Part::TrafficSpark) {
-        if let Some(line) = bar.glyphs.spark(&s.traffic) {
-            traffic.push(Span::styled(format!(" {line}"), muted));
-        }
+    let mut traffic = Vec::new();
+    if let Some(line) = bar.glyphs.spark(&s.traffic) {
+        let mut full = number.clone();
+        full.push(Span::styled(format!(" {line}"), muted));
+        traffic.push(F::line(full, None, 0));
     }
-    out.push(Seg {
-        spans: traffic,
-        action: None,
-        findings: false,
-        right: false,
-    });
-    if let (Some(mb), true) = (s.ram_mb, keep(Part::Ram)) {
-        let mut ram = vec![
+    traffic.push(F::line(number, None, rank(Part::TrafficSpark)));
+    out.push(("traffic", traffic));
+    if let Some(mb) = s.ram_mb {
+        let number = vec![
             Span::styled("ram ", muted),
             Span::styled(mb.to_string(), text),
             Span::styled(" MB", muted),
         ];
-        if keep(Part::RamSpark) {
-            if let Some(line) = bar.glyphs.spark(&s.ram) {
-                ram.push(Span::styled(format!(" {line}"), muted));
-            }
+        let mut ram = Vec::new();
+        if let Some(line) = bar.glyphs.spark(&s.ram) {
+            let mut full = number.clone();
+            full.push(Span::styled(format!(" {line}"), muted));
+            ram.push(F::line(full, None, 0));
         }
-        out.push(Seg {
-            spans: ram,
-            action: None,
-            findings: false,
-            right: false,
-        });
+        ram.push(F::line(number, None, rank(Part::RamSpark)));
+        ram.push(F::gone(rank(Part::Ram)));
+        out.push(("ram", ram));
     }
+    let press = Some(Action::Shell(super::quick_menu::ShellCmd::FindingsMenu));
     let findings = if s.unseen > 0 {
         let dot = bar.glyphs.glyph(Glyph::Dot);
-        vec![Span::styled(
-            match unseen {
-                Unseen::Words => format!("findings {} {dot} {} new", s.findings, s.unseen),
-                Unseen::Short => format!("findings {} +{}", s.findings, s.unseen),
-            },
-            hot,
-        )]
-    } else {
         vec![
-            Span::styled("findings ", muted),
-            Span::styled(s.findings.to_string(), text),
+            F::line(
+                vec![Span::styled(
+                    format!("findings {} {dot} {} new", s.findings, s.unseen),
+                    hot,
+                )],
+                press.clone(),
+                0,
+            ),
+            F::line(
+                vec![Span::styled(
+                    format!("findings {} +{}", s.findings, s.unseen),
+                    hot,
+                )],
+                press,
+                RANK_SHORT_FINDINGS,
+            ),
         ]
-    };
-    out.push(Seg {
-        spans: findings,
-        action: Some(Action::Shell(super::quick_menu::ShellCmd::FindingsMenu)),
-        findings: true,
-        right: false,
-    });
-    if let (Some(name), true) = (&bar.project, keep(Part::Project)) {
-        out.push(Seg {
-            spans: vec![
-                Span::styled(format!("{} ", bar.glyphs.glyph(Glyph::Project)), muted),
-                Span::styled(crate::ui::project_name(name, PROJECT_MAX), text),
+    } else {
+        vec![F::line(
+            vec![
+                Span::styled("findings ", muted),
+                Span::styled(s.findings.to_string(), text),
             ],
-            action: None,
-            findings: false,
-            right: true,
-        });
+            press,
+            0,
+        )]
+    };
+    out.push(("findings", findings));
+    if let Some(name) = &bar.project {
+        out.push((
+            "project",
+            vec![
+                F::line(
+                    vec![
+                        Span::styled(format!("{} ", bar.glyphs.glyph(Glyph::Project)), muted),
+                        Span::styled(crate::ui::project_name(name, PROJECT_MAX), text),
+                    ],
+                    None,
+                    0,
+                ),
+                F::gone(rank(Part::Project)),
+            ],
+        ));
     }
-    if let (Some(c), true) = (&s.clock, keep(Part::Clock)) {
-        out.push(Seg {
-            spans: vec![Span::styled(c.clone(), text)],
-            action: None,
-            findings: false,
-            right: true,
-        });
+    if let Some(c) = &s.clock {
+        out.push((
+            "clock",
+            vec![
+                F::line(vec![Span::styled(c.clone(), text)], None, 0),
+                F::gone(rank(Part::Clock)),
+            ],
+        ));
     }
     out
 }
 
-/// The row's width: a leading space, the segments and ` │ ` between them.
-fn row_width(segs: &[Seg]) -> usize {
-    1 + segs.iter().map(Seg::width).sum::<usize>() + 3 * segs.len().saturating_sub(1)
+/// One slot's entries: their ids and their items, in packed order.
+type Slot = (Vec<&'static str>, Vec<BarItem<'static>>);
+
+/// The entries of `bar` placed by `layout` into the three slots, as the
+/// bar role packs them (hidden entries left out).
+fn slots(bar: &Bar, layout: &BarLayout, theme: &Theme) -> [Slot; 3] {
+    let items = entries(bar, theme)
+        .into_iter()
+        .filter_map(|(id, forms)| {
+            let def = super::bars::entry(BarEdge::Top, id)?;
+            let item = BarItem {
+                id: super::bars::entry_id(BarEdge::Top, id),
+                forms,
+            };
+            Some((def, (id, item)))
+        })
+        .collect();
+    let (slots, _) = layout.arrange(items);
+    slots.map(|v| v.into_iter().map(|(_, t)| t).unzip())
 }
 
-/// The segments that fit `width`, dropping parts in [`DROP_ORDER`], and
-/// the parts dropped.
-fn fit(bar: &Bar, width: u16, theme: &Theme) -> (Vec<Seg>, Vec<Part>) {
-    let width = usize::from(width);
-    let mut dropped = Vec::new();
-    for unseen in [Unseen::Words, Unseen::Short] {
-        dropped.clear();
-        let mut segs = segments(bar, &dropped, unseen, theme);
-        for part in DROP_ORDER {
-            if row_width(&segs) <= width {
-                break;
-            }
-            dropped.push(part);
-            segs = segments(bar, &dropped, unseen, theme);
-        }
-        if row_width(&segs) <= width || unseen == Unseen::Short {
-            return (segs, dropped);
-        }
-    }
-    (segments(bar, &dropped, Unseen::Short, theme), dropped)
-}
-
-/// The parts dropped to fit `bar` in `width` (tests, the fitting rule).
+/// The parts yielded to fit `bar` in `width` with the default placement
+/// (tests, the fitting rule).
 #[cfg(test)]
 pub fn dropped_at(bar: &Bar, width: u16, theme: &Theme) -> Vec<Part> {
-    fit(bar, width, theme).1
+    let slots = slots(bar, &BarLayout::default(), theme);
+    let packed = crate::ui::roles::bar::pack(
+        BarEdge::Top,
+        Rect::new(0, 0, width, 1),
+        [&slots[0].1, &slots[1].1, &slots[2].1],
+    );
+    let mut ranks: Vec<u16> = Vec::new();
+    for (s, (_, items)) in slots.iter().enumerate() {
+        for (i, item) in items.iter().enumerate() {
+            let at = packed
+                .slots
+                .get(s)
+                .and_then(|p| p.get(i))
+                .map_or(0, |p| p.form);
+            ranks.extend(item.forms.iter().take(at + 1).skip(1).map(|f| f.rank));
+        }
+    }
+    ranks.sort_unstable();
+    ranks
+        .into_iter()
+        .filter_map(|r| DROP_ORDER.get(usize::from(r).checked_sub(1)?).copied())
+        .collect()
 }
 
-/// Draws `bar` into the one-row `area` and records its click targets and
-/// the findings segment's cells ([`FINDINGS_SLOT`]). The project name and
-/// the clock sit flush right, the rest reads from the left; the gap between
-/// the two groups is never narrower than a separator, so the same parts fit
-/// as with one run. Pure: reads `bar` only.
-pub fn render(bar: &Bar, area: Rect, buf: &mut Buffer, hits: &mut HitMap, theme: &Theme) {
+/// Draws `bar` into the one-row `area`, its entries placed by `layout`
+/// and packed by the bar role, and records the findings entry's cells
+/// ([`FINDINGS_SLOT`]; the findings menu opens under them). F4: the row is
+/// underlined in `border` across its width, so the bar has an edge in
+/// every colour depth (in `none` the underline alone). Pure.
+pub fn render(
+    bar: &Bar,
+    layout: &BarLayout,
+    area: Rect,
+    buf: &mut Buffer,
+    hits: &mut HitMap,
+    theme: &Theme,
+) {
     if area.height == 0 || area.width == 0 {
         return;
     }
     let row = Rect { height: 1, ..area };
-    buf.set_style(row, Style::default().bg(theme.surface).fg(theme.text));
-    let (segs, _) = fit(bar, area.width, theme);
-    let spare = usize::from(row.width).saturating_sub(row_width(&segs));
-    let (left, right): (Vec<Seg>, Vec<Seg>) = segs.into_iter().partition(|s| !s.right);
-    let sep = Style::default().fg(theme.border);
-    let bar_sep = format!(" {} ", bar.glyphs.glyph(Glyph::Separator));
-    let mut spans: Vec<Span<'static>> = vec![Span::raw(" ")];
-    let mut x = area.x.saturating_add(1);
-    let mut place = |seg: Seg, x: &mut u16, spans: &mut Vec<Span<'static>>| {
-        let w = u16::try_from(seg.width()).unwrap_or(u16::MAX);
-        let cells = Rect::new(*x, row.y, w.min(row.right().saturating_sub(*x)), 1);
-        if cells.width > 0 {
-            if let Some(a) = &seg.action {
-                hits.push(cells, HitTarget::Button(Box::new(a.clone())));
+    buf.set_style(row, edge_style(theme));
+    let slots = slots(bar, layout, theme);
+    let look = crate::ui::roles::bar::Look {
+        sep: format!(" {} ", bar.glyphs.glyph(Glyph::Separator)),
+        sep_style: Style::default().fg(theme.border),
+    };
+    let packed = crate::ui::roles::bar::render(
+        BarEdge::Top,
+        row,
+        [&slots[0].1, &slots[1].1, &slots[2].1],
+        &look,
+        buf,
+        hits,
+    );
+    for (s, (ids, _)) in slots.iter().enumerate() {
+        for (i, id) in ids.iter().enumerate() {
+            if *id != "findings" {
+                continue;
             }
-            if seg.findings {
+            let rect = packed
+                .slots
+                .get(s)
+                .and_then(|p| p.get(i))
+                .and_then(|p| p.rect);
+            if let Some(cells) = rect.filter(|r| r.width > 0) {
                 hits.note(
                     crate::ui::SCREEN_NOTE,
                     FINDINGS_SLOT,
@@ -533,34 +624,23 @@ pub fn render(bar: &Bar, area: Rect, buf: &mut Buffer, hits: &mut HitMap, theme:
                 );
             }
         }
-        *x = x.saturating_add(w);
-        spans.extend(seg.spans);
-    };
-    let had_left = !left.is_empty();
-    for (i, seg) in left.into_iter().enumerate() {
-        if i > 0 {
-            spans.push(Span::styled(bar_sep.clone(), sep));
-            x = x.saturating_add(3);
-        }
-        place(seg, &mut x, &mut spans);
     }
-    if !right.is_empty() {
-        // The separator's three cells plus what is spare, less one cell of
-        // margin at the right end when there is room for it.
-        let margin = usize::from(spare > 0);
-        let gap = if had_left { 3 } else { 0 } + spare - margin;
-        spans.push(Span::raw(" ".repeat(gap)));
-        x = x.saturating_add(u16::try_from(gap).unwrap_or(u16::MAX));
-        for (i, seg) in right.into_iter().enumerate() {
-            if i > 0 {
-                spans.push(Span::styled(bar_sep.clone(), sep));
-                x = x.saturating_add(3);
-            }
-            place(seg, &mut x, &mut spans);
-        }
+}
+
+/// The bar row's style (F4): `surface` under `text`, underlined so the
+/// bar has a clear lower edge: in `border` in 256 colours and truecolor;
+/// a plain underline in 16 colours and `none` (an underline colour is
+/// not a classic SGR code there).
+pub fn edge_style(theme: &Theme) -> Style {
+    let style = Style::default()
+        .bg(theme.surface)
+        .fg(theme.text)
+        .add_modifier(ratatui::style::Modifier::UNDERLINED);
+    if theme.reverse_states() {
+        style
+    } else {
+        style.underline_color(theme.border)
     }
-    // The background stays `surface` under the spans (they set no bg).
-    buf.set_line(row.x, row.y, &Line::from(spans), row.width);
 }
 
 #[cfg(test)]

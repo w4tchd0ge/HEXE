@@ -105,7 +105,7 @@ fn select_key(t: &mut Target, key: Key) {
 }
 
 /// The table open (the service row's `Show discovered URLs`).
-fn table() -> (Target, Fake) {
+pub(crate) fn table() -> (Target, Fake) {
     let api = Fake::default();
     let mut t = on_urls_row(hits());
     cmd(&mut t, &api, TargetCmd::UrlsOpen);
@@ -704,8 +704,12 @@ fn not_requested_nodes_show_in_the_site_map() {
     let mut app = app_with(t, 80, 24);
     app.settle();
     assert!(app.screen().contains("admin"), "{}", app.screen());
-    // The Map says `unseen` where the old tree drew `◌` (`map.md` §3.7).
-    assert!(app.screen().contains("/admin  unseen"), "{}", app.screen());
+    // The Map marks it `◌` and says so (`map.md` §31.3).
+    assert!(
+        app.screen().contains("◌ /admin  not requested yet"),
+        "{}",
+        app.screen()
+    );
     assert_screen!(app, "target_l6_site_map_discovered");
 }
 

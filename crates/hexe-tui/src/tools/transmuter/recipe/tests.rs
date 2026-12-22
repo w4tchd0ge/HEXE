@@ -2,11 +2,15 @@
 //! keys, mouse), the layouts of every form in both shells, the dialogs,
 //! and bakes and the library on the real engine.
 
+use std::sync::Arc;
 use std::time::Duration;
+
+use hexe_core::ops::{OpDef, OpRegistry};
 
 use super::cmd::{Click, DialogPart, FieldPart, RecipeCmd, StepPart};
 use super::*;
 use crate::action::Action;
+use crate::testkit::ops::{PathArgOp, PATH_ARG_OP_ID};
 use crate::testkit::{assert_screen, App, RealEngine};
 use crate::tools::tab::TabId;
 use crate::tools::transmuter::{Transmuter, TxView};
@@ -668,6 +672,46 @@ async fn a_large_input_bakes_on_the_engine() {
     );
     app.act(Action::FocusNext);
     app.wait_for_screen(&mut rig, "Output · 128.0 KiB").await;
+    rig.shutdown(Duration::from_secs(5)).await;
+}
+
+/// QA-3069: Tab on a recipe step's Path argument completes it like every
+/// other `Field(Path)`: the ask goes to the engine off the UI thread, and
+/// the answer rewrites the field's text and writes the value.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn tab_completes_a_recipe_path_argument() {
+    let dir = tempfile::tempdir().expect("dir");
+    std::fs::write(dir.path().join("readme.txt"), b"hi").expect("the file");
+    let mut rig = RealEngine::start().await;
+    let mut app = recipe_app(120, 40);
+    app.attach(&rig);
+    // No built-in operation declares a Path argument (only plugin
+    // operations can), so a test op's registry is injected (TX-T10's way).
+    let op: Arc<dyn OpDef> = Arc::new(PathArgOp);
+    let registry = OpRegistry::with(vec![op]).expect("the fixture registry");
+    recipe_mut(&mut app).set_ops(registry);
+    app.act(rc(RecipeCmd::Add(PATH_ARG_OP_ID)));
+    app.act(rc(RecipeCmd::EditArg));
+    assert_eq!(view(&app).expanded_field(), Some(0));
+    // Type a partial path; Tab asks the engine to complete it.
+    let typed = format!("{}/read", dir.path().display());
+    app.type_text(&typed);
+    app.keys("tab");
+    app.pump(&mut rig, Duration::from_millis(500)).await;
+    let want = format!("{}/readme.txt", dir.path().display());
+    // The answer rewrote the field's text; the focus stayed (there was
+    // something to complete).
+    let f = view(&app).form_view().expect("the form is open");
+    assert_eq!(f.input.map(|i| i.text()), Some(want.as_str()));
+    assert_eq!(view(&app).expanded_field(), Some(0));
+    // And the completed text is the argument's value now.
+    let value = view(&app)
+        .recipe()
+        .operations
+        .first()
+        .and_then(|o| o.args.get("dir"))
+        .and_then(serde_json::Value::as_str);
+    assert_eq!(value, Some(want.as_str()));
     rig.shutdown(Duration::from_secs(5)).await;
 }
 

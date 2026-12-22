@@ -936,7 +936,7 @@ async fn execute<T: ApprenticeTools>(
         CallName::Invalid(shown) => return unknown(tools, offer, shown).await,
         CallName::Valid(name) => name,
     };
-    if tools::tool_offered(name, offer).is_none() {
+    if tools::tool_offered(name, offer).is_none() || super::super::ui_tools::is_ui_tool(name) {
         return unknown(tools, offer, name).await;
     }
     match &call.args {
@@ -1043,8 +1043,11 @@ fn call_key(call: &ToolCall) -> String {
 // Text from the endpoint
 // ---------------------------------------------------------------------------
 
-/// Masks `scrub` secrets, escapes control, bidi and zero-width characters as
-/// `\u{..}`, and caps at [`MAX_ERROR_SHOWN`] characters.
+/// Masks `scrub` secrets, escapes the shared model's hidden characters
+/// ([`crate::http::display::is_hidden_char`], the one `render::text`'s
+/// styled view uses; QA-1684: the local list missed U+2028/U+2029,
+/// U+00AD, U+180E, U+FFF9..FFFB and the tag characters) as `\u{..}`, and
+/// caps at [`MAX_ERROR_SHOWN`] characters.
 fn sanitize(text: &str, scrub: &[String]) -> String {
     sanitize_to(text, scrub, MAX_ERROR_SHOWN)
 }
@@ -1065,22 +1068,13 @@ fn sanitize_to(text: &str, scrub: &[String], max_chars: usize) -> String {
             out.push('…');
             break;
         }
-        if hidden(c) {
+        if crate::http::display::is_hidden_char(c) {
             out.push_str(&format!("\\u{{{:x}}}", u32::from(c)));
         } else {
             out.push(c);
         }
     }
     out
-}
-
-/// Characters that must never reach a terminal raw.
-fn hidden(c: char) -> bool {
-    c.is_control()
-        || matches!(
-            u32::from(c),
-            0x061C | 0x200B..=0x200F | 0x202A..=0x202E | 0x2060..=0x2069 | 0xFEFF
-        )
 }
 
 #[cfg(test)]

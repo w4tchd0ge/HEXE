@@ -1,0 +1,206 @@
+Lens(traffic) "Traffic" = "proxy" ctx=proxy #traffic
+  Split "Traffic layout" = "auto · peek" {traffic.layout_next "Traffic layout: next" secondary, traffic.layout_auto "Traffic layout: auto (by width)" secondary, traffic.layout_side "Traffic layout: side by side" secondary, traffic.layout_bottom "Traffic layout: pair at the bottom" secondary} #layout
+    Region "Traffic list" [focusable] ctx=history #list
+      Table "History" [focusable] ctx=list count=19@0 #table
+        Row "Columns" #header
+          ColumnHeader "#" = "descending" {history.sort.id "Sort history by #" primary agent=read} #id
+          ColumnHeader "Method" {history.sort.method "Sort history by Method" primary agent=read} #method
+          ColumnHeader "Host" {history.sort.host "Sort history by Host" primary agent=read} #host
+          ColumnHeader "Path" {history.sort.url "Sort history by URL" primary agent=read} #path
+          ColumnHeader "Status" {history.sort.status "Sort history by Status" primary agent=read} #status
+          ColumnHeader "Size" {history.sort.length "Sort history by Length" primary agent=read} #size
+          ColumnHeader "Size bar" #bar
+          ColumnHeader "Type" {history.sort.mime "Sort history by MIME" primary agent=read} #type
+          ColumnHeader "Time" {history.sort.duration "Sort history by Took" primary agent=read} #time
+        Row "#20" #history:20
+          Cell "#" = "20" #id
+          Cell "Method" = «GET» #method
+          Cell "Host" = «127.0.0.1:9000» #host
+          Cell "Path" = «/search?q=shoes&sort=name&page=2» #path
+          Cell "Status" = "200" #status
+          Cell "Size" = "2844" #size
+          Cell "Size bar" = "0/32" #bar
+          Cell "Type" = "html" #type
+          Cell "Time" = "83 ms" #time
+        Row "#19" #history:19
+          Cell "#" = "19" #id
+          Cell "Method" = «GET» #method
+          Cell "Host" = «127.0.0.1:9000» #host
+          Cell "Path" = «/account» #path
+          Cell "Status" = "200" #status
+          Cell "Size" = "441" #size
+          Cell "Size bar" = "0/32" #bar
+          Cell "Type" = "html" #type
+          Cell "Time" = "70 ms" #time
+        Row "#18" #history:18
+          Cell "#" = "18" #id
+          Cell "Method" = «GET» #method
+          Cell "Host" = «127.0.0.1:9000» #host
+          Cell "Path" = «/api/v1/orders» #path
+          Cell "Status" = "200" #status
+          Cell "Size" = "2299" #size
+          Cell "Size bar" = "0/32" #bar
+          Cell "Type" = "json" #type
+          Cell "Time" = "57 ms" #time
+        Row "#17" #history:17
+          Cell "#" = "17" #id
+          Cell "Method" = «GET» #method
+          Cell "Host" = «127.0.0.1:9000» #host
+          Cell "Path" = «/favicon.ico» #path
+          Cell "Status" = "404" #status
+          Cell "Size" = "182" #size
+          Cell "Size bar" = "0/32" #bar
+          Cell "Type" = "html" #type
+          Cell "Time" = "44 ms" #time
+        Row "#16" #history:16
+          Cell "#" = "16" #id
+          Cell "Method" = «DELETE» #method
+          Cell "Host" = «127.0.0.1:9000» #host
+          Cell "Path" = «/api/v1/users/42» #path
+          Cell "Status" = "200" #status
+          Cell "Size" = "266" #size
+          Cell "Size bar" = "0/32" #bar
+          Cell "Type" = "json" #type
+          Cell "Time" = "31 ms" #time
+        Row "#15" #history:15
+          Cell "#" = "15" #id
+          Cell "Method" = «PUT» #method
+          Cell "Host" = «127.0.0.1:9000» #host
+          Cell "Path" = «/api/v1/users/42» #path
+          Cell "Status" = "200" #status
+          Cell "Size" = "266" #size
+          Cell "Size bar" = "0/32" #bar
+          Cell "Type" = "json" #type
+          Cell "Time" = "18 ms" #time
+        Row "#14" #history:14
+          Cell "#" = "14" #id
+          Cell "Method" = «GET» #method
+          Cell "Host" = «127.0.0.1:9000» #host
+          Cell "Path" = «/search?q=%3Cscript%3E&sort=price» #path
+          Cell "Status" = "200" #status
+          Cell "Size" = "2852" #size
+          Cell "Size bar" = "0/32" #bar
+          Cell "Type" = "html" #type
+          Cell "Time" = "5 ms" #time
+        Row "#13" #history:13
+          Cell "#" = "13" #id
+          Cell "Method" = «GET» #method
+          Cell "Host" = «127.0.0.1:9000» #host
+          Cell "Path" = «/admin» #path
+          Cell "Status" = "401" #status
+          Cell "Size" = "216" #size
+          Cell "Size bar" = "0/32" #bar
+          Cell "Type" = "html" #type
+          Cell "Time" = "82 ms" #time
+        Row "#12" #history:12
+          Cell "#" = "12" #id
+          Cell "Method" = «GET» #method
+          Cell "Host" = «127.0.0.1:9000» #host
+          Cell "Path" = «/api/v1/export?fmt=csv&from=2026-01-01» #path
+          Cell "Status" = "500" #status
+          Cell "Size" = "264" #size
+          Cell "Size bar" = "0/32" #bar
+          Cell "Type" = "text" #type
+          Cell "Time" = "69 ms" #time
+        Row "#11" — «coupon applied twice?» [focusable, focused, selected] #history:11
+          Cell "#" = "11" #id
+          Cell "Method" = «POST» #method
+          Cell "Host" = «127.0.0.1:9000» #host
+          Cell "Path" = «/api/v1/cart» #path
+          Cell "Status" = "201" #status
+          Cell "Size" = "193" #size
+          Cell "Size bar" = "0/32" #bar
+          Cell "Type" = "json" #type
+          Cell "Time" = "56 ms" #time
+        Row "#10" #history:10
+          Cell "#" = "10" #id
+          Cell "Method" = «GET» #method
+          Cell "Host" = «127.0.0.1:9000» #host
+          Cell "Path" = «/api/v1/orders» #path
+          Cell "Status" = "200" #status
+          Cell "Size" = "2299" #size
+          Cell "Size bar" = "0/32" #bar
+          Cell "Type" = "json" #type
+          Cell "Time" = "43 ms" #time
+        Row "#9" #history:9
+          Cell "#" = "9" #id
+          Cell "Method" = «GET» #method
+          Cell "Host" = «127.0.0.1:9000» #host
+          Cell "Path" = «/api/v1/users/9001» #path
+          Cell "Status" = "404" #status
+          Cell "Size" = "196" #size
+          Cell "Size bar" = "0/32" #bar
+          Cell "Type" = "json" #type
+          Cell "Time" = "30 ms" #time
+        Row "#8" #history:8
+          Cell "#" = "8" #id
+          Cell "Method" = «GET» #method
+          Cell "Host" = «127.0.0.1:9000» #host
+          Cell "Path" = «/api/v1/users/1» #path
+          Cell "Status" = "403" #status
+          Cell "Size" = "219" #size
+          Cell "Size bar" = "0/32" #bar
+          Cell "Type" = "json" #type
+          Cell "Time" = "17 ms" #time
+        Row "#7" #history:7
+          Cell "#" = "7" #id
+          Cell "Method" = «GET» #method
+          Cell "Host" = «127.0.0.1:9000» #host
+          Cell "Path" = «/api/v1/users/42» #path
+          Cell "Status" = "200" #status
+          Cell "Size" = "266" #size
+          Cell "Size bar" = "0/32" #bar
+          Cell "Type" = "json" #type
+          Cell "Time" = "4 ms" #time
+        Row "#6" #history:6
+          Cell "#" = "6" #id
+          Cell "Method" = «GET» #method
+          Cell "Host" = «127.0.0.1:9000» #host
+          Cell "Path" = «/search?q=hexe&sort=name&page=1» #path
+          Cell "Status" = "200" #status
+          Cell "Size" = "2844" #size
+          Cell "Size bar" = "0/32" #bar
+          Cell "Type" = "html" #type
+          Cell "Time" = "81 ms" #time
+        Row "#5" #history:5
+          Cell "#" = "5" #id
+          Cell "Method" = «GET» #method
+          Cell "Host" = «127.0.0.1:9000» #host
+          Cell "Path" = «/account» #path
+          Cell "Status" = "200" #status
+          Cell "Size" = "441" #size
+          Cell "Size bar" = "0/32" #bar
+          Cell "Type" = "html" #type
+          Cell "Time" = "68 ms" #time
+        Row "#4" #history:4
+          Cell "#" = "4" #id
+          Cell "Method" = «POST» #method
+          Cell "Host" = «127.0.0.1:9000» #host
+          Cell "Path" = «/login» #path
+          Cell "Status" = "302" #status
+          Cell "Size" = "217" #size
+          Cell "Size bar" = "0/32" #bar
+          Cell "Type" = "-" #type
+          Cell "Time" = "55 ms" #time
+        Row "#2" #history:2
+          Cell "#" = "2" #id
+          Cell "Method" = «GET» #method
+          Cell "Host" = «127.0.0.1:9000» #host
+          Cell "Path" = «/static/app.js» #path
+          Cell "Status" = "200" #status
+          Cell "Size" = "3784" #size
+          Cell "Size bar" = "0/32" #bar
+          Cell "Type" = "js" #type
+          Cell "Time" = "29 ms" #time
+        Row "#1" #history:1
+          Cell "#" = "1" #id
+          Cell "Method" = «GET» #method
+          Cell "Host" = «127.0.0.1:9000» #host
+          Cell "Path" = «/» #path
+          Cell "Status" = "200" #status
+          Cell "Size" = "481" #size
+          Cell "Size bar" = "0/32" #bar
+          Cell "Type" = "html" #type
+          Cell "Time" = "16 ms" #time
+    Splitter "Divider" = "default" [hidden] {mode.resize "Mode: resize panes" secondary, layout.pane_grow "Grow focused pane" secondary, layout.pane_shrink "Shrink focused pane" secondary} #divider
+    Region "Exchange" [focusable, hidden] {traffic.peek "Peek / close peek" secondary} #exchange

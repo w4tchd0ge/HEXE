@@ -17,8 +17,8 @@ use tokio::sync::oneshot;
 
 use super::rules::{url, AlwaysInScope, CompiledRules, InterceptRules, RuleError, RuleInput};
 use super::{
-    InterceptAction, InterceptConfig, InterceptError, InterceptId, InterceptKind, InterceptSummary,
-    ScopeCheck,
+    update_forward_length, InterceptAction, InterceptConfig, InterceptError, InterceptId,
+    InterceptKind, InterceptSummary, LengthUpdate, ScopeCheck,
 };
 use crate::http::{HttpMessage, MessageKind};
 use crate::proxy::{
@@ -55,6 +55,8 @@ struct State {
     ws_to_server: bool,
     ws_to_client: bool,
     ws_in_scope_only: bool,
+    /// [`InterceptConfig::update_content_length`].
+    update_content_length: bool,
     rules: Arc<CompiledRules>,
     scope: Arc<dyn ScopeCheck>,
     next_id: u64,
@@ -285,6 +287,7 @@ fn summarize(
         },
         length: message.len(),
         queued_at: SystemTime::now(),
+        rewritten_by: ctx.rewritten_by.clone(),
     }
 }
 
@@ -320,6 +323,7 @@ impl InterceptController {
             ws_to_server: config.ws_to_server,
             ws_to_client: config.ws_to_client,
             ws_in_scope_only: config.ws_in_scope_only,
+            update_content_length: config.update_content_length,
             rules,
             scope: Arc::new(AlwaysInScope),
             next_id: 1,
@@ -524,6 +528,7 @@ impl ProxyHooks for InterceptController {
                 status: None,
                 length,
                 queued_at: SystemTime::now(),
+                rewritten_by: Vec::new(),
             };
             match self
                 .shared
@@ -651,41 +656,79 @@ impl InterceptHandle {
         self.shared.lock().timeout = timeout;
     }
 
-    /// Forwards item `id`: unmodified, or as exactly the bytes of `edited`.
+    /// Whether an edited message's `Content-Length` is updated on forward.
+    pub fn updates_content_length(&self) -> bool {
+        self.shared.lock().update_content_length
+    }
+
+    /// Turns the `Content-Length` update on forward on or off.
+    pub fn set_update_content_length(&self, on: bool) {
+        self.shared.lock().update_content_length = on;
+    }
+
+    /// Forwards item `id`: unmodified, or as the bytes of `edited` (with
+    /// its `Content-Length` updated when that is on, see
+    /// [`forward_reporting`](Self::forward_reporting)).
     pub fn forward(
         &self,
         id: InterceptId,
         edited: Option<HttpMessage>,
     ) -> Result<(), InterceptError> {
+        self.forward_reporting(id, edited).map(|_| ())
+    }
+
+    /// Forwards item `id` like [`forward`](Self::forward) and says how its
+    /// `Content-Length` was updated, if it was. Only an edit that differs
+    /// from the parked bytes is ever changed (an unedited forward is
+    /// byte-identical); the rules are [`update_forward_length`].
+    pub fn forward_reporting(
+        &self,
+        id: InterceptId,
+        edited: Option<HttpMessage>,
+    ) -> Result<Option<LengthUpdate>, InterceptError> {
         let mut st = self.shared.lock();
         // An empty WebSocket message is valid; an empty HTTP message is not.
         let ws = st.queue.get(&id).is_some_and(|p| p.summary.kind.is_ws());
         if !ws && edited.as_ref().is_some_and(HttpMessage::is_empty) {
             return Err(InterceptError::EmptyEdit(id));
         }
-        let resolved = self
-            .shared
-            .resolve_locked(&mut st, id, move |p| match edited {
-                Some(e) if e.as_bytes() != p.message.as_bytes() => {
-                    // Re-tag so a response edited as text is parsed as one.
-                    let kind = match p.summary.kind {
-                        InterceptKind::Response => MessageKind::Response,
-                        _ => MessageKind::Request,
-                    };
-                    let msg = if e.kind() == kind {
-                        e
-                    } else {
-                        HttpMessage::new(kind, e.into_bytes())
-                    };
-                    (Verdict::Forward(msg), InterceptAction::ForwardedEdited)
-                }
-                _ => (
-                    Verdict::Forward(p.message.clone()),
-                    InterceptAction::Forwarded,
-                ),
-            });
+        let fix_length = st.update_content_length && !ws;
+        let mut update = None;
+        let resolved = self.shared.resolve_locked(&mut st, id, |p| match edited {
+            Some(e) if e.as_bytes() != p.message.as_bytes() => {
+                // Re-tag so a response edited as text is parsed as one.
+                let kind = match p.summary.kind {
+                    InterceptKind::Response => MessageKind::Response,
+                    _ => MessageKind::Request,
+                };
+                let msg = if e.kind() == kind {
+                    e
+                } else {
+                    HttpMessage::new(kind, e.into_bytes())
+                };
+                let msg = if fix_length {
+                    match update_forward_length(msg.clone(), &p.summary.method) {
+                        Ok((fixed, u)) => {
+                            update = u;
+                            fixed
+                        }
+                        Err(err) => {
+                            tracing::warn!(error = %err, "Content-Length not updated on forward");
+                            msg
+                        }
+                    }
+                } else {
+                    msg
+                };
+                (Verdict::Forward(msg), InterceptAction::ForwardedEdited)
+            }
+            _ => (
+                Verdict::Forward(p.message.clone()),
+                InterceptAction::Forwarded,
+            ),
+        });
         if resolved {
-            Ok(())
+            Ok(update)
         } else {
             Err(InterceptError::NotQueued(id))
         }
@@ -745,6 +788,7 @@ mod tests {
             target: Target::new(Scheme::Http, "example.com", 80),
             client_protocol: Protocol::Http1,
             client_tls: false,
+            rewritten_by: Vec::new(),
         }
     }
 

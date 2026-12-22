@@ -25,6 +25,8 @@
 
 pub mod actions;
 mod api_key;
+pub mod browser_ext;
+pub mod browser_ext_actions;
 pub mod keys;
 mod keys_render;
 mod keys_ui;
@@ -33,8 +35,13 @@ mod model_setup;
 pub mod plugin;
 mod plugin_render;
 mod render;
+pub mod rules;
+pub mod rules_actions;
+mod rules_form;
+mod rules_ui;
 #[cfg(test)]
 mod tests;
+pub(crate) mod tree;
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -54,7 +61,6 @@ use crate::config::edit::{ConfigFile, EditOp, EditValue, RestoreLine, SaveError,
 use crate::config::schema::{self, Guard, Kind, SectionId, Setting};
 use crate::config::{Config, ConfigError};
 use crate::dialog::{Button, Dialog, DialogId, Questions};
-use crate::engine::assets::AssetsReply;
 use crate::engine::{EngineHandle, EngineNotice, PathKind, RequestId};
 use crate::hit::{HitMap, HitTarget, LayoutNote};
 use crate::keymap::chord::Key;
@@ -138,6 +144,12 @@ const HINTS_WORDLIST: &[Hint] = &[
     Hint::new(Action::Settings(SettingsCmd::Reset), "remove"),
 ];
 const HINTS_BUTTON: &[Hint] = &[Hint::new(Action::Settings(SettingsCmd::Edit), "run")];
+/// An extension row (BX-E): on/off for the project, its folder, remove.
+const HINTS_EXTENSION: &[Hint] = &[
+    Hint::new(Action::Settings(SettingsCmd::Toggle), "on/off"),
+    Hint::new(Action::Settings(SettingsCmd::Edit), "folder"),
+    Hint::new(Action::Settings(SettingsCmd::Reset), "remove"),
+];
 /// A tip's box in Settings › Tutorial (Q8).
 /// The setting search (Q8): Enter keeps the found row, Esc goes back.
 const HINTS_FIND: &[Hint] = &[
@@ -237,7 +249,7 @@ pub trait SettingsApi {
     fn stat(&self, path: String) -> RequestId;
     /// Completes a typed path off the UI thread (K4: `~` kept, bounded);
     /// answered by [`EngineNotice::Assets`] with
-    /// [`AssetsReply::Completed`]. `None`: no engine to ask.
+    /// [`crate::engine::assets::AssetsReply::Completed`]. `None`: no engine to ask.
     fn complete_path(&self, _typed: String) -> Option<RequestId> {
         None
     }
@@ -277,11 +289,106 @@ pub trait SettingsApi {
     fn reveal_plugin_secret(&self, _key: String, _field: String) -> Option<RequestId> {
         None
     }
+    /// The proxy's match-and-replace rules (MR; a sync read). `None`: no
+    /// engine to ask.
+    fn proxy_rules(&self) -> Option<rules::RulesView> {
+        None
+    }
+    /// Writes a rule change to `origin`'s `hooks.toml` (MR); the reload
+    /// follows as [`EngineNotice::HooksChanged`]. `Err`: why not now.
+    fn rule_edit(
+        &self,
+        _origin: hexe_core::hooks::HookOrigin,
+        _edit: crate::engine::user_hooks::RuleEdit,
+    ) -> Result<(), String> {
+        Err("the engine is not running".to_owned())
+    }
+    /// Pauses (or resumes) every proxy rule for this session (MR).
+    fn rules_set_paused(&self, _paused: bool) {}
+    /// Inspects the browser extension list `catalogue` for the open
+    /// project (BX-E); answered by [`EngineNotice::BrowserExtensions`].
+    fn browser_ext_inspect(&self, _catalogue: Vec<(String, String)>) {}
+    /// Turns extension `name` on or off for the project (BX-E); answered
+    /// by [`EngineNotice::BrowserExtensions`].
+    fn browser_ext_set(&self, _catalogue: Vec<(String, String)>, _name: String, _on: bool) {}
+    /// Allows `items` (name, fingerprint) on this machine (BX-E).
+    fn browser_ext_allow(&self, _catalogue: Vec<(String, String)>, _items: Vec<(String, String)>) {}
+    /// The project's proxy rules waiting for consent (MR review).
+    fn rules_waiting(&self) -> Vec<hexe_core::hooks::rules::WaitingRule> {
+        Vec::new()
+    }
+    /// Allows the project's proxy rules `rules` (id, fingerprint) on this
+    /// machine; the reload follows as [`EngineNotice::HooksChanged`].
+    fn rules_allow(&self, _rules: Vec<(String, String)>) {}
+    /// Turns rule `id` of `origin`'s file on or off (MR): at once, the
+    /// file follows. `Err`: why not.
+    fn rule_set_enabled(
+        &self,
+        _origin: hexe_core::hooks::HookOrigin,
+        _id: &str,
+        _on: bool,
+    ) -> Result<(), String> {
+        Err("the engine is not running".to_owned())
+    }
 }
 
 impl SettingsApi for EngineHandle {
     fn oracle_providers(&self) -> Vec<hexe_core::plugin::OracleProviderInfo> {
         self.plugin_registry().oracle_providers()
+    }
+
+    fn proxy_rules(&self) -> Option<rules::RulesView> {
+        Some(rules::RulesView {
+            set: self.hooks(),
+            stats: self.proxy_rules_stats(),
+            paused: self.proxy_rules_paused(),
+            default_origin: self.proxy_rules_default_origin(),
+            not_loaded: self.hooks_not_loaded(),
+            scope: Some(self.scope().get()),
+        })
+    }
+
+    fn rule_edit(
+        &self,
+        origin: hexe_core::hooks::HookOrigin,
+        edit: crate::engine::user_hooks::RuleEdit,
+    ) -> Result<(), String> {
+        self.proxy_rule_edit(origin, edit)
+            .map_err(|e| e.to_string())
+    }
+
+    fn rules_set_paused(&self, paused: bool) {
+        self.proxy_rules_set_paused(paused);
+    }
+
+    fn browser_ext_inspect(&self, catalogue: Vec<(String, String)>) {
+        EngineHandle::browser_ext_inspect(self, catalogue);
+    }
+
+    fn browser_ext_set(&self, catalogue: Vec<(String, String)>, name: String, on: bool) {
+        EngineHandle::browser_ext_set(self, catalogue, name, on);
+    }
+
+    fn browser_ext_allow(&self, catalogue: Vec<(String, String)>, items: Vec<(String, String)>) {
+        EngineHandle::browser_ext_allow(self, catalogue, items);
+    }
+
+    fn rules_waiting(&self) -> Vec<hexe_core::hooks::rules::WaitingRule> {
+        self.proxy_rules_waiting()
+    }
+
+    fn rules_allow(&self, rules: Vec<(String, String)>) {
+        self.proxy_rules_allow(rules);
+    }
+
+    fn rule_set_enabled(
+        &self,
+        origin: hexe_core::hooks::HookOrigin,
+        id: &str,
+        on: bool,
+    ) -> Result<(), String> {
+        self.hook_set_enabled(origin, id, on)
+            .map_err(|e| e.to_string())
     }
 
     fn set_plugin_secret(
@@ -447,17 +554,6 @@ struct Input {
     adding: Option<Adding>,
 }
 
-/// Tab completion of the open wordlist path (K4): the same completion the
-/// Target import prompt uses, asked off the UI thread.
-#[derive(Debug, Clone, Default)]
-struct PathComplete {
-    /// The completion in flight.
-    pending: Option<RequestId>,
-    /// What the last Tab found and the field text it describes (shown
-    /// under the row until the text changes).
-    found: Option<(String, CompletionNote)>,
-}
-
 /// The two steps of `+ add wordlist` (§4.6): the name, then the path.
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Adding {
@@ -469,6 +565,39 @@ enum Adding {
 
 /// The table of the wordlist rows.
 const WORDLISTS: &str = "wordlists";
+/// The table of the browser extension rows (BX-E).
+const EXTENSIONS: [&str; 2] = ["browser", "extensions"];
+
+/// True when `path` is a name-to-path table edited like the wordlists
+/// (`[wordlists]`, `[browser.extensions]`).
+fn is_map(path: &[String]) -> bool {
+    path == [WORDLISTS] || path == EXTENSIONS
+}
+
+/// True when `path` is `[browser.extensions]`.
+fn is_ext_map(path: &[String]) -> bool {
+    path == EXTENSIONS
+}
+
+/// The `name = "path"` entries of the table at `path` in `user`, by name.
+fn map_entries(user: &toml::Table, path: &[&str]) -> Vec<(String, String)> {
+    let mut t = Some(user);
+    for p in path {
+        t = t.and_then(|t| t.get(*p)).and_then(toml::Value::as_table);
+    }
+    let mut out: Vec<(String, String)> = t
+        .map(|t| {
+            t.iter()
+                .map(|(k, v)| {
+                    let p = v.as_str().map_or_else(|| v.to_string(), str::to_owned);
+                    (k.clone(), p)
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    out.sort();
+    out
+}
 
 // `Debug` of the write path shows keys and sizes only: the typed text, the
 // expected raw value and the conflict value may be an Oracle token.
@@ -549,6 +678,16 @@ enum Pending {
     /// Remove a plugin's secret from the keychain (PC2 §18.5): the
     /// section's config key and the field.
     RemovePluginSecret(String, String),
+    /// Delete a match-and-replace rule from its file (MR): the file and
+    /// the id.
+    DeleteRule(hexe_core::hooks::HookOrigin, String),
+    /// Allow the project's proxy rules on this machine (MR review): each
+    /// rule's id and the fingerprint of the content the question showed.
+    AllowRules(Vec<(String, String)>),
+    /// Allow the project's browser extensions on this machine (BX-E):
+    /// each one's name and the fingerprint of the files the question
+    /// showed.
+    AllowExtensions(Vec<(String, String)>),
 }
 
 /// How [`Settings::send_checked`] went.
@@ -586,11 +725,17 @@ pub struct Settings {
     view_rows: u16,
     /// The Settings pane's row area last frame (menu anchors).
     view_area: Rect,
+    /// The shown section's rows the last frame drew, first and one past
+    /// the last (ST5: the tree's window over them).
+    shown_rows: (usize, usize),
+    /// The Settings pane's buttons the last frame drew (ST5: the tree's
+    /// `controls`, `tree.rs`).
+    controls: Vec<(Option<usize>, Action)>,
     /// Lines the Sections pane showed last frame.
     sec_rows: u16,
     input: Option<Input>,
     /// Tab completion of the open wordlist path (K4).
-    path_complete: PathComplete,
+    path_complete: crate::ui::kit::form::PathComplete,
     step: Option<StepRun>,
     /// When the debounced live check of the open input is due (QA-173).
     live_due: Option<Instant>,
@@ -633,6 +778,11 @@ pub struct Settings {
     pub(crate) tutorial_rows: crate::tutorial::SettingsRows,
     /// Plugin sections (PC2): the registry and what is open in one.
     pub(crate) plugins: plugin::PluginState,
+    /// Settings › Proxy › Match and replace (MR): the rules, the open
+    /// form, the request a test runs on.
+    pub(crate) rules: rules::RulesState,
+    /// Settings › Browser › Extensions (BX-E): the engine's last look.
+    pub(crate) ext: browser_ext::ExtState,
     /// Tests: the engine calls go here instead of `cx.engine()`.
     #[cfg(test)]
     pub(crate) test_api: Option<TestApi>,
@@ -679,9 +829,11 @@ impl Default for Settings {
             scroll: 0,
             view_rows: 0,
             view_area: Rect::default(),
+            shown_rows: (0, 0),
+            controls: Vec::new(),
             sec_rows: 0,
             input: None,
-            path_complete: PathComplete::default(),
+            path_complete: crate::ui::kit::form::PathComplete::default(),
             step: None,
             live_due: None,
             #[cfg(test)]
@@ -707,6 +859,8 @@ impl Default for Settings {
             preview: false,
             tutorial_rows: crate::tutorial::SettingsRows::default(),
             plugins: plugin::PluginState::default(),
+            rules: rules::RulesState::default(),
+            ext: browser_ext::ExtState::default(),
             #[cfg(test)]
             test_api: None,
         }
@@ -860,22 +1014,16 @@ impl Settings {
 
     /// The `[wordlists]` entries in the file (name, path), by name.
     pub fn wordlists(&self) -> Vec<(String, String)> {
-        let mut out: Vec<(String, String)> = self
-            .file
-            .user
-            .get(WORDLISTS)
-            .and_then(toml::Value::as_table)
-            .map(|t| {
-                t.iter()
-                    .map(|(k, v)| {
-                        let p = v.as_str().map_or_else(|| v.to_string(), str::to_owned);
-                        (k.clone(), p)
-                    })
-                    .collect()
-            })
-            .unwrap_or_default();
-        out.sort();
-        out
+        map_entries(&self.file.user, &[WORDLISTS])
+    }
+
+    /// The entries of the map table at `path` (wordlists or extensions).
+    fn map_entries_of(&self, path: &[String]) -> Vec<(String, String)> {
+        if is_ext_map(path) {
+            self.extensions()
+        } else {
+            self.wordlists()
+        }
     }
 
     /// The `[[actions]]` that use wordlist `name` (§4.6 `used by …`).
@@ -895,7 +1043,20 @@ impl Settings {
     /// The `+ add wordlist` input while it is open: the name typed so
     /// far (`None` on the name step), the line and its error.
     pub fn adding_wordlist(&self) -> Option<(Option<&str>, &LineInput, Option<&str>)> {
-        let i = self.input.as_ref()?;
+        self.adding_to(false)
+    }
+
+    /// The `+ add extension` input while it is open (BX-E), as
+    /// [`Self::adding_wordlist`].
+    pub fn adding_extension(&self) -> Option<(Option<&str>, &LineInput, Option<&str>)> {
+        self.adding_to(true)
+    }
+
+    fn adding_to(&self, ext: bool) -> Option<(Option<&str>, &LineInput, Option<&str>)> {
+        let i = self
+            .input
+            .as_ref()
+            .filter(|i| is_ext_map(&i.target.path) == ext && is_map(&i.target.path))?;
         let name = match i.adding.as_ref()? {
             Adding::Name => None,
             Adding::Path => Some(i.target.key.as_str()),
@@ -907,83 +1068,43 @@ impl Settings {
     pub fn completes_path(&self) -> bool {
         self.input
             .as_ref()
-            .is_some_and(|i| i.target.path == [WORDLISTS] && i.adding != Some(Adding::Name))
+            .is_some_and(|i| is_map(&i.target.path) && i.adding != Some(Adding::Name))
     }
 
     /// What the last Tab found for the open wordlist path, while the field
     /// still holds the text it was asked for (K4).
     pub fn path_candidates(&self) -> Option<&CompletionNote> {
-        let (text, note) = self.path_complete.found.as_ref()?;
         let i = self.input.as_ref().filter(|_| self.completes_path())?;
-        (i.line.text() == text).then_some(note)
+        self.path_complete.note(i.line.text())
     }
 
-    /// Tab in the open wordlist path (K4): asks for the completion. False
-    /// when there is nothing to complete (an empty field, no engine, or
-    /// the last Tab found nothing for this text), so Tab leaves the field
-    /// as it always did.
+    /// Tab in the open wordlist path (K4; rule 12: a `Field(Path)`'s
+    /// completion, the kit's): asks for the completion. False when there
+    /// is nothing to complete, so Tab leaves the field as it always did.
     fn complete_path(&mut self, api: Option<&dyn SettingsApi>) -> bool {
         if !self.completes_path() {
             return false;
         }
-        let Some(typed) = self.input.as_ref().map(|i| i.line.text().to_owned()) else {
+        let Some(input) = self.input.as_ref() else {
             return false;
         };
-        if typed.is_empty() || matches!(self.path_candidates(), Some(CompletionNote::NoMatch)) {
-            return false;
-        }
-        let Some(request) = api.and_then(|a| a.complete_path(typed)) else {
-            return false;
-        };
-        self.path_complete.pending = Some(request);
-        true
-    }
-
-    /// A completion's answer (K4): the field takes the completed text when
-    /// it still holds what was asked for (typing since then wins); several
-    /// names, or none, are listed under the row.
-    fn path_completed(&mut self, typed: &str, c: &hexe_core::assets::Completion, cx: &mut ToolCx) {
-        self.path_complete.pending = None;
-        if !self.completes_path() {
-            return;
-        }
-        let Some(input) = self.input.as_mut() else {
-            return;
-        };
-        if input.line.text() != typed {
-            return;
-        }
-        if c.text != typed {
-            input.line = LineInput::new(&c.text);
-        }
-        let note = match c.matches.len() {
-            0 => Some(CompletionNote::NoMatch),
-            1 if !c.more => None,
-            _ => Some(CompletionNote::Names(c.matches.clone(), c.more)),
-        };
-        self.path_complete.found = note.map(|n| (input.line.text().to_owned(), n));
-        if c.text != typed {
-            self.live_check(cx);
-        }
+        let text = input.line.text().to_owned();
+        self.path_complete
+            .ask(&text, |t| api.and_then(|a| a.complete_path(t)))
     }
 
     /// A click on candidate `n` of the listed names (K4): the path's last
     /// component becomes that name.
     fn path_pick(&mut self, n: usize, cx: &mut ToolCx) {
-        let Some(CompletionNote::Names(names, _)) = self.path_candidates() else {
+        if !self.completes_path() {
             return;
-        };
-        let Some(name) = names.get(n).cloned() else {
-            return;
-        };
+        }
         let Some(input) = self.input.as_mut() else {
             return;
         };
-        let text = input.line.text();
-        let head = text.rfind('/').map_or("", |i| text.get(..=i).unwrap_or(""));
-        input.line = LineInput::new(&format!("{head}{name}"));
-        self.path_complete.found = None;
-        self.live_check(cx);
+        if self.path_complete.pick(n, &mut input.line) {
+            self.live_check(cx);
+        }
     }
 
     /// The open input's line and error for key `dotted`, if one is open.
@@ -994,12 +1115,26 @@ impl Settings {
 
     /// The target of wordlist `name`.
     fn wordlist_target(name: &str) -> Target {
+        Self::map_target(false, name)
+    }
+
+    /// The target of entry `name` of the wordlists (`ext`: the browser
+    /// extensions).
+    fn map_target(ext: bool, name: &str) -> Target {
+        let (path, label) = if ext {
+            (
+                EXTENSIONS.iter().map(|s| (*s).to_owned()).collect(),
+                format!("extension {name}"),
+            )
+        } else {
+            (vec![WORDLISTS.to_owned()], format!("wordlist {name}"))
+        };
         Target {
             file: ConfigFile::Config,
-            path: vec![WORDLISTS.to_owned()],
+            path,
             key: name.to_owned(),
             setting: None,
-            label: format!("wordlist {name}"),
+            label,
         }
     }
 
@@ -1066,11 +1201,10 @@ impl Settings {
         match target.setting {
             Some(s) => self.file.raw(s).map(str::to_owned),
             // L3: wordlist entries are read straight from the text.
-            None if target.path == [WORDLISTS] => {
-                self.file.text.as_deref().and_then(|text| {
-                    crate::config::edit::raw_value(text, &[WORDLISTS], &target.key)
-                })
-            }
+            None if is_map(&target.path) => self.file.text.as_deref().and_then(|text| {
+                let path: Vec<&str> = target.path.iter().map(String::as_str).collect();
+                crate::config::edit::raw_value(text, &path, &target.key)
+            }),
             // PC2: a plugin field, read from `[plugins.<key>]`.
             None if target.path.first().map(String::as_str)
                 == Some(crate::config::registry::PLUGINS_TABLE) =>
@@ -1180,6 +1314,7 @@ impl Settings {
             Row::Plugin(_) => self.plugin_selected_target(),
             Row::Setting(s) => Some(Target::of(s)),
             Row::Wordlist(name) => Some(Self::wordlist_target(&name)),
+            Row::Extension(name) => Some(Self::map_target(true, &name)),
             Row::Unknown(i) => self.file.unknown.get(i).map(|u| Target {
                 file: ConfigFile::Config,
                 path: u.path.clone(),
@@ -1674,8 +1809,11 @@ impl Settings {
         self.reveal = None;
         let expect = conflict.clone().unwrap_or_else(|| self.expect_of(target));
         // A new wordlist's path step reopens where it was typed.
-        let adding = (target.path == [WORDLISTS]
-            && !self.wordlists().iter().any(|(n, _)| *n == target.key))
+        let adding = (is_map(&target.path)
+            && !self
+                .map_entries_of(&target.path)
+                .iter()
+                .any(|(n, _)| *n == target.key))
         .then_some(Adding::Path);
         self.input = Some(Input {
             target: target.clone(),
@@ -1860,6 +1998,10 @@ impl Settings {
         }
         self.clamp_row();
         self.ask_stats(api);
+        // BX-E: what the extension folders hold now.
+        if section == SectionId::Browser {
+            self.ext_refresh(api);
+        }
     }
 
     /// Moves the selection to the next selectable row in direction `d`.
@@ -1947,6 +2089,12 @@ impl Settings {
     /// Opens the input on the selected wordlist's path, or the name step
     /// of `+ add wordlist` (§4.6).
     fn open_wordlist_input(&mut self, add: bool, cx: &mut ToolCx) {
+        self.open_map_input(false, add, cx);
+    }
+
+    /// [`Self::open_wordlist_input`] for the wordlists or (`ext`) the
+    /// browser extensions (BX-E).
+    fn open_map_input(&mut self, ext: bool, add: bool, cx: &mut ToolCx) {
         if let Some(why) = self.read_only_reason() {
             cx.toast(
                 crate::ui::ellipsize(&format!("Read-only · {why}"), 44),
@@ -1956,7 +2104,7 @@ impl Settings {
         }
         if add {
             self.input = Some(Input {
-                target: Self::wordlist_target(""),
+                target: Self::map_target(ext, ""),
                 line: LineInput::default(),
                 expect: None,
                 error: None,
@@ -1965,12 +2113,14 @@ impl Settings {
             });
             return;
         }
-        let Some(Row::Wordlist(name)) = self.selected() else {
-            return;
+        let name = match self.selected() {
+            Some(Row::Wordlist(name)) if !ext => name,
+            Some(Row::Extension(name)) if ext => name,
+            _ => return,
         };
-        let target = Self::wordlist_target(&name);
+        let target = Self::map_target(ext, &name);
         let path = self
-            .wordlists()
+            .map_entries_of(&target.path)
             .into_iter()
             .find(|(n, _)| *n == name)
             .map(|(_, p)| p)
@@ -1986,9 +2136,18 @@ impl Settings {
         self.live_check(cx);
     }
 
-    /// Why `name` cannot be a new `[wordlists]` entry (§4.6: the loader's
-    /// rule, and not one that exists).
-    fn wordlist_name_error(&self, name: &str) -> Option<String> {
+    /// Why `name` cannot be a new entry of the wordlists or (`ext`) the
+    /// browser extensions.
+    fn map_name_error(&self, ext: bool, name: &str) -> Option<String> {
+        if ext {
+            if !hexe_core::browser::user_ext::valid_name(name) {
+                return Some("a name is 1-32 of letters, digits, - and _".to_owned());
+            }
+            if self.extensions().iter().any(|(n, _)| n == name) {
+                return Some(format!("{name} already exists"));
+            }
+            return None;
+        }
         let valid = !name.is_empty()
             && name.len() <= 64
             && name
@@ -2051,7 +2210,7 @@ impl Settings {
     fn input_op(&self) -> Option<(Target, EditOp)> {
         let i = self.input.as_ref()?;
         let text = i.line.text();
-        if i.target.path == [WORDLISTS] && i.target.setting.is_none() {
+        if is_map(&i.target.path) && i.target.setting.is_none() {
             // The name step writes nothing; a path is a string (an empty
             // one removes the entry).
             if i.adding == Some(Adding::Name) {
@@ -2118,10 +2277,11 @@ impl Settings {
             .filter(|i| i.adding == Some(Adding::Name))
         {
             let name = i.line.text().trim().to_owned();
+            let ext = is_ext_map(&i.target.path);
             let err = if name.is_empty() {
                 None
             } else {
-                self.wordlist_name_error(&name)
+                self.map_name_error(ext, &name)
             };
             if let Some(i) = self.input.as_mut() {
                 i.error = err;
@@ -2167,14 +2327,15 @@ impl Settings {
             .filter(|i| i.adding == Some(Adding::Name))
         {
             let name = i.line.text().trim().to_owned();
-            if let Some(e) = self.wordlist_name_error(&name) {
+            let ext = is_ext_map(&i.target.path);
+            if let Some(e) = self.map_name_error(ext, &name) {
                 if let Some(i) = self.input.as_mut() {
                     i.error = Some(e);
                 }
                 return;
             }
             self.input = Some(Input {
-                target: Self::wordlist_target(&name),
+                target: Self::map_target(ext, &name),
                 line: LineInput::default(),
                 expect: None,
                 error: None,
@@ -2189,7 +2350,11 @@ impl Settings {
             .is_some_and(|i| i.adding == Some(Adding::Path) && i.line.text().trim().is_empty())
         {
             if let Some(i) = self.input.as_mut() {
-                i.error = Some("Type the wordlist's path".to_owned());
+                i.error = Some(if is_ext_map(&i.target.path) {
+                    "Type the extension's folder".to_owned()
+                } else {
+                    "Type the wordlist's path".to_owned()
+                });
             }
             return;
         }
@@ -2282,7 +2447,10 @@ impl Settings {
         // K4: in a wordlist's path Tab completes; a click on a listed name
         // takes it. Shift+Tab (and Tab with nothing to complete) leaves the
         // field.
-        if matches!(action, Action::FocusNext) && self.complete_path(api) {
+        if self.completes_path()
+            && crate::dispatch::completes(&crate::ui::roles::field::PATH, action)
+            && self.complete_path(api)
+        {
             return Handled::Yes;
         }
         // QA-2916: leaving by Tab or Shift+Tab ends the input as a click
@@ -2435,6 +2603,14 @@ impl Settings {
 
     /// Toggles the selected bool / next enum value (wrapping).
     fn toggle(&mut self, api: Option<&dyn SettingsApi>, cx: &mut ToolCx) {
+        if let Some(Row::Rule(i)) = self.selected() {
+            self.rule_toggle(i, api, cx);
+            return;
+        }
+        if let Some(Row::Extension(name)) = self.selected() {
+            self.ext_toggle(&name, api, cx);
+            return;
+        }
         if self.plugin_field().is_some() {
             self.plugin_toggle(api, cx);
             return;
@@ -2467,6 +2643,16 @@ impl Settings {
 
     /// Reset to default; on an unknown key, removes it.
     fn reset(&mut self, api: Option<&dyn SettingsApi>, cx: &mut ToolCx) {
+        if let Some(Row::Rule(_)) = self.selected() {
+            self.rule_delete(false, api, cx);
+            return;
+        }
+        // BX-E: a removed extension is turned off in the project too.
+        if let (Some(Row::Extension(name)), Some(api)) = (self.selected(), api) {
+            if self.ext_view(&name).is_some_and(|v| v.on) {
+                api.browser_ext_set(self.ext_catalogue(), name, false);
+            }
+        }
         if self.on_api_key_row() {
             self.remove_api_key(false, api, cx);
             return;
@@ -2593,6 +2779,14 @@ impl Settings {
                 text: copy,
                 what: "value",
             }),
+            Some(Row::Extension(name)) => {
+                if let Some((_, path)) = self.extensions().into_iter().find(|(n, _)| *n == name) {
+                    cx.request(AppRequest::Copy {
+                        text: path,
+                        what: "path",
+                    });
+                }
+            }
             Some(Row::Wordlist(name)) => {
                 if let Some((_, path)) = self.wordlists().into_iter().find(|(n, _)| *n == name) {
                     cx.request(AppRequest::Copy {
@@ -2651,11 +2845,13 @@ impl Settings {
                 _ => self.open_input(None, cx),
             },
             Some(Row::Plugin(_)) => self.plugin_edit(api, cx),
+            Some(Row::Rule(_)) => self.rule_form_open(false, api, cx),
             Some(Row::Button(b, _)) => return self.button(b, api, cx),
             Some(Row::Tip(n)) => {
                 return Handled::Instead(Action::Tutorial(crate::tutorial::TutorialCmd::TipBox(n)))
             }
             Some(Row::Wordlist(_)) => self.open_wordlist_input(false, cx),
+            Some(Row::Extension(_)) => self.open_map_input(true, false, cx),
             Some(Row::ApiKey) => self.open_api_key(cx),
             Some(Row::Problem(i)) => self.jump(i, api, cx),
             Some(Row::Unknown(_)) => cx.toast_keys(
@@ -2670,11 +2866,16 @@ impl Settings {
 
     fn button(&mut self, b: ButtonId, api: Option<&dyn SettingsApi>, cx: &mut ToolCx) -> Handled {
         match b {
+            ButtonId::AddRule => self.rule_form_open(true, api, cx),
+            ButtonId::PauseRules => self.rules_pause(api, cx),
+            ButtonId::AllowRules => self.rules_consent(false, api, cx),
             ButtonId::CopyDir => self.copy_path(false, cx),
             ButtonId::CopyFile => self.copy_path(true, cx),
             ButtonId::ShowKeys => return Handled::Instead(Action::Help),
             ButtonId::Reset => self.reset(api, cx),
             ButtonId::AddWordlist => self.open_wordlist_input(true, cx),
+            ButtonId::AddExtension => self.open_map_input(true, true, cx),
+            ButtonId::AllowExtensions => self.ext_consent(api, cx),
             ButtonId::ChooseTerminal => {
                 return Handled::Instead(Action::Terminal(
                     crate::onboarding::terminal::TermCmd::Choose,
@@ -2900,6 +3101,14 @@ impl Settings {
         if let Some(api) = api {
             self.oracle_providers = api.oracle_providers();
         }
+        // Rule 12: the wordlist path's completion (the role's action);
+        // with nothing to complete it is the Tab it rides.
+        if matches!(action, Action::FieldComplete) {
+            if self.complete_path(api) {
+                return Handled::Yes;
+            }
+            return self.handle_with(&Action::FocusNext, api, cx);
+        }
         if self.find.is_some() {
             if let Some(h) = self.find_action(action) {
                 return h;
@@ -2914,6 +3123,17 @@ impl Settings {
             if let Some(h) = self.editor_action(action, api, cx) {
                 return h;
             }
+        }
+        // MR: the open rule form takes every key; the rule commands run
+        // here from anywhere.
+        if let Some(h) = self.rule_form_action(action, api, cx) {
+            return h;
+        }
+        if let Action::Rules(cmd) = action {
+            return self.rules_command(*cmd, api, cx);
+        }
+        if let Action::BrowserExt(cmd) = action {
+            return self.ext_command(*cmd, api, cx);
         }
         if self.input.is_some() {
             if let Handled::Yes = self.input_action(action, api, cx) {
@@ -3343,6 +3563,11 @@ impl Settings {
                 return self.edit(api, cx);
             }
             // The list editor's commands, with no editor open.
+            SettingsCmd::MoveUp | SettingsCmd::MoveDown
+                if matches!(self.selected(), Some(Row::Rule(_))) =>
+            {
+                self.rule_move(cmd == SettingsCmd::MoveUp, api, cx);
+            }
             SettingsCmd::MoveUp
             | SettingsCmd::MoveDown
             | SettingsCmd::EditorRow(_)
@@ -3369,24 +3594,48 @@ impl Settings {
                 request,
                 sources,
                 result,
-            } => self.on_loaded(*request, sources.as_ref(), result),
+            } => {
+                self.on_loaded(*request, sources.as_ref(), result);
+                // BX-E: a changed list is inspected again.
+                if self.section == SectionId::Browser {
+                    self.ext_refresh(api);
+                }
+            }
             EngineNotice::PathStat { path, kind, .. } => {
                 self.stats.insert(path.clone(), *kind);
             }
             // K4: the answer to a Tab in a wordlist's path.
-            EngineNotice::Assets { request, result }
-                if self.path_complete.pending == Some(*request) =>
-            {
-                match result {
-                    Ok(AssetsReply::Completed { typed, completion }) => {
-                        self.path_completed(typed, completion, cx);
+            EngineNotice::Assets { request, result } if self.path_complete.waits_for(*request) => {
+                // A stale answer (typing since, or the field closed) is
+                // dropped by the kit.
+                let line = self
+                    .input
+                    .as_mut()
+                    .filter(|i| is_map(&i.target.path) && i.adding != Some(Adding::Name))
+                    .map(|i| &mut i.line);
+                let changed = match line {
+                    Some(line) => self.path_complete.on_notice(*request, result, line),
+                    None => {
+                        self.path_complete
+                            .on_notice(*request, result, &mut LineInput::default())
                     }
-                    _ => self.path_complete.pending = None,
+                };
+                if changed == Some(true) {
+                    self.live_check(cx);
                 }
             }
             EngineNotice::Apprentice(_) => {
                 self.model_notice(notice);
                 self.api_key_notice(notice, api, cx);
+            }
+            // MR: a rule written, toggled or reloaded.
+            EngineNotice::HooksChanged => self.refresh_rules(api),
+            // BX-E: the extension list as the engine found it.
+            EngineNotice::BrowserExtensions(report) => {
+                self.ext.report = Some(report.clone());
+                if self.section == SectionId::Browser {
+                    self.clamp_row();
+                }
             }
             // PC2: the plugin sections, their problems and secrets.
             EngineNotice::PluginSettings(update) => self.on_plugin_settings(update, cx),
@@ -3439,6 +3688,20 @@ impl Settings {
                 if confirmed {
                     self.plugin_remove_secret(&key, &field, api, cx);
                 }
+                return;
+            }
+            Some(Pending::DeleteRule(origin, id)) => {
+                if confirmed {
+                    self.rule_delete_now(origin, &id, api, cx);
+                }
+                return;
+            }
+            Some(Pending::AllowRules(rules)) => {
+                self.rules_consent_answer(confirmed, rules, api, cx);
+                return;
+            }
+            Some(Pending::AllowExtensions(items)) => {
+                self.ext_consent_answer(confirmed, items, api, cx);
                 return;
             }
             None => return,
@@ -3804,7 +4067,21 @@ impl ToolView for Settings {
         &mut self.panes
     }
 
+    fn tree(&self) -> crate::dispatch::LensTree {
+        // ST5: the tab is drawn from its tree.
+        tree::lens_tree(self)
+    }
+
     fn pane_chain(&self, pane: usize) -> Vec<Context> {
+        // MR: the rule form's text fields keep every typing key; its
+        // choices and boxes read Space and the arrows.
+        if let Some(f) = &self.rules.form {
+            return if f.focus.typed() {
+                vec![Context::TextInput, Context::Settings]
+            } else {
+                vec![Context::Settings]
+            };
+        }
         match pane {
             SECTIONS => self.pane_chain_sections(),
             _ if self.input.is_some()
@@ -3910,6 +4187,7 @@ impl ToolView for Settings {
             },
             Some(Row::Unknown(_)) => HINTS_UNKNOWN,
             Some(Row::Wordlist(_)) => HINTS_WORDLIST,
+            Some(Row::Extension(_)) => HINTS_EXTENSION,
             Some(Row::ApiKey) => HINTS_API_KEY,
             Some(Row::Tip(_)) => HINTS_TIP,
             Some(Row::Button(..)) => HINTS_BUTTON,
@@ -3977,6 +4255,7 @@ impl ToolView for Settings {
 
     fn on_layout(&mut self, hits: &HitMap, index: TabId) -> bool {
         let before = (self.view_rows, self.sec_rows);
+        let mut area = None;
         for (slot, note) in hits.notes_for(index) {
             if let LayoutNote::Area(rect) = note {
                 if slot == FIELDS {
@@ -3984,14 +4263,70 @@ impl ToolView for Settings {
                     self.view_area = rect;
                 } else if slot == SECTIONS {
                     self.sec_rows = rect.height;
+                } else if slot == render::TREE_AREA {
+                    area = Some(rect);
                 }
             }
         }
-        before != (self.view_rows, self.sec_rows) && before.0 == 0
+        // ST5: the rows and buttons this frame drew are the tree's.
+        let rows: Vec<usize> = hits
+            .lowered()
+            .filter_map(|(_, t)| match t {
+                HitTarget::Row { tool, pane, row } if *tool == index && *pane == FIELDS => {
+                    usize::try_from(*row).ok()
+                }
+                _ => None,
+            })
+            .collect();
+        let shown = match (rows.iter().min(), rows.iter().max()) {
+            (Some(a), Some(b)) => (*a, b + 1),
+            _ => (0, 0),
+        };
+        // A button on a row's line is that row's (its node's child).
+        let row_lines: Vec<(u16, usize)> = hits
+            .lowered()
+            .filter_map(|(r, t)| match t {
+                HitTarget::Row { tool, pane, row } if *tool == index && *pane == FIELDS => {
+                    Some((r.y, usize::try_from(*row).ok()?))
+                }
+                _ => None,
+            })
+            .collect();
+        let controls = if area.is_some() {
+            tree::controls_in(hits)
+                .into_iter()
+                .map(|(y, act)| {
+                    let row = row_lines.iter().find(|(ry, _)| *ry == y).map(|(_, i)| *i);
+                    (row, act)
+                })
+                .collect()
+        } else {
+            Vec::new()
+        };
+        let tree_changed = shown != self.shown_rows || controls != self.controls;
+        self.shown_rows = shown;
+        self.controls = controls;
+        (before != (self.view_rows, self.sec_rows) && before.0 == 0) || tree_changed
     }
 
     fn handle(&mut self, action: &Action, cx: &mut ToolCx) -> Handled {
         self.with_api(cx, |t, api, cx| t.handle_with(action, api, cx))
+    }
+
+    #[cfg(test)]
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+
+    fn receive(&mut self, request: &crate::tools::AppRequest, cx: &mut ToolCx) -> bool {
+        match request {
+            crate::tools::AppRequest::RuleTest(sample) => {
+                self.rules.sample = sample.as_deref().cloned();
+                let _ = self.handle(&Action::Rules(rules_actions::RulesCmd::Test), cx);
+                true
+            }
+            _ => false,
+        }
     }
 
     fn render(
@@ -4045,11 +4380,16 @@ impl crate::tools::TutorialFacts for Settings {
         self.tutorial_rows = rows;
         self.clamp_row();
     }
+
+    fn rule_row_selected(&self) -> bool {
+        self.rules.form.is_none() && self.selected_rule().is_some()
+    }
 }
 
 impl crate::tools::Modal for Settings {
     fn modal_open(&self) -> bool {
-        false
+        // MR: the rule form prints its own keys.
+        self.rule_form_open_now()
     }
 
     fn captures_keys(&self) -> bool {
@@ -4084,6 +4424,7 @@ impl crate::tools::Lifecycle for Settings {
         self.with_api(cx, |t, api, _| {
             t.ask_stats(api);
             t.refresh_api_key(api);
+            t.refresh_rules(api);
         });
     }
 

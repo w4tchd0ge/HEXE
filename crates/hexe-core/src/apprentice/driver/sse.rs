@@ -9,6 +9,8 @@
 //!   `:` and every other field (`event`, `id`, `retry`, …) are ignored. An
 //!   empty line ends the event; several `data:` lines join with `\n`. An event
 //!   over [`MAX_EVENT`] is an error.
+//! - One leading UTF-8 BOM (`EF BB BF`) is stripped, also split across
+//!   pieces (QA-1683); a BOM anywhere else is data.
 //! - `data: [DONE]` ends the stream; later bytes are ignored.
 //! - At end of body an unfinished event is discarded (as the SSE spec says).
 
@@ -38,7 +40,7 @@ pub enum SseError {
 }
 
 /// An incremental SSE parser.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct SseParser {
     /// Bytes of the current, unfinished line.
     line: Vec<u8>,
@@ -52,6 +54,26 @@ pub struct SseParser {
     done: bool,
     /// An error was returned; nothing more is parsed.
     failed: Option<SseError>,
+    /// The stream's first bytes, held back to recognise a leading UTF-8
+    /// BOM (`EF BB BF`), which is stripped once (QA-1683); `None` once
+    /// the start is decided. Held bytes are never a complete line (a line
+    /// end decides the start), so ending the stream with them undecided
+    /// discards them like any unfinished line.
+    start: Option<Vec<u8>>,
+}
+
+impl Default for SseParser {
+    fn default() -> Self {
+        Self {
+            line: Vec::new(),
+            data: String::new(),
+            has_data: false,
+            after_cr: false,
+            done: false,
+            failed: None,
+            start: Some(Vec::new()),
+        }
+    }
 }
 
 impl SseParser {
@@ -70,6 +92,28 @@ impl SseParser {
     pub fn feed(&mut self, mut bytes: &[u8], out: &mut Vec<SseItem>) -> Result<(), SseError> {
         if let Some(e) = self.failed {
             return Err(e);
+        }
+        // QA-1683: one leading UTF-8 BOM is stripped, also when it is
+        // split across pieces. The first bytes are held back until three
+        // are seen or a line end shows the stream has no BOM.
+        if let Some(mut held) = self.start.take() {
+            while held.len() < 3 && !bytes.is_empty() {
+                let b = bytes[0];
+                if b == b'\n' || b == b'\r' {
+                    break;
+                }
+                held.push(b);
+                bytes = &bytes[1..];
+            }
+            if held.len() < 3 && bytes.is_empty() {
+                // Too few bytes yet to decide: hold them for the next piece.
+                self.start = Some(held);
+                return Ok(());
+            }
+            if held != [0xEF, 0xBB, 0xBF] {
+                // No BOM: the held bytes start the first line.
+                self.extend_line(&held)?;
+            }
         }
         while !bytes.is_empty() && !self.done {
             if self.after_cr {
@@ -221,6 +265,33 @@ mod tests {
         assert!(!p.is_done());
     }
 
+    /// QA-1683: one leading UTF-8 BOM is stripped, whole or split across
+    /// pieces at any byte; without one nothing changes, and a BOM that is
+    /// not at the very start is data.
+    #[test]
+    fn qa1683_a_leading_bom_is_stripped_once() {
+        let stream = b"\xef\xbb\xbfdata: one\n\ndata: two\n\n";
+        let want = vec![data("one"), data("two")];
+        assert_eq!(parse_all(&[stream]).unwrap(), want);
+        for i in 0..stream.len() {
+            assert_eq!(
+                parse_all(&[&stream[..i], &stream[i..]]).unwrap(),
+                want,
+                "split at byte {i}"
+            );
+        }
+        // No BOM: unchanged.
+        assert_eq!(parse_all(&[b"data: one\n\n"]).unwrap(), vec![data("one")]);
+        // A BOM past the start is data (decoded lossily as U+FEFF).
+        assert_eq!(
+            parse_all(&[b"data: \xef\xbb\xbfx\n\n"]).unwrap(),
+            vec![data("\u{feff}x")]
+        );
+        // A BOM alone, then the stream ends: nothing, no panic.
+        assert_eq!(parse_all(&[b"\xef\xbb\xbf"]).unwrap(), vec![]);
+        assert_eq!(parse_all(&[b"\xef", b"\xbb"]).unwrap(), vec![]);
+    }
+
     #[test]
     fn caps() {
         let long = vec![b'a'; MAX_LINE + 1];
@@ -312,6 +383,27 @@ mod tests {
             pieces.push(&bytes[last..]);
             let whole = parse_all(&[&bytes]).unwrap();
             prop_assert_eq!(&whole, &items);
+            prop_assert_eq!(parse_all(&pieces).unwrap(), items);
+        }
+
+        /// QA-1683: a valid stream behind one leading BOM gives the same
+        /// items as without it, however the bytes are split.
+        #[test]
+        fn a_leading_bom_changes_nothing_under_any_split(
+            (bytes, items) in valid_stream(),
+            cuts in prop::collection::vec(any::<prop::sample::Index>(), 0..10),
+        ) {
+            let mut bom = b"\xef\xbb\xbf".to_vec();
+            bom.extend_from_slice(&bytes);
+            let mut cuts: Vec<usize> = cuts.iter().map(|c| c.index(bom.len() + 1)).collect();
+            cuts.sort_unstable();
+            let mut pieces = Vec::new();
+            let mut last = 0;
+            for c in cuts {
+                pieces.push(&bom[last..c]);
+                last = c;
+            }
+            pieces.push(&bom[last..]);
             prop_assert_eq!(parse_all(&pieces).unwrap(), items);
         }
     }

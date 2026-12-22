@@ -1,0 +1,388 @@
+//! Eye-candy scenes: each effect's trigger in the real app (the testkit
+//! driver, the clock stepped at 30 fps). The tests run every scene with
+//! eye candy off and on: on, the effect starts and the last frame equals
+//! the frame drawn off; off, nothing starts and the loop never wakes for
+//! it. With `HEXE_EYECANDY_FRAMES=<dir>`, the ignored
+//! `record_eyecandy_frames` writes each scene's frames as JSON for
+//! `scripts/eyecandy-gif.py`.
+
+use std::time::Duration;
+
+use ratatui::layout::Rect;
+
+use super::Kind;
+use crate::action::Action;
+use crate::shell::lens::{Lens, LensView};
+use crate::testkit::capture::fake::{self, History};
+use crate::testkit::capture::shell as cap;
+use crate::testkit::recorder::{Recorder, FRAME_MS};
+use crate::testkit::{notices, App};
+use crate::toast::ToastLevel;
+use crate::tools::ToolId;
+
+/// One scene: how to set it up, what triggers the effect, where to look.
+pub struct Scene {
+    /// File name stem (`NN-<effect>`).
+    pub name: &'static str,
+    /// One line for `INDEX.md`.
+    pub about: &'static str,
+    /// The effect it shows (`None`: several).
+    pub kind: Option<Kind>,
+    /// Terminal size.
+    pub size: (u16, u16),
+    /// The region the GIF shows (`None`: the whole screen).
+    pub crop: Option<Rect>,
+    /// Sets the app up (eye candy already configured).
+    pub setup: fn(&mut App),
+    /// The trigger, run after a short pre-roll; may record frames itself.
+    pub trigger: fn(&mut App, &mut Recorder),
+    /// Milliseconds recorded after the trigger.
+    pub after_ms: u64,
+}
+
+/// The app at `size`, eye candy `on`, set up by `setup`, its effects run
+/// out.
+pub fn app(scene: &Scene, on: bool) -> App {
+    let (w, h) = scene.size;
+    let mut app = App::sized(w, h);
+    app.state.eyecandy.configure(on, false);
+    (scene.setup)(&mut app);
+    settle(&mut app);
+    app
+}
+
+/// Lets every live effect run out (2 s of frames).
+pub fn settle(app: &mut App) {
+    for _ in 0..60 {
+        app.tick(FRAME_MS);
+    }
+}
+
+/// Traffic over the shop session less its newest `less` rows.
+fn traffic_less(app: &mut App, less: usize) {
+    let mut rows = fake::shop_rows();
+    rows.truncate(rows.len().saturating_sub(less));
+    let h = History::new(rows);
+    cap::show(app, &h, |h| cap::selected(h, 3));
+    app.notice(notices::running("127.0.0.1:8080"));
+}
+
+fn traffic(app: &mut App) {
+    traffic_less(app, 0);
+}
+
+fn traffic_but_newest(app: &mut App) {
+    traffic_less(app, 2);
+}
+
+/// Two proxied requests arrive, one after the other.
+fn new_row_trigger(app: &mut App, rec: &mut Recorder) {
+    let all = fake::shop_rows();
+    for less in [1, 0] {
+        let mut rows = all.clone();
+        rows.truncate(rows.len() - less);
+        let h = History::new(rows);
+        app.state.proxy.history = Some(h.len());
+        app.install(Box::new(cap::selected(&h, 3)));
+        app.settle();
+        rec.frame(app);
+        if less == 1 {
+            rec.run_ms(app, 600);
+        }
+    }
+}
+
+/// Oracle over its sample hits.
+fn oracle(app: &mut App) {
+    app.state.oast = crate::tools::oracle::tests::eyecandy_oracle(false)
+        .health
+        .clone();
+    app.install(Box::new(crate::tools::oracle::tests::eyecandy_oracle(
+        false,
+    )));
+    app.act(LensView::Oracle.action());
+    app.state.active = ToolId::Oast.tab();
+    app.state.dirty = true;
+    app.settle();
+}
+
+/// A new interaction reaches Oracle.
+fn oracle_trigger(app: &mut App, _: &mut Recorder) {
+    app.state.oast_unseen += 1;
+    app.install(Box::new(crate::tools::oracle::tests::eyecandy_oracle(true)));
+    app.settle();
+}
+
+/// A toast that lasts 1.5 s.
+fn toast_trigger(app: &mut App, _: &mut Recorder) {
+    app.state
+        .toast("Saved the project · shop", ToastLevel::Success);
+    let until = app.now() + Duration::from_millis(1_500);
+    if let Some(t) = app.state.toast.as_mut() {
+        t.expires = until;
+    }
+    app.state.dirty = true;
+    app.settle();
+}
+
+/// Focus moves to the next pane, then back.
+fn focus_trigger(app: &mut App, rec: &mut Recorder) {
+    app.act(Action::FocusNext);
+    rec.frame(app);
+    rec.run_ms(app, 700);
+    app.act(Action::FocusPrev);
+}
+
+/// Traffic → Map, then back.
+fn lens_trigger(app: &mut App, rec: &mut Recorder) {
+    app.act(Action::GoLens(Lens::Map));
+    rec.frame(app);
+    rec.run_ms(app, 700);
+    app.act(Action::GoLens(Lens::Traffic));
+}
+
+/// Intercept holds a request, then a second one.
+fn held_trigger(app: &mut App, rec: &mut Recorder) {
+    app.notice(notices::intercept(true, 1));
+    rec.frame(app);
+    rec.run_ms(app, 700);
+    app.notice(notices::intercept(true, 2));
+}
+
+/// The side-by-side sequence: a new row, a toast, a focus change and a
+/// lens switch.
+fn sequence_trigger(app: &mut App, rec: &mut Recorder) {
+    new_row_trigger(app, rec);
+    rec.run_ms(app, 500);
+    toast_trigger(app, rec);
+    rec.frame(app);
+    rec.run_ms(app, 600);
+    focus_trigger(app, rec);
+    rec.frame(app);
+    rec.run_ms(app, 500);
+    lens_trigger(app, rec);
+}
+
+/// The bottom `rows` rows of a `w`×`h` screen.
+const fn bottom(w: u16, h: u16, rows: u16) -> Option<Rect> {
+    Some(Rect::new(0, h - rows, w, rows))
+}
+
+/// The top `rows` rows of a `w`-wide screen.
+const fn top(w: u16, rows: u16) -> Option<Rect> {
+    Some(Rect::new(0, 0, w, rows))
+}
+
+/// Every scene, in GIF order.
+pub const SCENES: [Scene; 7] = [
+    Scene {
+        name: "02-new-row",
+        about: "New Traffic row: fades from the accent to its normal colours (400 ms), twice",
+        kind: Some(Kind::NewRow),
+        size: (120, 40),
+        crop: Some(Rect::new(0, 0, 120, 16)),
+        setup: traffic_but_newest,
+        trigger: new_row_trigger,
+        after_ms: 900,
+    },
+    Scene {
+        name: "03-oracle-hit",
+        about: "New Oracle hit: the row and the rail's Signals badge pulse (400 ms)",
+        kind: Some(Kind::Signal),
+        size: (160, 40),
+        crop: Some(Rect::new(0, 0, 160, 14)),
+        setup: oracle,
+        trigger: oracle_trigger,
+        after_ms: 1_000,
+    },
+    Scene {
+        name: "04-toast",
+        about: "Toast: sweeps in from the right (250 ms), fades out before it expires (300 ms)",
+        kind: Some(Kind::ToastIn),
+        size: (120, 40),
+        crop: bottom(120, 40, 4),
+        setup: traffic,
+        trigger: toast_trigger,
+        after_ms: 2_000,
+    },
+    Scene {
+        name: "05-focus",
+        about: "Focus change: the newly focused pane's rule sweeps in (300 ms), there and back",
+        kind: Some(Kind::Focus),
+        size: (120, 40),
+        crop: Some(Rect::new(0, 0, 120, 20)),
+        setup: traffic,
+        trigger: focus_trigger,
+        after_ms: 900,
+    },
+    Scene {
+        name: "06-lens-switch",
+        about:
+            "Lens switch: the new view sweeps in from the left (250 ms), Traffic to Map and back",
+        kind: Some(Kind::LensSwitch),
+        size: (120, 40),
+        crop: None,
+        setup: traffic,
+        trigger: lens_trigger,
+        after_ms: 900,
+    },
+    Scene {
+        name: "07-held",
+        about: "Intercept held a request: the Held badges pulse (400 ms), twice",
+        kind: Some(Kind::Held),
+        size: (160, 40),
+        crop: top(160, 12),
+        setup: traffic,
+        trigger: held_trigger,
+        after_ms: 900,
+    },
+    Scene {
+        name: "08-off-vs-on",
+        about: "Off (left) and on (right): a new row, a toast, a focus change and a lens switch",
+        kind: None,
+        size: (120, 40),
+        crop: None,
+        setup: traffic_but_newest,
+        trigger: sequence_trigger,
+        after_ms: 900,
+    },
+];
+
+/// Plays `scene` with eye candy `on`: 400 ms of pre-roll, the trigger,
+/// then `after_ms`, every frame recorded.
+pub fn play(scene: &Scene, on: bool) -> (App, Recorder) {
+    let mut app = app(scene, on);
+    let (w, h) = scene.size;
+    let crop = scene.crop.unwrap_or(Rect::new(0, 0, w, h));
+    let mut rec = Recorder::new(&app, crop);
+    rec.frame(&app);
+    rec.run_ms(&mut app, 400);
+    (scene.trigger)(&mut app, &mut rec);
+    rec.frame(&app);
+    rec.run_ms(&mut app, scene.after_ms);
+    (app, rec)
+}
+
+/// Every scene, off and on: on, its effect started and the last frame is
+/// the frame drawn off; off, no effect started and none is alive.
+#[test]
+fn scenes_end_on_the_plain_frame_and_fire_only_when_on() {
+    for scene in &SCENES {
+        let (off, rec_off) = play(scene, false);
+        assert!(off.state.eyecandy.live().is_empty(), "{}", scene.name);
+        assert_eq!(off.state.eyecandy.deadline(), None, "{}", scene.name);
+        let (on, rec_on) = play(scene, true);
+        assert_eq!(rec_off.len(), rec_on.len(), "{}", scene.name);
+        assert_eq!(on.state.eyecandy.live(), [], "{}: all over", scene.name);
+        assert_eq!(on.state.eyecandy.deadline(), None, "{}", scene.name);
+        assert_eq!(off.buffer(), on.buffer(), "{}: the plain frame", scene.name);
+    }
+}
+
+/// Each scene's trigger starts its effect (eye candy on) and nothing
+/// (off).
+#[test]
+fn each_trigger_starts_its_effect() {
+    for scene in SCENES.iter().filter(|s| s.kind.is_some()) {
+        let kind = scene.kind;
+        for on in [false, true] {
+            let mut app = app(scene, on);
+            let mut rec = Recorder::new(&app, Rect::new(0, 0, 1, 1));
+            let mut seen = Vec::new();
+            // Watch every frame the trigger draws.
+            (scene.trigger)(&mut app, &mut rec);
+            seen.extend(app.state.eyecandy.live().iter().map(|l| l.kind));
+            for _ in 0..3 {
+                app.tick(FRAME_MS);
+                seen.extend(app.state.eyecandy.live().iter().map(|l| l.kind));
+            }
+            let fired = seen.iter().any(|k| Some(*k) == kind);
+            assert_eq!(fired, on, "{} (on: {on}): {seen:?}", scene.name);
+            if on {
+                assert!(
+                    app.state.eyecandy.deadline().is_some(),
+                    "{}: the loop wakes for frames",
+                    scene.name
+                );
+            } else {
+                assert!(seen.is_empty(), "{}", scene.name);
+            }
+        }
+    }
+}
+
+/// Idle cost in the app: with eye candy on and nothing new, the loop is
+/// never woken for a frame.
+#[test]
+fn an_idle_app_with_eye_candy_on_schedules_nothing() {
+    let mut app = app(&SCENES[0], true);
+    assert_eq!(app.state.eyecandy.deadline(), None);
+    let draws = app.draws();
+    for _ in 0..30 {
+        app.tick(FRAME_MS);
+    }
+    assert_eq!(app.draws(), draws, "no frames drawn while idle");
+}
+
+/// A flood of proxied traffic: rows arriving every frame start at most
+/// one fade per [`super::ROW_GAP`].
+#[test]
+fn a_flood_of_rows_is_coalesced() {
+    let mut app = app(&SCENES[0], true);
+    let all = fake::shop_rows();
+    let mut fades = 0;
+    for n in 5..all.len() {
+        let mut rows = all.clone();
+        rows.truncate(n);
+        let h = History::new(rows);
+        app.state.proxy.history = Some(h.len());
+        app.install(Box::new(cap::selected(&h, 0)));
+        fades += app
+            .state
+            .eyecandy
+            .live()
+            .iter()
+            .filter(|l| l.kind == Kind::NewRow && l.start == app.now())
+            .count();
+        app.tick(10);
+    }
+    let rows = all.len() - 5;
+    assert!(fades >= 1, "the newest row fades");
+    assert!(fades * 2 < rows + 1, "{fades} fades for {rows} rows");
+}
+
+/// Writes every scene's frames (off and on) as JSON under
+/// `HEXE_EYECANDY_FRAMES` (`scripts/eyecandy-gif.py` renders them).
+#[test]
+#[ignore = "records GIF frames; run with HEXE_EYECANDY_FRAMES=<dir>"]
+fn record_eyecandy_frames() {
+    let Some(dir) = std::env::var_os("HEXE_EYECANDY_FRAMES") else {
+        return;
+    };
+    let dir = std::path::PathBuf::from(dir);
+    if let Err(e) = std::fs::create_dir_all(&dir) {
+        panic!("{}: {e}", dir.display());
+    }
+    for scene in &SCENES {
+        for on in [false, true] {
+            let (_, rec) = play(scene, on);
+            let config = format!("[ui] eyecandy = {on}");
+            let json = rec.json(scene.name, &config);
+            let file = dir.join(format!(
+                "{}-{}.json",
+                scene.name,
+                if on { "on" } else { "off" }
+            ));
+            if let Err(e) = std::fs::write(&file, json.to_string()) {
+                panic!("{}: {e}", file.display());
+            }
+        }
+    }
+    let index: Vec<String> = SCENES
+        .iter()
+        .map(|s| format!("{}\t{}", s.name, s.about))
+        .collect();
+    if let Err(e) = std::fs::write(dir.join("scenes.tsv"), index.join("\n")) {
+        panic!("{e}");
+    }
+}

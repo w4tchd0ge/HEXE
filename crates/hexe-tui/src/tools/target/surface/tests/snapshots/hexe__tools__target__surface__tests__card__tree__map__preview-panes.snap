@@ -1,0 +1,84 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests/card.rs
+expression: "crate::tree::snapshot(&tree)"
+---
+Window "HEXE" #root
+  Lens(map) "Map" = "site map" ctx=target #map
+    Toolbar "Paths shown" #seen
+      Button "all" [expanded] {map.seen.all "Map: list every path" secondary} #all
+      Button "visited" = "14" {map.seen.visited "Map: list visited paths only" secondary} #visited
+      Button "found" = "2" {map.seen.found "Map: list found paths only" secondary} #found
+    Region "Map" [focusable] ctx=services #tree
+      Group "Map" ctx=sitemap #sitemap
+        Group "Map" ctx=list #list
+          Tree "Map tree" [focusable] ctx=map_tree count=21@0 #rows
+            TreeItem «ssh 22» = «OpenSSH 9.7p1» #row-76919bc29e6acb09
+            TreeItem «http 80» = «nginx · not browsed» #row-df5240dde5cc73a5
+            TreeItem «https 443» = «nginx 1.24.0» [expanded] #row-5aa30122eb00fe96
+              Button "Collapse" {mouse.target_toggle "Expand or collapse" primary} #toggle
+            TreeItem «/» = «GET» [visited] #row-81c9eadbcef5d7f1
+            TreeItem «/account» = «GET» [visited] #row-112b3f05483810ed
+            TreeItem «/admin» = «GET» [visited] #row-9826238372306535
+            TreeItem «/api/v1» [expanded] #row-d88da45225fc37e2
+              Button "Collapse" {mouse.target_toggle "Expand or collapse" primary} #toggle
+            TreeItem «cart» = «POST» [selected, visited] #row-a3aa3c65754177c9
+            TreeItem «debug» = «found by ffuf 403» #row-3dd6698d7f4d4cd6
+            TreeItem «export» = «GET  ?fmt ?from» [visited] #row-b73952a02db9b411
+            TreeItem «orders» = «GET» [visited] #row-21c1daa11554bf70
+            TreeItem «users» [expanded] #row-9436b6745c28556f
+              Button "Collapse" {mouse.target_toggle "Expand or collapse" primary} #toggle
+            TreeItem «1» = «GET» [visited] #row-23bd0d86d65a662f
+            TreeItem «42» = «GET PUT DELETE» [collapsed, visited] #row-e280cfe140d87cba
+              Button "Expand" {mouse.target_toggle "Expand or collapse" primary} #toggle
+            TreeItem «9001» = «GET» [visited] #row-0f763780e9fdc6ca
+            TreeItem «/backup» = «found by ffuf 200» #row-77be53c945acfff4
+            TreeItem «/favicon.ico» = «GET» [visited] #row-d61f3dde7940cab9
+            TreeItem «/login» = «POST» [visited] #row-1207187513069e77
+            TreeItem «/search» = «GET  ?page ?q ?sort» [visited] #row-c9965c79677e97da
+            TreeItem «/static» = «2 files» [collapsed] #row-54fd34b7b7553c78
+              Button "Expand" {mouse.target_toggle "Expand or collapse" primary} #toggle
+            TreeItem «http 8080» = «Jetty 11 · not browsed» #row-7239edafeef53ecd
+    Toolbar "Actions" #actions
+      Button "→ Recast" {recast.send_to "Send to Recast" primary} #recast
+      Button "→ Ritual" {ritual.send_to "Send to Ritual (selection becomes a payload position)" secondary} #ritual
+      Button "Traffic" {map.show_in_traffic "Show these requests in Traffic" secondary} #traffic
+      Button "Copy URL" {message.copy_url "Copy URL" secondary} #copy
+      Button "Exclude" {target.scope.exclude "Exclude from scope" secondary} #scope
+      Button "Points" {map.insertion_points "Insertion points of the selected path's request" secondary} #points
+    Region "Card" [focusable] ctx=list #card
+      Article "Card" [focusable, read-only] ctx=map_card #lines
+        Heading "Requests" = "4" #line-8a9bf70a4a198b0a
+        ListItem «#11   201     193 B   proxy» #line-ba1fe19ccb4fb4eb
+        ListItem «#21   201     193 B   recast» #line-ba29d19ccb57ee40
+        ListItem «#22   400     231 B   recast   qty 0» #line-ba29d49ccb57f359
+        ListItem «#23   201     194 B   recast   qty -3» [selected] #line-ba29d39ccb57f1a6
+        Heading "Params" = "3" #line-584572b6b779e762
+        ListItem «body.json.value   sku      A-1001» #line-82138ebfc5f6def0
+        ListItem «body.json.value   qty      3 values: 3 · 0 · -3» #line-9427e8bfd06ae511
+        ListItem «body.json.value   coupon   WELCOME10» #line-2db1b1ea741d7ef5
+        Heading "Cookies" = "1" #line-8599ea19c2446193
+        ListItem «sid   ••• (10)   in 17 requests on this host» #line-d3480c5092b325cb
+        Heading "Findings" = "1" #line-6e1adbfeff25f796
+        ListItem «HIGH   Order quantity accepts negative values   F-1   evidence #23» #line-fcf8ccb3412c973d
+    Region "Preview" [focusable] ctx=list #preview
+      Article "Request preview" ctx=map_card #lines
+        RequestView "Request" = «POST /api/v1/cart HTTP/1.1 · 174» [focusable, focused, read-only] {recast.send_to "Send to Recast" secondary, ritual.send_to "Send to Ritual (selection becomes a payload position)" secondary, transmuter.send_to "Send to Transmuter" secondary, scry.send_to "Send to Scry" secondary, exchange.show_in_traffic "Show this exchange in Traffic" secondary, save.request "Save request to file…" secondary, leader.open "Open Space menu" secondary} ctx=editor entity=request:23 #request
+          TabList "View" #view
+            Tab "brief" {view.brief "View: brief" primary agent=read} #brief
+            Tab "raw" [selected] {view.raw "View: raw" primary agent=read} #raw
+            Tab "hex" {view.hex "View: hex" primary agent=read} #hex
+          SearchBox "Find" [focusable, collapsed] {find.open "Find in message" primary agent=read, find.next "Find: next match" navigation agent=read, find.prev "Find: previous match" navigation agent=read, find.mode "Find: mode…" secondary, find.case "Find: match case" secondary, find.selection "Find: selection only" secondary, find.close "Find: close" secondary agent=read} ctx=text_input #find
+          Status "Size" = "174 B" #size
+        ResponseView "Response" = «HTTP/1.1 201 Created · 101» [focusable, read-only] {recast.send_to "Send to Recast" secondary, ritual.send_to "Send to Ritual (selection becomes a payload position)" secondary, transmuter.send_to "Send to Transmuter" secondary, scry.send_to "Send to Scry" secondary, exchange.show_in_traffic "Show this exchange in Traffic" secondary, save.response "Save response to file…" secondary, leader.open "Open Space menu" secondary} ctx=editor entity=request:23 #response
+          TabList "View" #view
+            Tab "raw" [selected] {view.raw "View: raw" primary agent=read} #raw
+            Tab "decoded" {view.decoded "View: decoded (content coding undone)" primary agent=read} #decoded
+            Tab "hex" {view.hex "View: hex" primary agent=read} #hex
+          SearchBox "Find" [focusable, collapsed] {find.open "Find in message" primary agent=read, find.next "Find: next match" navigation agent=read, find.prev "Find: previous match" navigation agent=read, find.mode "Find: mode…" secondary, find.case "Find: match case" secondary, find.selection "Find: selection only" secondary, find.close "Find: close" secondary agent=read} ctx=text_input #find
+          Status "Size" = "101 B · 4 ms" #size
+    Toolbar "Controls" #controls
+      Button "Reveal a masked Map card value" {mouse.map_reveal "Reveal a masked Map card value" primary} #mouse.map_reveal-32f0dc00
+      Button "Search or filter" {nav.search "Search or filter" primary} #nav.search-619ac0c9
+      Button "Toggle site map filter: only in scope" {target.filter.in_scope "Toggle site map filter: only in scope" primary} #target.filter.in_scope-67f52d51
+      Button "Toggle site map filter: hide not found" {target.filter.hide_404 "Toggle site map filter: hide not found" primary} #target.filter.hide_404-0885f990
+      Button "Toggle site map filter: hide static" {target.filter.hide_static "Toggle site map filter: hide static" primary} #target.filter.hide_static-bdded472

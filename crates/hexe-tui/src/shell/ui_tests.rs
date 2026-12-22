@@ -112,8 +112,8 @@ async fn recast_lens_80x24_gets_36_and_35_text_cells() {
     assert_eq!(req.2, resp.2, "same rows");
     assert_eq!(
         req.2,
-        19,
-        "rows: 24 − 5 chrome rows (stats bar, Q2 bar)\n{}",
+        18,
+        "rows: 24 − 5 chrome rows (stats bar, Q2 bar) − the bottom bar (F5)\n{}",
         app.screen()
     );
     // The separator sits between them on every body row.
@@ -328,7 +328,7 @@ fn a_press_on_the_stacked_rule_title_focuses_the_pane() {
     app.settle();
     let proxy = ToolId::Proxy.index();
     let gutter = app.find(|t| matches!(t, HitTarget::PaneGutter { boundary: 1, .. }));
-    let (tx, ty) = app.find_text("Response · ");
+    let (tx, ty) = app.find_text("Response ");
     assert_eq!(ty, gutter.1, "the title is on the splitter's rule");
     let title_cells = tx - 1..tx + u16::try_from("Response ".chars().count()).unwrap_or(0);
     for x in title_cells.clone() {
@@ -420,6 +420,12 @@ async fn a_lens_drag_moves_the_separator_by_the_dragged_cells() {
     for (id, s, boundary) in cases {
         let mut app = app(lens(s), 120, 40);
         app.act(Action::SelectTab(id.tab()));
+        if id == ToolId::Recast {
+            // The left bar hidden: Recast has the 120 cells to itself.
+            app.act(Action::Shell(
+                crate::shell::quick_menu::ShellCmd::RailToggle,
+            ));
+        }
         app.settle();
         if matches!(id, ToolId::Proxy | ToolId::Logger) {
             // U4: request │ response is an opened exchange under the lens.

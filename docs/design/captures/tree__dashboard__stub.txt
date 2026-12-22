@@ -1,0 +1,4 @@
+Window "HEXE" #root
+  Place(dashboard) "Dashboard" #dashboard
+    Region "Tasks" = "No tasks yet" [focusable, focused] ctx=list #tasks
+    Region "Event log" = "Welcome to hexe" [focusable] ctx=list #log

@@ -32,6 +32,7 @@ mod formats;
 mod hashing;
 mod logic;
 pub mod magic;
+pub mod process;
 mod pubkey;
 mod text;
 
@@ -133,6 +134,9 @@ pub enum OpClass {
     /// A search over many operations (Magic): only where nothing heavy is
     /// refused (the workbench).
     Search,
+    /// Starts a program (`shell`, `python`): only in the workbench, on a
+    /// bake, once approved (PT-L3.3, PT-L2.2).
+    Process,
 }
 
 impl OpClass {
@@ -143,6 +147,7 @@ impl OpClass {
             OpClass::Kdf => "key derivation",
             OpClass::BruteForce => "brute force",
             OpClass::Search => "a Magic search",
+            OpClass::Process => "a process step",
         }
     }
 }
@@ -243,6 +248,13 @@ pub trait Operation: Send + Sync + fmt::Debug {
     /// operation is, when it is a thin adapter over one (codecs, hashes,
     /// decompressors); `None` for every other operation.
     fn transform(&self) -> Option<crate::transmuter::Transform> {
+        None
+    }
+
+    /// The process step this is (`shell`, `python`): the executor runs it
+    /// itself, never through [`run`](Self::run). `None` for every other
+    /// operation.
+    fn process(&self) -> Option<&process::ProcessOp> {
         None
     }
 }
@@ -472,6 +484,9 @@ pub enum OpError {
     /// The run passed its deadline.
     #[error("timed out")]
     TimedOut,
+    /// A process step failed, was refused or is not approved yet.
+    #[error(transparent)]
+    Process(process::ProcessError),
     /// A plugin operation failed (or its plugin is gone).
     #[error("plugin {plugin}: {message}")]
     Plugin {
@@ -594,6 +609,9 @@ pub enum OpGroup {
     Flow,
     /// Operations supplied by plugins.
     Plugins,
+    /// Process steps (`shell`, `python`): resolvable, never listed in the
+    /// catalog ([`OpGroup::ALL`] leaves it out).
+    Process,
 }
 
 impl OpGroup {
@@ -628,6 +646,7 @@ impl OpGroup {
             Self::Logic => "Logic",
             Self::Flow => "Flow",
             Self::Plugins => "Plugins",
+            Self::Process => "Process",
         }
     }
 
@@ -645,7 +664,7 @@ impl OpGroup {
             Self::PublicKey => pubkey::CATALOG,
             Self::Logic => logic::CATALOG,
             Self::Flow => flow::CATALOG,
-            Self::Plugins => &[],
+            Self::Plugins | Self::Process => &[],
         }
     }
 }
@@ -801,7 +820,9 @@ pub fn builtins() -> impl Iterator<Item = &'static OpSpec> {
 
 /// Looks a built-in operation up by its exact id.
 pub fn lookup(id: &str) -> Option<&'static OpSpec> {
-    builtins().find(|s| s.id == id)
+    builtins()
+        .find(|s| s.id == id)
+        .or_else(|| process::ALL.iter().find(|s| s.id == id))
 }
 
 /// Looks a built-in operation up as a person wrote it: case, `_` and spaces

@@ -1,0 +1,34 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests/shares.rs
+expression: app.screen()
+---
+ intercept off │ held 0            0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                         findings 0 
+ ← Places     Map hosts │ / filter…                                                       2 entries 
+                        │ ← services  fs01.corp.acme.test  › Finance$  › Invoices                   
+ 3 hosts · 2 in scope   │                                    Re-list  Find ^F  Download…  Copy path 
+                        │ all  changed 4  interesting 3  not opened 2     as CORP\svc_backup · read 
+ [x] http(s)          4 │     Name                                     Size  │ RE-2026-12433.pdf    
+ [x] smb              1 │     RE-2026-11871.pdf                     212 KiB  │                      
+ [x] ssh              1 │ ▸ ↓ RE-2026-12433.pdf                     198 KiB  │ 198 KiB · 202759     
+ [x] rdp/vnc          1 │                                                    │ bytes                
+ [x] other            1 │                                                    │ 14 Dec 02:00 UTC     
+                        │                                                    │ 18 Dec 14:40         
+ ● shop.acme.test    23 │                                                    │ ↓ downloaded 21 Dec  
+▸● fs01.corp.acme.test  │                                                    │ 16:35 UTC            
+ × cdn.acme.test     12 │                                                    │ befc5465589424e60cee 
+                        │                                                    │ 1a3e6d2cc80dedced650 
+                        │                                                    │ 90f16659de4840608bbc 
+                        │                                                    │ f3aa                 
+                        │                                                    │ evidence/192.0.2.20/ 
+                        │                                                    │ Finance$/Invoices/   
+                        │                                                    │ RE-2026-12433.pdf    
+                        │                                                    │                      
+                        │                                                    │ \\192.0.2.20\        
+                        │                                                    │ Finance$\Invoices\   
+                        │                                                    │ RE-2026-12433.pdf    
+  Scope rules       3 › │                                                    │                      
+  Credentials         › │                                                    │                      
+                        │                                                    │                      
+  Apprentice          0 │                                                    │                      
+  ○ off                 │ 2 of 2   modified 14 Dec 02:00  listed 21 Dec 14:40 by nxc as corp\svc_b… 
+ Map › \\fs01.corp.acme.test\Finance$\Invoices │ Intercept off · ^G go to · ^P palette · Space menu

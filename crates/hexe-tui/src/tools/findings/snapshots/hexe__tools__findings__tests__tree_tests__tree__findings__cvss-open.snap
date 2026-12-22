@@ -1,0 +1,145 @@
+---
+source: crates/hexe-tui/src/tools/findings/tree_tests.rs
+expression: snapshot(&t)
+---
+Window "HEXE" #root
+  Lens(findings) "Findings" {findings.new "New finding" secondary, findings.export "Export findings…" secondary, findings.import "Import findings…" secondary} ctx=findings #findings
+    Region "List" ctx=finding_list #list
+      Toolbar "Filters" #filters
+        Group "Severity" #severity
+          CheckBox "crit" {findings.filter.critical "Filter findings: Critical" primary agent=read} #crit
+          CheckBox "high" {findings.filter.high "Filter findings: High" primary agent=read} #high
+          CheckBox "med" {findings.filter.medium "Filter findings: Medium" primary agent=read} #med
+          CheckBox "low" {findings.filter.low "Filter findings: Low" primary agent=read} #low
+          CheckBox "info" {findings.filter.info "Filter findings: Info" primary agent=read} #info
+          CheckBox "none" {findings.filter.severity_none "Filter findings: severity None" primary agent=read} #none
+        Group "Status" #status
+          CheckBox "draft" {findings.filter.draft "Filter findings: Draft" primary agent=read} #draft
+          CheckBox "conf" {findings.filter.confirmed "Filter findings: Confirmed" primary agent=read} #conf
+          CheckBox "fp" {findings.filter.false_positive "Filter findings: False positive" primary agent=read} #fp
+          CheckBox "fixed" {findings.filter.fixed "Filter findings: Fixed" primary agent=read} #fixed
+          CheckBox "retest" {findings.filter.retest "Filter findings: Retest" primary agent=read} #retest
+      Table "Findings" [focusable] ctx=list count=5@0 #rows
+        Row "Columns" #header
+          ColumnHeader "#" = "descending" [selected] {findings.sort.seq "Sort findings by number" primary agent=read} #seq
+          ColumnHeader "Sev" {findings.sort.severity "Sort findings by severity" primary agent=read} #severity
+          ColumnHeader "Status" {findings.sort.status "Sort findings by status" primary agent=read} #status
+          ColumnHeader "Title" {findings.sort.title "Sort findings by title" primary agent=read} #title
+          ColumnHeader "Host" {findings.sort.host "Sort findings by host" primary agent=read} #host
+          ColumnHeader "CVSS" {findings.sort.cvss "Sort findings by CVSS score" primary agent=read} #cvss
+          ColumnHeader "Updated" {findings.sort.updated "Sort findings by last change" primary agent=read} #updated
+        Button "Filter" {nav.search "Search or filter" primary agent=read} #filter
+        Row "F-5" = «Missing HSTS header» — «Low · False positive · shop.test» [focusable] {mouse.findings_open "Go to finding" primary agent=read} #finding:00000000-0000-0000-0000-000000000005
+          Cell "#" = "F-5" #seq
+          Cell "Sev" = "Low" #severity
+          Cell "Status" = "False positive" #status
+          Cell "Title" = «Missing HSTS header» #title
+          Cell "Host" = «shop.test» #host
+          Cell "CVSS" = "" #cvss
+          Cell "Updated" = "2026-09-21" #updated
+        Row "F-4" = «Default credentials on admin» — «Critical · Retest · admin.shop.test» [focusable] {mouse.findings_open "Go to finding" primary agent=read} #finding:00000000-0000-0000-0000-000000000004
+          Cell "#" = "F-4" #seq
+          Cell "Sev" = "Critical" #severity
+          Cell "Status" = "Retest" #status
+          Cell "Title" = «Default credentials on admin» #title
+          Cell "Host" = «admin.shop.test» #host
+          Cell "CVSS" = "" #cvss
+          Cell "Updated" = "2026-09-21" #updated
+        Row "F-3" = «SQL injection in login» — «Critical · Draft · api.shop.test · CVSS 9.3» [focusable, selected] {mouse.findings_open "Go to finding" primary agent=read} #finding:00000000-0000-0000-0000-000000000003
+          Cell "#" = "F-3" #seq
+          Cell "Sev" = "Critical" #severity
+          Cell "Status" = "Draft" #status
+          Cell "Title" = «SQL injection in login» #title
+          Cell "Host" = «api.shop.test» #host
+          Cell "CVSS" = "9.3" #cvss
+          Cell "Updated" = "2026-09-21" #updated
+        Row "F-2" = «Reflected XSS in search» — «Medium · Confirmed · shop.test» [focusable] {mouse.findings_open "Go to finding" primary agent=read} #finding:00000000-0000-0000-0000-000000000002
+          Cell "#" = "F-2" #seq
+          Cell "Sev" = "Medium" #severity
+          Cell "Status" = "Confirmed" #status
+          Cell "Title" = «Reflected XSS in search» #title
+          Cell "Host" = «shop.test» #host
+          Cell "CVSS" = "" #cvss
+          Cell "Updated" = "2026-09-21" #updated
+        Row "F-1" = «Verbose error page leaks stack trace» — «Info · Draft · shop.test» [focusable] {mouse.findings_open "Go to finding" primary agent=read} #finding:00000000-0000-0000-0000-000000000001
+          Cell "#" = "F-1" #seq
+          Cell "Sev" = "Info" #severity
+          Cell "Status" = "Draft" #status
+          Cell "Title" = «Verbose error page leaks stack trace» #title
+          Cell "Host" = «shop.test» #host
+          Cell "CVSS" = "" #cvss
+          Cell "Updated" = "2026-09-21" #updated
+    Region "Detail" = "F-3 · v1" ctx=finding_detail #detail
+      List "Rows" [focusable, focused] ctx=list count=26@0 #rows
+        ListItem "Title" = «SQL injection in login» [focusable] #title
+        ListItem "Status" = "Draft" [focusable] #status
+          Button "Draft" [selected] {findings.status.draft "Set status: Draft" primary} #draft
+          Button "Confirmed" {findings.status.confirmed "Set status: Confirmed" primary} #conf
+          Button "False positive" {findings.status.false_positive "Set status: False positive" primary} #fp
+          Button "Fixed" {findings.status.fixed "Set status: Fixed" primary} #fixed
+          Button "Retest" {findings.status.retest "Set status: Retest" primary} #retest
+        ListItem "Severity" = "follows CVSS (Critical)" [focusable] #severity
+        ListItem "CVSS 4.0" = "9.3 Critical CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N" [focusable, selected, expanded] #cvss
+        ListItem "Attack Vector" = "Network" [focusable] #metric-av
+          Button "Network" [selected] {mouse.findings_cvss "Set CVSS metric" primary} #N
+          Button "Adjacent" {mouse.findings_cvss "Set CVSS metric" primary} #A
+          Button "Local" {mouse.findings_cvss "Set CVSS metric" primary} #L
+          Button "Physical" {mouse.findings_cvss "Set CVSS metric" primary} #P
+        ListItem "Attack Complexity" = "Low" [focusable] #metric-ac
+          Button "Low" [selected] {mouse.findings_cvss "Set CVSS metric" primary} #L
+          Button "High" {mouse.findings_cvss "Set CVSS metric" primary} #H
+        ListItem "Attack Requirements" = "None" [focusable] #metric-at
+          Button "None" [selected] {mouse.findings_cvss "Set CVSS metric" primary} #N
+          Button "Present" {mouse.findings_cvss "Set CVSS metric" primary} #P
+        ListItem "Privileges Required" = "None" [focusable] #metric-pr
+          Button "None" [selected] {mouse.findings_cvss "Set CVSS metric" primary} #N
+          Button "Low" {mouse.findings_cvss "Set CVSS metric" primary} #L
+          Button "High" {mouse.findings_cvss "Set CVSS metric" primary} #H
+        ListItem "User Interaction" = "None" [focusable] #metric-ui
+          Button "None" [selected] {mouse.findings_cvss "Set CVSS metric" primary} #N
+          Button "Passive" {mouse.findings_cvss "Set CVSS metric" primary} #P
+          Button "Active" {mouse.findings_cvss "Set CVSS metric" primary} #A
+        ListItem "Vulnerable System Confidentiality" = "High" [focusable] #metric-vc
+          Button "High" [selected] {mouse.findings_cvss "Set CVSS metric" primary} #H
+          Button "Low" {mouse.findings_cvss "Set CVSS metric" primary} #L
+          Button "None" {mouse.findings_cvss "Set CVSS metric" primary} #N
+        ListItem "Vulnerable System Integrity" = "High" [focusable] #metric-vi
+          Button "High" [selected] {mouse.findings_cvss "Set CVSS metric" primary} #H
+          Button "Low" {mouse.findings_cvss "Set CVSS metric" primary} #L
+          Button "None" {mouse.findings_cvss "Set CVSS metric" primary} #N
+        ListItem "Vulnerable System Availability" = "None" [focusable] #metric-va
+          Button "High" {mouse.findings_cvss "Set CVSS metric" primary} #H
+          Button "Low" {mouse.findings_cvss "Set CVSS metric" primary} #L
+          Button "None" [selected] {mouse.findings_cvss "Set CVSS metric" primary} #N
+        ListItem "Subsequent System Confidentiality" = "None" [focusable] #metric-sc
+          Button "High" {mouse.findings_cvss "Set CVSS metric" primary} #H
+          Button "Low" {mouse.findings_cvss "Set CVSS metric" primary} #L
+          Button "None" [selected] {mouse.findings_cvss "Set CVSS metric" primary} #N
+        ListItem "Subsequent System Integrity" = "None" [focusable] #metric-si
+          Button "High" {mouse.findings_cvss "Set CVSS metric" primary} #H
+          Button "Low" {mouse.findings_cvss "Set CVSS metric" primary} #L
+          Button "None" [selected] {mouse.findings_cvss "Set CVSS metric" primary} #N
+        ListItem "Subsequent System Availability" = "None" [focusable] #metric-sa
+          Button "High" {mouse.findings_cvss "Set CVSS metric" primary} #H
+          Button "Low" {mouse.findings_cvss "Set CVSS metric" primary} #L
+          Button "None" [selected] {mouse.findings_cvss "Set CVSS metric" primary} #N
+        ListItem "Exploit Maturity" = "Not Defined" [focusable] #metric-e
+          Button "Not Defined" [selected] {mouse.findings_cvss "Set CVSS metric" primary} #X
+          Button "Attacked" {mouse.findings_cvss "Set CVSS metric" primary} #A
+          Button "POC" {mouse.findings_cvss "Set CVSS metric" primary} #P
+          Button "Unreported" {mouse.findings_cvss "Set CVSS metric" primary} #U
+        ListItem "More metrics" [focusable, collapsed] #more-metrics
+        Group "Assets" #assets
+          ListItem "Asset" = «api.shop.test» [focusable] #ordinal:0
+          ListItem "Add asset" [focusable] #add
+        Group "References" #references
+          ListItem "Reference" = «CWE-89» [focusable] #ordinal:0
+          ListItem "Add reference" [focusable] #add
+        ListItem "Tags" [focusable] #tags
+        ListItem "Description" = «The `user` parameter is concatenated into SQL.» [focusable] count=2@0 #description
+        ListItem "Risk" [focusable] #risk
+        ListItem "Remediation" [focusable] #remediation
+        Group "Evidence" #evidence
+          ListItem "Evidence" = «1 Exchange POST /login · truncated · 2 highlights» [focusable] #ordinal:0
+    Region "Viewer" [focusable] ctx=editor #viewer
+      MultilineTextInput "Description" = «The `user` parameter is concatenated into SQL.» {findings.save "Save finding text" secondary} count=2@0 #text

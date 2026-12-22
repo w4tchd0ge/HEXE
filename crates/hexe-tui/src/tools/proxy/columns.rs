@@ -250,6 +250,7 @@ mod tests {
             origin_ref: None,
             session_id: None,
             listener_port: None,
+            rewritten_by: None,
         };
         assert_eq!(host_fitted(&r, 20), "127.0.0.1:18090");
         assert_eq!(host_fitted(&r, 14), "127.0.0…:18090");

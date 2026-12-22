@@ -374,7 +374,11 @@ where
     loop {
         let left = deadline.saturating_duration_since(Instant::now());
         if left.is_zero() {
-            let _ = r.get_mut().write_all(b"421 4.4.2 timeout\r\n").await;
+            let _ = tokio::time::timeout(
+                Duration::from_secs(1),
+                r.get_mut().write_all(b"421 4.4.2 timeout\r\n"),
+            )
+            .await;
             session.remark("-- session time limit --");
             return Pass::Done;
         }

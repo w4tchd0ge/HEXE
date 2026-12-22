@@ -1,0 +1,24 @@
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0
+ ◇ Hosts seen    script.rows-v2         [ Refresh ] [ Scan ] [ Forget ] [ ⋯ ] 3
+━ ▸ Hosts · 3 rows ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Host                                                                    Marked
+▸ a.example
+  b.example
+  c.example
+
+
+
+
+
+
+
+
+─ Notes · 1 row ────────────────────────────────────────────────────────────────
+▸ Pick a host and press Enter to mark it
+
+
+
+
+
+
+ ◇ Hosts seen │ Intercept off      F8 mode · ^G go to · ^P palette · Space menu

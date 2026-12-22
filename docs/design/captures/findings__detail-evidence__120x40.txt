@@ -1,4 +1,4 @@
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
  Findings ▾                                                                                                  5 findings
 ─ Findings · 5 ─────────────────────────────────────────────│─ Detail · F-3 · v1 ───────────────────────────────────────
  / filter                                                   │ Title       SQL injection in login
@@ -20,7 +20,7 @@
                                                             │
                                                             │
                                                             │
-                                                            │━ ▸ Evidence 1 · Request │ Response ━━━━━━━━━━━━━━━━━━━━━━━
+                                                            │━ ▸ Evidence 1 · Request │ Response ━━━━━ brief  raw  hex ━
                                                             │ POST /login HTTP/1.1
                                                             │ Host: api.shop.test
                                                             │ Content-Type: application/x-www-form-urlencoded
@@ -36,5 +36,5 @@
                                                             │
                                                             │
                                                             │
-                                                            │
- 3/5 │ Intercept off  1:1  M-Right response · M-Left request · ^R recast · F8 mode · ^G go to · ^P palette · M-; menu
+                                                            │  114 B │ / find
+ 3/5 │ Intercept off  5:6  M-Right response · M-Left request · ^R recast · F8 mode · ^G go to · ^P palette · M-; menu

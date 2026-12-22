@@ -2,16 +2,16 @@
 source: crates/hexe-tui/src/tools/target/surface/tests/groups.rs
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
  Map ▾ surface  scope 3  creds   / filter…    in scope hide:404 hide:static   5 
-   Host, service, path   ● in scope · ○ partly                  Req Status Sev. 
+ all  • visited 26  ◌ found 2                             ● in scope · ○ partly 
    ▼ Open Ports Identified  3 hosts                                             
- ● ▶ shop.acme.test  192.0.2.10  22 80 443 8080                  23 ▄▄▄▄▄▄ HIGH 
+ ● ▶ shop.acme.test  192.0.2.10  22 80 443 8080                 23 2·3·4·5 HIGH 
  ● ▼ fs01.corp.acme.test  192.0.2.20                                            
-       445 smb  Windows Server 2016                                        HIGH 
-       3389 rdp                                                                 
-       5985 winrm                                                               
- × ▶ cdn.acme.test  443 https                                    12 ▄▄▄▄▄▄      
+       smb 445  Windows Server 2016                                        HIGH 
+       rdp 3389                                                                 
+       winrm 5985                                                               
+ × ▶ cdn.acme.test  443 https                                   12 2xx          
 ▸  ▼ No Open Ports Identified  2 hosts                                          
  ●   quiet.acme.test  192.0.2.30                                                
  ●   silent.acme.test  192.0.2.40                                               

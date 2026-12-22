@@ -1,40 +1,40 @@
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
- Recast ▾ 1 POST /api/login  to https://shop.test:443                                                    attempts 1 200
- [ Cast ]  [ POST ▾ ]                                                          [ Group… ]  [ Cast Settings ]  [ + New ]
-━ ▸ Request · 144 B ━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response · 97 B · 87 ms ────────── raw  decoded  render ─
-  1 POST /api/login HTTP/1.1                                │  1 HTTP/1.1 200 OK
-  2 Host: shop.test                                         │  2 Content-Type: application/json
-  3 Content-Type: application/json                          │  3 Content-Length: 27
-  4 Content-Length: 27                                      │  4
-  5 Cookie: sid=abc123                                      │  5 {"ok":true,"user":"alice"}
-  6                                                         │
-  7 {"user":"alice","pass":"x"}                             │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │─ Cast Settings ──────────────────── sel  req  resp  opts ─
-                                                            │   Body 2      user = alice
-                                                            │               pass = x
-                                                            │   Cookies 1   sid = abc123
-                                                            │   Headers 4   Host · Content-Type · Content-Length ·
-                                                            │               Cookie
-                                                            │   Points 6    F9 reveals them
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
-                                                            │
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
+ ← Places                           │ Recast ▾ shop.test
+                                    │   ▶ Cast ^Space    ‹   1 200   ›  POST ▾  redirects off  → Ritual   Cast Settings
+ / search tabs                      │━ ▸ Request ━━━━━━━━━━━━ brief  raw  hex ━│─ Response ────── raw  decoded  render ─
+ 1 tab · shop.test                  │  1 POST /api/login HTTP/1.1              │  1 HTTP/1.1 200 OK
+▸ 1 POST   /api/login           200 │  2 Host: shop.test                       │  2 Content-Type: application/json
+                                    │  3 Content-Type: application/json        │  3 Content-Length: 27
+                                    │  4 Content-Length: 27                    │  4
+                                    │  5 Cookie: sid=abc123                    │  5 {"ok":true,"user":"alice"}
+                                    │  6                                       │
+                                    │  7 {"user":"alice","pass":"x"}           │
+                                    │                                          │
+                                    │                                          │
+                                    │                                          │
+                                    │                                          │
+                                    │                                          │
+                                    │                                          │
+                                    │                                          │
+                                    │                                          │
+                                    │                                          │
+                                    │                                          │
+                                    │                                          │ 97 B · 87 ms │ / find
+                                    │                                          │─ Cast Settings ─ sel  req  resp  opts ─
+                                    │                                          │   Body 2      user = alice
+                                    │                                          │               pass = x
+                                    │                                          │   Cookies 1   sid = abc123
+                                    │                                          │   Headers 4   Host · Content-Type ·
+                                    │                                          │               Content-Length · Cookie
+                                    │                                          │   Points 6    F9 reveals them
+                                    │                                          │
+                                    │                                          │
+                                    │                                          │
+                                    │                                          │
+                                    │                                          │
+                                    │                                          │
+                                    │                                          │
+                                    │                                          │
+  Apprentice                      0 │                                          │
+  ○ off                             │ 144 B │ / find                           │
  Recast │ Intercept off  1:1           ^Space cast · M-Sh-. history · M-. next tab · ^G go to · ^P palette · M-; menu

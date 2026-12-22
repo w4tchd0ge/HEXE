@@ -79,6 +79,27 @@ fn exchange(app: &mut App) {
     app.act(Action::Confirm);
 }
 
+/// The opened exchange with the focused message's bottom bar open on a
+/// query (F5; read-only: find only).
+fn find_open(app: &mut App) {
+    exchange(app);
+    app.act(Action::Find(crate::action::FindCmd::Open));
+    app.paste("HTTP");
+}
+
+/// The held message with find and replace open: a regex with a group and
+/// its replacement (F5; editable: two rows).
+fn held_find(app: &mut App) {
+    held(app);
+    app.act(Action::Find(crate::action::FindCmd::Open));
+    app.act(Action::FindPick(crate::action::FindPick::Mode(
+        hexe_core::find::Mode::Regex,
+    )));
+    app.paste(r"(\w+)/1\.1");
+    app.act(Action::Find(crate::action::FindCmd::ReplaceField));
+    app.paste("${1}/1.0");
+}
+
 fn brief(app: &mut App) {
     traffic(app);
     app.act(Action::View(ViewCmd::Peek));
@@ -245,6 +266,7 @@ pub fn scenarios() -> Vec<Scenario> {
         sc("traffic", "peek-open", "traffic-peek", peek),
         sc("traffic", "peek-brief", "view-brief", brief),
         sc("traffic", "exchange-open", "traffic-exchange", exchange),
+        sc("traffic", "find-open", "message-bottom-bar", find_open),
         sc("traffic", "filter-typing", "traffic-filter", filter_open),
         sc(
             "traffic",
@@ -265,6 +287,7 @@ pub fn scenarios() -> Vec<Scenario> {
         sc("traffic", "sockets", "traffic-sockets", sockets),
         sc("traffic", "sockets-empty", "traffic-sockets", sockets_empty),
         sc("held", "parked-response", "held", held),
+        sc("held", "find-replace", "message-bottom-bar", held_find),
         sc("held", "empty", "held", held_empty),
         sc("traffic", "long-url", "hostile: long URL", long_url),
         sc("traffic", "non-utf8", "hostile: non-UTF-8 body", non_utf8),

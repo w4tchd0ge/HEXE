@@ -138,6 +138,10 @@ impl ScannedPort {
 
 /// The ports a scan reported on host `id` (they carry a [`Service`]),
 /// TCP and UDP only, in the asset store's order (protocol, then number).
+/// A port whose reported state is neither `open` nor `filtered` (a closed
+/// one) is not listed (QA-EG2-4: it read `→ 22 tcp open (ssh)`; the Map
+/// hides closed ports, user decision 2026-11-20). A port with no reported
+/// state still shows.
 pub fn scanned_ports(world: &World, id: EntityId) -> Vec<ScannedPort> {
     let mut out: Vec<ScannedPort> = world
         .neighbors(id, &RelKind::Contains, Dir::Out)
@@ -145,6 +149,13 @@ pub fn scanned_ports(world: &World, id: EntityId) -> Vec<ScannedPort> {
         .filter(|port| world.has::<Service>(**port))
         .filter_map(|port| {
             let p = world.get::<Port>(*port)?;
+            if let Some(state) = &p.state {
+                if !crate::surface::state_has(state, "open")
+                    && !crate::surface::state_has(state, "filtered")
+                {
+                    return None;
+                }
+            }
             matches!(p.proto, Proto::Tcp | Proto::Udp).then(|| ScannedPort {
                 port: p.number,
                 proto: p.proto,

@@ -1,0 +1,65 @@
+---
+source: crates/hexe-tui/src/tools/proxy/tree_tests.rs
+expression: "crate::tree::snapshot(v.tree())"
+---
+Window "HEXE" #root
+  Lens(traffic) "Traffic" = "proxy" ctx=proxy #traffic
+    Split "Traffic layout" = "auto · peek" {traffic.layout_next "Traffic layout: next" secondary, traffic.layout_auto "Traffic layout: auto (by width)" secondary, traffic.layout_side "Traffic layout: side by side" secondary, traffic.layout_bottom "Traffic layout: pair at the bottom" secondary} #layout
+      Region "Traffic list" [focusable] ctx=history #list
+        Table "History" [focusable] ctx=list count=20@0 #table
+          Row "Columns" #header
+            ColumnHeader "#" = "ascending" {history.sort.id "Sort history by #" primary agent=read} #id
+            ColumnHeader "Method" {history.sort.method "Sort history by Method" primary agent=read} #method
+            ColumnHeader "Path" {history.sort.url "Sort history by URL" primary agent=read} #path
+            ColumnHeader "Status" {history.sort.status "Sort history by Status" primary agent=read} #status
+            ColumnHeader "Size" {history.sort.length "Sort history by Length" primary agent=read} #size
+            ColumnHeader "Size bar" #bar
+            ColumnHeader "Type" {history.sort.mime "Sort history by MIME" primary agent=read} #type
+            ColumnHeader "Time" {history.sort.duration "Sort history by Took" primary agent=read} #time
+          Row "#1" #history:1
+            Cell "#" = "1" #id
+            Cell "Method" = «GET» #method
+            Cell "Path" = «/» #path
+            Cell "Status" = "200" #status
+            Cell "Size" = "481" #size
+            Cell "Size bar" = "4/32" #bar
+            Cell "Type" = "html" #type
+            Cell "Time" = "2 ms" #time
+          Row "#2" #history:2
+            Cell "#" = "2" #id
+            Cell "Method" = «GET» #method
+            Cell "Path" = «/static/app.js» #path
+            Cell "Status" = "200" #status
+            Cell "Size" = "3784" #size
+            Cell "Size bar" = "32/32" #bar
+            Cell "Type" = "js" #type
+            Cell "Time" = "1 ms" #time
+          Row "#3" #history:3
+            Cell "#" = "3" #id
+            Cell "Method" = «GET» #method
+            Cell "Path" = «/static/site.css» #path
+            Cell "Status" = "200" #status
+            Cell "Size" = "3770" #size
+            Cell "Size bar" = "32/32" #bar
+            Cell "Type" = "css" #type
+            Cell "Time" = "0 ms" #time
+          Row "#4" [focusable, focused, selected] #history:4
+            Cell "#" = "4" #id
+            Cell "Method" = «POST» #method
+            Cell "Path" = «/login» #path
+            Cell "Status" = "302" #status
+            Cell "Size" = "217" #size
+            Cell "Size bar" = "2/32" #bar
+            Cell "Type" = "-" #type
+            Cell "Time" = "0 ms" #time
+          Row "#5" #history:5
+            Cell "#" = "5" #id
+            Cell "Method" = «GET» #method
+            Cell "Path" = «/account» #path
+            Cell "Status" = "200" #status
+            Cell "Size" = "441" #size
+            Cell "Size bar" = "4/32" #bar
+            Cell "Type" = "html" #type
+            Cell "Time" = "0 ms" #time
+      Splitter "Divider" = "default" [hidden] {mode.resize "Mode: resize panes" secondary, layout.pane_grow "Grow focused pane" secondary, layout.pane_shrink "Shrink focused pane" secondary} #divider
+      Region "Exchange" [focusable, hidden] {traffic.peek "Peek / close peek" secondary} #exchange

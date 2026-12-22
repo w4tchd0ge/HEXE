@@ -1,4 +1,4 @@
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+ intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
  ◆               │ Transmuter ▾ │ panels  recipe
                  │━ ▸ Input · 124 B · JWT ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   Traffic      – │ Text  Hex  JWT   Decode as ▾  Encode as ▾  Hash with ▾  Smart decode
@@ -8,11 +8,11 @@
   Signals      0 │   "typ": "JWT"
   Jobs         0 │ }
                  │
-                 │ Payload
-  Bench          │ {
-  Recast       0 │   "sub": "alice",
-  Ritual       0 │   "role": "user",
-  Scanner      0 │   "iat": 1795009200
+  Bench          │ Payload
+  Recast       0 │ {
+  Ritual       0 │   "sub": "alice",
+  Scanner      0 │   "role": "user",
+                 │   "iat": 1795009200
                  │ }
                  │ iat  2026-11-18T13:40:00Z
                  │
@@ -49,12 +49,12 @@
                  │
                  │
                  │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
   Apprentice   0 │
   ○ off          │
-                 │
-                 │
-  Proxy          │
-  ○ 127.0.0.1    │
-    :8080        │
-  Intercept off  │
  Transmuter │ Intercept off                                                                                                Looks like a JWT · showing the JWT view · ^G go to · ^P palette · M-; menu

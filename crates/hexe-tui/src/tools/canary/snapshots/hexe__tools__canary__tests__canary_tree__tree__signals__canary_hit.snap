@@ -1,0 +1,34 @@
+---
+source: crates/hexe-tui/src/tools/canary/tests.rs
+expression: "crate::tree::snapshot(v.tree())"
+---
+Window "HEXE" #root
+  Lens(signals) "Signals" = "canary" ctx=canary #signals
+    Region "Canaries" = "Canaries · 2 new" ctx=canary_list #canaries
+      List "Canary list" [focusable] ctx=list count=1@0 #list
+    Region "Forms" [focusable] ctx=canary_forms #forms
+      CheckBox "raw" = "2" [selected] {canary.form.toggle.1 "Toggle form 1" primary} #form-1
+      CheckBox "url-encode" = "0" [selected] {canary.form.toggle.2 "Toggle form 2" primary} #form-2
+      CheckBox "url-encode-all" = "0" [selected] {canary.form.toggle.3 "Toggle form 3" primary} #form-3
+      CheckBox "double-url" = "0" [selected] {canary.form.toggle.4 "Toggle form 4" primary} #form-4
+      CheckBox "base64" = "0" [selected] {canary.form.toggle.5 "Toggle form 5" primary} #form-5
+      CheckBox "hex" = "0" [selected] {canary.form.toggle.6 "Toggle form 6" primary} #form-6
+      CheckBox "html-entity" = "0" [selected] {canary.form.toggle.7 "Toggle form 7" primary} #form-7
+      CheckBox "unicode-escape" = "0" [selected] {canary.form.toggle.8 "Toggle form 8" primary} #form-8
+    Region "Hits" = "Hits (2) · src all" ctx=canary_hits #hits
+      Table "Hit list" [focusable] ctx=list count=2@0 #table
+        Row "Columns" #header
+          ColumnHeader "#" = "descending" [selected] {canary.sort.id "Sort hits by #" primary agent=read} #id
+          ColumnHeader "Source" {canary.sort.source "Sort hits by source" primary agent=read} #source
+          ColumnHeader "Side" {canary.sort.side "Sort hits by side" primary agent=read} #side
+          ColumnHeader "Form" {canary.sort.form "Sort hits by form" primary agent=read} #form
+          ColumnHeader "Request" {canary.sort.request "Sort hits by request" primary agent=read} #request
+          ColumnHeader "Time" {canary.sort.time "Sort hits by time" primary agent=read} #time
+    Region "Hit detail" #detail
+      RequestView "Hit detail" = "Hit detail · request" — "#3" [focusable, focused, read-only] {recast.send_to "Send to Recast" secondary, ritual.send_to "Send to Ritual (selection becomes a payload position)" secondary, transmuter.send_to "Send to Transmuter" secondary, scry.send_to "Send to Scry" secondary, exchange.show_in_traffic "Show this exchange in Traffic" secondary, save.request "Save request to file…" secondary, leader.open "Open Space menu" secondary, graph.pivot_open "Pivot (next actions)" navigation agent=read} ctx=editor entity=request:3 #viewer
+        TabList "View" #view
+          Tab "brief" {view.brief "View: brief" primary agent=read} #brief
+          Tab "raw" [selected] {view.raw "View: raw" primary agent=read} #raw
+          Tab "hex" {view.hex "View: hex" primary agent=read} #hex
+        SearchBox "Find" [focusable, collapsed] {find.open "Find in message" primary agent=read, find.next "Find: next match" navigation agent=read, find.prev "Find: previous match" navigation agent=read, find.mode "Find: mode…" secondary, find.case "Find: match case" secondary, find.selection "Find: selection only" secondary, find.close "Find: close" secondary agent=read} ctx=text_input #find
+        Status "Size" = "65 B" #size

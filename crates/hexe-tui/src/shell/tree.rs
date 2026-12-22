@@ -8,35 +8,48 @@
 //! the view under the window root, with the [`Action`] each node action
 //! runs ([`crate::dispatch::View::with_shell`]):
 //!
-//! - `StatsBar` (`#stats`): the stats bar's actionable items;
-//! - `Region "Rail"` (`#rail`, `HIDDEN` while the rail is not drawn): the
-//!   project row, `TabList "Lenses"`, `List "Bench"`, the proxy block and
-//!   the Apprentice's state row;
+//! - `Bar(top) "Stats bar"` (`#stats`) and `Bar(left) "Rail"` (`#rail`,
+//!   `HIDDEN` while the rail is not drawn), each with three `BarSlot`s
+//!   holding their entries where `[ui.bars]` puts them (F13, §8.2; the
+//!   slots are transparent for ids: `#stats/findings` in any slot). The
+//!   top bar: intercept, held, the M&R and extension chips, traffic,
+//!   memory, findings, project, clock; the rail: the project row,
+//!   `TabList "Lenses"`, `List "Bench"` and the Apprentice's state row
+//!   (F3: no proxy block), or on a view's page (F9) that view's entries;
 //! - `TabList "Places"` (`#places`): the tools with no lens and the
 //!   plugin tabs (`HIDDEN`: the lens and navigation menus list them);
 //! - one `Menu` per quick menu (`#go-menu`, `#mode-menu`, `#space-menu`):
 //!   the action that opens it and its rows as `MenuItem`s, `EXPANDED`
 //!   while it is open;
-//! - `Status` (`#status`): the status line's hints.
+//! - `Status` (`#status`): the status line's hints;
+//! - while the one-line prompt above the status line is open, `Dialog
+//!   "<title>"` (`#prompt`) with its field: the save path is a
+//!   `Field(Path)` carrying the role's completion (rule 12), the others a
+//!   `TextInput`.
 //!
 //! None of it is drawn from the tree yet: the chrome keeps its own hit
 //! targets (`HitTarget::Button`), and these nodes are never `FOCUSED`, so
-//! the focus path, the keymap chain and the keys are unchanged. Agent
+//! the focus path, the keymap chain and the keys are unchanged; the one
+//! exception is a view's page on the rail ([`side_nodes`]), whose entries
+//! may be focused like the view's own nodes. Agent
 //! exposure (§12): navigation (going to a lens or place, opening a menu or
-//! overlay) is `Read`; everything else is `Never`.
+//! overlay) and, for the lenses drawn from the tree, changing how a view
+//! shows what it holds (a table's sort, a message's raw / hex / brief /
+//! decoded switch, the peek; ST5) are `Read`; everything else is `Never`.
 
 use std::collections::HashSet;
 
 use hexe_core::tree::{
-    ActionKind, ActionName, AgentExposure, NodeAction, NodeId, NodeKey, NodeSpec, NodeState, Role,
-    TreeText,
+    ActionKind, ActionName, AgentExposure, BarEdge, NodeAction, NodeId, NodeKey, NodeSpec,
+    NodeState, Role, SlotPos, TreeText,
 };
 
 use crate::action::{Action, InterceptCmd, SettingsCmd};
 use crate::app::{AppState, Overlay};
 use crate::dispatch::{root_key, ShellNodes};
+use crate::shell::bars::{self, EntryDef};
 use crate::shell::lens::Lens;
-use crate::shell::quick_menu::{QuickKind, ShellCmd};
+use crate::shell::quick_menu::{PromptKind, QuickKind, ShellCmd};
 use crate::tools::descriptor::{self, GoList};
 
 /// Whether an agent may run `action` from a shell node (§12): `Read` for
@@ -54,11 +67,33 @@ pub fn exposure(action: &Action) -> AgentExposure {
             | Action::Help
             | Action::CommandPalette
             | Action::Intercept(InterceptCmd::ShowIntercept)
+            | Action::Intercept(InterceptCmd::WsSortBy(_))
             | Action::Apprentice(
                 crate::apprentice::ApprenticeCmd::Toggle
                     | crate::apprentice::ApprenticeCmd::Tier3Show
             )
             | Action::Settings(SettingsCmd::Show)
+            // ST5: how a view shows what it holds, nothing else changes.
+            | Action::History(crate::tools::proxy::actions::HistoryAction::SortBy(_))
+            // roles-tables: a sort only reorders what the view shows; the
+            // header nodes carry the same exposure.
+            | Action::Jobs(crate::action::JobsCmd::SortBy(_))
+            | Action::Oast(crate::action::OastCmd::SortBy(_))
+            | Action::Canary(crate::action::CanaryCmd::SortBy(_))
+            | Action::Target(crate::action::TargetCmd::UrlsSortBy(_))
+            | Action::Intercept(InterceptCmd::PaneView { .. })
+            | Action::View(
+                crate::action::ViewCmd::Raw
+                    | crate::action::ViewCmd::Hex
+                    | crate::action::ViewCmd::Brief
+                    | crate::action::ViewCmd::Peek
+            )
+            | Action::ResponseDecoded(_)
+            // ST5 lane C: a Transmuter panel shown as text, hex or JWT.
+            | Action::Transmuter(crate::tools::transmuter::actions::TransmuterCmd::On {
+                cmd: crate::tools::transmuter::actions::PanelCmd::View(_),
+                ..
+            })
             | Action::Shell(
                 ShellCmd::GoMenu
                     | ShellCmd::ModeMenu
@@ -126,7 +161,7 @@ pub fn build(state: &AppState) -> ShellNodes {
         out: ShellNodes::default(),
     };
     let stats = stats(state, &mut b);
-    let rail = rail(state, &mut b);
+    let rail = rail(state, &mut b, false);
     let places = places(state, &mut b);
     b.out.nodes.extend([stats, rail, places]);
     for kind in [QuickKind::Go, QuickKind::Mode, QuickKind::Space] {
@@ -135,78 +170,264 @@ pub fn build(state: &AppState) -> ShellNodes {
     }
     let status = status(state, &mut b);
     b.out.nodes.push(status);
+    if let Some(Overlay::GoToId(p)) = &state.overlay {
+        let prompt = prompt(p, &mut b);
+        b.out.nodes.push(prompt);
+    }
     b.out
 }
 
-/// `StatsBar "Stats bar"`: intercept, held and findings (the parts a
-/// click runs).
-fn stats(state: &AppState, b: &mut Builder) -> NodeSpec {
-    let key = NodeKey::slot("stats");
+/// `Dialog "<title>"` for the open one-line prompt, holding its field by
+/// the prompt's role ([`crate::shell::quick_menu::PromptKind::role`]):
+/// the save path a `Field(Path)` with the role's completion.
+fn prompt(p: &crate::shell::quick_menu::GoToPrompt, b: &mut Builder) -> NodeSpec {
+    let key = NodeKey::slot("prompt");
     let at = b.root.child(&key);
+    let field_key = NodeKey::slot("field");
+    let role = p.kind.role();
+    let path = crate::ui::roles::field::is_path(&role);
+    let mut field = NodeSpec::new(
+        field_key.clone(),
+        role,
+        TreeText::hexe(match p.kind {
+            PromptKind::GoToId => "Request id",
+            PromptKind::Pipe => "Command",
+            PromptKind::VarName => "Name",
+            PromptKind::SaveFile => "Path",
+        }),
+    );
+    if !p.input.text().is_empty() {
+        // The user's text (a path may name target-controlled parts).
+        field = field.value(TreeText::target(p.input.text().to_owned()));
+    }
+    if let Some(e) = &p.error {
+        field = field.description(TreeText::target(e.clone()));
+    }
+    if path {
+        field =
+            crate::ui::roles::field::with_complete(field, at.child(&field_key), &mut b.out.resolve);
+    }
+    NodeSpec::new(key, Role::Dialog, TreeText::hexe(p.kind.title())).child(field)
+}
+
+/// The label of slot `pos` of `edge`'s bar: `Left`, `Middle`, `Bottom`.
+fn slot_label(edge: BarEdge, pos: SlotPos) -> &'static str {
+    match pos.name(edge) {
+        "left" => "Left",
+        "right" => "Right",
+        "top" => "Top",
+        "bottom" => "Bottom",
+        _ => "Middle",
+    }
+}
+
+/// `Bar(edge)` keyed `bars::bar_key(edge)`: its three `BarSlot`s, each
+/// holding the entries `[ui.bars]` puts there in packed order (a hidden
+/// entry `HIDDEN` in its slot). The slots are transparent for ids, so an
+/// entry's id is the bar's and its own key wherever it sits (§8.2).
+fn bar_node(
+    state: &AppState,
+    edge: BarEdge,
+    label: &str,
+    entries: Vec<(EntryDef, NodeSpec)>,
+) -> NodeSpec {
+    let layout = &state.bars;
+    let (slots, hidden) = layout.arrange(entries);
+    let mut node = NodeSpec::new(
+        NodeKey::slot(bars::bar_key(edge)),
+        Role::Bar(edge),
+        TreeText::hexe(label),
+    );
+    let mut hidden: Vec<(EntryDef, NodeSpec)> = hidden;
+    for (pos, items) in SlotPos::ALL.into_iter().zip(slots) {
+        let mut slot = NodeSpec::new(
+            NodeKey::slot(pos.name(edge)),
+            Role::BarSlot(pos),
+            TreeText::hexe(slot_label(edge, pos)),
+        );
+        for (_, spec) in items {
+            slot = slot.child(spec);
+        }
+        let (here, rest): (Vec<_>, Vec<_>) = hidden
+            .into_iter()
+            .partition(|(d, _)| layout.place(d).slot == pos);
+        hidden = rest;
+        for (_, spec) in here {
+            slot = slot.child(spec.state(NodeState::HIDDEN));
+        }
+        node = node.child(slot);
+    }
+    node
+}
+
+/// `Bar(top) "Stats bar"` (`#stats`): every entry of the top bar, the
+/// ones a click runs as `Button`s (intercept, held, findings, the M&R and
+/// extension chips while shown), the readings as `Label`s with their value.
+fn stats(state: &AppState, b: &mut Builder) -> NodeSpec {
+    let edge = BarEdge::Top;
     let bar = state.stats_bar_model();
-    let mut node = NodeSpec::new(key, Role::StatsBar, TreeText::hexe("Stats bar"));
     let s = &bar.shown;
     let findings = if s.unseen > 0 {
         format!("{} · {} new", s.findings, s.unseen)
     } else {
         s.findings.to_string()
     };
-    let items = [
+    // (entry id, label, value, what a press runs)
+    type Item<'s> = (&'static str, &'s str, String, Option<(Action, ActionKind)>);
+    let mut items: Vec<Item<'_>> = vec![
         (
             "intercept",
             "Intercept",
             if bar.intercept { "on" } else { "off" }.to_owned(),
-            Action::ToggleIntercept,
-            ActionKind::Primary,
+            Some((Action::ToggleIntercept, ActionKind::Primary)),
         ),
         (
             "held",
             "Held",
             bar.held.to_string(),
-            Action::Intercept(InterceptCmd::ShowIntercept),
-            ActionKind::Navigation,
-        ),
-        (
-            "findings",
-            "Findings",
-            findings,
-            Action::Shell(ShellCmd::FindingsMenu),
-            ActionKind::Navigation,
+            Some((
+                Action::Intercept(InterceptCmd::ShowIntercept),
+                ActionKind::Navigation,
+            )),
         ),
     ];
-    for (slot, label, value, action, kind) in items {
-        let key = NodeKey::slot(slot);
-        let offered = b.offer(at.child(&key), &action, kind);
-        node = node.child(
-            NodeSpec::new(key, Role::Button, TreeText::hexe(label))
-                .value(TreeText::hexe(value))
-                .action(offered),
-        );
+    if s.rules > 0 {
+        items.push((
+            "rules",
+            "Match and replace",
+            s.rules.to_string(),
+            Some((
+                Action::Rules(crate::action::RulesCmd::Open),
+                ActionKind::Navigation,
+            )),
+        ));
+    }
+    // BX-E: the `ext n` chip (user extensions loaded in HEXE's browser).
+    if s.ext > 0 {
+        items.push((
+            "ext",
+            "Browser extensions",
+            s.ext.to_string(),
+            Some((
+                Action::BrowserExt(crate::action::BrowserExtCmd::Open),
+                ActionKind::Navigation,
+            )),
+        ));
+    }
+    items.push((
+        "traffic",
+        "Traffic",
+        format!("{}.{} Mb/s", s.tenths / 10, s.tenths % 10),
+        None,
+    ));
+    if let Some(mb) = s.ram_mb {
+        items.push(("ram", "Memory", format!("{mb} MB"), None));
+    }
+    items.push((
+        "findings",
+        "Findings",
+        findings,
+        Some((
+            Action::Shell(ShellCmd::FindingsMenu),
+            ActionKind::Navigation,
+        )),
+    ));
+    if let Some(name) = &bar.project {
+        items.push(("project", "Project", name.clone(), None));
+    }
+    if let Some(c) = &s.clock {
+        items.push(("clock", "Clock", c.clone(), None));
+    }
+    let entries = items
+        .into_iter()
+        .filter_map(|(id, label, value, action)| {
+            let def = bars::entry(edge, id)?;
+            let key = bars::entry_key(id);
+            let mut spec = match action {
+                Some((action, kind)) => {
+                    let offered = b.offer(bars::entry_id(edge, id), &action, kind);
+                    NodeSpec::new(key, Role::Button, TreeText::hexe(label)).action(offered)
+                }
+                None => NodeSpec::new(key, Role::Label, TreeText::hexe(label)),
+            };
+            spec = spec.value(TreeText::hexe(value));
+            Some((def, spec))
+        })
+        .collect();
+    bar_node(state, edge, "Stats bar", entries)
+}
+
+/// `Bar(left) "Rail"` (`#rail`, `HIDDEN` while the rail is not drawn):
+/// on the places page the project row, `TabList "Lenses"` (the shown lens
+/// `SELECTED`), `List "Bench"` and the Apprentice's state row; on a view's
+/// page (F9) that view's entries and the places entries placed at the
+/// bottom. With `page_only`, only a view's page entries (the dispatcher's
+/// tree for keys: they may be focused).
+fn rail(state: &AppState, b: &mut Builder, page_only: bool) -> NodeSpec {
+    let edge = BarEdge::Left;
+    let page = state.side_page();
+    let mut entries: Vec<(EntryDef, NodeSpec)> = Vec::new();
+    if !page_only {
+        for (def, spec) in places_entries(state, b) {
+            // A view's page keeps the places entries placed at the bottom.
+            if page.is_none() || state.bars.place(&def).slot == SlotPos::End {
+                entries.push((def, spec));
+            }
+        }
+    }
+    if let (Some(page), Some(tool)) = (&page, state.active_tool()) {
+        let mut seen = HashSet::new();
+        for def in &page.entries {
+            // A page entry never takes a slot's key or a sibling's.
+            if def.edge != edge
+                || SlotPos::parse(edge, def.id).is_some()
+                || bars::entry(edge, def.id).is_some()
+                || !seen.insert(def.id)
+            {
+                continue;
+            }
+            let at = bars::entry_id(edge, def.id);
+            if let Some(spec) = tool.side_entry(def.id, at, &mut b.out.resolve) {
+                let spec = NodeSpec {
+                    key: bars::entry_key(def.id),
+                    ..spec
+                };
+                entries.push((*def, spec));
+            }
+        }
+    }
+    let mut node = bar_node(state, edge, "Rail", entries);
+    if !state.rail_shown() {
+        node = node.state(NodeState::HIDDEN);
     }
     node
 }
 
-/// `Region "Rail"` (`HIDDEN` while the rail is not drawn): the project
-/// row, `TabList "Lenses"` (the shown lens `SELECTED`), `List "Bench"`,
-/// the proxy block and the Apprentice's state row.
-fn rail(state: &AppState, b: &mut Builder) -> NodeSpec {
-    let key = NodeKey::slot("rail");
-    let at = b.root.child(&key);
+/// The places page's entries: project, lenses, bench, apprentice.
+fn places_entries(state: &AppState, b: &mut Builder) -> Vec<(EntryDef, NodeSpec)> {
+    let edge = BarEdge::Left;
     let model = state.rail_model();
-    let mut node = NodeSpec::new(key, Role::Region, TreeText::hexe("Rail"));
-    if !state.rail_shown() {
-        node = node.state(NodeState::HIDDEN);
-    }
-    let button = |b: &mut Builder, slot: &'static str, label: &str, action: Action| {
-        let key = NodeKey::slot(slot);
-        let offered = b.offer(at.child(&key), &action, ActionKind::Primary);
-        NodeSpec::new(key, Role::Button, TreeText::hexe(label)).action(offered)
+    let mut out = Vec::new();
+    let mut push = |id: &'static str, spec: NodeSpec| {
+        if let Some(def) = bars::entry(edge, id) {
+            out.push((def, spec));
+        }
     };
-    node = node.child(button(b, "project", "Project", Action::ProjectOpen));
+    let button = |b: &mut Builder, id: &'static str, label: &str, action: Action| {
+        let offered = b.offer(bars::entry_id(edge, id), &action, ActionKind::Primary);
+        NodeSpec::new(bars::entry_key(id), Role::Button, TreeText::hexe(label)).action(offered)
+    };
+    push(
+        "project",
+        button(b, "project", "Project", Action::ProjectOpen),
+    );
 
-    let key = NodeKey::slot("lenses");
-    let lenses_at = at.child(&key);
-    let mut lenses = NodeSpec::new(key, Role::TabList, TreeText::hexe("Lenses"));
+    let lenses_at = bars::entry_id(edge, "lenses");
+    let mut lenses = NodeSpec::new(
+        bars::entry_key("lenses"),
+        Role::TabList,
+        TreeText::hexe("Lenses"),
+    );
     let shown = state.lens_shown();
     for lens in Lens::ALL {
         let key = NodeKey::slot(lens.def().id);
@@ -224,11 +445,14 @@ fn rail(state: &AppState, b: &mut Builder) -> NodeSpec {
         }
         lenses = lenses.child(tab);
     }
-    node = node.child(lenses);
+    push("lenses", lenses);
 
-    let key = NodeKey::slot("bench");
-    let bench_at = at.child(&key);
-    let mut bench = NodeSpec::new(key, Role::List, TreeText::hexe("Bench"));
+    let bench_at = bars::entry_id(edge, "bench");
+    let mut bench = NodeSpec::new(
+        bars::entry_key("bench"),
+        Role::List,
+        TreeText::hexe("Bench"),
+    );
     for (i, (tool, count)) in model.bench.iter().enumerate() {
         let key = NodeKey::slot(tool.config_id());
         let offered = b.offer(
@@ -244,16 +468,9 @@ fn rail(state: &AppState, b: &mut Builder) -> NodeSpec {
         }
         bench = bench.child(item);
     }
-    node = node.child(bench);
+    push("bench", bench);
 
-    let proxy = button(
-        b,
-        "proxy",
-        "Proxy",
-        Action::Intercept(InterceptCmd::ShowIntercept),
-    )
-    .value(TreeText::hexe(model.listener.clone()));
-    node = node.child(proxy);
+    // F3: no proxy block; Held is the top bar's (`#stats/held`).
     if let Some(app) = &model.apprentice {
         // The state row opens what it names: the run panel while a run
         // is active, else the window.
@@ -262,14 +479,26 @@ fn rail(state: &AppState, b: &mut Builder) -> NodeSpec {
         } else {
             crate::apprentice::ApprenticeCmd::Toggle
         };
-        node = node.child(button(
-            b,
+        push(
             "apprentice",
-            "Apprentice",
-            Action::Apprentice(open),
-        ));
+            button(b, "apprentice", "Apprentice", Action::Apprentice(open)),
+        );
     }
-    node
+    out
+}
+
+/// The dispatcher's extra nodes for keys (§8.2): the rail holding only
+/// the shown view's page entries, which may be focused, or nothing when
+/// the view has no page.
+pub fn side_nodes(state: &AppState) -> Option<ShellNodes> {
+    state.side_page()?;
+    let mut b = Builder {
+        root: NodeId::root(&root_key()),
+        out: ShellNodes::default(),
+    };
+    let rail = rail(state, &mut b, true);
+    b.out.nodes.push(rail);
+    Some(b.out)
 }
 
 /// `TabList "Places"`: the tools with no lens (`Go to …`), then the plugin
@@ -321,9 +550,9 @@ fn places(state: &AppState, b: &mut Builder) -> NodeSpec {
 fn plugin_of(state: &AppState, action: &Action) -> Option<String> {
     match action {
         Action::PluginCommand { plugin, .. } => Some(plugin.clone()),
-        Action::SelectTab(id) | Action::PluginView { tab: id, .. } => {
-            state.plugin_tab(*id).map(|t| t.plugin().to_owned())
-        }
+        Action::SelectTab(id)
+        | Action::PluginView { tab: id, .. }
+        | Action::PluginRow { tab: id, .. } => state.plugin_tab(*id).map(|t| t.plugin().to_owned()),
         _ => None,
     }
 }
@@ -337,6 +566,12 @@ fn row_key(state: &AppState, action: &Action) -> NodeKey {
         }
         Action::PluginView { action: id, .. } => match plugin_of(state, action) {
             Some(plugin) => NodeKey::plugin(plugin, id.clone()),
+            None => NodeKey::Slot(action.id().into()),
+        },
+        // A row's action: one row's menu lists each once (`.` is never in
+        // a view action id, so it cannot meet a view action's key).
+        Action::PluginRow { action: id, .. } => match plugin_of(state, action) {
+            Some(plugin) => NodeKey::plugin(plugin, format!("row.{id}")),
             None => NodeKey::Slot(action.id().into()),
         },
         _ => NodeKey::Slot(action.id().into()),

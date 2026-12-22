@@ -3,6 +3,8 @@
 //! [`Action::Canary`](crate::action::Action) so the palette lists each with its
 //! live binding (`docs/ux/keybindings.md` §3.4).
 
+use super::render::HitCol;
+
 /// Highest form-toggle digit (`1`..=`9`); form `0` toggles all.
 pub const MAX_FORM_DIGIT: u8 = 9;
 
@@ -43,6 +45,13 @@ pub enum CanaryCmd {
     ViewNext,
     /// Show the hit's request / previous message (`ctrl+shift+,`).
     ViewPrev,
+    /// Pair the selected canary with an Oracle payload, or unpair it
+    /// (BX7, G6; menu row, no default chord: `docs/ux/hexglass.md` §10.7).
+    Pair,
+    /// Sort the hit table by this column; again on the same column
+    /// reverses (a heading press; roles-tables — click and palette only,
+    /// no chord).
+    SortBy(HitCol),
 }
 
 impl CanaryCmd {
@@ -63,8 +72,10 @@ impl CanaryCmd {
             Self::FilterClear,
             Self::ViewNext,
             Self::ViewPrev,
+            Self::Pair,
         ];
         v.extend((1..=MAX_FORM_DIGIT).map(Self::FormToggle));
+        v.extend(HitCol::ALL.iter().map(|c| Self::SortBy(*c)));
         v
     }
 
@@ -92,6 +103,15 @@ impl CanaryCmd {
             Self::FilterClear => ("canary.filter.clear", "Clear canary filters"),
             Self::ViewNext => ("canary.view_next", "Show hit response"),
             Self::ViewPrev => ("canary.view_prev", "Show hit request"),
+            Self::Pair => ("canary.pair", "Pair with Oracle payload"),
+            Self::SortBy(c) => match c {
+                HitCol::Id => ("canary.sort.id", "Sort hits by #"),
+                HitCol::Source => ("canary.sort.source", "Sort hits by source"),
+                HitCol::Side => ("canary.sort.side", "Sort hits by side"),
+                HitCol::Form => ("canary.sort.form", "Sort hits by form"),
+                HitCol::Request => ("canary.sort.request", "Sort hits by request"),
+                HitCol::Time => ("canary.sort.time", "Sort hits by time"),
+            },
             Self::FormToggle(n) => {
                 let i = (n.clamp(1, MAX_FORM_DIGIT) - 1) as usize;
                 FORM_TOGGLE_META[i]

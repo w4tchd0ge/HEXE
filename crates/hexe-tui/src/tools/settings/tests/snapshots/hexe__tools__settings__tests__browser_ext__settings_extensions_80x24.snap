@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/settings/tests/browser_ext.rs
+expression: app.screen()
+---
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
+ Settings ▾ / filter…                                                           
+─ Sections ─────────│━ ▸ Browser · [browser] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   Proxy           █│   Binary                unset · searches PATH             
+   Scope           █│   Profile               [project]  throwaway       1 of 2 
+ ▸ Browser         █│   Refuse out of scope   [ ] off                           
+   Display         █│                                                           
+   Mouse           █│   Extensions ────────────────────────────────────────     
+   Clipboard       █│   Unpacked extension folders · turned on per project · th…
+   Render          █│ ▸ [x] cookie-editor  ! changed · allow again · 1.4.2 · co…
+   Oracle          █│   [x] json-viewer    allowed · 1.4.2 · storage · #3f9a1c0b
+   Apprentice      █│   [ ] vpn-helper     ! refused · asks for proxy           
+   Scanner         █│   ! this project turns on dark\x1b[31mreader, which is no…
+   Jobs            █│   [ Allow this project's extensions… ]                    
+   Findings        █│   + add extension                                         
+   Target          █│                                                           
+   Wordlists       █│                                                           
+   Startup         █│                                                           
+     Tutorial      █│                                                           
+   Logging         █│                                                           
+   Keymap           │ [browser.extensions] cookie-editor ───────────────────────
+ ── read-only ──    │ An unpacked extension folder · Space: on for this project…
+   Editors          │ On: its files as they are now are allowed on this machine 
+ Settings │ Intercept off     Space on/off · ^G go to · ^P palette · M-; menu

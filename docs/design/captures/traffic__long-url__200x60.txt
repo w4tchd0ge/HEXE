@@ -1,6 +1,6 @@
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+ intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
  ◆               │ proxy ▾   /  2xx 3xx 4xx 5xx scope ● assets   19 of 20 flows │ #6 · proxy · 13:40:42 UTC
-                 │   #▼ Method Path                           Status  Size      │─ Request · 1.1 KiB ───────────────────────────────────────────────────────────────────────────────── brief  raw  hex ─
+                 │   #▼ Method Path                           Status  Size      │─ Request ─────────────────────────────────────────────────────────────────────────────────────────── brief  raw  hex ─
 ▸ Traffic     20 │   20 GET    /search?q=shoes&sort=name&page=2  200  2844 ███  │  1 GET /search?q=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
   Held         0 │   19 GET    /account                          200   441 ▌    │    AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
   Map          0 │   18 GET    /api/v1/orders                    200  2299 ██▍  │    AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
@@ -8,11 +8,11 @@
   Signals      0 │   16 DELETE /api/v1/users/42                  200   266 ▎    │    AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
   Jobs         0 │   15 PUT    /api/v1/users/42                  200   266 ▎    │    AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA&sort=name&redirect=https%3A%2F%2Fevil.example%2F%E2%80%AE%E2%80%AE%E2%80%AE
                  │   14 GET    /search?q=%3Cscript%3E&sort=price 200  2852 ███  │    %E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%
-                 │   13 GET    /admin                            401   216 ▎    │    AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%8
-  Bench          │ ● 12 GET    /api/v1/export?fmt=csv&from=2026… 500   264 ▎    │    0%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE HTTP/1.1
-  Recast       0 │ ● 11 POST   /api/v1/cart                      201   193 ▎    │  2 Host: 127.0.0.1:9000
-  Ritual       0 │   10 GET    /api/v1/orders                    200  2299 ██▍  │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0
-  Scanner      0 │    9 GET    /api/v1/users/9001                404   196 ▎    │  4 Accept: */*
+  Bench          │   13 GET    /admin                            401   216 ▎    │    AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%8
+  Recast       0 │ ● 12 GET    /api/v1/export?fmt=csv&from=2026… 500   264 ▎    │    0%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE HTTP/1.1
+  Ritual       0 │ ● 11 POST   /api/v1/cart                      201   193 ▎    │  2 Host: 127.0.0.1:9000
+  Scanner      0 │   10 GET    /api/v1/orders                    200  2299 ██▍  │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0
+                 │    9 GET    /api/v1/users/9001                404   196 ▎    │  4 Accept: */*
                  │    8 GET    /api/v1/users/1                   403   219 ▎    │  5 Cookie: sid=c0ffee1234
                  │    7 GET    /api/v1/users/42                  200   266 ▎    │  6
                  │▸   6 GET    /search?q=AAAAAAAAAAAAAAAAAAAAAA… 200  2844 ███  │  7
@@ -27,8 +27,8 @@
                  │                                                              │
                  │                                                              │
                  │                                                              │
-                 │                                                              │
-                 │                                                              │─ Response · 262 B · 81 ms ──────────────────────────────────────────────────────────────── raw  decoded  hex  render ─
+                 │                                                              │ 1,154 B │ / find
+                 │                                                              │─ Response ──────────────────────────────────────────────────────────────────────────────── raw  decoded  hex  render ─
                  │                                                              │  1 HTTP/1.1 200 OK
                  │                                                              │  2 Server: shopd/2.4
                  │                                                              │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
@@ -49,12 +49,12 @@
                  │                                                              │
                  │                                                              │
                  │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
   Apprentice   0 │                                                              │
-  ○ off          │                                                              │
-                 │                                                              │
-                 │                                                              │
-  Proxy          │                                                              │
-  ○ 127.0.0.1    │                                                              │
-    :8080        │                                                              │
-  Intercept off  │ assets hides 1: images, media, CSS, fonts, source maps       │
+  ○ off          │ assets hides 1: images, media, CSS, fonts, source maps       │ 262 B · 81 ms │ / find
  Traffic › 15/19 │ Intercept off                              Enter open · ^R recast · M-I ritual · F9 points · . pivot · / filter · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

@@ -1,0 +1,23 @@
+---
+source: crates/hexe-tui/src/tools/settings/tests/rules.rs
+expression: "crate::tree::snapshot(&tree)"
+---
+Window "HEXE" #root
+  Place(settings) "Settings" #settings
+    Dialog "Edit rule swap-role" [focused, modal] ctx=settings #rule-form
+      Field(text) "Name" = "Swap role" [focusable, focused] {mouse.proxy_rule_field "Rule form field" primary} ctx=text_input #name
+      Field(choice) "Action" = "replace" [focusable] {mouse.proxy_rule_field "Rule form field" primary} #action
+      Field(choice) "In" = "body" [focusable] {mouse.proxy_rule_field "Rule form field" primary} #in
+      Field(text) "Match" = "role=user" [focusable] {mouse.proxy_rule_field "Rule form field" primary} #match
+      Field(text) "Replace with" = "role=admin" [focusable] {mouse.proxy_rule_field "Rule form field" primary} #with
+      Field(bool) "Literal" = "[x] on" [focusable] {mouse.proxy_rule_field "Rule form field" primary, field.toggle "Toggle" secondary} #literal
+      Field(bool) "Fix length" = "[x] on" [focusable] {mouse.proxy_rule_field "Rule form field" primary, field.toggle "Toggle" secondary} #fix-length
+      Field(text) "Host" = "" [focusable] {mouse.proxy_rule_field "Rule form field" primary} #host
+      Field(bool) "In scope only" = "[ ] off" [focusable] {mouse.proxy_rule_field "Rule form field" primary, field.toggle "Toggle" secondary} #in-scope
+      Paragraph "id swap-role · project hooks.toml" #id
+      Toolbar "Buttons" #buttons
+        Button "Save" [focusable] {proxy.rule.save "Save match-and-replace rule" primary} #save
+        Button "Test" [focusable] {proxy.rule.test "Test rule on the selected Traffic request" secondary} #test
+        Button "Delete" [focusable] {proxy.rule.delete "Delete match-and-replace rule" secondary} #delete
+        Button "Cancel" [focusable] {nav.cancel "Cancel or close" secondary} #cancel
+      Paragraph "Tab next field · Space or ←→ change · Enter saves · Esc cancels" #hint

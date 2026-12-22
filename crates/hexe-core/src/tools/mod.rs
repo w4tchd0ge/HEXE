@@ -21,6 +21,10 @@ mod ffuf;
 mod generic;
 mod nmap;
 mod nxc;
+mod nxc_dir;
+pub mod nxc_ftp_ls;
+pub mod nxc_nfs_ls;
+pub mod nxc_roots;
 mod policy;
 mod presence;
 mod registry;
@@ -47,6 +51,9 @@ pub use nmap::{
     MAX_NMAP_HOSTS, MAX_NMAP_PORTS_PER_HOST, MAX_SCRIPT_OUTPUT, NMAP_DEFAULT_ARGS, NMAP_PORT_ARGS,
 };
 pub use nxc::{parse_nxc_smb, parse_nxc_smb_with, Nxc, NxcLimits, NxcReport};
+pub use nxc_dir::{nxc_get_failure, parse_nxc_dir, NxcDir, NxcDirLimits, NXC_DIR_TOOL};
+pub use nxc_ftp_ls::{parse_nxc_ftp_ls, NxcFtpLs, NXC_FTP_LS_TOOL};
+pub use nxc_nfs_ls::{parse_nxc_nfs_ls, NxcNfsLs, NXC_NFS_LS_TOOL};
 pub use policy::{AlwaysAllow, AlwaysConfirm, Decision, TargetPolicy};
 pub use presence::{detect, find_in_path, probe_version, Presence};
 pub use registry::ToolRegistry;
@@ -121,6 +128,9 @@ pub enum ToolResult {
     Sslscan(SslscanReport),
     /// NetExec (`nxc smb`) text report (S7).
     Nxc(NxcReport),
+    /// One directory's listing on a remote tree (`nxc smb --dir`,
+    /// `MAP-SRC`).
+    Listing(Box<crate::rtree::Filed>),
     /// Output of a config-registered generic tool.
     Generic(GenericResult),
 }

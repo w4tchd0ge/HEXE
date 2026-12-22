@@ -1,4 +1,4 @@
-# Message panes: the decoded view and saving to a file
+# Message panes: the decoded view, saving to a file and the bottom bar
 
 Playtest 2026-12, items **E6** and **E7**. Lens shell only (rule 11). The
 message panes are the request and response panes of Traffic › `proxy`,
@@ -79,38 +79,69 @@ label is text. Nothing depends on colour.
 
 ### 1.4 Tree schema (rule 10)
 
-Format of `docs/arch/semantic-tree.md` §17.
+Format of `docs/arch/semantic-tree.md` §17. This is the schema of the
+**message role** (`crates/hexe-tui/src/ui/roles/message/`, design note
+`docs/design/roles/message.md`): one node shape for every place HEXE shows
+an HTTP message or raw bytes. `message::spec` builds it from a `Pane` (the
+view state) and an `Exchange` (what the verbs act on).
 
 ```text
-Pane "Response" [focused?]                                  #<tool>/response
-   state: view=raw|decoded|hex|render, decoded=«gzip»?, partial=«…»?
-   TabList "View"                                           #<tool>/response/view
-      Tab "raw" [selected?]      {view.raw}
-      Tab "decoded" [selected?]  {view.decoded}    (also the pane menu's `Decoded view`)
-      Tab "hex" [selected?]      {view.hex}        (Traffic)
-      Tab "render" [selected?]   {render.show}
-   Document(Http) value=«bytes shown» [readonly]            #<tool>/response/message
-      state: derived=decoded (the bytes are a view, not the stored message)
-      {editor.copy, editor.select_all, …}
+RequestView "Request" = «GET /x HTTP/1.1 · 112» [focusable, focused?, read-only?]   ctx=editor
+   entity = request:<history id>           when the exchange has a Traffic row
+   {recast.send_to, ritual.send_to}        when the exchange has a request and a target
+   {transmuter.send_to, scry.send_to}      an HTTP message (the selection, else the message)
+   {exchange.show_in_traffic}              when the exchange has a Traffic row
+   {save.request} | {save.response}        its side, whole, when the exchange holds it stored
+   {graph.pivot_open}  agent=read          added by the dispatcher on a node with an entity
+   {leader.open}                           the Space menu (the same rows as the pane menu)
+   TabList "View"                                           #<node>/view
+      Tab "brief" [selected?]    {view.brief}    agent=read   (a request only)
+      Tab "raw" [selected?]      {view.raw}      agent=read
+      Tab "decoded" [selected?]  {view.decoded}  agent=read   (a response only)
+      Tab "hex" [selected?]      {view.hex}      agent=read
+ResponseView "Response" = «HTTP/1.1 200 OK · 1.2 KiB» …      the same, without brief
+Document "Message" …                    plain bytes: View is raw | hex; {leader.open} and
+                                        {exchange.show_in_traffic} only (no send-to, no save,
+                                        no entity: a frame is no request to preload)
 ```
 
-- **Keys**: the pane's existing keys; the view is state, not a new node.
-- **Target-controlled text**: the whole document (`Origin::Target`), and
-  the coding names in the label come from our own decoder's names, never
-  from the header text.
-- **Actions and exposure**: `view.decoded` is `Read` (it changes what is
-  shown, sends nothing, stores nothing).
-- **Layout**: the switch gives way as today (the whole switch drops below
-  its width + 8 cells); the label's three forms are the title's give-way.
-  *Batch 3 fix round (E6):* with the view on every form keeps the cue
-  that it is not the wire: `· decoded view (gzip) · bytes on the wire
-  differ`, `· decoded view (gzip) · ≠ wire`, `· decoded view ≠ wire`,
-  `· decoded ≠ wire` (`!=` with plain glyphs). The richest form that fits
-  wins and the switch gives way to it: the whole switch, then `raw
-  decoded`, then `raw` alone (the way back; the palette and the pane menu
-  reach the rest).
-- Today's code: the switch items are the existing `Button` hit targets;
-  no new hit-target kind.
+- **Where it is used**: Oracle's interaction detail, the Canary hit
+  viewer, Findings' exchange evidence, the Scanner issue's exchange, the
+  Map's opened exchange and its request preview out of the brief glance
+  (`map.md` §7.5), the sockets message (plain bytes) and Ritual's results
+  viewers. Scry's two sides are not this node (a comparison, one switch
+  for both) and take the shared `{view.hex}` / `{view.raw}` all the same. Traffic, Held and Recast draw through the same role and
+  keep their own node builders for now (`docs/design/roles/message.md` §6,
+  step 8).
+- **Keys**: the `editor` context's keys (caret, selection, copy, scrolling)
+  and `{view.brief}` / `{view.raw}` / `{view.decoded}` / `{view.hex}`; the
+  view is state on the pane, the switch items are its `Tab`s.
+  `{exchange.show_in_traffic}` has no default chord (§3.11); Canary's and
+  Findings' own ids stay as aliases.
+- **Target-controlled text**: the node's value (the first line and size)
+  and every byte drawn (`Origin::Target`). The coding names in the decoded
+  label come from our own decoder's names, never from the header text.
+- **Actions and exposure**: the `View` tabs are `Read` (they change what
+  is shown, send nothing, store nothing; `Action::MessageView` is the only
+  action of this node `agent_may_run` allows). Every verb is `Never`:
+  send-to opens a preloaded tab and sends nothing (rule 9), Save to file
+  writes to disk. The node offers one save verb (its side, whole); the
+  other parts (headers, body, decoded body) are the pane menu's `Save to
+  file` rows. Every tool that shows the node answers Save to file with
+  `Exchange::save_source` (the stored messages, never the 256 KiB cut).
+  A test runs every verb each tool's node offers against that tool
+  (`message::tests::verbs_are_handled`).
+- **Bytes**: the viewer holds at most 256 KiB (`VIEW_CAP`); the verbs act
+  on the whole stored message. A view never changes the bytes (rule 2).
+- **Layout**: the switch sits right-aligned in the pane rule's free run and
+  gives way first when narrow. The decoded label's forms are the title's
+  give-way: `· decoded view (gzip) · bytes on the wire differ`,
+  `· decoded view (gzip) · ≠ wire`, `· decoded view ≠ wire`,
+  `· decoded ≠ wire` (`!=` with plain glyphs).
+- **Differences that stay**: a host adds its own siblings (Findings' and
+  Scanner's side tabs, the Scanner's stops strip) and its own menu rows
+  before the shared ones; the sockets view draws no switch (its `hex`
+  filter chip is the same setting).
 
 ### 1.5 Tutorial checklist (decoded view)
 
@@ -261,4 +292,134 @@ Dialog "Save to file"                                       #save
 - Practice:       none.
 - Last card/help: none (the eight `save.*` actions are in the palette and
   the help overlay, unbound; the pane menus show the row).
+- Data and test:  not needed; the tutorial test runs unchanged.
+
+
+## 3. The bottom bar: size, time, find and replace [F5, built]
+
+Feedback F5 / F5b (2026-12-20): "a bottom bar per message with its size,
+the response's time and a search field; find and replace like Kate's".
+Code: `crates/hexe-tui/src/ui/roles/message/find.rs` (the bar),
+`crates/hexe-core/src/find.rs` (the engine).
+
+### 3.1 What it is
+
+One row under every shown message. Closed it says the size (and, for a
+response, the time) and offers the find field; open it is a find row, and
+on a message that can be edited a replace row under it.
+
+```text
+closed     231 B · 12 ms │ / find
+open       [ Regex  ▾ ] / "user":"(\w+)"______  1/3 ‹ ›  Aa  sel     231 B · 12 ms
+editable   each match   → "user":"${1}_admin"_  Replace  All   Replaced 1
+```
+
+- **One owner of size and time.** The bar says them; the pane's rule and
+  the status line do not (the rule keeps the status and `truncated`; the
+  status line keeps `Ln, Col · offset`). The size is exact bytes
+  (`1,234 B`): lengths get compared. Only a view with no bar keeps them on
+  its rule (the Render view, the peek).
+- **Where**: every message pane. Editable (find and replace): Recast's
+  request, the held message. Read-only (find only): Recast's response,
+  Traffic, the Log, Oracle, Canary, Findings, the Scanner's evidence, the
+  Map's exchange and preview, sockets messages, Ritual's results.
+- **Modes** (the chip; a menu): `Plain`, `Regex` (capture groups in the
+  replacement as `${1}`, `${name}`), `Escape` (`\r \n \t \0 \xNN \\` in
+  both fields) and, on an editable message, `Recipe` (each match's bytes,
+  or the first capture group's, go through a saved Transmuter recipe picked
+  from the library).
+- **Switches**: `Aa` match case, `sel` selection only (the selection at
+  the moment it is switched on is the scope).
+- **Count** `3/12`, `3/10000+` when capped at 10,000 matches; a pattern
+  that does not compile shows its reason there, in `warn`.
+- **Replace** changes the current match and moves on; **All** changes every
+  match as **one undo step**. Bytes in, bytes out (rule 2): nothing is
+  re-encoded and `Content-Length` is **not** touched (the cast or forward
+  fixes it where that is on, as for any edit). Nothing is sent.
+- **Keys** while a field has them (`text_input`): `Enter` next match
+  (`Shift+Enter` previous; in the replace field `Enter` replaces), `Tab` /
+  `↓` to the replace field, `Shift+Tab` / `↑` back, `Esc` closes and gives
+  the keys back to the message. `{find.open}` opens it from anywhere in
+  the pane with the selection (one line, at most 256 bytes) as the query.
+- **`{find.open}` everywhere** (user decision 2026-12-21, rule 12): the
+  dispatcher asks the tree, deepest focus first: the node's own find, the
+  `SearchBox` it holds (a message pane), its filter (`nav.search`: a list
+  or table), a filter node it holds (a dialog ends the walk). With none on
+  the focus path the shown tool is asked for its list filter, then the
+  first search box in view takes it (the message beside a list that has
+  no filter); else the toast `Nothing to search here`.
+- **Large messages** (rule 5): up to 64 KiB is searched at once; anything
+  larger, and every recipe replace, runs on the engine's blocking pool and
+  the count shows `…` until it lands. The whole stored message is
+  searched, also past the 256 KiB the viewer shows; a match out there
+  reads `3/12 past the view`.
+- **Hostile patterns**: a pattern is at most 4 KiB; a regex is compiled
+  with 1 MiB size and DFA limits (the `regex` crate has no backtracking);
+  bytes are never assumed to be UTF-8.
+
+### 3.2 States and copy
+
+| State | Look |
+|---|---|
+| closed | `231 B · 12 ms │ / find` (`find` muted; the row is a hit target) |
+| open, empty query | the field with its caret; no count |
+| searching (off the UI thread) | count `…` |
+| matches | `3/12`, the current match bold + underlined, the others in `match` |
+| capped | `1/10000+` |
+| no match | `0/0` in `warn` |
+| bad pattern | the field's node is `invalid`; the count's place names the error, in `warn` |
+| read-only message, replace asked | toast `Read-only message · find only` |
+| after a replace | note `Replaced 12` (muted) |
+| recipe missing or refused, result too large | the note says why, in `warn` |
+| pane too low (no row above the bar) | no bar |
+
+Non-colour cues: the current match is bold and underlined (reversed with
+`color = "none"`), the open mode is a word on the chip, a switch that is on
+is bold and underlined, the focused field has the caret.
+
+### 3.3 Tree schema (rule 10)
+
+Children of every message node of §1.4 (`find::nodes`):
+
+```text
+SearchBox "Find" = «query» "3/12" [focusable, expanded|collapsed, focused?, invalid?, busy?]  ctx=text_input   #<node>/find
+   {find.open} primary agent=read      {find.next} {find.prev} {find.close} agent=read
+   {find.mode} {find.case} {find.selection} agent=never
+   {find.replace_field} {find.replace} {find.replace_all} {find.recipe} agent=never   (editable only)
+   ComboBox "Mode" = Plain|Regex|Escape|Recipe   {find.mode}
+   Button "Previous match" {find.prev}    Button "Next match" {find.next}
+   CheckBox "Match case" [selected?] {find.case}
+   CheckBox "Selection only" [selected?] {find.selection}
+   TextInput "Replace with" = «text» | ComboBox "Recipe" = <name>   (editable only)
+   Button "Replace" {find.replace}   Button "Replace all" {find.replace_all}   (editable only)
+Status "Size" = "231 B · 12 ms"                                           #<node>/size
+```
+
+- **Role**: `SearchBox` is the role of a field that searches what its
+  parent shows; the vocabulary test (`capture::vocabulary`) fails on a
+  message pane without one.
+- **Target-controlled text**: the query and the replacement are the
+  user's, but a query seeded from the selection is the target's bytes, so
+  both values are `Origin::Target`; the hits are a read-time layer over
+  the target's bytes (`Editor::set_hits`, `Theme::find_hit`).
+- **Agents**: opening the bar, walking the matches and closing it are
+  `Read` (they change what is marked, nothing else; `agent_may_run` allows
+  exactly these four); the options and everything that edits are `Never`.
+- **Presses** resolve to `Action::PaneFind { response, cmd }` (the pane is
+  named, the focus goes there); keys to `Action::Find(cmd)` on the focused
+  pane.
+- **Reuse**: a host's own "jump to a search hit" opens the bar with a
+  query through `Pane::find_text(text)` (or `Find::seed` over a plain
+  editor); marking ranges without a bar is `Editor::set_hits(spans,
+  current)`.
+
+### 3.4 Tutorial checklist (bottom bar)
+
+- Main tutorial:  none (no step needs a search; the forward step names
+  `{proxy.forward}` live, so its new chord shows by itself).
+- First visit:    none.
+- Live tip:       none (the closed bar's `/ find` is on every message).
+- Practice:       none.
+- Last card/help: the help overlay and the palette list `find.*` with
+  their live keys (generated).
 - Data and test:  not needed; the tutorial test runs unchanged.

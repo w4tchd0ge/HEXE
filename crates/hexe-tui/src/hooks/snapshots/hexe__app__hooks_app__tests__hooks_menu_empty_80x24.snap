@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/hooks/tests.rs
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
  Traffic ▾ all  proxy  sockets   / filter…        2xx 3xx 4xx 5xx  static scope 
                                                                                 
                                                                                 

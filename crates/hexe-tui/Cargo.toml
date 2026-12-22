@@ -45,6 +45,11 @@ render-pdf-hayro = ["hexe-core/render-pdf-hayro"]
 # defaults. See docs/CONFIG.md.
 render-pdf-pdfium = ["hexe-core/render-pdf-pdfium"]
 render-pdf-mupdf = ["hexe-core/render-pdf-mupdf"]
+# The accessibility export (ST4, `docs/arch/semantic-tree.md` §11): the
+# window's semantic tree published to AT-SPI (Linux) through `molerat`'s
+# `atspi` feature only, on a dedicated thread, when `[a11y] enabled = true`.
+# Off by default; nothing of molerat compiles without it.
+a11y = ["dep:molerat"]
 
 [dependencies]
 anyhow = "1.0.104"
@@ -64,6 +69,9 @@ zeroize = "1.8"
 # Config hot reload (A5): inotify/FSEvents/ReadDirectoryChanges file watching.
 notify = "8.2"
 ratatui = "0.30"
+# Eye candy (`[ui] eyecandy`, off by default): effects over the drawn
+# buffer. No `dsl` feature (no `anpa`); decision log "Eye candy".
+tachyonfx = { version = "=0.25.3", default-features = false, features = ["std"] }
 # Render view pictures (R3): scaling and PNG encoding for the builtin
 # encoders; the decoders live in hexe-core (same crate, features unify).
 image = { version = "0.25.10", default-features = false, features = ["png"] }
@@ -73,6 +81,10 @@ flate2 = { version = "1.1.10", default-features = false, features = ["rust_backe
 # Optional image backend (feature `render-ratatui-image`, Rust >= 1.90).
 # No default features: no chafa, no image formats beyond PNG, no stdio
 # queries are ever made (the picker is built from the probe's cell size).
+# Accessibility export (feature `a11y`, ST4; user decision 2026-12-17,
+# overriding the dep-vetter's 2026-12-15 REJECT): exact pin, `atspi` only —
+# never `mcp` (rustc 1.93 via ipc-rpc, a second MCP stack).
+molerat = { version = "=0.1.0", default-features = false, features = ["atspi"], optional = true }
 ratatui-image = { version = "11.1", default-features = false, features = ["crossterm"], optional = true }
 serde = { version = "1.0.229", features = ["derive"] }
 # The recipe view (TX-T8) edits a recipe step's arguments, which core keeps
@@ -105,9 +117,10 @@ unicode-width = "0.2"
 
 # Non-blocking terminal probes (A6) and the steady-state input reader
 # (QA-360/QA-5): poll(2) + raw read on stdin, safely. Already in the tree via
-# tempfile/crossterm.
+# tempfile/crossterm. `net` + `process`: the tree watch's peer-uid check
+# (SO_PEERCRED against getuid), no new crates.
 [target.'cfg(unix)'.dependencies]
-rustix = { version = "1.1", features = ["event", "stdio"] }
+rustix = { version = "1.1", features = ["event", "stdio", "net", "process"] }
 # SIGWINCH → self-pipe for the input reader's resize events (replacing
 # crossterm's own reader on unix). Already in the tree via crossterm.
 signal-hook = "0.3"

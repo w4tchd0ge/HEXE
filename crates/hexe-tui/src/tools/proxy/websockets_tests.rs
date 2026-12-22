@@ -8,7 +8,7 @@ use bytes::Bytes;
 use hexe_core::history::{HistoryId, WsKinds, WsMessageId, WsQuery, WsRecord, WsSummary};
 use hexe_core::websocket::{Opcode, WsDirection};
 
-use super::actions::InterceptCmd;
+use super::actions::{InterceptCmd, WsCol};
 use super::websockets::{WsApi, WsView, MESSAGE, ROW_LIMIT, TABLE};
 use super::*;
 use crate::app::AppState;
@@ -595,6 +595,232 @@ fn lens_viewer_snapshots() {
         insta::assert_snapshot!(
             format!("websockets_viewer_focused_{w}x{h}_styled"),
             app.styled()
+        );
+    }
+}
+
+/// ST5 lane C: Traffic › sockets on the semantic tree
+/// (`websockets/view.rs`, schema in `docs/ux/websockets.md` "Tree
+/// schema"): the chain is the pane chain in every state, the snapshot,
+/// and the drawn rows are nodes.
+mod sockets_tree {
+    use super::*;
+    use crate::dispatch::View as TreeView;
+    use hexe_core::tree::NodeKey;
+
+    fn view_of(p: &Proxy) -> TreeView {
+        TreeView::ported(p.tree())
+    }
+
+    /// Behaviour unchanged: the tree's focus path gives the pane chain.
+    #[test]
+    fn the_chain_is_the_pane_chain_in_every_state() {
+        let mut p = shown();
+        let check = |p: &Proxy, what: &str| {
+            assert_eq!(view_of(p).chain(), p.focus_chain(), "{what}");
+        };
+        check(&p, "list");
+        p.ws.panes_mut().set_focus(MESSAGE);
+        check(&p, "message");
+        p.ws.panes_mut().set_focus(TABLE);
+        let fake = Fake::default();
+        let mut cx = ToolCx::default();
+        p.ws.handle(&Action::Search, Some(&fake), &mut cx);
+        check(&p, "filter typed");
+        let empty = Proxy {
+            view: View::WebSockets,
+            ..Proxy::default()
+        };
+        check(&empty, "nothing recorded");
+    }
+
+    /// The focus is the selected message's row; nothing is an agent's
+    /// but how the loaded message is viewed (the message role's switch)
+    /// and a sort (roles-tables: a sort only reorders what the view
+    /// shows), and every action listed resolves.
+    #[test]
+    fn the_selected_row_has_the_focus() {
+        let p = shown();
+        let v = view_of(&p);
+        assert_eq!(v.tree().problems(), [], "build problems");
+        let last = v.focus().last().map(|n| n.key.clone());
+        assert_eq!(last, Some(NodeKey::WsMessage(WsMessageId(5))));
+        let mut views = Vec::new();
+        let mut sorts = 0;
+        for n in v.tree().preorder() {
+            for a in &n.actions {
+                let target = v.resolve(n.id, a.name.as_str());
+                assert!(target.is_some(), "{}", a.name);
+                if matches!(
+                    target,
+                    Some(crate::action::Action::Intercept(InterceptCmd::WsSortBy(_)))
+                ) {
+                    assert_eq!(a.agent, hexe_core::tree::AgentExposure::Read, "{}", a.name);
+                    sorts += 1;
+                    continue;
+                }
+                if a.agent != hexe_core::tree::AgentExposure::Never
+                    && !crate::ui::roles::message::find::agent_readable(a.name.as_str())
+                {
+                    views.push(a.name.as_str().to_owned());
+                }
+            }
+        }
+        assert_eq!(views, ["view.raw", "view.hex"]);
+        assert!(sorts >= 2, "the sortable headings are in the tree");
+    }
+
+    /// `view.hex` and the `hex` chip are one setting: the switch item
+    /// shows the message as hex and the next one opens the same way.
+    #[test]
+    fn the_view_switch_and_the_hex_chip_are_one_setting() {
+        let mut p = shown();
+        let mut cx = ToolCx::default();
+        assert!(!p.ws.hex());
+        let fake = Fake::default();
+        let hex = Action::MessageView {
+            response: false,
+            view: crate::action::ViewCmd::Hex,
+        };
+        assert!(p.ws.handle(&hex, Some(&fake), &mut cx));
+        assert!(p.ws.hex());
+        assert_eq!(
+            p.ws.pane().map(|x| x.view()),
+            Some(crate::tools::peek::MsgView::Hex)
+        );
+        assert!(p.ws.handle(
+            &Action::View(crate::action::ViewCmd::Raw),
+            Some(&fake),
+            &mut cx
+        ));
+        assert!(!p.ws.hex());
+    }
+
+    /// Every verb the shown message's node offers is one the view takes
+    /// (bytes: the view switch only, no send-to).
+    #[test]
+    fn the_message_viewers_verbs_are_handled() {
+        let mut p = shown();
+        p.ws.set_view_rows_for_test(6);
+        let sends = p.tree().resolve.iter().any(|(_, _, a)| {
+            matches!(
+                a,
+                Action::SendToRecast
+                    | Action::SendToRitual
+                    | Action::SendToTransmuter
+                    | Action::SendToScry
+                    | Action::Save(_)
+            )
+        });
+        assert!(!sends, "a frame is no request: no send-to, no save");
+        crate::ui::roles::message::tests::verbs_are_handled(&mut p);
+    }
+
+    /// The tree of twelve messages, the fifth selected and loaded.
+    #[test]
+    fn tree_snapshot() {
+        let mut p = shown();
+        p.ws.set_view_rows_for_test(6);
+        let v = view_of(&p);
+        insta::assert_snapshot!("tree__traffic__sockets", crate::tree::snapshot(v.tree()));
+    }
+
+    /// The drawn rows are nodes in the layout map.
+    #[test]
+    fn the_drawn_rows_are_nodes() {
+        let mut s = state_with(shown());
+        let mut term = ratatui::Terminal::new(ratatui::backend::TestBackend::new(100, 30))
+            .unwrap_or_else(|e| panic!("{e}"));
+        let mut hits = HitMap::new();
+        if let Err(e) = term.draw(|f| hits = crate::ui::render(&s, f)) {
+            panic!("{e}");
+        }
+        s.drawn(&hits);
+        let rows = hits
+            .layout()
+            .iter()
+            .filter(|(r, _, p)| *p == crate::ui::roles::Part::Body && r.height == 1)
+            .count();
+        assert!(rows >= 12, "{rows} one-row nodes placed");
+    }
+
+    /// Roles-tables (docs/design/roles/tables.md §2.1): the message table
+    /// sorts by the column a heading press runs — again on the same column
+    /// reverses the whole order — the default (Id, ascending) is today's
+    /// order exactly, the selection (an id) follows its row, and a live
+    /// message inserts at its sorted position.
+    #[test]
+    fn the_message_table_sorts_by_column_and_keeps_the_selection() {
+        let fake = Fake::default();
+        let mut cx = ToolCx::default();
+        let mut p = shown();
+        let ids = |p: &Proxy| p.ws.rows().iter().map(|r| r.id.0).collect::<Vec<_>>();
+        // Default: oldest first, the fifth message selected.
+        assert_eq!(ids(&p), (1..=12).collect::<Vec<_>>());
+        assert_eq!(p.ws.selected_index(), Some(4));
+
+        // Sort by direction (a new column starts ascending): to-server
+        // (odd ids) first, ties by id; the selection follows its row.
+        p.ws.command(InterceptCmd::WsSortBy(WsCol::Dir), Some(&fake), &mut cx);
+        assert_eq!(ids(&p), [1, 3, 5, 7, 9, 11, 2, 4, 6, 8, 10, 12]);
+        assert_eq!(p.ws.selected_index(), Some(2));
+        assert_eq!(p.ws.selected_row().map(|r| r.id.0), Some(5));
+
+        // Again on the same column reverses the whole order.
+        p.ws.command(InterceptCmd::WsSortBy(WsCol::Dir), Some(&fake), &mut cx);
+        assert_eq!(ids(&p), [12, 10, 8, 6, 4, 2, 11, 9, 7, 5, 3, 1]);
+        assert_eq!(p.ws.selected_row().map(|r| r.id.0), Some(5));
+
+        // The id column: ascending is today's order.
+        p.ws.command(InterceptCmd::WsSortBy(WsCol::Id), Some(&fake), &mut cx);
+        assert_eq!(ids(&p), (1..=12).collect::<Vec<_>>());
+
+        // A live message inserts at its sorted position: back to direction
+        // ascending, a new to-server message (id 13) lands with the odds.
+        p.ws.command(InterceptCmd::WsSortBy(WsCol::Dir), Some(&fake), &mut cx);
+        p.ws.on_notice(&EngineNotice::WsAdded(Box::new(msg(13))), Some(&fake));
+        assert_eq!(ids(&p), [1, 3, 5, 7, 9, 11, 13, 2, 4, 6, 8, 10, 12]);
+    }
+
+    /// Roles-tables: a press on a sortable heading is a node whose press
+    /// sorts by that column (again: reverses) — driven through the app's
+    /// own mouse handling.
+    #[test]
+    fn a_heading_press_sorts_the_message_table() {
+        let mut app = App::with_state(state_with(shown()), 120, 40);
+        app.settle();
+        let sort = crate::action::Action::Intercept(InterceptCmd::WsSortBy(WsCol::Type));
+        let (x, y) = app.find(|t| matches!(t, crate::hit::HitTarget::Button(b) if **b == sort));
+        assert!(
+            app.hits().node_at(x, y).is_some(),
+            "the Type heading is a node"
+        );
+        // The first data row under the header (the Conn column also shows
+        // `#n`, so whole-row searches are ambiguous).
+        let first_row = |app: &App| {
+            let screen = app.screen();
+            let lines: Vec<&str> = screen.lines().collect();
+            let h = lines
+                .iter()
+                .position(|l| l.contains("Conn"))
+                .unwrap_or_else(|| panic!("header on screen:\n{screen}"));
+            lines[h + 1].to_owned()
+        };
+        // Default order: the oldest message (#1) first.
+        assert!(first_row(&app).contains("#1 "), "{}", first_row(&app));
+        // A press sorts by type ascending (Binary before Text): #3 first.
+        app.click(x, y);
+        assert!(
+            first_row(&app).contains("#3 "),
+            "Binary rows first after the press:\n{}",
+            app.screen()
+        );
+        // A second press on the same heading reverses: #12 first.
+        app.click(x, y);
+        assert!(
+            first_row(&app).contains("#12"),
+            "reversed after the second press:\n{}",
+            app.screen()
         );
     }
 }

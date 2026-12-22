@@ -200,6 +200,16 @@ impl ActionsSlot {
         Arc::clone(&self.setup.read().unwrap_or_else(PoisonError::into_inner))
     }
 
+    /// What is known about tool `id`: the registry's entry (a user's
+    /// `[tools.<id>]` binary included), else the built-in one.
+    pub(super) fn tool_info(&self, id: &str) -> ToolInfo {
+        self.setup()
+            .registry
+            .tool(id)
+            .cloned()
+            .unwrap_or_else(|| ToolInfo::known(id, hexe_core::tools::HostOs::current()))
+    }
+
     /// The loaded service-action registry (M9c: the entity graph's
     /// orchestration pivots reuse the same catalogue the Run ▸ menu does).
     pub(super) fn registry(&self) -> Arc<ActionRegistry> {
@@ -253,7 +263,10 @@ impl ActionsSlot {
     }
 
     /// Availability of every tool in `tools`, probing the ones not cached.
-    async fn availability(&self, tools: Vec<ToolInfo>) -> BTreeMap<String, Availability> {
+    pub(super) async fn availability(
+        &self,
+        tools: Vec<ToolInfo>,
+    ) -> BTreeMap<String, Availability> {
         let now = Instant::now();
         let (probe, recent): (Vec<ToolInfo>, BTreeMap<String, Availability>) = {
             let cache = self.presence.lock().unwrap_or_else(PoisonError::into_inner);

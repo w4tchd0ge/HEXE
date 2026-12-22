@@ -1,0 +1,9 @@
+Lens(held) "Held" = "on" ctx=proxy #held
+  Toolbar "Held actions" #bar
+    Button "Forward" [disabled] {proxy.forward "Forward intercepted message" primary} #forward
+    Button "Drop" [disabled] {proxy.drop "Drop intercepted message" secondary} #drop
+    Button "Forward all" {proxy.forward_all "Forward all intercepted messages" secondary} #forward-all
+    Button "Intercept is on" {proxy.intercept_toggle "Toggle intercept" secondary} #switch
+    Button "Responses off" {proxy.intercept_responses "Toggle intercepting responses" secondary} #responses
+  RequestView "Intercept" [focusable, focused] #message
+  List "Pending" [focusable] ctx=list count=0@0 #pending

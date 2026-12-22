@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/apprentice/tests.rs
-assertion_line: 441
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                ◆ temporary 
+ intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                         findings 0 │ ◆ temporary 
  ◆ temporary     │ inbox  thread  activity  cage  memory   / filter…                                                                                      2 new 
                  │ tool results went to your MCP client                                                                                                         
   Traffic      – │ temporary project · handoffs are not kept                                                                                                    
@@ -12,7 +11,6 @@ expression: app.screen()
   Findings     – │ 13:44:02  query_history     14 rows                                                                                          ok              
   Signals      0 │ 13:40:02  connected         MCP client                                                                                                       
   Jobs         0 │ 13:39:02  listening         127.0.0.1:8072 · Tier 1 read-only                                                                                
-                 │                                                                                                                                              
                  │                                                                                                                                              
   Bench          │                                                                                                                                              
   Recast       0 │                                                                                                                                              
@@ -39,12 +37,13 @@ expression: app.screen()
                  │                                                                                                                                              
                  │                                                                                                                                              
                  │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
 ▸ Apprentice   2 │                                                                                                                                              
   ● T1 · local   │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-  Proxy          │                                                                                                                                              
-  ○ 127.0.0.1    │                                                                                                                                              
-    :8080        │                                                                                                                                              
-  Intercept off  │                                                                                                                                              
  Apprentice › Tier 1 read-only · local │ Intercept off │ ◆ temporary        / filter · M-Right view · F8 mode · Sh-F9 halt · ^G go to · ^P palette · Space menu

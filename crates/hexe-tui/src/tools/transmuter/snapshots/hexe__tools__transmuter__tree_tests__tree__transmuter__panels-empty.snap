@@ -1,0 +1,15 @@
+---
+source: crates/hexe-tui/src/tools/transmuter/tree_tests.rs
+assertion_line: 117
+expression: checked(app)
+---
+Window "HEXE" #root
+  Place(transmuter) "Transmuter" = "panels" ctx=transmuter #transmuter
+    MultilineTextInput "Input" [focusable, focused] ctx=editor #input
+      Toolbar "Panel actions" #bar
+        Button "Text" [selected] {mouse.transmuter_panel "Text" primary agent=read} #text
+        Button "Hex" {mouse.transmuter_panel "Hex" primary agent=read} #hex
+        Button "Decode as" {mouse.transmuter_panel "Decode as" primary} #decode
+        Button "Encode as" {mouse.transmuter_panel "Encode as" primary} #encode
+        Button "Hash with" {mouse.transmuter_panel "Hash with" primary} #hash
+        Button "Smart decode" {mouse.transmuter_panel "Smart decode" primary} #smart

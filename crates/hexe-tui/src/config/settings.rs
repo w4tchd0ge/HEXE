@@ -54,6 +54,8 @@ pub struct Settings {
     pub clipboard: ClipboardConfig,
     /// `[launch]`: `hexe launch`, the dedicated terminal window.
     pub launch: LaunchConfig,
+    /// `[a11y]` (ST4): the accessibility export.
+    pub a11y: A11yConfig,
     /// `[jobs]`: limits for external tool runs (S4).
     pub jobs: JobsSettings,
     /// `[findings]`: the Findings tool (V4).
@@ -327,6 +329,10 @@ pub struct UiConfig {
     pub dim_unfocused: bool,
     /// Draw the icon column in menus (playtest K6; on by default).
     pub menu_icons: bool,
+    /// The live tree watch: a local, read-only Unix socket that shows the
+    /// window's semantic tree and the actions run to `hexe ui` (off by
+    /// default; see [`crate::watch`]).
+    pub tree_watch: bool,
     /// `"auto"` or a terminal id (Q9; anything else is a warning and
     /// means auto, see [`UiConfig::terminal`]).
     pub terminal: String,
@@ -346,6 +352,16 @@ pub struct UiConfig {
     /// `"auto"`, `"side"` or `"stacked"` (anything else is a warning and
     /// means auto, see [`UiConfig::recast_layout`]).
     pub recast_layout: String,
+    /// Eye candy (`docs/ux/theme.md` §11): short effects over the frame.
+    /// Off by default.
+    pub eyecandy: bool,
+    /// Reduced motion: keeps eye candy off whatever `eyecandy` says (as
+    /// does a set `NO_MOTION`, see [`crate::eyecandy::REDUCED_MOTION_VARS`]).
+    pub reduced_motion: bool,
+    /// `[ui.bars]` (F13): where the top bar's and the left bar's entries
+    /// sit, by entry id (`findings = "left"`, `{ slot, order, hide }`).
+    /// Problems are warnings, see [`crate::shell::bars::BarLayout`].
+    pub bars: crate::shell::bars::BarsConfig,
 }
 
 /// `[ui] brief_fold_headers` as written: `"Host, Accept*"` or
@@ -440,11 +456,15 @@ impl Default for UiConfig {
             glyphs: "auto".to_owned(),
             dim_unfocused: true,
             menu_icons: true,
+            tree_watch: false,
             terminal: "auto".to_owned(),
             multiplexer: "auto".to_owned(),
             brief_fold_headers: FoldHeaders::default(),
             traffic_layout: "auto".to_owned(),
             recast_layout: "auto".to_owned(),
+            eyecandy: false,
+            reduced_motion: false,
+            bars: crate::shell::bars::BarsConfig::default(),
         }
     }
 }
@@ -508,6 +528,9 @@ pub struct ProxyConfig {
     /// targets rarely have a certificate a public root signs; an explicit
     /// `true` verifies.
     pub upstream_tls_verify: bool,
+    /// Update `Content-Length` of an edited held message when it is
+    /// forwarded (user request 2026-12-15; on by default). Applied at once.
+    pub intercept_update_content_length: bool,
     /// What a fresh Proxy history (Traffic › proxy) hides (playtest B8):
     /// class names of [`hexe_core::history::HideClass`]. The view's
     /// `assets` chip turns it off and on for the session; an empty list
@@ -542,6 +565,7 @@ impl Default for ProxyConfig {
             listen: SocketAddr::from(([127, 0, 0, 1], 8080)),
             intercept_on_start: false,
             upstream_tls_verify: false,
+            intercept_update_content_length: true,
             history_hide: hexe_core::history::HideSet::DEFAULT,
         }
     }
@@ -787,6 +811,11 @@ pub struct OracleConfig {
     pub server_url: Option<String>,
     /// `Authorization` value for token-protected servers.
     pub token: Option<String>,
+    /// The DNS name payloads are minted under when the hexe-oracle API is
+    /// reached under another host or port than the server's `domain`
+    /// (QA-3066). `None`: the server URL's host. The loader keeps only a
+    /// valid, lower-cased name ([`normalize_payload_domain`]).
+    pub payload_domain: Option<String>,
     /// Seconds between polls (1..=3600).
     #[serde(deserialize_with = "poll_interval_secs")]
     pub poll_interval_secs: u64,
@@ -801,6 +830,7 @@ impl Default for OracleConfig {
             backend: OracleSel::Builtin(OracleBackend::None),
             server_url: None,
             token: None,
+            payload_domain: None,
             poll_interval_secs: 5,
             accept_invalid_certs: false,
         }
@@ -813,10 +843,50 @@ impl std::fmt::Debug for OracleConfig {
             .field("backend", &self.backend)
             .field("server_url", &self.server_url)
             .field("token", &self.token.as_ref().map(|_| "<redacted>"))
+            .field("payload_domain", &self.payload_domain)
             .field("poll_interval_secs", &self.poll_interval_secs)
             .field("accept_invalid_certs", &self.accept_invalid_certs)
             .finish()
     }
+}
+
+/// `[oracle] payload_domain` (QA-3066) as the client uses it: trimmed,
+/// one trailing dot dropped, lower-cased. `Err` says why `value` is no DNS
+/// name (a scheme, path or port, an IP address, a bad label); never panics
+/// on any input.
+pub fn normalize_payload_domain(value: &str) -> Result<String, String> {
+    let name = value.trim();
+    if name.contains("://") {
+        return Err("no scheme, only a DNS name".to_owned());
+    }
+    if name.contains('/') {
+        return Err("no path, only a DNS name".to_owned());
+    }
+    if name.contains(':') || name.contains('[') {
+        return Err("no port, only a DNS name".to_owned());
+    }
+    let name = name.strip_suffix('.').unwrap_or(name).to_ascii_lowercase();
+    if name.is_empty() {
+        return Err("empty".to_owned());
+    }
+    if name.len() > 253 {
+        return Err("longer than 253 characters".to_owned());
+    }
+    if name.parse::<std::net::Ipv4Addr>().is_ok() {
+        return Err("an IP address, not a DNS name".to_owned());
+    }
+    for label in name.split('.') {
+        let ok = (1..=63).contains(&label.len())
+            && label
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+            && !label.starts_with('-')
+            && !label.ends_with('-');
+        if !ok {
+            return Err("not a DNS name (a-z, 0-9, inner `-`; punycode)".to_owned());
+        }
+    }
+    Ok(name)
 }
 
 /// `[oracle] backend`: a built-in backend, or `plugin:<id>/<name>`, a
@@ -1073,6 +1143,11 @@ pub struct BrowserConfig {
     /// Load Hexglass, HEXE's own extension, and its bridge (on by default;
     /// `false` gives Q10's argv, `docs/design/hexglass.md` §4).
     pub extension: bool,
+    /// `[browser.extensions]` (BX-E): the user's unpacked extension
+    /// folders, `name = "/abs/path"`. A project turns them on by name; the
+    /// loader checks names and paths, the launch the folders.
+    #[serde(deserialize_with = "browser_extensions")]
+    pub extensions: BTreeMap<String, String>,
 }
 
 impl Default for BrowserConfig {
@@ -1084,6 +1159,7 @@ impl Default for BrowserConfig {
             extra_flags: Vec::new(),
             extra_disable_features: Vec::new(),
             extension: true,
+            extensions: BTreeMap::new(),
         }
     }
 }
@@ -1101,8 +1177,44 @@ impl BrowserConfig {
             extra_flags: self.extra_flags.clone(),
             extra_disable_features: self.extra_disable_features.clone(),
             extension: self.extension,
+            user_extensions: self
+                .extensions
+                .iter()
+                .map(|(k, v)| {
+                    let p = crate::engine::scope_file::expand_home(v);
+                    (k.clone(), p.to_string_lossy().into_owned())
+                })
+                .collect(),
         }
     }
+}
+
+/// Most `[browser.extensions]` entries.
+pub const MAX_BROWSER_EXTENSIONS: usize = 64;
+
+fn browser_extensions<'de, D: Deserializer<'de>>(
+    d: D,
+) -> Result<BTreeMap<String, String>, D::Error> {
+    let v = BTreeMap::<String, String>::deserialize(d)?;
+    if v.len() > MAX_BROWSER_EXTENSIONS {
+        return Err(serde::de::Error::custom(format!(
+            "[browser.extensions]: more than {MAX_BROWSER_EXTENSIONS} entries"
+        )));
+    }
+    for (name, path) in &v {
+        if !hexe_core::browser::user_ext::valid_name(name) {
+            return Err(serde::de::Error::custom(format!(
+                "[browser.extensions] {name:?}: a name is 1-32 of letters, digits, - and _"
+            )));
+        }
+        let absolute = std::path::Path::new(path).is_absolute() || path.starts_with("~/");
+        if !absolute || path.chars().any(char::is_control) {
+            return Err(serde::de::Error::custom(format!(
+                "[browser.extensions] {name}: the folder must be an absolute path (or ~/…)"
+            )));
+        }
+    }
+    Ok(v)
 }
 
 fn browser_extra_flags<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<String>, D::Error> {
@@ -1266,6 +1378,16 @@ impl TutorialConfig {
     }
 }
 
+/// `[a11y]` (ST4, `docs/arch/semantic-tree.md` §11): the window's semantic
+/// tree published to AT-SPI. Needs a build with the `a11y` feature; off by
+/// default, and nothing contacts D-Bus while it is off. Hot-reloaded.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct A11yConfig {
+    /// Publish the tree to local assistive technology (screen readers).
+    pub enabled: bool,
+}
+
 /// `[launch]`: which terminal `hexe launch` opens. Read by `hexe launch`
 /// before anything else starts.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
@@ -1315,13 +1437,40 @@ impl Default for ScannerConfig {
 /// Applied to the engine's operation registry when the engine starts and
 /// on every reload; never readable from a recipe, a check or a share
 /// string.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(default)]
 pub struct TransmutationsConfig {
     /// Plugin operations may be built where a recipe runs per payload or as
     /// the Apprentice's sample, with 250 ms of plugin time per run. Off by
     /// default: there they are refused.
     pub plugin_ops_outside_workbench: bool,
+    /// The master switch of process steps (`shell`, `python`; PT-L3.3,
+    /// decision 4: on, since every new command is confirmed anyway). Only
+    /// `config.toml` sets it, never a project or a recipe.
+    pub process_steps: bool,
+    /// `[transmutations.python]` (PT-L2.2).
+    pub python: PythonStepsConfig,
+}
+
+impl Default for TransmutationsConfig {
+    fn default() -> Self {
+        Self {
+            plugin_ops_outside_workbench: false,
+            process_steps: true,
+            python: PythonStepsConfig::default(),
+        }
+    }
+}
+
+/// `[transmutations.python]` (PT-L2.2): the interpreter python steps run.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct PythonStepsConfig {
+    /// The python 3 to run (a path, or a name on `PATH`; a virtual
+    /// environment's interpreter to use its packages). Empty: the first
+    /// `python3` on `PATH`, else a `python` that is version 3 (Windows:
+    /// `py -3`).
+    pub interpreter: String,
 }
 
 fn apprentice_timeout_secs<'de, D: Deserializer<'de>>(d: D) -> Result<u64, D::Error> {

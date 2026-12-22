@@ -40,6 +40,7 @@ pub(crate) mod render;
 #[cfg(test)]
 mod tests;
 mod text;
+pub(crate) mod tree;
 
 use std::collections::{HashMap, VecDeque};
 use std::sync::Arc;
@@ -50,9 +51,10 @@ use hexe_core::jobs::{
     ScopeOverride, OUTPUT_FILE,
 };
 use hexe_core::tools::{CidrBlock, Decision, TargetPolicy, ToolOptions, ToolRegistry, ToolTarget};
+use hexe_core::tree::SortDir;
 use ratatui::layout::Rect;
 
-use self::actions::JobsCmd;
+use self::actions::{JobColumn, JobsCmd};
 use self::form::{FormOutcome, FormTool, RunForm};
 use super::{
     handle_pane_navigation, AppRequest, Handled, Hint, PaneSet, PaneSpec, RenderCx, Split, ToolCx,
@@ -70,6 +72,7 @@ use crate::toast::ToastLevel;
 use crate::tools::proxy::columns;
 use crate::tools::tab::TabId;
 use crate::ui::escape::escaped_text;
+use crate::ui::roles::table::SortState;
 
 /// Pane index of the jobs table.
 pub const TABLE: usize = 0;
@@ -207,6 +210,12 @@ pub trait JobsPort {
     /// Asks for the tools `ids` to be looked for, off the UI thread
     /// (CQ-6); [`Self::presence`] has the answer once it is done.
     fn probe(&self, _ids: Vec<String>) {}
+    /// Asks for the completion of the typed path `typed`, off the UI
+    /// thread (the wordlist field's Tab, rule 12); answered by
+    /// [`EngineNotice::Assets`]. `None`: nothing can complete it.
+    fn complete_path(&self, _typed: String) -> Option<RequestId> {
+        None
+    }
 }
 
 impl JobsPort for EngineHandle {
@@ -240,6 +249,10 @@ impl JobsPort for EngineHandle {
 
     fn probe(&self, ids: Vec<String>) {
         self.actions().warm(ids);
+    }
+
+    fn complete_path(&self, typed: String) -> Option<RequestId> {
+        Some(self.assets().complete(typed))
     }
 
     fn policy(&self) -> Arc<dyn TargetPolicy> {
@@ -337,6 +350,10 @@ enum Pending {
     BrowserLaunch(u64),
     /// Delete HEXE's browser profile (Q10).
     BrowserReset,
+    /// The project's browser extensions wait for consent before this
+    /// launch plan (BX-E): Allow plans again with them, Not now goes on
+    /// to the plan without them.
+    BrowserExtAsk(Box<crate::engine::browser::BrowserPlanView>),
 }
 
 /// Requests in flight, by purpose.
@@ -357,6 +374,9 @@ pub struct Jobs {
     panes: PaneSet,
     /// Jobs, newest first.
     pub rows: Vec<JobSummary>,
+    /// The table's sort (roles-tables): `#` descending, the order the
+    /// table has always opened in.
+    pub sort: SortState<JobColumn>,
     /// The selected job.
     pub selected: Option<JobId>,
     /// First visible table row.
@@ -438,11 +458,48 @@ pub struct Jobs {
     pub browser: browser::BrowserPanel,
 }
 
+/// The table's row order for `sort`: the column's value, reversed when the
+/// direction is descending. `clock` is the time a running job's duration is
+/// measured against (the Duration cell shows the same value).
+fn cmp_rows(
+    sort: SortState<JobColumn>,
+    clock: SystemTime,
+    a: &JobSummary,
+    b: &JobSummary,
+) -> std::cmp::Ordering {
+    let ord = match sort.column {
+        JobColumn::Status => {
+            // JobState::ALL lists every state, so the rank always exists.
+            let rank = |s: JobState| {
+                JobState::ALL
+                    .iter()
+                    .position(|x| *x == s)
+                    .unwrap_or(usize::MAX)
+            };
+            rank(a.state).cmp(&rank(b.state))
+        }
+        JobColumn::Id => a.id.cmp(&b.id),
+        JobColumn::Action => a.label.cmp(&b.label),
+        JobColumn::Target => a.target.cmp(&b.target),
+        JobColumn::Started => a.started.cmp(&b.started),
+        JobColumn::Duration => a.duration(clock).cmp(&b.duration(clock)),
+        JobColumn::Exit => a.exit_code.cmp(&b.exit_code),
+    };
+    match sort.dir {
+        SortDir::Asc => ord,
+        SortDir::Desc => ord.reverse(),
+    }
+}
+
 impl Default for Jobs {
     fn default() -> Self {
         Self {
             panes: PaneSet::new(PANES, Split::Rows(&[45, 55])),
             rows: Vec::new(),
+            sort: SortState {
+                column: JobColumn::Id,
+                dir: SortDir::Desc,
+            },
             selected: None,
             top: 0,
             table_rows: 0,
@@ -525,6 +582,28 @@ pub fn status_word(s: &JobSummary) -> &'static str {
         JobState::Failed => "failed",
         JobState::Cancelled => "cancelled",
         JobState::Interrupted => "interrupted",
+    }
+}
+
+/// The jobs table through the shared list navigation (roles-tables
+/// §2.2). The port rides along because selecting a row loads it, and
+/// tests hand the port in as a parameter, not through cx.
+struct TableNav<'a> {
+    jobs: &'a mut Jobs,
+    port: Option<&'a dyn JobsPort>,
+}
+
+impl super::list_nav::ListNav for TableNav<'_> {
+    fn nav_len(&self) -> usize {
+        self.jobs.rows.len()
+    }
+
+    fn nav_selected(&self) -> Option<usize> {
+        self.jobs.selected.and_then(|id| self.jobs.position(id))
+    }
+
+    fn nav_select(&mut self, i: usize, _cx: &mut ToolCx) {
+        self.jobs.select_row(i, self.port);
     }
 }
 
@@ -647,6 +726,13 @@ impl Jobs {
 
     // ---- engine answers ------------------------------------------------------
 
+    /// Re-orders the rows by the current sort (stable; the selection is by
+    /// id, so it survives the re-order).
+    fn sort_rows(&mut self) {
+        let (sort, clock) = (self.sort, self.clock);
+        self.rows.sort_by(|a, b| cmp_rows(sort, clock, a, b));
+    }
+
     /// Puts `s` into the table (newest first), replacing its old row.
     fn upsert(&mut self, s: &JobSummary) {
         match self.position(s.id) {
@@ -656,12 +742,18 @@ impl Jobs {
                     *r = s.clone();
                     r.lines = lines;
                 }
+                // A changed state, exit or end can move the row under a
+                // sort by that column (the selection is an id: it stays).
+                self.sort_rows();
             }
             None => {
+                // Insert at the sorted position (newest first while the
+                // sort is the default `#` descending).
+                let (sort, clock) = (self.sort, self.clock);
                 let at = self
                     .rows
                     .iter()
-                    .position(|r| r.id < s.id)
+                    .position(|r| cmp_rows(sort, clock, s, r) == std::cmp::Ordering::Less)
                     .unwrap_or(self.rows.len());
                 self.rows.insert(at, s.clone());
                 if at < self.top + usize::from(self.table_rows) && self.top > 0 {
@@ -687,6 +779,10 @@ impl Jobs {
                 Ok(JobsReply::List(rows)) => {
                     self.loaded = true;
                     self.rows.clone_from(rows);
+                    // The store answers newest first; re-apply the sort in
+                    // case the user changed it since (a no-op while it is
+                    // the default `#` descending).
+                    self.sort_rows();
                     let running: Vec<JobId> = rows
                         .iter()
                         .filter(|r| !r.state.is_finished())
@@ -965,6 +1061,13 @@ impl Jobs {
                 }),
                 None => cx.toast("No job selected", ToastLevel::Info),
             },
+            JobsCmd::SortBy(col) => {
+                self.sort.sort_by(col);
+                self.sort_rows();
+                // The selection is by id, so it survives the re-order;
+                // keep it visible.
+                self.reveal();
+            }
             JobsCmd::FormField(n) => {
                 if let Some(f) = self.form.as_mut() {
                     f.focus_field(n);
@@ -1424,6 +1527,23 @@ impl Jobs {
         let Some(form) = self.form.as_mut() else {
             return;
         };
+        // Rule 12: the wordlist is a `Field(Path)`, so Tab completes it;
+        // with nothing to complete Tab moves on as in any field.
+        let tab;
+        let mut action = action;
+        if form.focus == form::FormFocus::Wordlist
+            && crate::dispatch::completes(&crate::ui::roles::field::PATH, action)
+        {
+            let text = form.wordlist.text().to_owned();
+            if form
+                .wordlist_complete
+                .ask(&text, |t| port.and_then(|p| p.complete_path(t)))
+            {
+                return;
+            }
+            tab = Action::FocusNext;
+            action = &tab;
+        }
         match form.handle(action) {
             FormOutcome::Review => self.review(port, cx),
             FormOutcome::Cancel => {
@@ -1442,15 +1562,25 @@ impl Jobs {
         port: Option<&dyn JobsPort>,
         cx: &mut ToolCx,
     ) -> Handled {
-        let page = isize::try_from(self.table_rows.max(1)).unwrap_or(1);
+        let page = i32::from(self.table_rows.max(1));
         let plain = |k: &crate::keymap::KeyChord| k.mods == Mods::NONE;
         match action {
-            Action::ScrollUp => self.move_selection(-1, port),
-            Action::ScrollDown => self.move_selection(1, port),
-            Action::PageUp => self.move_selection(-page, port),
-            Action::PageDown => self.move_selection(page, port),
-            Action::ScrollTop => self.select_row(0, port),
-            Action::ScrollBottom => self.select_row(self.rows.len().saturating_sub(1), port),
+            Action::ScrollUp
+            | Action::ScrollDown
+            | Action::PageUp
+            | Action::PageDown
+            | Action::ScrollTop
+            | Action::ScrollBottom => {
+                // Home/End/page through the shared list navigation
+                // (roles-tables §2.2); the plain arrow keys below keep
+                // their own arms.
+                return super::list_nav::handle_list_nav(
+                    &mut TableNav { jobs: self, port },
+                    action,
+                    page,
+                    cx,
+                );
+            }
             Action::Key(k) if plain(k) && k.key == Key::Up => self.move_selection(-1, port),
             Action::Key(k) if plain(k) && k.key == Key::Down => self.move_selection(1, port),
             // Enter toggles the lower pane (a double-click opens Results).
@@ -2118,6 +2248,13 @@ impl ToolView for Jobs {
         &mut self.panes
     }
 
+    fn tree(&self) -> crate::dispatch::LensTree {
+        // ST5: focus as logic, not as drawn (an overlay of the app hides
+        // the focus mark, never the keys' place).
+        let built = tree::build(self, true);
+        crate::dispatch::LensTree::from_window(built.spec, built.resolve)
+    }
+
     fn pane_chain(&self, pane: usize) -> Vec<Context> {
         if self.form.is_some() || self.editing.is_some() || self.find_editing() {
             return vec![Context::TextInput, Context::Jobs];
@@ -2353,7 +2490,7 @@ impl crate::tools::Modal for Jobs {
                     e.browser_cancel(plan);
                 }
             }
-            Pending::Cancel(_) | Pending::BrowserReset => {}
+            Pending::Cancel(_) | Pending::BrowserReset | Pending::BrowserExtAsk(_) => {}
         }
     }
 
@@ -2365,6 +2502,10 @@ impl crate::tools::Modal for Jobs {
             // A cancelled browser plan closes its listener (Q10).
             if let (Pending::BrowserLaunch(plan), Some(e)) = (&what, cx.engine()) {
                 e.browser_cancel(*plan);
+            }
+            // BX-E: Not now goes on to the plan, without the extensions.
+            if let Pending::BrowserExtAsk(plan) = what {
+                self.ask_browser_launch(&plan, cx);
             }
             return;
         }
@@ -2488,6 +2629,13 @@ impl Jobs {
                     self.live.insert(*id, live.clone());
                 }
             }
+            // The wordlist's Tab completion (a stale answer is dropped).
+            EngineNotice::Assets { request, result } => {
+                if let Some(f) = self.form.as_mut() {
+                    f.wordlist_complete
+                        .on_notice(*request, result, &mut f.wordlist);
+                }
+            }
             EngineNotice::JobsResync => {
                 if let Some(port) = port {
                     self.waits.list = Some(port.list());
@@ -2496,14 +2644,32 @@ impl Jobs {
             EngineNotice::Browser(n) => match self.browser.on_notice(n) {
                 browser::Reaction::None => {}
                 browser::Reaction::Toast(text, level) => cx.toast(text, level),
-                browser::Reaction::Confirm(plan) => {
-                    let d = browser::plan_dialog(&plan);
-                    self.questions.ask(&d, Pending::BrowserLaunch(plan.id));
+                browser::Reaction::Confirm(plan) if !plan.waiting.is_empty() => {
+                    // BX-E: extensions changed or new on this machine are
+                    // asked about before the plan.
+                    let d = crate::tools::settings::browser_ext::consent_dialog(
+                        ToolId::Tools,
+                        &plan.waiting,
+                        true,
+                    );
+                    self.questions.ask(&d, Pending::BrowserExtAsk(plan));
                     cx.request(AppRequest::Confirm(Box::new(d)));
                 }
+                browser::Reaction::Confirm(plan) => self.ask_browser_launch(&plan, cx),
             },
             _ => {}
         }
+    }
+
+    /// Asks to launch HEXE's browser with `plan` (Q10).
+    fn ask_browser_launch(
+        &mut self,
+        plan: &crate::engine::browser::BrowserPlanView,
+        cx: &mut ToolCx,
+    ) {
+        let d = browser::plan_dialog(plan);
+        self.questions.ask(&d, Pending::BrowserLaunch(plan.id));
+        cx.request(AppRequest::Confirm(Box::new(d)));
     }
 
     /// `browser.*` (Q10), from anywhere.
@@ -2608,6 +2774,18 @@ impl Jobs {
             Pending::BrowserReset => {
                 if let Some(e) = cx.engine() {
                     e.browser_reset_profile();
+                }
+            }
+            // BX-E: allowed; the plan is made again with them (a new
+            // plan replaces the waiting one and closes its listener).
+            Pending::BrowserExtAsk(plan) => {
+                if let Some(e) = cx.engine() {
+                    e.browser_ext_allow_and_plan(
+                        plan.waiting
+                            .iter()
+                            .map(|v| (v.name.clone(), v.fingerprint.clone()))
+                            .collect(),
+                    );
                 }
             }
         }

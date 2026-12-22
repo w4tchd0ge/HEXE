@@ -1,0 +1,1265 @@
+plugin: script.limits-v2
+source: Rhai
+loaded as plugin API: 1.9
+state: ENABLED
+
+[surfaces]
+in registration order: View
+Http: 0
+Passive: 0
+ContextMenu: 0
+InsertionDetector: 0
+Matcher: 0
+View: 1
+GraphComponent: 0
+GraphRelation: 0
+GraphSystem: 0
+GraphPivot: 0
+Operation: 0
+Register: 0
+handlers in the registry: 0
+
+[views]
+view keys
+  title: "Row keys"
+  pane 0: Rows "Rows"
+  split: Cols []
+  lens hint: -
+  suggested keys: none
+  config key: "plugin-script-limits-v2-keys"
+view over
+  title: "Rows over the caps"
+  pane 0: Rows "List"
+  pane 1: Rows "Table"
+  pane 2: Rows "Empty"
+  split: Cols []
+  lens hint: -
+  suggested keys: none
+  config key: "plugin-script-limits-v2-over"
+refused views: none
+
+[operations]
+none
+refused operations: none
+
+[matchers]
+none
+
+[graph declarations]
+components: none
+relations: none
+systems: 0
+pivot providers: 0
+
+[context menu]
+request pane, "sid=abc123" selected:
+  items: none
+request pane, nothing selected:
+  items: none
+response pane, "sid=abc123" selected:
+  items: none
+response pane, nothing selected:
+  items: none
+list row, "sid=abc123" selected:
+  items: none
+list row, nothing selected:
+  items: none
+
+[insertion points]
+request `login`: none
+request `cart`: none
+request `root`: none
+
+[traffic]
+exchange `login`:
+  on request: nothing
+  on response: nothing
+  passive findings: none
+  views marked dirty: none
+exchange `cart`:
+  on request: nothing
+  on response: nothing
+  passive findings: none
+  views marked dirty: none
+exchange `root`:
+  on request: nothing
+  on response: nothing
+  passive findings: none
+  views marked dirty: none
+
+[view keys after the traffic]
+rev: 1
+status: -
+pane 0: Rows, title -, truncated -
+  18 rows, the first two and the last two:
+  row "good": Plain"a good row" | entity "host:a.example" | actions [a1]
+  row "": Plain"no key" | entity - | actions []
+  row "r2": Plain"ten actions" | entity - | actions [a0, a1, a2, a3, a4, a5, a6, a7]
+  row "c1": Plain"one" | entity - | actions []
+  empty: -
+  rejected: keys 6, entities 4, actions 6
+action a0: "Action 0", enabled, reason -
+action a1: "Action 1", enabled, reason -
+action a2: "Action 2", enabled, reason -
+action a3: "Action 3", enabled, reason -
+action a4: "Action 4", enabled, reason -
+action a5: "Action 5", enabled, reason -
+action a6: "Action 6", enabled, reason -
+action a7: "Action 7", enabled, reason -
+action a8: "Action 8", enabled, reason -
+action a9: "Action 9", enabled, reason -
+panes truncated: false, actions truncated: false
+
+[view keys events]
+event opened:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 2
+      status: -
+      pane 0: Rows, title -, truncated -
+        18 rows, the first two and the last two:
+        row "good": Plain"a good row" | entity "host:a.example" | actions [a1]
+        row "": Plain"no key" | entity - | actions []
+        row "r2": Plain"ten actions" | entity - | actions [a0, a1, a2, a3, a4, a5, a6, a7]
+        row "c1": Plain"one" | entity - | actions []
+        empty: -
+        rejected: keys 6, entities 4, actions 6
+      action a0: "Action 0", enabled, reason -
+      action a1: "Action 1", enabled, reason -
+      action a2: "Action 2", enabled, reason -
+      action a3: "Action 3", enabled, reason -
+      action a4: "Action 4", enabled, reason -
+      action a5: "Action 5", enabled, reason -
+      action a6: "Action 6", enabled, reason -
+      action a7: "Action 7", enabled, reason -
+      action a8: "Action 8", enabled, reason -
+      action a9: "Action 9", enabled, reason -
+      panes truncated: false, actions truncated: false
+event select pane 0 row 0:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 3
+      status: -
+      pane 0: Rows, title -, truncated -
+        18 rows, the first two and the last two:
+        row "good": Plain"a good row" | entity "host:a.example" | actions [a1]
+        row "": Plain"no key" | entity - | actions []
+        row "r2": Plain"ten actions" | entity - | actions [a0, a1, a2, a3, a4, a5, a6, a7]
+        row "c1": Plain"one" | entity - | actions []
+        empty: -
+        rejected: keys 6, entities 4, actions 6
+      action a0: "Action 0", enabled, reason -
+      action a1: "Action 1", enabled, reason -
+      action a2: "Action 2", enabled, reason -
+      action a3: "Action 3", enabled, reason -
+      action a4: "Action 4", enabled, reason -
+      action a5: "Action 5", enabled, reason -
+      action a6: "Action 6", enabled, reason -
+      action a7: "Action 7", enabled, reason -
+      action a8: "Action 8", enabled, reason -
+      action a9: "Action 9", enabled, reason -
+      panes truncated: false, actions truncated: false
+event activate pane 0 row 0:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 4
+      status: -
+      pane 0: Rows, title -, truncated -
+        18 rows, the first two and the last two:
+        row "good": Plain"a good row" | entity "host:a.example" | actions [a1]
+        row "": Plain"no key" | entity - | actions []
+        row "r2": Plain"ten actions" | entity - | actions [a0, a1, a2, a3, a4, a5, a6, a7]
+        row "c1": Plain"one" | entity - | actions []
+        empty: -
+        rejected: keys 6, entities 4, actions 6
+      action a0: "Action 0", enabled, reason -
+      action a1: "Action 1", enabled, reason -
+      action a2: "Action 2", enabled, reason -
+      action a3: "Action 3", enabled, reason -
+      action a4: "Action 4", enabled, reason -
+      action a5: "Action 5", enabled, reason -
+      action a6: "Action 6", enabled, reason -
+      action a7: "Action 7", enabled, reason -
+      action a8: "Action 8", enabled, reason -
+      action a9: "Action 9", enabled, reason -
+      panes truncated: false, actions truncated: false
+event select pane 0 row 1:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 5
+      status: -
+      pane 0: Rows, title -, truncated -
+        18 rows, the first two and the last two:
+        row "good": Plain"a good row" | entity "host:a.example" | actions [a1]
+        row "": Plain"no key" | entity - | actions []
+        row "r2": Plain"ten actions" | entity - | actions [a0, a1, a2, a3, a4, a5, a6, a7]
+        row "c1": Plain"one" | entity - | actions []
+        empty: -
+        rejected: keys 6, entities 4, actions 6
+      action a0: "Action 0", enabled, reason -
+      action a1: "Action 1", enabled, reason -
+      action a2: "Action 2", enabled, reason -
+      action a3: "Action 3", enabled, reason -
+      action a4: "Action 4", enabled, reason -
+      action a5: "Action 5", enabled, reason -
+      action a6: "Action 6", enabled, reason -
+      action a7: "Action 7", enabled, reason -
+      action a8: "Action 8", enabled, reason -
+      action a9: "Action 9", enabled, reason -
+      panes truncated: false, actions truncated: false
+event activate pane 0 row 1:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 6
+      status: -
+      pane 0: Rows, title -, truncated -
+        18 rows, the first two and the last two:
+        row "good": Plain"a good row" | entity "host:a.example" | actions [a1]
+        row "": Plain"no key" | entity - | actions []
+        row "r2": Plain"ten actions" | entity - | actions [a0, a1, a2, a3, a4, a5, a6, a7]
+        row "c1": Plain"one" | entity - | actions []
+        empty: -
+        rejected: keys 6, entities 4, actions 6
+      action a0: "Action 0", enabled, reason -
+      action a1: "Action 1", enabled, reason -
+      action a2: "Action 2", enabled, reason -
+      action a3: "Action 3", enabled, reason -
+      action a4: "Action 4", enabled, reason -
+      action a5: "Action 5", enabled, reason -
+      action a6: "Action 6", enabled, reason -
+      action a7: "Action 7", enabled, reason -
+      action a8: "Action 8", enabled, reason -
+      action a9: "Action 9", enabled, reason -
+      panes truncated: false, actions truncated: false
+event select pane 0 row 1000:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 7
+      status: -
+      pane 0: Rows, title -, truncated -
+        18 rows, the first two and the last two:
+        row "good": Plain"a good row" | entity "host:a.example" | actions [a1]
+        row "": Plain"no key" | entity - | actions []
+        row "r2": Plain"ten actions" | entity - | actions [a0, a1, a2, a3, a4, a5, a6, a7]
+        row "c1": Plain"one" | entity - | actions []
+        empty: -
+        rejected: keys 6, entities 4, actions 6
+      action a0: "Action 0", enabled, reason -
+      action a1: "Action 1", enabled, reason -
+      action a2: "Action 2", enabled, reason -
+      action a3: "Action 3", enabled, reason -
+      action a4: "Action 4", enabled, reason -
+      action a5: "Action 5", enabled, reason -
+      action a6: "Action 6", enabled, reason -
+      action a7: "Action 7", enabled, reason -
+      action a8: "Action 8", enabled, reason -
+      action a9: "Action 9", enabled, reason -
+      panes truncated: false, actions truncated: false
+event activate pane 9 row 0:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 8
+      status: -
+      pane 0: Rows, title -, truncated -
+        18 rows, the first two and the last two:
+        row "good": Plain"a good row" | entity "host:a.example" | actions [a1]
+        row "": Plain"no key" | entity - | actions []
+        row "r2": Plain"ten actions" | entity - | actions [a0, a1, a2, a3, a4, a5, a6, a7]
+        row "c1": Plain"one" | entity - | actions []
+        empty: -
+        rejected: keys 6, entities 4, actions 6
+      action a0: "Action 0", enabled, reason -
+      action a1: "Action 1", enabled, reason -
+      action a2: "Action 2", enabled, reason -
+      action a3: "Action 3", enabled, reason -
+      action a4: "Action 4", enabled, reason -
+      action a5: "Action 5", enabled, reason -
+      action a6: "Action 6", enabled, reason -
+      action a7: "Action 7", enabled, reason -
+      action a8: "Action 8", enabled, reason -
+      action a9: "Action 9", enabled, reason -
+      panes truncated: false, actions truncated: false
+event input pane 0 "corpus":
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 9
+      status: -
+      pane 0: Rows, title -, truncated -
+        18 rows, the first two and the last two:
+        row "good": Plain"a good row" | entity "host:a.example" | actions [a1]
+        row "": Plain"no key" | entity - | actions []
+        row "r2": Plain"ten actions" | entity - | actions [a0, a1, a2, a3, a4, a5, a6, a7]
+        row "c1": Plain"one" | entity - | actions []
+        empty: -
+        rejected: keys 6, entities 4, actions 6
+      action a0: "Action 0", enabled, reason -
+      action a1: "Action 1", enabled, reason -
+      action a2: "Action 2", enabled, reason -
+      action a3: "Action 3", enabled, reason -
+      action a4: "Action 4", enabled, reason -
+      action a5: "Action 5", enabled, reason -
+      action a6: "Action 6", enabled, reason -
+      action a7: "Action 7", enabled, reason -
+      action a8: "Action 8", enabled, reason -
+      action a9: "Action 9", enabled, reason -
+      panes truncated: false, actions truncated: false
+event invoke an action it never offered:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 10
+      status: -
+      pane 0: Rows, title -, truncated -
+        18 rows, the first two and the last two:
+        row "good": Plain"a good row" | entity "host:a.example" | actions [a1]
+        row "": Plain"no key" | entity - | actions []
+        row "r2": Plain"ten actions" | entity - | actions [a0, a1, a2, a3, a4, a5, a6, a7]
+        row "c1": Plain"one" | entity - | actions []
+        empty: -
+        rejected: keys 6, entities 4, actions 6
+      action a0: "Action 0", enabled, reason -
+      action a1: "Action 1", enabled, reason -
+      action a2: "Action 2", enabled, reason -
+      action a3: "Action 3", enabled, reason -
+      action a4: "Action 4", enabled, reason -
+      action a5: "Action 5", enabled, reason -
+      action a6: "Action 6", enabled, reason -
+      action a7: "Action 7", enabled, reason -
+      action a8: "Action 8", enabled, reason -
+      action a9: "Action 9", enabled, reason -
+      panes truncated: false, actions truncated: false
+event closed:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 11
+      status: -
+      pane 0: Rows, title -, truncated -
+        18 rows, the first two and the last two:
+        row "good": Plain"a good row" | entity "host:a.example" | actions [a1]
+        row "": Plain"no key" | entity - | actions []
+        row "r2": Plain"ten actions" | entity - | actions [a0, a1, a2, a3, a4, a5, a6, a7]
+        row "c1": Plain"one" | entity - | actions []
+        empty: -
+        rejected: keys 6, entities 4, actions 6
+      action a0: "Action 0", enabled, reason -
+      action a1: "Action 1", enabled, reason -
+      action a2: "Action 2", enabled, reason -
+      action a3: "Action 3", enabled, reason -
+      action a4: "Action 4", enabled, reason -
+      action a5: "Action 5", enabled, reason -
+      action a6: "Action 6", enabled, reason -
+      action a7: "Action 7", enabled, reason -
+      action a8: "Action 8", enabled, reason -
+      action a9: "Action 9", enabled, reason -
+      panes truncated: false, actions truncated: false
+event opened again:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 12
+      status: -
+      pane 0: Rows, title -, truncated -
+        18 rows, the first two and the last two:
+        row "good": Plain"a good row" | entity "host:a.example" | actions [a1]
+        row "": Plain"no key" | entity - | actions []
+        row "r2": Plain"ten actions" | entity - | actions [a0, a1, a2, a3, a4, a5, a6, a7]
+        row "c1": Plain"one" | entity - | actions []
+        empty: -
+        rejected: keys 6, entities 4, actions 6
+      action a0: "Action 0", enabled, reason -
+      action a1: "Action 1", enabled, reason -
+      action a2: "Action 2", enabled, reason -
+      action a3: "Action 3", enabled, reason -
+      action a4: "Action 4", enabled, reason -
+      action a5: "Action 5", enabled, reason -
+      action a6: "Action 6", enabled, reason -
+      action a7: "Action 7", enabled, reason -
+      action a8: "Action 8", enabled, reason -
+      action a9: "Action 9", enabled, reason -
+      panes truncated: false, actions truncated: false
+event select pane 0 row 0 again:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 13
+      status: -
+      pane 0: Rows, title -, truncated -
+        18 rows, the first two and the last two:
+        row "good": Plain"a good row" | entity "host:a.example" | actions [a1]
+        row "": Plain"no key" | entity - | actions []
+        row "r2": Plain"ten actions" | entity - | actions [a0, a1, a2, a3, a4, a5, a6, a7]
+        row "c1": Plain"one" | entity - | actions []
+        empty: -
+        rejected: keys 6, entities 4, actions 6
+      action a0: "Action 0", enabled, reason -
+      action a1: "Action 1", enabled, reason -
+      action a2: "Action 2", enabled, reason -
+      action a3: "Action 3", enabled, reason -
+      action a4: "Action 4", enabled, reason -
+      action a5: "Action 5", enabled, reason -
+      action a6: "Action 6", enabled, reason -
+      action a7: "Action 7", enabled, reason -
+      action a8: "Action 8", enabled, reason -
+      action a9: "Action 9", enabled, reason -
+      panes truncated: false, actions truncated: false
+event row_select pane 0 "good":
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 14
+      status: -
+      pane 0: Rows, title -, truncated -
+        18 rows, the first two and the last two:
+        row "good": Plain"a good row" | entity "host:a.example" | actions [a1]
+        row "": Plain"no key" | entity - | actions []
+        row "r2": Plain"ten actions" | entity - | actions [a0, a1, a2, a3, a4, a5, a6, a7]
+        row "c1": Plain"one" | entity - | actions []
+        empty: -
+        rejected: keys 6, entities 4, actions 6
+      action a0: "Action 0", enabled, reason -
+      action a1: "Action 1", enabled, reason -
+      action a2: "Action 2", enabled, reason -
+      action a3: "Action 3", enabled, reason -
+      action a4: "Action 4", enabled, reason -
+      action a5: "Action 5", enabled, reason -
+      action a6: "Action 6", enabled, reason -
+      action a7: "Action 7", enabled, reason -
+      action a8: "Action 8", enabled, reason -
+      action a9: "Action 9", enabled, reason -
+      panes truncated: false, actions truncated: false
+event row_activate pane 0 "good":
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 15
+      status: -
+      pane 0: Rows, title -, truncated -
+        18 rows, the first two and the last two:
+        row "good": Plain"a good row" | entity "host:a.example" | actions [a1]
+        row "": Plain"no key" | entity - | actions []
+        row "r2": Plain"ten actions" | entity - | actions [a0, a1, a2, a3, a4, a5, a6, a7]
+        row "c1": Plain"one" | entity - | actions []
+        empty: -
+        rejected: keys 6, entities 4, actions 6
+      action a0: "Action 0", enabled, reason -
+      action a1: "Action 1", enabled, reason -
+      action a2: "Action 2", enabled, reason -
+      action a3: "Action 3", enabled, reason -
+      action a4: "Action 4", enabled, reason -
+      action a5: "Action 5", enabled, reason -
+      action a6: "Action 6", enabled, reason -
+      action a7: "Action 7", enabled, reason -
+      action a8: "Action 8", enabled, reason -
+      action a9: "Action 9", enabled, reason -
+      panes truncated: false, actions truncated: false
+event row_invoke pane 0 "good" a1:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 16
+      status: -
+      pane 0: Rows, title -, truncated -
+        18 rows, the first two and the last two:
+        row "good": Plain"a good row" | entity "host:a.example" | actions [a1]
+        row "": Plain"no key" | entity - | actions []
+        row "r2": Plain"ten actions" | entity - | actions [a0, a1, a2, a3, a4, a5, a6, a7]
+        row "c1": Plain"one" | entity - | actions []
+        empty: -
+        rejected: keys 6, entities 4, actions 6
+      action a0: "Action 0", enabled, reason -
+      action a1: "Action 1", enabled, reason -
+      action a2: "Action 2", enabled, reason -
+      action a3: "Action 3", enabled, reason -
+      action a4: "Action 4", enabled, reason -
+      action a5: "Action 5", enabled, reason -
+      action a6: "Action 6", enabled, reason -
+      action a7: "Action 7", enabled, reason -
+      action a8: "Action 8", enabled, reason -
+      action a9: "Action 9", enabled, reason -
+      panes truncated: false, actions truncated: false
+event row_activate pane 0 a key no row has:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 17
+      status: -
+      pane 0: Rows, title -, truncated -
+        18 rows, the first two and the last two:
+        row "good": Plain"a good row" | entity "host:a.example" | actions [a1]
+        row "": Plain"no key" | entity - | actions []
+        row "r2": Plain"ten actions" | entity - | actions [a0, a1, a2, a3, a4, a5, a6, a7]
+        row "c1": Plain"one" | entity - | actions []
+        empty: -
+        rejected: keys 6, entities 4, actions 6
+      action a0: "Action 0", enabled, reason -
+      action a1: "Action 1", enabled, reason -
+      action a2: "Action 2", enabled, reason -
+      action a3: "Action 3", enabled, reason -
+      action a4: "Action 4", enabled, reason -
+      action a5: "Action 5", enabled, reason -
+      action a6: "Action 6", enabled, reason -
+      action a7: "Action 7", enabled, reason -
+      action a8: "Action 8", enabled, reason -
+      action a9: "Action 9", enabled, reason -
+      panes truncated: false, actions truncated: false
+event invoke a0:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 18
+      status: -
+      pane 0: Rows, title -, truncated -
+        18 rows, the first two and the last two:
+        row "good": Plain"a good row" | entity "host:a.example" | actions [a1]
+        row "": Plain"no key" | entity - | actions []
+        row "r2": Plain"ten actions" | entity - | actions [a0, a1, a2, a3, a4, a5, a6, a7]
+        row "c1": Plain"one" | entity - | actions []
+        empty: -
+        rejected: keys 6, entities 4, actions 6
+      action a0: "Action 0", enabled, reason -
+      action a1: "Action 1", enabled, reason -
+      action a2: "Action 2", enabled, reason -
+      action a3: "Action 3", enabled, reason -
+      action a4: "Action 4", enabled, reason -
+      action a5: "Action 5", enabled, reason -
+      action a6: "Action 6", enabled, reason -
+      action a7: "Action 7", enabled, reason -
+      action a8: "Action 8", enabled, reason -
+      action a9: "Action 9", enabled, reason -
+      panes truncated: false, actions truncated: false
+event invoke a1:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 19
+      status: -
+      pane 0: Rows, title -, truncated -
+        18 rows, the first two and the last two:
+        row "good": Plain"a good row" | entity "host:a.example" | actions [a1]
+        row "": Plain"no key" | entity - | actions []
+        row "r2": Plain"ten actions" | entity - | actions [a0, a1, a2, a3, a4, a5, a6, a7]
+        row "c1": Plain"one" | entity - | actions []
+        empty: -
+        rejected: keys 6, entities 4, actions 6
+      action a0: "Action 0", enabled, reason -
+      action a1: "Action 1", enabled, reason -
+      action a2: "Action 2", enabled, reason -
+      action a3: "Action 3", enabled, reason -
+      action a4: "Action 4", enabled, reason -
+      action a5: "Action 5", enabled, reason -
+      action a6: "Action 6", enabled, reason -
+      action a7: "Action 7", enabled, reason -
+      action a8: "Action 8", enabled, reason -
+      action a9: "Action 9", enabled, reason -
+      panes truncated: false, actions truncated: false
+event invoke a2:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 20
+      status: -
+      pane 0: Rows, title -, truncated -
+        18 rows, the first two and the last two:
+        row "good": Plain"a good row" | entity "host:a.example" | actions [a1]
+        row "": Plain"no key" | entity - | actions []
+        row "r2": Plain"ten actions" | entity - | actions [a0, a1, a2, a3, a4, a5, a6, a7]
+        row "c1": Plain"one" | entity - | actions []
+        empty: -
+        rejected: keys 6, entities 4, actions 6
+      action a0: "Action 0", enabled, reason -
+      action a1: "Action 1", enabled, reason -
+      action a2: "Action 2", enabled, reason -
+      action a3: "Action 3", enabled, reason -
+      action a4: "Action 4", enabled, reason -
+      action a5: "Action 5", enabled, reason -
+      action a6: "Action 6", enabled, reason -
+      action a7: "Action 7", enabled, reason -
+      action a8: "Action 8", enabled, reason -
+      action a9: "Action 9", enabled, reason -
+      panes truncated: false, actions truncated: false
+event invoke a3:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 21
+      status: -
+      pane 0: Rows, title -, truncated -
+        18 rows, the first two and the last two:
+        row "good": Plain"a good row" | entity "host:a.example" | actions [a1]
+        row "": Plain"no key" | entity - | actions []
+        row "r2": Plain"ten actions" | entity - | actions [a0, a1, a2, a3, a4, a5, a6, a7]
+        row "c1": Plain"one" | entity - | actions []
+        empty: -
+        rejected: keys 6, entities 4, actions 6
+      action a0: "Action 0", enabled, reason -
+      action a1: "Action 1", enabled, reason -
+      action a2: "Action 2", enabled, reason -
+      action a3: "Action 3", enabled, reason -
+      action a4: "Action 4", enabled, reason -
+      action a5: "Action 5", enabled, reason -
+      action a6: "Action 6", enabled, reason -
+      action a7: "Action 7", enabled, reason -
+      action a8: "Action 8", enabled, reason -
+      action a9: "Action 9", enabled, reason -
+      panes truncated: false, actions truncated: false
+event invoke a4:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 22
+      status: -
+      pane 0: Rows, title -, truncated -
+        18 rows, the first two and the last two:
+        row "good": Plain"a good row" | entity "host:a.example" | actions [a1]
+        row "": Plain"no key" | entity - | actions []
+        row "r2": Plain"ten actions" | entity - | actions [a0, a1, a2, a3, a4, a5, a6, a7]
+        row "c1": Plain"one" | entity - | actions []
+        empty: -
+        rejected: keys 6, entities 4, actions 6
+      action a0: "Action 0", enabled, reason -
+      action a1: "Action 1", enabled, reason -
+      action a2: "Action 2", enabled, reason -
+      action a3: "Action 3", enabled, reason -
+      action a4: "Action 4", enabled, reason -
+      action a5: "Action 5", enabled, reason -
+      action a6: "Action 6", enabled, reason -
+      action a7: "Action 7", enabled, reason -
+      action a8: "Action 8", enabled, reason -
+      action a9: "Action 9", enabled, reason -
+      panes truncated: false, actions truncated: false
+event invoke a5:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 23
+      status: -
+      pane 0: Rows, title -, truncated -
+        18 rows, the first two and the last two:
+        row "good": Plain"a good row" | entity "host:a.example" | actions [a1]
+        row "": Plain"no key" | entity - | actions []
+        row "r2": Plain"ten actions" | entity - | actions [a0, a1, a2, a3, a4, a5, a6, a7]
+        row "c1": Plain"one" | entity - | actions []
+        empty: -
+        rejected: keys 6, entities 4, actions 6
+      action a0: "Action 0", enabled, reason -
+      action a1: "Action 1", enabled, reason -
+      action a2: "Action 2", enabled, reason -
+      action a3: "Action 3", enabled, reason -
+      action a4: "Action 4", enabled, reason -
+      action a5: "Action 5", enabled, reason -
+      action a6: "Action 6", enabled, reason -
+      action a7: "Action 7", enabled, reason -
+      action a8: "Action 8", enabled, reason -
+      action a9: "Action 9", enabled, reason -
+      panes truncated: false, actions truncated: false
+event invoke a6:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 24
+      status: -
+      pane 0: Rows, title -, truncated -
+        18 rows, the first two and the last two:
+        row "good": Plain"a good row" | entity "host:a.example" | actions [a1]
+        row "": Plain"no key" | entity - | actions []
+        row "r2": Plain"ten actions" | entity - | actions [a0, a1, a2, a3, a4, a5, a6, a7]
+        row "c1": Plain"one" | entity - | actions []
+        empty: -
+        rejected: keys 6, entities 4, actions 6
+      action a0: "Action 0", enabled, reason -
+      action a1: "Action 1", enabled, reason -
+      action a2: "Action 2", enabled, reason -
+      action a3: "Action 3", enabled, reason -
+      action a4: "Action 4", enabled, reason -
+      action a5: "Action 5", enabled, reason -
+      action a6: "Action 6", enabled, reason -
+      action a7: "Action 7", enabled, reason -
+      action a8: "Action 8", enabled, reason -
+      action a9: "Action 9", enabled, reason -
+      panes truncated: false, actions truncated: false
+event invoke a7:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 25
+      status: -
+      pane 0: Rows, title -, truncated -
+        18 rows, the first two and the last two:
+        row "good": Plain"a good row" | entity "host:a.example" | actions [a1]
+        row "": Plain"no key" | entity - | actions []
+        row "r2": Plain"ten actions" | entity - | actions [a0, a1, a2, a3, a4, a5, a6, a7]
+        row "c1": Plain"one" | entity - | actions []
+        empty: -
+        rejected: keys 6, entities 4, actions 6
+      action a0: "Action 0", enabled, reason -
+      action a1: "Action 1", enabled, reason -
+      action a2: "Action 2", enabled, reason -
+      action a3: "Action 3", enabled, reason -
+      action a4: "Action 4", enabled, reason -
+      action a5: "Action 5", enabled, reason -
+      action a6: "Action 6", enabled, reason -
+      action a7: "Action 7", enabled, reason -
+      action a8: "Action 8", enabled, reason -
+      action a9: "Action 9", enabled, reason -
+      panes truncated: false, actions truncated: false
+event invoke a8:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 26
+      status: -
+      pane 0: Rows, title -, truncated -
+        18 rows, the first two and the last two:
+        row "good": Plain"a good row" | entity "host:a.example" | actions [a1]
+        row "": Plain"no key" | entity - | actions []
+        row "r2": Plain"ten actions" | entity - | actions [a0, a1, a2, a3, a4, a5, a6, a7]
+        row "c1": Plain"one" | entity - | actions []
+        empty: -
+        rejected: keys 6, entities 4, actions 6
+      action a0: "Action 0", enabled, reason -
+      action a1: "Action 1", enabled, reason -
+      action a2: "Action 2", enabled, reason -
+      action a3: "Action 3", enabled, reason -
+      action a4: "Action 4", enabled, reason -
+      action a5: "Action 5", enabled, reason -
+      action a6: "Action 6", enabled, reason -
+      action a7: "Action 7", enabled, reason -
+      action a8: "Action 8", enabled, reason -
+      action a9: "Action 9", enabled, reason -
+      panes truncated: false, actions truncated: false
+event invoke a9:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 27
+      status: -
+      pane 0: Rows, title -, truncated -
+        18 rows, the first two and the last two:
+        row "good": Plain"a good row" | entity "host:a.example" | actions [a1]
+        row "": Plain"no key" | entity - | actions []
+        row "r2": Plain"ten actions" | entity - | actions [a0, a1, a2, a3, a4, a5, a6, a7]
+        row "c1": Plain"one" | entity - | actions []
+        empty: -
+        rejected: keys 6, entities 4, actions 6
+      action a0: "Action 0", enabled, reason -
+      action a1: "Action 1", enabled, reason -
+      action a2: "Action 2", enabled, reason -
+      action a3: "Action 3", enabled, reason -
+      action a4: "Action 4", enabled, reason -
+      action a5: "Action 5", enabled, reason -
+      action a6: "Action 6", enabled, reason -
+      action a7: "Action 7", enabled, reason -
+      action a8: "Action 8", enabled, reason -
+      action a9: "Action 9", enabled, reason -
+      panes truncated: false, actions truncated: false
+
+[view over after the traffic]
+rev: 28
+status: -
+pane 0: Rows, title -, truncated Rows
+  5000 rows, the first two and the last two:
+  row "": Plain"row 0" | entity - | actions []
+  row "": Plain"row 1" | entity - | actions []
+  row "": Plain"row 4998" | entity - | actions []
+  row "": Plain"row 4999" | entity - | actions []
+  empty: -
+  rejected: keys 5000, entities 0, actions 0
+pane 1: Rows, title -, truncated Columns
+  16 columns, the first two and the last two:
+  column: "C0", align -
+  column: "C1", align -
+  column: "C14", align -
+  column: "C15", align -
+  row "wide": 16 cells | entity - | actions []
+  empty: -
+  rejected: keys 0, entities 0, actions 0
+pane 2: Rows, title -, truncated Cells
+  empty: Plain"eeeeeeeeeeeeeeee"…"eeeeeeee" (512 bytes, 512 chars)
+  rejected: keys 0, entities 0, actions 0
+actions: none
+panes truncated: false, actions truncated: false
+
+[view over events]
+event opened:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 29
+      status: -
+      pane 0: Rows, title -, truncated Rows
+        5000 rows, the first two and the last two:
+        row "": Plain"row 0" | entity - | actions []
+        row "": Plain"row 1" | entity - | actions []
+        row "": Plain"row 4998" | entity - | actions []
+        row "": Plain"row 4999" | entity - | actions []
+        empty: -
+        rejected: keys 5000, entities 0, actions 0
+      pane 1: Rows, title -, truncated Columns
+        16 columns, the first two and the last two:
+        column: "C0", align -
+        column: "C1", align -
+        column: "C14", align -
+        column: "C15", align -
+        row "wide": 16 cells | entity - | actions []
+        empty: -
+        rejected: keys 0, entities 0, actions 0
+      pane 2: Rows, title -, truncated Cells
+        empty: Plain"eeeeeeeeeeeeeeee"…"eeeeeeee" (512 bytes, 512 chars)
+        rejected: keys 0, entities 0, actions 0
+      actions: none
+      panes truncated: false, actions truncated: false
+event select pane 0 row 0:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 30
+      status: -
+      pane 0: Rows, title -, truncated Rows
+        5000 rows, the first two and the last two:
+        row "": Plain"row 0" | entity - | actions []
+        row "": Plain"row 1" | entity - | actions []
+        row "": Plain"row 4998" | entity - | actions []
+        row "": Plain"row 4999" | entity - | actions []
+        empty: -
+        rejected: keys 5000, entities 0, actions 0
+      pane 1: Rows, title -, truncated Columns
+        16 columns, the first two and the last two:
+        column: "C0", align -
+        column: "C1", align -
+        column: "C14", align -
+        column: "C15", align -
+        row "wide": 16 cells | entity - | actions []
+        empty: -
+        rejected: keys 0, entities 0, actions 0
+      pane 2: Rows, title -, truncated Cells
+        empty: Plain"eeeeeeeeeeeeeeee"…"eeeeeeee" (512 bytes, 512 chars)
+        rejected: keys 0, entities 0, actions 0
+      actions: none
+      panes truncated: false, actions truncated: false
+event activate pane 0 row 0:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 31
+      status: -
+      pane 0: Rows, title -, truncated Rows
+        5000 rows, the first two and the last two:
+        row "": Plain"row 0" | entity - | actions []
+        row "": Plain"row 1" | entity - | actions []
+        row "": Plain"row 4998" | entity - | actions []
+        row "": Plain"row 4999" | entity - | actions []
+        empty: -
+        rejected: keys 5000, entities 0, actions 0
+      pane 1: Rows, title -, truncated Columns
+        16 columns, the first two and the last two:
+        column: "C0", align -
+        column: "C1", align -
+        column: "C14", align -
+        column: "C15", align -
+        row "wide": 16 cells | entity - | actions []
+        empty: -
+        rejected: keys 0, entities 0, actions 0
+      pane 2: Rows, title -, truncated Cells
+        empty: Plain"eeeeeeeeeeeeeeee"…"eeeeeeee" (512 bytes, 512 chars)
+        rejected: keys 0, entities 0, actions 0
+      actions: none
+      panes truncated: false, actions truncated: false
+event select pane 0 row 1:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 32
+      status: -
+      pane 0: Rows, title -, truncated Rows
+        5000 rows, the first two and the last two:
+        row "": Plain"row 0" | entity - | actions []
+        row "": Plain"row 1" | entity - | actions []
+        row "": Plain"row 4998" | entity - | actions []
+        row "": Plain"row 4999" | entity - | actions []
+        empty: -
+        rejected: keys 5000, entities 0, actions 0
+      pane 1: Rows, title -, truncated Columns
+        16 columns, the first two and the last two:
+        column: "C0", align -
+        column: "C1", align -
+        column: "C14", align -
+        column: "C15", align -
+        row "wide": 16 cells | entity - | actions []
+        empty: -
+        rejected: keys 0, entities 0, actions 0
+      pane 2: Rows, title -, truncated Cells
+        empty: Plain"eeeeeeeeeeeeeeee"…"eeeeeeee" (512 bytes, 512 chars)
+        rejected: keys 0, entities 0, actions 0
+      actions: none
+      panes truncated: false, actions truncated: false
+event activate pane 0 row 1:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 33
+      status: -
+      pane 0: Rows, title -, truncated Rows
+        5000 rows, the first two and the last two:
+        row "": Plain"row 0" | entity - | actions []
+        row "": Plain"row 1" | entity - | actions []
+        row "": Plain"row 4998" | entity - | actions []
+        row "": Plain"row 4999" | entity - | actions []
+        empty: -
+        rejected: keys 5000, entities 0, actions 0
+      pane 1: Rows, title -, truncated Columns
+        16 columns, the first two and the last two:
+        column: "C0", align -
+        column: "C1", align -
+        column: "C14", align -
+        column: "C15", align -
+        row "wide": 16 cells | entity - | actions []
+        empty: -
+        rejected: keys 0, entities 0, actions 0
+      pane 2: Rows, title -, truncated Cells
+        empty: Plain"eeeeeeeeeeeeeeee"…"eeeeeeee" (512 bytes, 512 chars)
+        rejected: keys 0, entities 0, actions 0
+      actions: none
+      panes truncated: false, actions truncated: false
+event select pane 0 row 1000:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 34
+      status: -
+      pane 0: Rows, title -, truncated Rows
+        5000 rows, the first two and the last two:
+        row "": Plain"row 0" | entity - | actions []
+        row "": Plain"row 1" | entity - | actions []
+        row "": Plain"row 4998" | entity - | actions []
+        row "": Plain"row 4999" | entity - | actions []
+        empty: -
+        rejected: keys 5000, entities 0, actions 0
+      pane 1: Rows, title -, truncated Columns
+        16 columns, the first two and the last two:
+        column: "C0", align -
+        column: "C1", align -
+        column: "C14", align -
+        column: "C15", align -
+        row "wide": 16 cells | entity - | actions []
+        empty: -
+        rejected: keys 0, entities 0, actions 0
+      pane 2: Rows, title -, truncated Cells
+        empty: Plain"eeeeeeeeeeeeeeee"…"eeeeeeee" (512 bytes, 512 chars)
+        rejected: keys 0, entities 0, actions 0
+      actions: none
+      panes truncated: false, actions truncated: false
+event activate pane 9 row 0:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 35
+      status: -
+      pane 0: Rows, title -, truncated Rows
+        5000 rows, the first two and the last two:
+        row "": Plain"row 0" | entity - | actions []
+        row "": Plain"row 1" | entity - | actions []
+        row "": Plain"row 4998" | entity - | actions []
+        row "": Plain"row 4999" | entity - | actions []
+        empty: -
+        rejected: keys 5000, entities 0, actions 0
+      pane 1: Rows, title -, truncated Columns
+        16 columns, the first two and the last two:
+        column: "C0", align -
+        column: "C1", align -
+        column: "C14", align -
+        column: "C15", align -
+        row "wide": 16 cells | entity - | actions []
+        empty: -
+        rejected: keys 0, entities 0, actions 0
+      pane 2: Rows, title -, truncated Cells
+        empty: Plain"eeeeeeeeeeeeeeee"…"eeeeeeee" (512 bytes, 512 chars)
+        rejected: keys 0, entities 0, actions 0
+      actions: none
+      panes truncated: false, actions truncated: false
+event input pane 0 "corpus":
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 36
+      status: -
+      pane 0: Rows, title -, truncated Rows
+        5000 rows, the first two and the last two:
+        row "": Plain"row 0" | entity - | actions []
+        row "": Plain"row 1" | entity - | actions []
+        row "": Plain"row 4998" | entity - | actions []
+        row "": Plain"row 4999" | entity - | actions []
+        empty: -
+        rejected: keys 5000, entities 0, actions 0
+      pane 1: Rows, title -, truncated Columns
+        16 columns, the first two and the last two:
+        column: "C0", align -
+        column: "C1", align -
+        column: "C14", align -
+        column: "C15", align -
+        row "wide": 16 cells | entity - | actions []
+        empty: -
+        rejected: keys 0, entities 0, actions 0
+      pane 2: Rows, title -, truncated Cells
+        empty: Plain"eeeeeeeeeeeeeeee"…"eeeeeeee" (512 bytes, 512 chars)
+        rejected: keys 0, entities 0, actions 0
+      actions: none
+      panes truncated: false, actions truncated: false
+event invoke an action it never offered:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 37
+      status: -
+      pane 0: Rows, title -, truncated Rows
+        5000 rows, the first two and the last two:
+        row "": Plain"row 0" | entity - | actions []
+        row "": Plain"row 1" | entity - | actions []
+        row "": Plain"row 4998" | entity - | actions []
+        row "": Plain"row 4999" | entity - | actions []
+        empty: -
+        rejected: keys 5000, entities 0, actions 0
+      pane 1: Rows, title -, truncated Columns
+        16 columns, the first two and the last two:
+        column: "C0", align -
+        column: "C1", align -
+        column: "C14", align -
+        column: "C15", align -
+        row "wide": 16 cells | entity - | actions []
+        empty: -
+        rejected: keys 0, entities 0, actions 0
+      pane 2: Rows, title -, truncated Cells
+        empty: Plain"eeeeeeeeeeeeeeee"…"eeeeeeee" (512 bytes, 512 chars)
+        rejected: keys 0, entities 0, actions 0
+      actions: none
+      panes truncated: false, actions truncated: false
+event closed:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 38
+      status: -
+      pane 0: Rows, title -, truncated Rows
+        5000 rows, the first two and the last two:
+        row "": Plain"row 0" | entity - | actions []
+        row "": Plain"row 1" | entity - | actions []
+        row "": Plain"row 4998" | entity - | actions []
+        row "": Plain"row 4999" | entity - | actions []
+        empty: -
+        rejected: keys 5000, entities 0, actions 0
+      pane 1: Rows, title -, truncated Columns
+        16 columns, the first two and the last two:
+        column: "C0", align -
+        column: "C1", align -
+        column: "C14", align -
+        column: "C15", align -
+        row "wide": 16 cells | entity - | actions []
+        empty: -
+        rejected: keys 0, entities 0, actions 0
+      pane 2: Rows, title -, truncated Cells
+        empty: Plain"eeeeeeeeeeeeeeee"…"eeeeeeee" (512 bytes, 512 chars)
+        rejected: keys 0, entities 0, actions 0
+      actions: none
+      panes truncated: false, actions truncated: false
+event opened again:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 39
+      status: -
+      pane 0: Rows, title -, truncated Rows
+        5000 rows, the first two and the last two:
+        row "": Plain"row 0" | entity - | actions []
+        row "": Plain"row 1" | entity - | actions []
+        row "": Plain"row 4998" | entity - | actions []
+        row "": Plain"row 4999" | entity - | actions []
+        empty: -
+        rejected: keys 5000, entities 0, actions 0
+      pane 1: Rows, title -, truncated Columns
+        16 columns, the first two and the last two:
+        column: "C0", align -
+        column: "C1", align -
+        column: "C14", align -
+        column: "C15", align -
+        row "wide": 16 cells | entity - | actions []
+        empty: -
+        rejected: keys 0, entities 0, actions 0
+      pane 2: Rows, title -, truncated Cells
+        empty: Plain"eeeeeeeeeeeeeeee"…"eeeeeeee" (512 bytes, 512 chars)
+        rejected: keys 0, entities 0, actions 0
+      actions: none
+      panes truncated: false, actions truncated: false
+event select pane 0 row 0 again:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 40
+      status: -
+      pane 0: Rows, title -, truncated Rows
+        5000 rows, the first two and the last two:
+        row "": Plain"row 0" | entity - | actions []
+        row "": Plain"row 1" | entity - | actions []
+        row "": Plain"row 4998" | entity - | actions []
+        row "": Plain"row 4999" | entity - | actions []
+        empty: -
+        rejected: keys 5000, entities 0, actions 0
+      pane 1: Rows, title -, truncated Columns
+        16 columns, the first two and the last two:
+        column: "C0", align -
+        column: "C1", align -
+        column: "C14", align -
+        column: "C15", align -
+        row "wide": 16 cells | entity - | actions []
+        empty: -
+        rejected: keys 0, entities 0, actions 0
+      pane 2: Rows, title -, truncated Cells
+        empty: Plain"eeeeeeeeeeeeeeee"…"eeeeeeee" (512 bytes, 512 chars)
+        rejected: keys 0, entities 0, actions 0
+      actions: none
+      panes truncated: false, actions truncated: false
+event row_select pane 1 "wide":
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 41
+      status: -
+      pane 0: Rows, title -, truncated Rows
+        5000 rows, the first two and the last two:
+        row "": Plain"row 0" | entity - | actions []
+        row "": Plain"row 1" | entity - | actions []
+        row "": Plain"row 4998" | entity - | actions []
+        row "": Plain"row 4999" | entity - | actions []
+        empty: -
+        rejected: keys 5000, entities 0, actions 0
+      pane 1: Rows, title -, truncated Columns
+        16 columns, the first two and the last two:
+        column: "C0", align -
+        column: "C1", align -
+        column: "C14", align -
+        column: "C15", align -
+        row "wide": 16 cells | entity - | actions []
+        empty: -
+        rejected: keys 0, entities 0, actions 0
+      pane 2: Rows, title -, truncated Cells
+        empty: Plain"eeeeeeeeeeeeeeee"…"eeeeeeee" (512 bytes, 512 chars)
+        rejected: keys 0, entities 0, actions 0
+      actions: none
+      panes truncated: false, actions truncated: false
+event row_activate pane 1 "wide":
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 42
+      status: -
+      pane 0: Rows, title -, truncated Rows
+        5000 rows, the first two and the last two:
+        row "": Plain"row 0" | entity - | actions []
+        row "": Plain"row 1" | entity - | actions []
+        row "": Plain"row 4998" | entity - | actions []
+        row "": Plain"row 4999" | entity - | actions []
+        empty: -
+        rejected: keys 5000, entities 0, actions 0
+      pane 1: Rows, title -, truncated Columns
+        16 columns, the first two and the last two:
+        column: "C0", align -
+        column: "C1", align -
+        column: "C14", align -
+        column: "C15", align -
+        row "wide": 16 cells | entity - | actions []
+        empty: -
+        rejected: keys 0, entities 0, actions 0
+      pane 2: Rows, title -, truncated Cells
+        empty: Plain"eeeeeeeeeeeeeeee"…"eeeeeeee" (512 bytes, 512 chars)
+        rejected: keys 0, entities 0, actions 0
+      actions: none
+      panes truncated: false, actions truncated: false
+event row_activate pane 1 a key no row has:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 43
+      status: -
+      pane 0: Rows, title -, truncated Rows
+        5000 rows, the first two and the last two:
+        row "": Plain"row 0" | entity - | actions []
+        row "": Plain"row 1" | entity - | actions []
+        row "": Plain"row 4998" | entity - | actions []
+        row "": Plain"row 4999" | entity - | actions []
+        empty: -
+        rejected: keys 5000, entities 0, actions 0
+      pane 1: Rows, title -, truncated Columns
+        16 columns, the first two and the last two:
+        column: "C0", align -
+        column: "C1", align -
+        column: "C14", align -
+        column: "C15", align -
+        row "wide": 16 cells | entity - | actions []
+        empty: -
+        rejected: keys 0, entities 0, actions 0
+      pane 2: Rows, title -, truncated Cells
+        empty: Plain"eeeeeeeeeeeeeeee"…"eeeeeeee" (512 bytes, 512 chars)
+        rejected: keys 0, entities 0, actions 0
+      actions: none
+      panes truncated: false, actions truncated: false
+
+[graph run]
+systems to resync: 0
+first resync: 0 batches applied
+finding 1 found on the host: offered to 0 systems, 0 batches applied
+finding 2 found on the host: offered to 0 systems, 0 batches applied
+stats: runs 0, strikes 0, refused 0, missing 0, applied 0, resyncs 0
+plugin components on host:ip:10.0.0.5: none
+pivots on host:ip:10.0.0.5: none
+
+[end]
+state: ENABLED
+faults: none

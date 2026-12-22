@@ -33,6 +33,8 @@ pub mod cpu;
 pub mod driver;
 pub mod engine;
 pub mod keys;
+pub mod ops;
+pub mod recorder;
 pub mod style;
 
 #[allow(unused_imports)] // the kit's surface; not every item is used yet

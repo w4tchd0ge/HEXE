@@ -3,10 +3,10 @@
 //! tree, and only then reach `apply_action` (rule 3: the output is still
 //! an `Action`, never a side door).
 //!
-//! A [`View`] is the window's tree as the dispatcher sees it: the tree, the
-//! resolve table of the ported lens on it (§7: node id + action name →
-//! `Action`) and, for a view not ported yet, the `Opaque` shim's chain
-//! (§14). From it come:
+//! A [`View`] is the window's tree as the dispatcher sees it: the tree and
+//! the resolve table of the view on it (§7: node id + action name →
+//! `Action`). Every view is on the tree (ST6.2 removed the `Opaque` shim:
+//! [`crate::tools::ToolView::tree`] is required). From it come:
 //!
 //! - **the focus path** ([`View::focus`]): the key path from the root to
 //!   the focused node (§8). The topmost `MODAL` node traps it; within, the
@@ -14,26 +14,31 @@
 //!   a pane index, so [`restore`] finds it again after a change (the node,
 //!   else its next sibling, else the previous one, else its parent).
 //! - **the keymap chain** ([`View::chain`]): the `context`s along the focus
-//!   path, deepest first (`global` stays implicit). An `Opaque` node on the
-//!   path stands for its view's own chain, unchanged.
+//!   path, deepest first (`global` stays implicit).
 //! - **key resolution** ([`View::on_focus_path`]): a chord's action runs on
 //!   the deepest node on the focus path that offers it (a `DISABLED` node
-//!   offers nothing); a chord no node offers keeps the keymap's action (the
-//!   `Opaque` shim and `global`).
+//!   offers nothing); a chord no node offers keeps the keymap's action
+//!   (`global`, a plugin view's own keys).
+//! - **role keys** ([`ROLE_KEYS`], rule 12): a key a role owns. `Tab`
+//!   on a focused `Field(Path)` is its completion (`field.complete`),
+//!   whatever feature built the field; the same table names the key help
+//!   shows for it.
 //! - **mouse gestures** ([`gesture`]): what a press on a node does, from
 //!   its role and its actions as resolved in the drawn tree. The hit map
 //!   records [`HitTarget::Node`] and lowers it through these gestures when
 //!   the event comes in.
 //! - **help and palette groups** ([`View::node_groups`]): the focus path's
 //!   nodes, deepest first (generic widget contexts last), each with the
-//!   actions it offers and its context's bindings (`Recast · Request`, §7). The `Opaque` shim has
-//!   none: an unported view keeps its context groups.
+//!   actions it offers and its context's bindings (`Recast · Request`, §7).
 //!
 //! The window root holds the view first (where focus falls back to) and,
 //! when [`View::with_shell`] adds them, the shell's navigation nodes after
 //! it (§8.1, rule 11: lenses, places, quick menus, stats bar, status line).
 //! Those are never `FOCUSED` nor `MODAL`, so they never join the focus
 //! path: the chain, keys and groups are the same with them or without.
+//! The one exception (§8.2, F9): the entries of a view's own page on the
+//! rail may be `FOCUSED` and carry a context, and then join the focus
+//! path, the chain and key resolution like the view's own nodes.
 
 use hexe_core::tree::{ActionKind, ActionName, NodeId, NodeKey, NodeSpec, NodeState, Role};
 
@@ -43,14 +48,127 @@ use crate::keymap::Context;
 use crate::tree::{Node, Tree, TreeBuilder};
 use crate::ui::roles::Actions;
 
-/// What a ported lens hands the dispatcher: its subtree under the window
-/// root (its `Place` or `Lens` node) and its resolve table.
+/// What a view hands the dispatcher: its subtree under the window root
+/// (its `Place` or `Lens` node) and its resolve table.
 #[derive(Debug, Clone)]
 pub struct LensTree {
     /// The lens's subtree (keyed so that its ids are `root/<lens>/…`).
     pub spec: NodeSpec,
     /// Every node action and the [`Action`] it runs.
     pub resolve: Vec<(NodeId, ActionName, Action)>,
+}
+
+impl LensTree {
+    /// The view of a builder that made the whole window (`window`, the
+    /// root with the view its first child): that child and `resolve`. A
+    /// root without a child (no builder makes one) is taken whole.
+    pub fn from_window(mut window: NodeSpec, resolve: Vec<(NodeId, ActionName, Action)>) -> Self {
+        let spec = if window.children.is_empty() {
+            window
+        } else {
+            window.children.swap_remove(0)
+        };
+        Self { spec, resolve }
+    }
+}
+
+/// A test view standing for `chain` (innermost first): nested `Group`s
+/// keyed `key`, `c1`, `c2`, …, each adding one context of the chain, the
+/// innermost focused, so [`View::chain`] is `chain` exactly (ST6.2: the
+/// test probes' trees, where the `Opaque` shim stood for their chain).
+#[cfg(test)]
+pub fn chain_tree(key: &'static str, label: &str, chain: &[Context]) -> LensTree {
+    let mut levels = chain.iter().rev();
+    let mut spec = NodeSpec::new(
+        NodeKey::slot(key),
+        Role::Place(std::borrow::Cow::Borrowed("probe")),
+        hexe_core::tree::TreeText::hexe(label.to_owned()),
+    );
+    if let Some(c) = levels.next() {
+        spec = spec.context(hexe_core::tree::ContextName::new(c.name()));
+    }
+    // Innermost last: built from the inside out.
+    let inner: Vec<Context> = levels.copied().collect();
+    let mut node: Option<NodeSpec> = None;
+    for (i, c) in inner.iter().enumerate().rev() {
+        let mut n = NodeSpec::new(
+            NodeKey::Slot(std::borrow::Cow::Owned(format!("c{}", i + 1))),
+            Role::Group,
+            hexe_core::tree::TreeText::hexe(c.name()),
+        )
+        .context(hexe_core::tree::ContextName::new(c.name()));
+        if let Some(child) = node.take() {
+            n = n.child(child);
+        } else {
+            n = n.state(NodeState::FOCUSABLE | NodeState::FOCUSED);
+        }
+        node = Some(n);
+    }
+    match node {
+        Some(n) => spec = spec.child(n),
+        None => spec = spec.state(NodeState::FOCUSABLE | NodeState::FOCUSED),
+    }
+    LensTree {
+        spec,
+        resolve: Vec::new(),
+    }
+}
+
+/// Keys a role owns (rule 12): `(node action, keymap action it rides)`.
+/// On the focused node, when it offers the node action, the keymap
+/// action's key runs it instead (`Tab` completes a `Field(Path)`); help
+/// lists the node action with that key. No chord of its own: the keymap
+/// is unchanged.
+pub const ROLE_KEYS: &[(&str, &str)] = &[(crate::ui::roles::field::COMPLETE, "focus.next")];
+
+/// The keymap action a role-owned node action `name` rides, if it is one.
+pub fn rides(name: &str) -> Option<&'static str> {
+    ROLE_KEYS
+        .iter()
+        .find(|(n, _)| *n == name)
+        .map(|(_, key)| *key)
+}
+
+/// True when `action` reaching a node of `role` is that role's
+/// completion (rule 12): `field.complete` itself, or on a `Field(Path)`
+/// the key it rides (`focus.next`, or a bare `Tab` typed into the field).
+/// Features with a path field ask this instead of matching keys.
+pub fn completes(role: &Role, action: &Action) -> bool {
+    if !crate::ui::roles::field::is_path(role) {
+        return false;
+    }
+    let tab = matches!(action, Action::Key(c)
+        if c.key == crate::keymap::chord::Key::Tab && c.mods == crate::keymap::Mods::NONE);
+    tab || matches!(action, Action::FieldComplete)
+        || rides(crate::ui::roles::field::COMPLETE) == Some(action.id())
+}
+
+/// The pivot finishing pass (ST6.4, `semantic-tree.md` §6): every node of
+/// `lens` that stands for an entity offers HEXE's pivot
+/// ([`Action::PivotOpen`], `Navigation`, `Read`: an agent may open it, as
+/// it may on Recast's target) unless it offers it already. The plugin that
+/// built a row hears nothing about a pivot (O2). Iterative and bounded by
+/// the tree's depth cap.
+fn finish_entities(lens: &mut NodeSpec, resolve: &mut Vec<(NodeId, ActionName, Action)>) {
+    let pivot = Action::PivotOpen;
+    let lens_id = NodeId::root(&root_key()).child(&lens.key);
+    let mut stack: Vec<(&mut NodeSpec, NodeId, usize)> = vec![(lens, lens_id, 1)];
+    while let Some((node, id, depth)) = stack.pop() {
+        if node.entity.is_some() && !node.actions.iter().any(|a| a.name.as_str() == pivot.id()) {
+            node.actions.push(
+                hexe_core::tree::NodeAction::new(pivot.id(), pivot.title(), ActionKind::Navigation)
+                    .agent(hexe_core::tree::AgentExposure::Read),
+            );
+            resolve.push((id, ActionName::new(pivot.id()), pivot.clone()));
+        }
+        if depth >= hexe_core::tree::MAX_DEPTH {
+            continue;
+        }
+        for child in &mut node.children {
+            let child_id = id.child(&child.key);
+            stack.push((child, child_id, depth + 1));
+        }
+    }
 }
 
 /// The key of the window root every tree hangs under (`root`).
@@ -86,35 +204,18 @@ pub struct NodeGroup {
 pub struct View {
     tree: Tree,
     resolve: Vec<(NodeId, ActionName, Action)>,
-    /// The chain the `Opaque` shim stands for (an unported view's own).
-    opaque_chain: Vec<Context>,
     /// The view's subtree as built, kept for [`View::with_shell`].
     view: NodeSpec,
 }
 
 impl View {
-    /// The view of a ported lens.
+    /// The view of a lens (every view is ported, ST6.2).
     pub fn ported(lens: LensTree) -> Self {
-        Self::build(lens.spec, lens.resolve, Vec::new())
+        Self::build(lens.spec, lens.resolve)
     }
 
-    /// The `Opaque` shim (§14) for a view not ported yet: one focused
-    /// `Opaque` node keyed `key`, labelled `label`, standing for `chain`.
-    pub fn opaque(key: NodeKey, label: &str, chain: Vec<Context>) -> Self {
-        let node = NodeSpec::new(
-            key,
-            Role::Opaque,
-            hexe_core::tree::TreeText::hexe(label.to_owned()),
-        )
-        .state(NodeState::FOCUSABLE | NodeState::FOCUSED);
-        Self::build(node, Vec::new(), chain)
-    }
-
-    fn build(
-        lens: NodeSpec,
-        resolve: Vec<(NodeId, ActionName, Action)>,
-        opaque_chain: Vec<Context>,
-    ) -> Self {
+    fn build(mut lens: NodeSpec, mut resolve: Vec<(NodeId, ActionName, Action)>) -> Self {
+        finish_entities(&mut lens, &mut resolve);
         let root = NodeSpec::new(
             root_key(),
             Role::Window,
@@ -124,7 +225,6 @@ impl View {
         Self {
             tree: TreeBuilder::new().build(root),
             resolve,
-            opaque_chain,
             view: lens,
         }
     }
@@ -151,16 +251,27 @@ impl View {
     /// offers actions (no context) after those adding their own context and
     /// a node whose context is a generic widget's (editor, list, text
     /// input) last, so the view's own keys lead (J1 UX review #2, as the
-    /// context groups did; E3: Recast's split comes after the view). Empty for the `Opaque` shim
-    /// (an unported view keeps its context groups).
+    /// context groups did; E3: Recast's split comes after the view).
+    #[allow(dead_code)] // tests; the app titles groups with its theme's marker
     pub fn node_groups(&self) -> Vec<NodeGroup> {
+        self.node_groups_marked(crate::tools::plugin_tab::MARKER)
+    }
+
+    /// [`Self::node_groups`] with `marker` leading the title of a plugin's
+    /// view (ST6.1): a view labelled by a plugin is titled
+    /// `<marker> <plugin> · <Title>`, so a plugin's title never stands as
+    /// a HEXE group of its own (`plugin-view-kit-v2.md` §4.3).
+    pub fn node_groups_marked(&self, marker: &str) -> Vec<NodeGroup> {
         let path = self.focus();
         let Some(view) = path.get(1) else {
             return Vec::new();
         };
-        if view.role == Role::Opaque {
-            return Vec::new();
-        }
+        let base = match &view.label.origin {
+            hexe_core::tree::Origin::Plugin(id) => {
+                crate::tools::plugin_tab::group_title(marker, id, &view.label.text)
+            }
+            _ => view.label.text.clone(),
+        };
         let mut groups = path
             .iter()
             .rev()
@@ -179,9 +290,9 @@ impl View {
                     return None;
                 }
                 let title = if n.id == view.id {
-                    view.label.text.clone()
+                    base.clone()
                 } else {
-                    format!("{} · {}", view.label.text, n.label.text)
+                    format!("{base} · {}", n.label.text)
                 };
                 // A node with its own (non-generic) context first (a dialog,
                 // the view), then one with actions only (Recast's split,
@@ -204,6 +315,12 @@ impl View {
         // Stable: deepest first within each rank.
         groups.sort_by_key(|(rank, _)| *rank);
         groups.into_iter().map(|(_, g)| g).collect()
+    }
+
+    /// The entity of the deepest node on the focus path that stands for
+    /// one (ST6.4, §6): what a pivot from here is about.
+    pub fn focus_entity(&self) -> Option<hexe_core::graph::view::EntityRef> {
+        self.focus().iter().rev().find_map(|n| n.entity.clone())
     }
 
     /// The tree.
@@ -261,17 +378,19 @@ impl View {
     /// The focus path as keys (identity, §8), root first.
     #[allow(dead_code)] // agents' `ui.snapshot` (ST4), Coven presence; tests
     pub fn focus_path(&self) -> Vec<NodeKey> {
-        self.focus().into_iter().map(|n| n.key.clone()).collect()
+        // The id path: a bar's slot is left out (§8.2), so `restore` finds
+        // a rail page entry by id wherever `[ui.bars]` puts it.
+        self.focus()
+            .last()
+            .map(|n| self.tree.path(n))
+            .unwrap_or_default()
     }
 
     /// The keymap chain from the focus path, deepest first (`global`
-    /// implicit): each node's context; an `Opaque` node its view's chain.
+    /// implicit): each node's context.
     pub fn chain(&self) -> Vec<Context> {
         let mut chain = Vec::new();
         for n in self.focus().into_iter().rev() {
-            if n.role == Role::Opaque && n.depth == 1 {
-                chain.extend(self.opaque_chain.iter().copied());
-            }
             if let Some(c) = n
                 .context
                 .as_ref()
@@ -297,9 +416,18 @@ impl View {
 
     /// A key's action through the tree: the keymap's `action` (looked up
     /// along [`View::chain`]) runs on the deepest focus-path node that
-    /// offers it; a chord no node offers keeps the keymap's action (the
-    /// `Opaque` shim, `global`). Typed keys ([`Action::Key`]) pass through.
+    /// offers it; a chord no node offers keeps the keymap's action
+    /// (`global`, a plugin view's own keys). Typed keys ([`Action::Key`])
+    /// pass through.
     pub fn key(&self, action: Action) -> Action {
+        // Rule 12: a key the focused node's role owns (`Tab` on a path
+        // field) runs the role's action there.
+        let focused = self.focus().last().copied();
+        if let Some(n) = focused.filter(|n| completes(&n.role, &action)) {
+            if let Some(a) = self.resolve(n.id, crate::ui::roles::field::COMPLETE) {
+                return a.clone();
+            }
+        }
         if matches!(action, Action::Key(_) | Action::CapturedKey(_)) {
             return action;
         }
@@ -307,6 +435,61 @@ impl View {
             Some((_, resolved)) => resolved.clone(),
             None => action,
         }
+    }
+
+    /// Where `find.open` starts a search from the focus (rule 12: the
+    /// roles decide, not the feature; the user 2026-12-21, "Ctrl+F starts the
+    /// search everywhere"). Up the focus path, deepest first, each node
+    /// is asked in turn: its own find, the `SearchBox` it holds (a
+    /// message pane's bottom bar), its own filter (`nav.search`, a list
+    /// or table), a filter node it holds; a dialog ends the walk (nothing
+    /// behind it is searched). `None` when nothing on the path can be
+    /// searched: the app then asks the tool for its list filter and,
+    /// last, takes [`Self::find_any`].
+    pub fn find_open(&self) -> Option<Action> {
+        let path = self.focus();
+        for n in path.iter().rev() {
+            let kids = self.tree.children(n);
+            let found = self
+                .resolve(n.id, FIND)
+                .or_else(|| {
+                    kids.iter()
+                        .filter(|c| c.role == Role::SearchBox && !self.hidden(c))
+                        .find_map(|c| self.resolve(c.id, FIND))
+                })
+                .or_else(|| self.resolve(n.id, SEARCH))
+                .or_else(|| {
+                    kids.iter()
+                        .filter(|c| !self.hidden(c))
+                        .find_map(|c| self.resolve(c.id, SEARCH))
+                });
+            if let Some(a) = found {
+                return Some(a.clone());
+            }
+            // A dialog traps the focus: nothing behind it is searched.
+            if n.state.contains(NodeState::MODAL) {
+                return None;
+            }
+        }
+        None
+    }
+
+    /// The first search box in view (the message beside a list that has
+    /// no filter of its own): where `find.open` goes when the focus has
+    /// no search. `None` under a dialog and when the view shows none.
+    pub fn find_any(&self) -> Option<Action> {
+        if self
+            .focus()
+            .iter()
+            .any(|n| n.state.contains(NodeState::MODAL))
+        {
+            return None;
+        }
+        self.tree
+            .preorder()
+            .filter(|n| n.role == Role::SearchBox && !self.hidden(n))
+            .find_map(|n| self.resolve(n.id, FIND))
+            .cloned()
     }
 
     /// The focus when nothing in `scope` is `FOCUSED`: the scope itself,
@@ -347,6 +530,11 @@ impl View {
         false
     }
 }
+
+/// The node action that opens a search box (the message role's bar).
+const FIND: &str = "find.open";
+/// The node action that opens a list's or table's filter.
+const SEARCH: &str = "nav.search";
 
 /// True when `node` offers `name` and is not `DISABLED`.
 fn offers(node: &Node, name: &str) -> bool {
@@ -398,7 +586,7 @@ pub fn restore(old: &Tree, new: &Tree, path: &[NodeKey]) -> Vec<NodeKey> {
 
 /// What a press on `node` does, from its role and its first actions as
 /// the drawn tree resolves them (§9 gestures): a button, combo box,
-/// toggle, form field or list row runs its Primary (else Secondary)
+/// toggle, form field, list row or column heading (its sort, ST5) runs its Primary (else Secondary)
 /// action on press; a `spot` (a
 /// control whose action flips under the pointer, QA-1843) runs it on press
 /// and swallows a double or middle press. `None`: the node takes no press
@@ -413,12 +601,20 @@ pub fn gesture(node: &Node, actions: Actions<'_>, spot: bool) -> Option<HitTarge
             | Role::Field(_)
             | Role::ListItem
             | Role::ListBoxOption
+            | Role::ColumnHeader
     ) {
         return None;
     }
+    // A role-owned action (a path field's completion) is a key's, never
+    // a press's.
     let action = actions
         .of_kind(node, ActionKind::Primary)
-        .or_else(|| actions.of_kind(node, ActionKind::Secondary))?
+        .or_else(|| {
+            node.actions
+                .iter()
+                .filter(|a| a.kind == ActionKind::Secondary && rides(a.name.as_str()).is_none())
+                .find_map(|a| actions.get(node.id, a.name.as_str()))
+        })?
         .clone();
     Some(if spot {
         let swallow = Box::new(Action::RecastGroup(crate::action::GroupCmd::Press(

@@ -56,9 +56,26 @@ pub fn draw(
     hits: &mut HitMap,
     theme: &Theme,
 ) -> Rect {
+    draw_noted(node, titles, switch, caveat, None, rect, frame, hits, theme)
+}
+
+/// [`draw`] with `note` (a row's comment, muted) in the rule's free run
+/// (ST5: Traffic's pair at the bottom).
+#[allow(clippy::too_many_arguments)] // the shared rule's inputs
+pub fn draw_noted(
+    node: &Node,
+    titles: &[String],
+    switch: &[(&str, Action, bool)],
+    caveat: bool,
+    note: Option<&str>,
+    rect: Rect,
+    frame: &mut Frame,
+    hits: &mut HitMap,
+    theme: &Theme,
+) -> Rect {
     let focused = node.state.contains(NodeState::FOCUSED);
     let inner = crate::tools::peek::message_rule(
-        titles, switch, focused, caveat, None, rect, frame, hits, theme,
+        titles, switch, focused, caveat, note, rect, frame, hits, theme,
     );
     hits.place(Rect { height: 1, ..rect }, node.id, Part::Header);
     inner

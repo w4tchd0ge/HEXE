@@ -20,7 +20,7 @@ use super::render::{push_input, LineKind, LineSpec};
 use super::{Settings, FIELDS};
 use crate::action::Action;
 use crate::config::registry::PluginSection;
-use crate::hit::{HitMap, HitTarget};
+use crate::hit::HitTarget;
 use crate::theme::Theme;
 use crate::ui::kit::form::{self, Click, Tone, PLUGIN_MARK};
 use crate::ui::{ellipsize, width};
@@ -261,7 +261,7 @@ pub fn row_spans(
     base: Style,
     label_w: u16,
     r: Rect,
-    hits: &mut HitMap,
+    hits: &mut super::tree::Hits<'_>,
     theme: &Theme,
     spans: &mut Vec<Span<'static>>,
 ) {
@@ -386,7 +386,7 @@ pub fn row_spans(
                     };
                     let right = r.x + r.width;
                     if x < right {
-                        hits.push(Rect::new(x, r.y, w.min(right - x), 1), button(cmd));
+                        hits.control(Rect::new(x, r.y, w.min(right - x), 1), button(cmd));
                     }
                 }
                 x = x.saturating_add(w);
@@ -402,7 +402,7 @@ pub fn row_spans(
             spans.push(Span::styled(" ".repeat(usize::from(pad)), base));
             if let Some(cmd) = cmd {
                 let x = r.x + used(spans);
-                hits.push(Rect::new(x, r.y, width(&text), 1), button(cmd));
+                hits.control(Rect::new(x, r.y, width(&text), 1), button(cmd));
             }
             spans.push(Span::styled(text, base.patch(theme.muted())));
         }
@@ -427,7 +427,7 @@ pub fn draw_footer(
     area: Rect,
     deck: bool,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut super::tree::Hits<'_>,
     theme: &Theme,
 ) {
     let Some((sec, f)) = t.plugin_field() else {
@@ -568,7 +568,7 @@ pub fn draw_footer(
         let sep = if text.is_empty() { "" } else { " · " };
         spans.push(Span::styled(sep, theme.muted()));
         let x = area.x + 1 + width(&text) + width(sep);
-        hits.push(
+        hits.control(
             Rect::new(
                 x,
                 area.y + 2,
@@ -586,7 +586,13 @@ pub fn draw_footer(
 }
 
 /// The list and map editor (§18.4), over the Settings pane `pane`.
-pub fn draw_editor(t: &Settings, pane: Rect, frame: &mut Frame, hits: &mut HitMap, theme: &Theme) {
+pub fn draw_editor(
+    t: &Settings,
+    pane: Rect,
+    frame: &mut Frame,
+    hits: &mut super::tree::Hits<'_>,
+    theme: &Theme,
+) {
     let Some(ed) = t.plugins.editor.as_ref() else {
         return;
     };
@@ -626,7 +632,7 @@ pub fn draw_editor(t: &Settings, pane: Rect, frame: &mut Frame, hits: &mut HitMa
     );
     frame.render_widget(Clear, rect);
     // Inside the editor a click is the editor's; elsewhere it closes it.
-    hits.push(rect, button(SettingsCmd::ShowPane(FIELDS)));
+    hits.control(rect, button(SettingsCmd::ShowPane(FIELDS)));
     let label = form::chrome(&f.label, 28);
     let label = if label.is_empty() {
         f.key.clone()
@@ -690,7 +696,7 @@ pub fn draw_editor(t: &Settings, pane: Rect, frame: &mut Frame, hits: &mut HitMa
         let input = ed.input.as_ref().filter(|_| selected);
         let room = inner.width.saturating_sub(3 + key_w + 3 + 7);
         if at < n {
-            hits.push(row, button(SettingsCmd::EditorRow(at)));
+            hits.control(row, button(SettingsCmd::EditorRow(at)));
             let (lead, item) = match &value {
                 FieldValue::List(items) => (format!("{:<4} ", at + 1), items.get(at).cloned()),
                 FieldValue::Map(entries) => match entries.get(at) {
@@ -737,13 +743,13 @@ pub fn draw_editor(t: &Settings, pane: Rect, frame: &mut Frame, hits: &mut HitMa
                     spans.push(Span::styled(" ".repeat(usize::from(pad)), base));
                     for (glyph, cmd) in controls {
                         let x = inner.x + used(&spans);
-                        hits.push(Rect::new(x, y, 1, 1), button(*cmd));
+                        hits.control(Rect::new(x, y, 1, 1), button(*cmd));
                         spans.push(Span::styled(format!("{glyph} "), base.fg(theme.accent)));
                     }
                 }
             }
         } else {
-            hits.push(row, button(SettingsCmd::EditorAdd));
+            hits.control(row, button(SettingsCmd::EditorAdd));
             match input {
                 Some((Editing::NewItem, line, _)) => {
                     spans.push(Span::styled(
@@ -815,7 +821,7 @@ pub fn draw_editor(t: &Settings, pane: Rect, frame: &mut Frame, hits: &mut HitMa
     );
     let close = "[ Close ]";
     let cy = bottom.saturating_sub(1);
-    hits.push(
+    hits.control(
         Rect::new(inner.x + 1, cy, width(close).min(inner.width), 1),
         button(SettingsCmd::EditorClose),
     );

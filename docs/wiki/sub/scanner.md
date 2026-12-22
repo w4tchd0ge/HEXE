@@ -205,13 +205,14 @@ Checks load in three layers, a later one replacing an earlier check of the same 
 | `contexts = ["header.Origin", "cookie.session", "param.next"]` | `[check]` | Offer the check on **one** header, cookie or parameter by name, besides the taxonomy labels. |
 | `description`, `remediation`, `verify`, `references` | `[check]` | Text carried onto the issue (and its finding draft). `verify` is the one line a person should check before promoting a tentative issue. |
 | `class = "intrusive"` | `[check]` | The check changes state or can lock an account: not offered unless `[scanner] intrusive_checks = true`; never run by the Apprentice. |
-| `[check.when]` `method`, `value`, `status`, `media_type`, `header` | `[check]` | Preconditions. `method` / `value` (a regex on the point's current value) are tested before anything is sent; the others on the baseline response. If one fails the run ends **not applicable** (neither clean nor an issue). |
+| `[check.when]` `method`, `value`, `path`, `path_not`, `status`, `media_type`, `header` | `[check]` | Preconditions. `method`, `value` (a regex on the point's current value) and `path` / `path_not` (regexes the request path, without the query, must / must not match) are tested before anything is sent; the others on the baseline response. If one fails the run ends **not applicable** (neither clean nor an issue). |
+| `dedup = "host"` | `[check]` | An active check whose flaw belongs to the host (a metadata directory at the root): one issue per host, whichever request it was probed from. |
 | `[check.hints]` `name`, `value` | `[check]` | Scan hints: regexes on the point's name and on its current value (the first 4096 bytes). Where every declared hint holds the check is listed first in the dropdown, marked `suggested`. Hints only order the list: they never hide a check and nothing is sent to rank it. A bad regex or an unknown key is a load error with its line. |
 | `negate = true` | `[[check.detect.of]]` | The member holds when the matcher did **not** fire ("the response did not diverge"). Confidence is capped at 0.5: a lead, not a confirmation. |
 | `min_matched = n` | `[[check.detect.of]]` | At least `n` responses of a response set (`repeat` / `parallel`) must match — a race quorum. Not for `time` / `callback`. |
 | `new_only = true` | `signature` member | Ignore a pattern the baseline response already matches. |
 | `patterns = [{ pattern = "…", weight = 0.4 }]` | `signature` member | A per-pattern weight. |
-| `control = "canary" \| "repeat" \| "typed"` | `[check.run]` | How calibration controls are made: a benign token at the point (default), the original request re-sent (when replacing the value *is* the test), or a value shaped like the original (a number stays a number). |
+| `control = "canary" \| "repeat" \| "typed" \| "sibling"` | `[check.run]` | How calibration controls are made: a benign token at the point (default), the original request re-sent (when replacing the value *is* the test), a value shaped like the original (a number stays a number), or a random name shaped like the check's payloads (`/.git/HEAD` → `/.git/IFBE`, `.bak` → `.cbl`). With `sibling` the controls are the reference: `diff`, `anomaly` and `new_only` judge each probe against them, not against the original request, so a catch-all or a soft 404 never reads as a file. Needs calibration. |
 | `stop_on_first = false` | `[check.run]` | Report every matching payload as its own issue instead of stopping at the first. |
 | `max_confidence = 0.5` | `[[check.detect.of]]` | The most confidence the member contributes: a signal that is only ever a lead stays below firm (bands: certain ≥ 0.9, firm 0.6–0.9, tentative < 0.6). |
 | `[[check.raise]]` `severity` / `confidence` + `[check.raise.if]` | `[check]` | A grade raise: when its one matcher (the `[[check.detect.of]]` keys, not `time`) holds on a payload that already matched, the issue's severity and confidence are raised to at least these values (an HTML context raises a reflection to medium, an absolute URL raises a Host echo to certain). Optional `payloads = [...]` limits a raise to those payloads (as written in `payloads`), so a raise grades one payload's own class. |
@@ -242,8 +243,13 @@ Built-in checks: `reflected-input`, `reflection-context`, `header-reflection`, `
 `time-delay` (time-based, in no built-in profile; bring your own delay shapes),
 `path-traversal` (template; bring your own payload list), `json-type-confusion`, `boundary-input`, and
 the "tamper and nothing changed" leads `session-not-enforced`, `auth-header-not-enforced`,
-`csrf-token-not-validated`, `origin-not-validated`, `identifier-enumeration`. Built-in profiles:
-`quick-web`, `reflection`, `injection-signals`, `api-json`, `access-control`. No built-in profile
+`csrf-token-not-validated`, `origin-not-validated`, `identifier-enumeration`, and the safe host/URL
+surface checks `backup-file-probe`, `vcs-metadata-exposed`, `crossdomain-policy-probe`,
+`http-methods-probe` (GET and OPTIONS only). Built-in profiles:
+`quick-web`, `reflection`, `injection-signals`, `api-json`, `access-control`, `surface`. A profile
+member whose contexts do not take the point it was started on runs at the first structural point of
+the same request that it does take (the path suffix, the whole path, the method), so `surface`
+started from any point of a GET row probes that row's URL and host. No built-in profile
 runs a time-based check by default (`time-blind`, `time-delay`; `identifier-enumeration` is listed
 in `access-control` but disabled): add them on purpose.
 

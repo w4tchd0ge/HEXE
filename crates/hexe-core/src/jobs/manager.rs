@@ -1841,8 +1841,32 @@ async fn run_in(
     } else {
         spec
     };
+    // MAP-SRC2: a tool that names the file it writes after the remote one
+    // runs in its own new, empty directory inside the job's.
+    let cwd = match meta.workdir.as_deref() {
+        None => dir.to_path_buf(),
+        Some(sub) => {
+            let made = if crate::rtree::valid_segment(sub, 64) {
+                let d = dir.join(sub);
+                std::fs::create_dir(&d).map(|()| d)
+            } else {
+                Err(std::io::Error::other("not a plain name"))
+            };
+            match made {
+                Ok(d) => d,
+                Err(e) => {
+                    let text = format!(
+                        "Could not create the job's working directory: {}",
+                        plain_io_error(&e)
+                    );
+                    emit(inner, id, vec![(Stream::Info, text.clone())], transcript);
+                    return Outcome::failed(text);
+                }
+            }
+        }
+    };
     let options = SpawnOptions {
-        cwd: Some(dir.to_path_buf()),
+        cwd: Some(cwd),
         own_process_group: true,
         env_remove: if meta.inherit_proxy_env {
             Vec::new()
@@ -2036,6 +2060,38 @@ async fn run_in(
                 }
             }
             Err(e) => outcome.error = Some(format!("parser failed: {e}")),
+        }
+    }
+    // MAP-SRC: a file the run left for hexe (one download) goes to the
+    // evidence folder, hashed, before the job directory is deleted.
+    if let (Some(c), JobState::Done) = (meta.collect.clone(), outcome.state) {
+        let src = dir.join(&c.file);
+        let (host, port) = (c.what.host.clone(), c.what.port);
+        let got = tokio::task::spawn_blocking(move || {
+            crate::rtree::evidence::collect(&src, &c.evidence_root, &c.rel, c.max_bytes)
+                .map(|kept| (kept, c.what))
+        })
+        .await;
+        match got {
+            Ok(Ok((kept, mut what))) => {
+                what.sha256 = kept.sha256;
+                what.len = kept.len;
+                what.file = kept.file;
+                let note = format!("Kept as evidence · {} · sha256 {}", what.file, what.sha256);
+                emit(inner, id, vec![(Stream::Info, note)], transcript);
+                outcome.parsed.push(Discovery::Download(Box::new(what)));
+            }
+            Ok(Err(e)) => {
+                use crate::rtree::evidence::EvidenceError;
+                let status = crate::tools::nxc_get_failure(&outcome.output, &host, port);
+                let why = match (&e, status) {
+                    (EvidenceError::Missing, Some(s)) => format!("not downloaded: {s}"),
+                    _ => format!("not kept: {e}"),
+                };
+                emit(inner, id, vec![(Stream::Info, why.clone())], transcript);
+                outcome.error = Some(why);
+            }
+            Err(e) => outcome.error = Some(format!("keeping the download failed: {e}")),
         }
     }
     outcome

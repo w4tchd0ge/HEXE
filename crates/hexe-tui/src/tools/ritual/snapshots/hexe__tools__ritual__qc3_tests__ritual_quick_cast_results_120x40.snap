@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/ritual/qc3_tests.rs
 expression: out
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                              14:00 
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                           findings 0 │ 14:00 
  Ritual ▾ 1 Quick Cast: Byte range …  +                                                                     256 results 
  Positions  Payloads  Options  Results 256                                                 256/256 finished  ▶ Start F4 
 ━ ▸ Results ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -23,7 +23,7 @@ expression: out
     45 %2C                                              200         310     26     4 =        3ms                      │
  ▸▌ 46 %2D                                              200         337     28     5 ≠  ◆     3ms                      │
  Δ: = same · ~ close · ≠ differs · ? no baseline                                                                        
-─ Request ──────────────────────────────────────────────────│─ Response · Δ ≠ differs 90% · 28 W · 5 L · ◆ canary · o… ─
+─ Request ──────────────────────────────── brief  raw  hex ─│─ Response · Δ ≠ differs 90% · 28 W · 5 L · ◆ canary · o… ─
   1 GET /?q=x HTTP/1.1                                      │  1 HTTP/1.1 200 OK                                        
   2 Host: shop.test                                         │  2 Content-Type: text/html                                
   3                                                         │  3 Content-Length: 226                                    
@@ -40,5 +40,5 @@ expression: out
                                                             │                                                           
                                                             │                                                           
                                                             │                                                           
-                                                            │                                                           
+ 39 B │ / find                                              │ 310 B · # ms │ / find                                     
  Ritual › Results │ Intercept off   o outlier · b vs baseline · s sort · ^R recast · ^G go to · ^P palette · Space menu

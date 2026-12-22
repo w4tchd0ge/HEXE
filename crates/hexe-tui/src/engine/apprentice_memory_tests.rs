@@ -321,7 +321,11 @@ async fn mcp_clients_read_memory_and_never_write_it() {
     };
     // Memory off (the engine default): exactly the pre-AP6 tool set.
     let off = rpc_lines(addr, std::slice::from_ref(&list)).await;
-    assert_eq!(names(&off[0]).len(), hexe_core::apprentice::TOOLS.len());
+    // ST4: plus the window's two tools for an MCP client.
+    assert_eq!(
+        names(&off[0]).len(),
+        hexe_core::apprentice::TOOLS.len() + hexe_core::apprentice::ui_tools::UI_TOOLS.len()
+    );
     // Memory on: the two read tools, never a write.
     api.set_driver_config(DriverConfig {
         memory: MemoryMode::On,

@@ -1,4 +1,4 @@
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+ intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
  ◆               │ Scry ▾
                  │━ ▸ Item 1 · #1 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Item 2 · #2 ────────────────────────────────────────────────────────────────────────────
   Traffic      – │ ▸ #1  89 B  200 OK  Proxy #7 · response                                                   │   #1  89 B  200 OK  Proxy #7 · response
@@ -8,11 +8,11 @@
   Signals      0 │                                                                                           │
   Jobs         0 │                                                                                           │
                  │                                                                                           │
-                 │                                                                                           │
   Bench          │                                                                                           │
   Recast       0 │                                                                                           │
   Ritual       0 │                                                                                           │
-  Scanner      0 │  Compare: Words  Bytes    ◂  1/4  ▸  Modified    Text  Hex    Modified  Removed  Added
+  Scanner      0 │                                                                                           │
+                 │  Compare: Words  Bytes    ◂  1/4  ▸  Modified    Text  Hex    Modified  Removed  Added
                  │─ Item 1 diff · #1 · 89 B ─────────────────────────────────────────────────────────────────│─ Item 2 diff · #2 · 79 B ────────────────────────────────────────────────────────────────
                  │ HTTP/1.1 200 OK                                                                           │ HTTP/1.1 403 Forbidden
                  │ Content-Type: application/json                                                            │ Content-Type: application/json
@@ -49,12 +49,12 @@
                  │                                                                                           │
                  │                                                                                           │
                  │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
   Apprentice   0 │                                                                                           │
   ○ off          │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-  Proxy          │                                                                                           │
-  ○ 127.0.0.1    │                                                                                           │
-    :8080        │                                                                                           │
-  Intercept off  │                                                                                           │
  Scry │ Intercept off                                                                                                        ✓ 4 differences · Alt+→ steps through · ^G go to · ^P palette · Space menu

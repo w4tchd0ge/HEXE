@@ -96,6 +96,13 @@ the user, not a local call.
     tree (a minimal "hacker's" shell is planned), so no feature may depend on a
     piece of chrome existing: whatever a bar or button offers is also a node
     action.
+12. **Behaviour belongs to the role, not the feature** (user approval
+    2026-12-20). Before wiring behaviour into a feature, check whether a role
+    or `FieldKind` already exists for it, and put it there, so every field of
+    that kind gets it, agents and help see it on the node, and a missing case
+    shows up in a test instead of in a playtest. A path input is a
+    `Field(Path)` and completes on Tab because of its role; the tree
+    vocabulary test fails on one that is not.
 
 ## Tech stack
 
@@ -112,6 +119,16 @@ binding until the user changes them, so grep it for the item's ID and the
 modules and crates you touch before building. Append new decisions there, not
 here. Before adding or upgrading a crate, vet it (the `dep-vetter` agent does
 this well): MSRV 1.88, licence, native code, side effects.
+
+One exception kept here at the user's request (2026-12-20):
+- Screen-reader export (ST4, user decision 2026-12-17): AT-SPI goes through
+  `molerat` `=0.1.0`, an optional dependency behind the off-by-default `a11y`
+  feature, with only its `atspi` feature (never `mcp`, which needs Rust 1.93).
+  It is published with `publish()`, not `update()` (`update()` drops action
+  requests), on its own `hexe-a11y` thread, and the panic hook contains its
+  D-Bus panics. The user's decision overrides the dep-vetter's 2026-12-15
+  rejection. Full entry in `docs/design/decisions.md` ("Export adapter
+  dependency").
 
 ## Build environment and resources
 
@@ -163,7 +180,7 @@ this well): MSRV 1.88, licence, native code, side effects.
 ## Keybinding philosophy
 
 - Defaults are short mnemonic chords for the most frequent actions (`ctrl+space` cast, `ctrl+r` → Recast,
-  `ctrl+i` → Ritual, `ctrl+t` intercept toggle, `ctrl+f`/`ctrl+d` forward/drop).
+  `ctrl+i` → Ritual, `ctrl+t` intercept toggle, `ctrl+space`/`ctrl+d` forward/drop in intercept, `ctrl+f` find everywhere).
   New default chords are the user's call: specs name actions with `{action.id}`
   placeholders and put suggestions in `docs/ux/keybindings.md` §3.11.
 - Every binding lives in `keymap.toml`, per context (`global`, `proxy`,

@@ -88,14 +88,15 @@ fn mock_1_three_columns_at_160x45() {
     // Under the stats bar (row 0); the bottom block keeps its rows.
     assert_eq!(cells(&app, 0, 1, 17), " ◆ temporary     ");
     assert_eq!(cells(&app, 0, 3, 17), "▸ Traffic     20 ");
-    assert_eq!(cells(&app, 0, 11, 17), "  Bench          ");
-    assert_eq!(cells(&app, 0, 12, 17), "  Recast       0 ");
-    assert_eq!(cells(&app, 0, 13, 17), "  Ritual       0 ");
-    assert_eq!(cells(&app, 0, 14, 17), "  Scanner      0 ");
-    assert_eq!(cells(&app, 0, 40, 17), "  Proxy          ");
-    assert_eq!(cells(&app, 0, 41, 17), "  ● 127.0.0.1    ");
-    assert_eq!(cells(&app, 0, 42, 17), "    :8080        ");
-    assert_eq!(cells(&app, 0, 43, 17), "  Intercept off  ");
+    // F13: the Bench one blank row under the lenses, the Apprentice block
+    // on the rail's last rows; F3: no proxy block.
+    assert_eq!(cells(&app, 0, 10, 17), "  Bench          ");
+    assert_eq!(cells(&app, 0, 11, 17), "  Recast       0 ");
+    assert_eq!(cells(&app, 0, 12, 17), "  Ritual       0 ");
+    assert_eq!(cells(&app, 0, 13, 17), "  Scanner      0 ");
+    assert_eq!(cells(&app, 0, 42, 17), "  Apprentice   0 ");
+    assert_eq!(cells(&app, 0, 43, 17), "  ○ off          ");
+    assert_eq!(cells(&app, 0, 41, 17).trim(), "");
     // The list's line drops the chip (the rail names the lens).
     // UX-02-04: over the 62-cell list the crumb gives way to the chips.
     let list_line = cells(&app, 18, 1, 62);
@@ -105,10 +106,15 @@ fn mock_1_three_columns_at_160x45() {
     // The exchange header: `#id · source · time`, nothing from the panes.
     let ex = cells(&app, 81, 1, 79);
     assert_eq!(ex.trim_end(), " #11 · proxy · 13:46:10 UTC");
-    assert!(cells(&app, 81, 2, 79).starts_with("─ Request · 275 B ─"));
+    // Size and time are the bottom bars' (F5).
+    assert!(cells(&app, 81, 2, 79).starts_with("─ Request ─"));
+    assert!(
+        screen.contains("275 B") && screen.contains("193 B · 0 ms"),
+        "{screen}"
+    );
     // 42 body rows: the request 21 (rule + 20), the response 21.
     assert!(
-        cells(&app, 81, 23, 79).starts_with("─ Response · 193 B · 0 ms ─"),
+        cells(&app, 81, 23, 79).starts_with("─ Response ─"),
         "{screen}"
     );
     assert!(
@@ -197,7 +203,8 @@ fn opened_exchange_takes_the_two_widest_columns() {
         .collect();
     assert_eq!(eds.len(), 2, "{screen}");
     assert!(eds[0].0 >= 36 && eds[1].0 >= 35, "{eds:?}\n{screen}");
-    assert!(eds.iter().all(|e| e.1 == 20), "{eds:?}");
+    // 20 content rows: 19 of message over the bottom bar (F5).
+    assert!(eds.iter().all(|e| e.1 == 19), "{eds:?}");
     insta::assert_snapshot!("u5_mock5_exchange_80x24", screen);
 
     let mut app = u5(160, 45);
@@ -261,11 +268,11 @@ fn the_rail_keeps_its_order_and_gives_way_on_short_terminals() {
     let rows = rail_rows(&app);
     // Under the stats bar (row 0); the bottom block keeps its rows.
     assert_eq!(rows[3], "▸ Traffic     20 ");
-    assert_eq!(rows[11], "  Bench          ");
-    assert_eq!(rows[36], "  Apprentice   0 ");
-    assert_eq!(rows[37], "  ○ off          ");
-    assert_eq!(rows[40], "  Proxy          ");
-    assert_eq!(rows[43], "  Intercept off  ");
+    assert_eq!(rows[10], "  Bench          ");
+    // F11: the Apprentice block on the rail's last rows; F3: no proxy block.
+    assert_eq!(rows[42], "  Apprentice   0 ");
+    assert_eq!(rows[43], "  ○ off          ");
+    assert!(at(&rows, "Proxy").is_empty() && at(&rows, "Intercept").is_empty());
     for h in 16..=24u16 {
         let app = u5(150, h);
         let rows = rail_rows(&app);
@@ -284,12 +291,11 @@ fn the_rail_keeps_its_order_and_gives_way_on_short_terminals() {
         if let Some(b) = at(&rows, "Bench").first() {
             assert!(*b < app_row[0], "h={h}: the bench above it\n{s}");
         }
-        let intercept = at(&rows, "Intercept off");
-        assert_eq!(intercept.len(), 1, "h={h}: the proxy block\n{s}");
-        assert!(intercept[0] > app_row[0], "h={h}: Proxy below it\n{s}");
-        if let Some(p) = at(&rows, "Proxy").first() {
-            assert!(*p > app_row[0] && *p < intercept[0], "h={h}\n{s}");
-        }
+        // F11: on the rail's last row (the state row, or the folded one).
+        let last_row = rows.len() - 1;
+        let block_end = at(&rows, "off").last().copied().unwrap_or(app_row[0]);
+        assert_eq!(block_end, last_row, "h={h}: on the bottom edge\n{s}");
+        assert!(at(&rows, "Intercept off").is_empty(), "h={h}: F3\n{s}");
     }
 }
 
@@ -515,8 +521,9 @@ fn resize_by_key_and_hide_the_rail() {
 
 // ---- mouse ---------------------------------------------------------------------------
 
-/// Rail rows are controls: a lens row opens its lens, the proxy block
-/// opens Held (never the intercept toggle), a bench item its tab.
+/// Rail rows are controls: a lens row opens its lens, a bench item its
+/// tab; the rail's last rows (the Apprentice block now, F3) never toggle
+/// intercept.
 #[tokio::test]
 async fn rail_rows_are_clickable() {
     let mut app = u5(160, 45);
@@ -527,19 +534,24 @@ async fn rail_rows_are_clickable() {
     let intercept = app.state.proxy.intercept;
     app.click(4, 43).settle();
     assert_eq!(app.state.proxy.intercept, intercept, "never toggles");
-    assert!(app.screen().contains("pending"), "{}", app.screen());
+    app.click(4, 3).settle();
     // A bench item: a Recast tab.
     app.install(Box::new(crate::tools::recast::tests::tab_with_response()));
     app.settle();
     assert!(
-        !cells(&app, 0, 12, 17).contains("nothing"),
+        !cells(&app, 0, 11, 17).contains("nothing"),
         "{}",
         app.screen()
     );
-    app.click(4, 12).settle();
+    app.click(4, 11).settle();
     assert_eq!(app.state.active, ToolId::Recast.tab());
+    // Recast lists its tabs where the places were; `← Places` puts them
+    // back.
+    assert!(app.screen().contains("← Places"), "{}", app.screen());
+    app.act(Action::RecastList(crate::action::ListCmd::Places))
+        .settle();
     assert!(
-        cells(&app, 0, 12, 17).starts_with('▸'),
+        cells(&app, 0, 11, 17).starts_with('▸'),
         "the bench item is active\n{}",
         app.screen()
     );

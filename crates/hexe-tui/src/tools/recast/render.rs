@@ -49,6 +49,21 @@ pub fn render(
     }
     let m = super::model::build(r, area, cx);
     draw(&m, index, area, frame, hits, cx);
+    // Without the left bar (under 100 cells, or hidden): while the tab
+    // list has the keys its page stands in place of the panes (the
+    // one-column form, shell.md L3).
+    if r.page_over_panes(cx) {
+        super::tabs::draw_page(
+            r,
+            &m.tree,
+            m.ids.page,
+            Actions(&m.resolve),
+            m.layout.rest,
+            frame,
+            hits,
+            cx,
+        );
+    }
 }
 
 /// Draws the frame model `m` of Recast into `area`.
@@ -438,6 +453,7 @@ fn request_pane(
     let theme = cx.theme;
     let focused = node.state.contains(NodeState::FOCUSED);
     let editor = message::editor(node, &m.paint)?;
+    // The rule says the size: the status line's position does not.
     let status = editor.status();
     let brief = look.brief.is_some();
     let caveats = &look.caveats;
@@ -526,6 +542,7 @@ fn request_pane(
         }
         return None;
     }
+    let inner = bottom_bar(m, node, false, inner, frame, hits, theme);
     let view = message::draw(node, inner, &m.paint, frame.buffer_mut(), theme)?;
     name_message_regions(editor, &view, hits, true);
     border::editor_status_fit(
@@ -551,6 +568,34 @@ fn request_pane(
     }
     Some(view)
 }
+/// Draws the bottom bar of message node `node` (the message role's find
+/// and replace, the size and time; F5) on the last rows of `inner` and
+/// returns the rows left for the message.
+fn bottom_bar(
+    m: &Model<'_>,
+    node: &Node,
+    response: bool,
+    inner: Rect,
+    frame: &mut Frame,
+    hits: &mut HitMap,
+    theme: &Theme,
+) -> Rect {
+    let bar = node.id.child(&message::find::bar_key());
+    let (Some(PaintItem::Find(find)), Some(editor)) =
+        (m.paint.get(bar), message::editor(node, &m.paint))
+    else {
+        return inner;
+    };
+    let look = message::find::Look {
+        meta: m.look.bars[usize::from(response)],
+        editable: !response,
+        response,
+        focused: message::bar_focused(&m.tree, node),
+        past_view: find.past_view(editor),
+    };
+    message::find::draw(find, node.id, &look, inner, frame, hits, theme)
+}
+
 /// Names what the tutorial lights in a drawn message (Q7): the body's
 /// first line (`request body line` / `response body`) and, for the request,
 /// its first change-marked line (`change marks`, gutter included).
@@ -692,6 +737,7 @@ fn response_lens(
         return None;
     }
     let inner = not_kept_line(m, inner, frame, hits, theme);
+    let inner = bottom_bar(m, node, true, inner, frame, hits, theme);
     let view = message::draw(node, inner, &m.paint, frame.buffer_mut(), theme)?;
     name_message_regions(editor, &view, hits, false);
     border::editor_status(

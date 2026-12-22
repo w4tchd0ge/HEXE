@@ -72,7 +72,8 @@ pub use counters::{Counted, ProxyCounters};
 pub use events::{ExchangeId, ExchangeOutcome, ProxyErrorEvent, ProxyErrorKind, ProxyExchange};
 pub use hooks::{
     BoxFuture, ConnectContext, ConnectDecision, ExchangeContext, PassThrough, ProxyHooks,
-    RequestDecision, ResponseDecision, UpgradeDecision, WsContext, WsDecision, WsIntercepted,
+    RequestDecision, RequestRewriter, ResponseDecision, RewriterSlot, Rewritten, UpgradeDecision,
+    WsContext, WsDecision, WsIntercepted,
 };
 
 use crate::cert::CertAuthority;
@@ -129,6 +130,10 @@ pub struct ProxyConfig {
     /// ([`crate::page`]); the front end keeps the shared value equal to its
     /// theme. The default is a handle of its own with the built-in look.
     pub pages: SharedPageStyle,
+    /// Match and replace (MR): rewrites each buffered request before the
+    /// hooks; none by default (the browser and agent listeners get none
+    /// unless they ask).
+    pub rewriter: RewriterSlot,
 }
 
 /// A request that waited this long in its hook was held (intercept): its
@@ -222,6 +227,7 @@ impl Default for ProxyConfig {
             first_exchange_id: 1,
             pending_after: None,
             pages: SharedPageStyle::default(),
+            rewriter: RewriterSlot::default(),
         }
     }
 }
@@ -272,6 +278,41 @@ impl Shared {
         self.config
             .tag_listener_port
             .then_some(self.local_addr.port())
+    }
+
+    /// The listener's match-and-replace step over `request` (MR), if it
+    /// has one and a rule changed the request.
+    ///
+    /// A streamed body is relayed with the client's framing, so a rewrite
+    /// that changes the head lines framing it (`Content-Length`,
+    /// `Transfer-Encoding`) would desynchronise the upstream connection:
+    /// such a rewrite is refused whole, logged, and the request goes as
+    /// the client sent it (review finding 2; the rules skip such a rule
+    /// themselves, this holds for any rewriter).
+    fn rewrite(
+        &self,
+        ctx: &ExchangeContext,
+        request: &HttpMessage,
+        streamed: bool,
+    ) -> Option<Rewritten> {
+        let rw = self
+            .config
+            .rewriter
+            .0
+            .as_ref()
+            .and_then(|r| r.rewrite(ctx, request, streamed))?;
+        if streamed
+            && crate::hooks::rules::framing_lines(request)
+                != crate::hooks::rules::framing_lines(&rw.request)
+        {
+            tracing::warn!(
+                id = %ctx.id,
+                rules = ?rw.rules,
+                "rewrite refused: it would change the framing of a streamed body"
+            );
+            return None;
+        }
+        Some(rw)
     }
 
     fn emit(&self, event: EngineEvent) {

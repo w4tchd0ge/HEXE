@@ -1,45 +1,44 @@
 ---
 source: crates/hexe-tui/src/tools/recast/settings_tests.rs
-assertion_line: 359
 expression: screen
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
- Recast ▾ 1 POST /f  to http://127.0.0.1:9000                                                                           
- [ Cast ]  [ POST ▾ ]                                                          [ Group… ]  [ Cast Settings ]  [ + New ] 
-─ Request ! ───── Length 9 added on cast ─ brief  raw  hex ─│─ Response ────────────────────────────────────────────────
-  1 POST /f HTTP/1.1                                        │                                                           
-  2 Host: a                                                 │                                                           
-  3                                                         │                                                           
-  4 v=abc&w=1                                               │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                      ┏ Transmute selection ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                      
-                      ┃ base64-encode                                                            ┃                      
-                      ┃                                                                          ┃                      
-                      ┃ url-encode-key           URL encode (key characters)                     ┃e request             
-                      ┃ url-encode               URL encode (all non-unreserved)                 ┃                      
-                      ┃ url-encode-all           URL encode (all characters)                     ┃                      
-                      ┃ url-decode               URL decode                                      ┃                      
-                      ┃ url-decode-form          URL decode (form, + as space)                   ┃                      
-                      ┃ url-decode-strict        URL decode (strict)                             ┃                      
-                      ┃ url-decode-form-strict   URL decode (form, strict)                       ┃                      
-                      ┃ base64-encode            Base64 encode                                   ┃                      
-                      ┃ base64-encode-nopad      Base64 encode (no padding)                      ┃                      
-                      ┃ base64url-encode         Base64url encode                                ┃sel  req  resp  opts ─
-                      ┃ base64url-encode-nopad   Base64url encode (no padding)                   ┃body.form.value v     
-                      ┃                                                                          ┃                      
-                      ┃ abc → YWJj   3 B → 4 B                                                   ┃                      
-                      ┃                                                                          ┃                      
-                      ┃ [ Apply ]  [ Cancel ]                                                    ┃ansmute… ]            
-                      ┃ type to filter · ↑↓ pick · Enter adds · Backspace removes last           ┃                      
-                      ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                      
-                                                            │   Body 2      v = abc                                     
-                                                            │               w = 1                                       
-                                                            │   Headers 1   Host                                        
-                                                            │   Points 4    F9 reveals them                             
-                                                            │                                                           
-                                                            │               Edit decoded changes the request: HEXE      
-                                                            │               encodes it back the same way.               
-                                                            │                                                           
-                                                            │                                                           
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+ ← Places                           │ Recast ▾ http 127.0.0.1:9000                                                      
+                                    │   ▶ Cast ^Space    POST ▾  redirects off  → Ritual   Group…  Cast Settings  + New 
+ / search tabs                      │─ Request ! ──────────── brief  raw  hex ─│─ Response ─────────────────────────────
+ 1 tab · http 127.0.0.1:9000        │  1 POST /f HTTP/1.1                      │                                        
+▸ 1 POST   /f                       │  2 Host: a                               │                                        
+                                    │  3                                       │                                        
+                                    │  4 v=abc&w=1                             │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │   ┏ Transmute selection ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓    
+                                    │   ┃ base64-encode                                                            ┃    
+                                    │   ┃                                                                          ┃    
+                                    │   ┃ url-encode-key           URL encode (key characters)                     ┃t   
+                                    │   ┃ url-encode               URL encode (all non-unreserved)                 ┃    
+                                    │   ┃ url-encode-all           URL encode (all characters)                     ┃    
+                                    │   ┃ url-decode               URL decode                                      ┃    
+                                    │   ┃ url-decode-form          URL decode (form, + as space)                   ┃    
+                                    │   ┃ url-decode-strict        URL decode (strict)                             ┃    
+                                    │   ┃ url-decode-form-strict   URL decode (form, strict)                       ┃    
+                                    │   ┃ base64-encode            Base64 encode                                   ┃    
+                                    │   ┃ base64-encode-nopad      Base64 encode (no padding)                      ┃    
+                                    │   ┃ base64url-encode         Base64url encode                                ┃ts ─
+                                    │   ┃ base64url-encode-nopad   Base64url encode (no padding)                   ┃    
+                                    │   ┃                                                                          ┃    
+                                    │   ┃ abc → YWJj   3 B → 4 B                                                   ┃    
+                                    │   ┃                                                                          ┃    
+                                    │   ┃ [ Apply ]  [ Cancel ]                                                    ┃    
+                                    │   ┃ type to filter · ↑↓ pick · Enter adds · Backspace removes last           ┃    
+                                    │   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛    
+                                    │                                          │               [ Copy decoded ]         
+                                    │                                          │                                        
+                                    │                                          │   Body 2      v = abc                  
+                                    │                                          │               w = 1                    
+                                    │                                          │   Headers 1   Host                     
+                                    │                                          │   Points 4    F9 reveals them          
+                                    │                                          │                                        
+  Apprentice                      0 │                                          │               Edit decoded changes the 
+  ○ off                             │ 38 B │ / find                            │               request: HEXE encodes it 
  Recast › Cast Settings │ Intercept off

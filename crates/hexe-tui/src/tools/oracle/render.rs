@@ -4,19 +4,15 @@
 
 use std::time::SystemTime;
 
-use hexe_core::oast::{InteractionKind, InteractionSummary};
+use hexe_core::oast::InteractionKind;
 use ratatui::layout::{Alignment, Rect};
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Wrap};
 use ratatui::Frame;
 
-use super::table::KINDS;
 use super::text::{self, cells, clean, fit, fit_left, fit_middle, pad};
-use super::{
-    is_ns_minimisation, protocol_word, FieldKind, Oracle, Part, View, DETAIL, SLOT_EDITOR,
-    SLOT_PAYLOADS, SLOT_ROWS, TABLE,
-};
+use super::{Oracle, Part, View, DETAIL, SLOT_EDITOR, SLOT_PAYLOADS, SLOT_ROWS, TABLE};
 use crate::action::{Action, OastCmd};
 use crate::engine::OastHealth;
 use crate::hit::{HitMap, HitTarget, LayoutNote};
@@ -24,8 +20,15 @@ use crate::keymap::Context;
 use crate::shell::context_line::{ContextLine, Crumb, Item};
 use crate::shell::lens::{Lens, LensView};
 use crate::theme::Theme;
+use crate::tools::lens_tree::Nodes;
 use crate::tools::tab::TabId;
 use crate::tools::{border, note_pane_gutters, pane_block, pane_block_marked, RenderCx};
+use crate::tree::Node as TreeNode;
+use crate::ui::roles::message;
+use crate::ui::roles::Part as NodePart;
+use hexe_core::tree::{NodeSpec, NodeState, Role, TreeText};
+
+use super::tree::{Ids, Layout, Windows};
 
 /// Detail stays at least this wide when optional columns are added.
 const DETAIL_ROOM: usize = 26;
@@ -33,7 +36,7 @@ const DETAIL_ROOM: usize = 26;
 const DETAIL_WIDE: usize = 64;
 
 /// A table column (`oracle.md` §3.3).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Col {
     /// Arrival number.
     Seq,
@@ -54,7 +57,19 @@ pub enum Col {
 }
 
 impl Col {
-    fn header(self) -> &'static str {
+    /// The sortable columns (roles-tables). `Note` is display-only: it
+    /// belongs to the payload, not the interaction row.
+    pub(super) const SORTABLE: [Col; 7] = [
+        Col::Seq,
+        Col::Utc,
+        Col::Type,
+        Col::Payload,
+        Col::Custom,
+        Col::Ip,
+        Col::Detail,
+    ];
+
+    pub(super) fn header(self) -> &'static str {
         match self {
             Col::Seq => "#",
             Col::Utc => "UTC",
@@ -157,7 +172,135 @@ pub fn columns(width: u16, w: Widths) -> Vec<(Col, usize)> {
         .collect()
 }
 
-/// Draws the tool into `area`.
+/// The interactions table's geometry in its pane `rect`: the columns,
+/// the window of rows drawn (first, how many) and the widths' inputs.
+fn table_geometry(
+    t: &Oracle,
+    rect: Rect,
+    theme: &Theme,
+) -> (Vec<(Col, usize)>, (usize, usize), Widths) {
+    let inner = pane_block("", false, theme).inner(rect);
+    let rows_h = inner.height.saturating_sub(1);
+    let rows = t.table.rows();
+    let widths = Widths {
+        dates: t.table.spans_days(t.now()),
+        seq: rows.back().map_or(1, |r| r.seq.0.to_string().len()),
+        ip: rows
+            .iter()
+            .map(|r| r.client_ip.to_string().len())
+            .max()
+            .unwrap_or(0),
+        custom: rows
+            .iter()
+            .map(|r| r.custom_data.as_deref().map_or(1, |c| cells(&clean(c))))
+            .max()
+            .unwrap_or(0),
+    };
+    // A3 (QA-2957): a table that scrolls keeps its last cell for the bar,
+    // so a cut summary keeps its `…`.
+    let bar = u16::from(rows.len() > usize::from(rows_h.saturating_sub(1)));
+    let cols = columns(inner.width.saturating_sub(bar), widths);
+    (
+        cols,
+        (t.table.top(), usize::from(rows_h.saturating_sub(1))),
+        widths,
+    )
+}
+
+/// The payloads table's geometry in its pane `rect`: where its header
+/// and rows go (under the field), the column widths and the window.
+struct PayloadGeo {
+    /// The header and rows (under the field and its problem line).
+    area: Rect,
+    utc: usize,
+    payload: usize,
+    custom: usize,
+    note: usize,
+    show_note: bool,
+}
+
+fn payload_geometry(t: &Oracle, rect: Rect, theme: &Theme) -> PayloadGeo {
+    let inner = pane_block("", false, theme).inner(rect);
+    let mut y = inner.y;
+    if let Some(field) = &t.field {
+        y += 1;
+        if !field.valid() && y < inner.y + inner.height {
+            y += 1;
+        }
+    }
+    let end = inner.y + inner.height;
+    let area = Rect::new(inner.x, y.min(end), inner.width, end.saturating_sub(y));
+    let now = t.now();
+    let dates = t
+        .payloads
+        .rows
+        .iter()
+        .any(|p| !text::same_day(p.record.created, now));
+    let utc = if dates { 14 } else { 8 };
+    let width = usize::from(area.width).saturating_sub(2);
+    let custom = 6usize.max(
+        t.payloads
+            .rows
+            .iter()
+            .map(|p| p.record.payload.custom_data().map_or(1, cells))
+            .max()
+            .unwrap_or(1)
+            .min(16),
+    );
+    let hits_w = 4;
+    let mut note = 12;
+    let fixed = utc + custom + hits_w + 4;
+    let mut payload_w = width.saturating_sub(fixed + note + 1);
+    let longest = t
+        .payloads
+        .rows
+        .iter()
+        .map(|p| cells(&p.record.payload.to_string()))
+        .max()
+        .unwrap_or(0);
+    if payload_w > longest {
+        note += (payload_w - longest).min(12);
+        payload_w = width.saturating_sub(fixed + note + 1);
+    }
+    let show_note = payload_w >= 20;
+    if !show_note {
+        payload_w = width.saturating_sub(fixed);
+    }
+    PayloadGeo {
+        area,
+        utc,
+        payload: payload_w,
+        custom,
+        note,
+        show_note,
+    }
+}
+
+/// The frame's tree ([`super::tree::build`]) for what this frame lays out.
+fn frame_nodes(t: &Oracle, w: Windows, layout: &Layout, show_focus: bool) -> Nodes {
+    let built = super::tree::build(t, w, layout, show_focus);
+    let root = NodeSpec::new(
+        crate::dispatch::root_key(),
+        Role::Window,
+        TreeText::hexe("HEXE"),
+    )
+    .child(built.spec);
+    Nodes::new(root, built.resolve)
+}
+
+/// A node's drawn title: its value, else its label.
+fn title_of(nodes: &Nodes, id: hexe_core::tree::NodeId, fallback: &str) -> String {
+    nodes.tree().get(id).map_or_else(
+        || fallback.to_owned(),
+        |n| {
+            n.value
+                .as_ref()
+                .map_or_else(|| n.label.text.clone(), |v| v.text.clone())
+        },
+    )
+}
+
+/// Draws the tool into `area` from its frame tree.
 pub fn render(
     t: &Oracle,
     index: TabId,
@@ -167,7 +310,12 @@ pub fn render(
     cx: &RenderCx,
 ) {
     if t.is_off() {
-        render_off(t, index, area, frame, hits, cx);
+        let layout = Layout {
+            laid: true,
+            ..Layout::default()
+        };
+        let nodes = frame_nodes(t, Windows::default(), &layout, cx.show_focus);
+        render_off(t, &nodes, index, area, frame, hits, cx);
         return;
     }
     if area.height < 4 {
@@ -182,49 +330,91 @@ pub fn render(
         ..area
     };
     // Below 24 terminal rows the payload bar goes (§2).
-    if area.height >= 22 && t.ready() {
-        render_payload_bar(t, Rect { height: 1, ..body }, frame, hits, cx);
+    let bar = area.height >= 22 && t.ready();
+    let bar_rect = Rect { height: 1, ..body };
+    if bar {
         body = Rect {
             y: body.y + 1,
             height: body.height - 1,
             ..body
         };
     }
+    let theme = cx.theme;
     match t.view {
         View::Interactions => {
             let rects = t
                 .interaction_panes
                 .rects_in(body, cx.theme.shell.geometry());
+            let geo = rects.get(TABLE).map(|r| table_geometry(t, *r, theme));
+            let layout = Layout {
+                laid: true,
+                bar,
+                cols: Some(
+                    geo.as_ref()
+                        .map_or_else(Vec::new, |g| g.0.iter().map(|(c, _)| *c).collect()),
+                ),
+                note: false,
+            };
+            let w = Windows {
+                interactions: geo.as_ref().map_or((0, 0), |g| g.1),
+                payloads: (0, 0),
+            };
+            let nodes = frame_nodes(t, w, &layout, cx.show_focus);
+            if bar {
+                render_payload_bar(t, &nodes, bar_rect, frame, hits, cx);
+            }
+            let panes = [Ids::interactions(), Ids::detail()];
             for (i, r) in rects.iter().enumerate() {
-                hits.push(
-                    *r,
-                    HitTarget::Pane {
-                        tool: index,
-                        pane: i,
-                    },
-                );
+                let pane = HitTarget::Pane {
+                    tool: index,
+                    pane: i,
+                };
+                match panes.get(i) {
+                    Some(id) => nodes.place_as(hits, *r, *id, pane),
+                    None => hits.push(*r, pane),
+                }
             }
             // Gutters sit above the plain pane border but below the controls
             // a pane draws on that border (the "new ↓" badge), so a click on a
             // control still reaches it.
             note_pane_gutters(hits, index, &t.interaction_panes, body);
-            if let Some(r) = rects.get(TABLE) {
-                render_table(t, index, *r, frame, hits, cx);
+            if let (Some(r), Some(g)) = (rects.get(TABLE), &geo) {
+                render_table(t, &nodes, g, index, *r, frame, hits, cx);
             }
             if let Some(r) = rects.get(DETAIL) {
-                render_detail(t, index, *r, frame, hits, cx);
+                render_detail(t, &nodes, index, *r, frame, hits, cx);
             }
             crate::shell::draw_separators(frame.buffer_mut(), &rects, cx.theme);
         }
         View::Payloads => {
-            hits.push(
+            let geo = payload_geometry(t, body, theme);
+            let layout = Layout {
+                laid: true,
+                bar,
+                cols: None,
+                note: geo.show_note,
+            };
+            let w = Windows {
+                interactions: (0, 0),
+                payloads: (
+                    t.payloads.top,
+                    usize::from(geo.area.height.saturating_sub(1)),
+                ),
+            };
+            let nodes = frame_nodes(t, w, &layout, cx.show_focus);
+            if bar {
+                render_payload_bar(t, &nodes, bar_rect, frame, hits, cx);
+            }
+            nodes.place_as(
+                hits,
                 body,
+                Ids::payloads(),
                 HitTarget::Pane {
                     tool: index,
                     pane: 0,
                 },
             );
-            render_payloads(t, index, body, frame, hits, cx);
+            render_payloads(t, &nodes, &geo, index, body, frame, hits, cx);
         }
     }
 }
@@ -538,22 +728,44 @@ type StatusForm = (Vec<Span<'static>>, Option<(usize, Action)>, bool);
 
 // ---- payload bar -------------------------------------------------------------
 
-fn render_payload_bar(t: &Oracle, area: Rect, frame: &mut Frame, hits: &mut HitMap, cx: &RenderCx) {
+fn render_payload_bar(
+    t: &Oracle,
+    nodes: &Nodes,
+    area: Rect,
+    frame: &mut Frame,
+    hits: &mut HitMap,
+    cx: &RenderCx,
+) {
     let theme = cx.theme;
-    let button = "[ Copy new ]";
+    let Some(copy) = nodes.tree().get(Ids::copy()) else {
+        return;
+    };
+    let label = nodes
+        .tree()
+        .parent(copy)
+        .and_then(|bar| nodes.tree().children(bar).first())
+        .map_or("Payload", |n| n.label.text.as_str());
+    let last = nodes
+        .tree()
+        .parent(copy)
+        .and_then(|bar| nodes.tree().children(bar).first())
+        .and_then(|n| n.value.as_ref())
+        .map(|v| v.text.clone());
+    let button = format!("[ {} ]", copy.label.text);
+    let button = button.as_str();
     let bw = cells(button);
     let width = usize::from(area.width);
     let room = width.saturating_sub(bw + 3);
-    let label = "Payload  ";
-    let (value, style) = match &t.last_copied {
-        Some(p) => (clean(p), bold(Style::default().fg(theme.text))),
+    let label = format!("{label}  ");
+    let (value, style) = match last {
+        Some(p) => (p, bold(Style::default().fg(theme.text))),
         None => {
             let k = copy_key(cx, &t.focus_chain_now());
             (format!("none yet · {k} copies a new one"), theme.muted())
         }
     };
     let mut spans = vec![Span::raw(" ")];
-    if cells(label) + cells(&value) <= room {
+    if cells(&label) + cells(&value) <= room {
         spans.push(Span::styled(label, theme.muted()));
         spans.push(Span::styled(value, style));
     } else {
@@ -570,10 +782,7 @@ fn render_payload_bar(t: &Oracle, area: Rect, frame: &mut Frame, hits: &mut HitM
             )),
             r,
         );
-        hits.push(
-            r,
-            HitTarget::Button(Box::new(Action::Oast(OastCmd::CopyPayload))),
-        );
+        nodes.place(hits, r, copy.id);
     }
 }
 
@@ -587,16 +796,11 @@ impl Oracle {
 
 // ---- interactions table ------------------------------------------------------
 
-fn table_title(t: &Oracle) -> String {
-    match (t.table.matched(), t.table.total()) {
-        (Some(m), Some(n)) if t.table.filter().active() => format!("Interactions · {m} of {n}"),
-        (_, Some(n)) => format!("Interactions · {n}"),
-        _ => "Interactions".to_owned(),
-    }
-}
-
+#[allow(clippy::too_many_arguments)]
 fn render_table(
     t: &Oracle,
+    nodes: &Nodes,
+    geo: &(Vec<(Col, usize)>, (usize, usize), Widths),
     index: TabId,
     rect: Rect,
     frame: &mut Frame,
@@ -605,20 +809,20 @@ fn render_table(
 ) {
     let theme = cx.theme;
     let focused = cx.show_focus && t.focus() == TABLE;
-    let title = table_title(t);
+    let title = title_of(nodes, Ids::interactions(), "Interactions");
     let block = pane_block(&title, focused, theme);
     let inner = block.inner(rect);
     frame.render_widget(block, rect);
     if inner.height == 0 || inner.width < 4 {
         return;
     }
-    render_chips(t, Rect { height: 1, ..inner }, frame, hits, cx);
+    render_chips(nodes, Rect { height: 1, ..inner }, frame, hits, cx);
     let rows_area = Rect {
         y: inner.y + 1,
         height: inner.height.saturating_sub(1),
         ..inner
     };
-    let badge = render_badge(t, rect, frame, hits, theme);
+    let badge = render_badge(nodes, rect, frame, hits, theme);
     if let OastHealth::Unreachable { error, .. } = &t.health {
         if !t.table.rows().is_empty() {
             let room = usize::from(rect.width).saturating_sub(8 + usize::from(badge));
@@ -642,70 +846,75 @@ fn render_table(
         );
         return;
     }
-    let now = t.now();
-    let rows = t.table.rows();
-    let widths = Widths {
-        dates: t.table.spans_days(now),
-        seq: rows.back().map_or(1, |r| r.seq.0.to_string().len()),
-        ip: rows
-            .iter()
-            .map(|r| r.client_ip.to_string().len())
-            .max()
-            .unwrap_or(0),
-        custom: rows
-            .iter()
-            .map(|r| r.custom_data.as_deref().map_or(1, |c| cells(&clean(c))))
-            .max()
-            .unwrap_or(0),
+    let (cols, (top, _), _) = geo;
+    let tree = nodes.tree();
+    let Some(table) = tree.get(Ids::table()) else {
+        return;
     };
-    // A3 (QA-2957): a table that scrolls keeps its last cell for the bar,
-    // so a cut summary keeps its `…`.
-    let bar = u16::from(rows.len() > usize::from(rows_area.height.saturating_sub(1)));
-    let cols = columns(inner.width.saturating_sub(bar), widths);
-    // Header.
-    let header: String = std::iter::once("  ".to_owned())
-        .chain(cols.iter().enumerate().map(|(i, (c, w))| {
-            let sep = if i + 1 < cols.len() { " " } else { "" };
-            format!("{}{sep}", pad(c.header(), *w, *c == Col::Seq))
-        }))
-        .collect();
-    frame.render_widget(
-        Paragraph::new(Span::styled(header, bold(theme.muted()))),
-        Rect {
-            height: 1,
-            ..rows_area
-        },
-    );
+    // Header: the table role draws the visible `ColumnHeader`s at the
+    // look's widths, the sorted one with its arrow, and a press on a
+    // sortable heading sorts (again: reverses).
+    if let Some(h) = crate::ui::roles::table::header(tree, table) {
+        use crate::ui::roles::table::{Align, ColumnLook, HeaderLayout};
+        let looks: Vec<ColumnLook> = cols
+            .iter()
+            .map(|(c, w)| {
+                let align = if *c == Col::Seq {
+                    Align::Right
+                } else {
+                    Align::Left
+                };
+                ColumnLook::new(u16::try_from(*w).unwrap_or(u16::MAX), align)
+            })
+            .collect();
+        let layout = HeaderLayout {
+            lead: 2,
+            gap: 1,
+            columns: &looks,
+        };
+        crate::ui::roles::table::draw_header(
+            tree,
+            h,
+            layout,
+            &nodes.actions(),
+            Rect {
+                height: 1,
+                ..rows_area
+            },
+            frame,
+            hits,
+            theme,
+        );
+    }
     let list = Rect {
         y: rows_area.y + 1,
         height: rows_area.height.saturating_sub(1),
         ..rows_area
     };
     hits.note(index, SLOT_ROWS, LayoutNote::Area(list));
-    let selected = t.table.selected();
-    for (n, (i, row)) in rows
-        .iter()
-        .enumerate()
-        .skip(t.table.top())
-        .take(usize::from(list.height))
-        .enumerate()
-    {
-        let y = list.y + u16::try_from(n).unwrap_or(0);
-        let r = Rect::new(list.x, y, list.width, 1);
-        let is_sel = selected == Some(row.seq);
-        let line = row_line(t, row, &cols, is_sel, widths.dates, theme);
+    let total = table.count.map_or(0, |c| c.total);
+    for (n, row) in crate::ui::roles::table::rows(tree, table).enumerate() {
+        let Ok(n16) = u16::try_from(n) else { break };
+        if n16 >= list.height {
+            break;
+        }
+        let r = Rect::new(list.x, list.y + n16, list.width, 1);
+        let is_sel = row.state.contains(NodeState::SELECTED);
+        let line = row_line(tree, row, cols, is_sel, theme);
         let base = if is_sel {
             theme.selected()
         } else {
             Style::default()
         };
         frame.render_widget(Paragraph::new(line).style(base), r);
-        hits.push(
+        nodes.place_as(
+            hits,
             r,
+            row.id,
             HitTarget::Row {
                 tool: index,
                 pane: TABLE,
-                row: i as u64,
+                row: (top + n) as u64,
             },
         );
     }
@@ -713,23 +922,24 @@ fn render_table(
     crate::ui::kit::scrollbar::pane(
         list,
         (index, TABLE),
-        rows.len() as u64,
-        t.table.top() as u64,
+        total,
+        *top as u64,
         frame.buffer_mut(),
         hits,
         theme,
     );
 }
 
+/// A row's line from its `Cell` nodes: the visible columns at the look's
+/// widths, styled by column; the target's text never styled as HEXE's.
 fn row_line(
-    t: &Oracle,
-    row: &InteractionSummary,
+    tree: &crate::tree::Tree,
+    row: &TreeNode,
     cols: &[(Col, usize)],
     selected: bool,
-    dates: bool,
     theme: &Theme,
 ) -> Line<'static> {
-    let muted_row = !selected && is_ns_minimisation(row);
+    let muted_row = !selected && row.description.is_some();
     let text = Style::default().fg(theme.text);
     let muted = theme.muted();
     let mut spans = vec![if selected {
@@ -738,32 +948,24 @@ fn row_line(
     } else {
         Span::raw("  ")
     }];
+    let cells_of = tree.children(row);
     for (i, (c, w)) in cols.iter().enumerate() {
+        let key = super::tree::col_key(*c);
+        let cell = cells_of
+            .iter()
+            .find(|n| n.key == hexe_core::tree::NodeKey::slot(key));
+        let value = cell
+            .and_then(|n| n.value.as_ref())
+            .map_or("", |v| v.text.as_str());
+        let untrusted = cell
+            .and_then(|n| n.value.as_ref())
+            .is_some_and(|v| v.is_untrusted());
         let (value, style) = match c {
-            Col::Seq => (row.seq.0.to_string(), muted),
-            Col::Utc => (
-                if dates {
-                    text::date_clock(row.received_at)
-                } else {
-                    text::clock(row.received_at)
-                },
-                text,
-            ),
-            Col::Type => (row.kind.to_string(), bold(text)),
-            Col::Payload => (text::tail(row.payload_id.as_str(), 8), text),
-            Col::Custom => match &row.custom_data {
-                Some(c) => (clean(c), text),
-                None => ("—".to_owned(), muted),
-            },
-            Col::Ip => (fit_middle(&row.client_ip.to_string(), *w), text),
-            Col::Detail => (clean(&row.detail), text),
-            Col::Note => (
-                t.notes
-                    .get(&row.payload_id)
-                    .map(|n| clean(n))
-                    .unwrap_or_default(),
-                muted,
-            ),
+            Col::Seq | Col::Note => (value.to_owned(), muted),
+            Col::Type => (value.to_owned(), bold(text)),
+            Col::Custom if !untrusted => (value.to_owned(), muted),
+            Col::Ip => (fit_middle(value, *w), text),
+            _ => (value.to_owned(), text),
         };
         let style = if selected {
             Style::default().add_modifier(style.add_modifier)
@@ -781,76 +983,56 @@ fn row_line(
     Line::from(spans)
 }
 
-fn render_chips(t: &Oracle, area: Rect, frame: &mut Frame, hits: &mut HitMap, cx: &RenderCx) {
+fn render_chips(nodes: &Nodes, area: Rect, frame: &mut Frame, hits: &mut HitMap, cx: &RenderCx) {
     let theme = cx.theme;
-    let filter = t.table.filter();
+    let tree = nodes.tree();
+    let Some(chips) = tree.get(Ids::chips()) else {
+        return;
+    };
     let on = bold(Style::default().fg(theme.key)).add_modifier(Modifier::REVERSED);
     let off = theme.muted();
     let mut x = area.x;
     let end = area.x + area.width;
-    let mut chip = |label: String, style: Style, action: Action, gap: u16, frame: &mut Frame| {
+    let kids = tree.children(chips);
+    let kinds = kids.iter().filter(|n| n.role == Role::CheckBox).count();
+    for (i, chip) in kids.iter().enumerate() {
+        let label = chip.label.text.clone();
+        let style = if chip.key == hexe_core::tree::NodeKey::slot("clear") {
+            theme.key_label()
+        } else if chip.state.contains(NodeState::SELECTED) {
+            on
+        } else {
+            off
+        };
+        // One cell between the kinds, two after the last kind and after
+        // the payload chip.
+        let gap = if i + 1 < kinds { 1 } else { 2 };
         let w = u16::try_from(cells(&label)).unwrap_or(0);
         if x + w > end {
-            return;
+            break;
         }
         let r = Rect::new(x, area.y, w, 1);
         frame.render_widget(Paragraph::new(Span::styled(label, style)), r);
-        hits.push(r, HitTarget::Button(Box::new(action)));
+        nodes.place(hits, r, chip.id);
         x += w + gap;
-    };
-    for (i, kind) in KINDS.iter().enumerate() {
-        let label = match kind {
-            InteractionKind::Dns => "dns",
-            InteractionKind::Http => "http",
-            InteractionKind::Smtp => "smtp",
-        };
-        let style = if filter.has_kind(*kind) { on } else { off };
-        let gap = if i + 1 == KINDS.len() { 2 } else { 1 };
-        chip(
-            label.to_owned(),
-            style,
-            Action::Oast(OastCmd::FilterKind(*kind)),
-            gap,
-            frame,
-        );
-    }
-    let (label, style, action) = match &filter.payload {
-        Some(p) => (
-            format!("payload:{}", text::tail(p.as_str(), 8)),
-            on,
-            Action::Oast(OastCmd::FilterPayload),
-        ),
-        None => (
-            "payload:all".to_owned(),
-            off,
-            Action::Oast(OastCmd::ShowPayloads),
-        ),
-    };
-    chip(label, style, action, 2, frame);
-    if filter.active() {
-        chip(
-            "clear".to_owned(),
-            theme.key_label(),
-            Action::Oast(OastCmd::FilterClear),
-            0,
-            frame,
-        );
     }
 }
 
 /// Draws the `N new ↓` badge; returns the cells it takes (0 when hidden).
 fn render_badge(
-    t: &Oracle,
+    nodes: &Nodes,
     rect: Rect,
     frame: &mut Frame,
     hits: &mut HitMap,
     theme: &Theme,
 ) -> u16 {
-    let n = t.table.unseen();
-    if n == 0 || rect.height < 2 {
+    let Some(badge) = nodes.tree().get(Ids::badge()) else {
+        return 0;
+    };
+    if rect.height < 2 {
         return 0;
     }
-    let label = format!(" {n} new ↓ ");
+    let label = format!(" {} ", badge.label.text);
     let w = u16::try_from(cells(&label)).unwrap_or(0);
     if w + 4 > rect.width {
         return 0;
@@ -864,10 +1046,7 @@ fn render_badge(
         }
     };
     frame.render_widget(Paragraph::new(Span::styled(label, theme.active_tab())), r);
-    hits.push(
-        r,
-        HitTarget::Button(Box::new(Action::Oast(OastCmd::SelectNewest))),
-    );
+    nodes.place(hits, r, badge.id);
     w + 2
 }
 
@@ -963,24 +1142,6 @@ impl Oracle {
 
 // ---- detail ------------------------------------------------------------------
 
-fn detail_title(t: &Oracle) -> String {
-    if let Some(l) = &t.detail.loaded {
-        return format!(
-            "Interaction #{} · {}",
-            l.record.seq.0,
-            protocol_word(&l.record.interaction)
-        );
-    }
-    match t
-        .detail
-        .seq
-        .and_then(|s| t.table.rows().iter().find(|r| r.seq == s))
-    {
-        Some(r) => format!("Interaction #{} · {}", r.seq.0, r.kind),
-        None => "Interaction".to_owned(),
-    }
-}
-
 /// The facts row (§4.1): parts dropped right to left to fit `room`.
 fn facts(t: &Oracle, room: usize, theme: &Theme) -> Line<'static> {
     let Some(l) = &t.detail.loaded else {
@@ -1030,6 +1191,7 @@ fn facts(t: &Oracle, room: usize, theme: &Theme) -> Line<'static> {
 
 fn render_detail(
     t: &Oracle,
+    nodes: &Nodes,
     index: TabId,
     rect: Rect,
     frame: &mut Frame,
@@ -1038,19 +1200,18 @@ fn render_detail(
 ) {
     let theme = cx.theme;
     let focused = cx.show_focus && t.focus() == DETAIL;
-    let title = detail_title(t);
+    let title = title_of(nodes, Ids::detail(), "Interaction");
     // The shown editor's caveat, known before the block so the lens rule can
     // mark it while the pane is not focused (shell.md L9).
     let caveat = !t.render.rendering()
         && t.detail.loaded.as_ref().is_some_and(|l| {
             let response = t.detail.part == Some(Part::Response);
-            let ed = if response {
+            let pane = if response {
                 l.response.as_ref()
             } else {
                 l.main.as_ref()
             };
-            let cut = if response { l.cut.1 } else { l.cut.0 };
-            ed.is_some_and(|ed| cut.is_some() || ed.status().hint.is_some())
+            pane.is_some_and(|p| p.caveat().is_some() || p.editor().status().hint.is_some())
         });
     let block = pane_block_marked(&title, focused, caveat, theme);
     let inner = block.inner(rect);
@@ -1115,13 +1276,17 @@ fn render_detail(
         );
         y += 1;
     }
-    if i.kind == InteractionKind::Http && y < end {
+    let tabs = [Part::Request, Part::Response]
+        .map(|p| nodes.tree().get(Ids::part(p)))
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>();
+    if !tabs.is_empty() && y < end {
         let mut x = inner.x + 1;
-        for (part, label, cmd) in [
-            (Part::Request, " Request ", OastCmd::ViewPrev),
-            (Part::Response, " Response ", OastCmd::ViewNext),
-        ] {
-            let active = t.detail.part == Some(part);
+        for tab in tabs {
+            let active = tab.state.contains(NodeState::SELECTED);
+            let label = format!(" {} ", tab.label.text);
+            let label = label.as_str();
             let style = if active {
                 theme.active_subtab()
             } else {
@@ -1133,7 +1298,7 @@ fn render_detail(
             }
             let r = Rect::new(x, y, w, 1);
             frame.render_widget(Paragraph::new(Span::styled(label, style)), r);
-            hits.push(r, HitTarget::Button(Box::new(Action::Oast(cmd))));
+            nodes.place(hits, r, tab.id);
             x += w + 1;
         }
         // R2: Raw | Render for the response, after a gap.
@@ -1154,12 +1319,15 @@ fn render_detail(
         return;
     }
     let response = t.detail.part == Some(Part::Response);
-    let editor = if response {
+    let pane = if response {
         l.response.as_ref()
     } else {
         l.main.as_ref()
     };
-    let Some(ed) = editor else {
+    let message = nodes
+        .tree()
+        .get(Ids::detail().child(&hexe_core::tree::NodeKey::slot("message")));
+    let (Some(pane), Some(node)) = (pane, message) else {
         let lines = if response {
             vec!["No response recorded".to_owned()]
         } else {
@@ -1168,40 +1336,30 @@ fn render_detail(
         empty_state(&lines, body, frame, theme);
         return;
     };
-    let view = ed.render(body, frame.buffer_mut(), theme, focused);
-    if focused {
-        if let Some(pos) = view.cursor {
-            frame.set_cursor_position(pos);
-        }
-    }
-    hits.note(index, SLOT_EDITOR, LayoutNote::Editor(view));
-    let full = if response { l.cut.1 } else { l.cut.0 };
-    let caveat = full.map(|n| format!("Showing first 256 KiB of {}", text::fit(&size(n), 12)));
-    border::editor_status(
-        &ed.status(),
-        caveat,
-        focused,
+    // The viewer is the message role's: its switch in the pane's rule,
+    // the bytes, the caret, the status and the cut's caveat.
+    message::draw_switch(
+        nodes.tree(),
+        node,
+        &nodes.actions(),
         rect,
-        frame.buffer_mut(),
+        frame,
         hits,
         theme,
     );
-}
-
-/// `n` bytes as `1.2 MiB`.
-fn size(n: usize) -> String {
-    const MIB: usize = 1024 * 1024;
-    if n >= MIB {
-        format!("{:.1} MiB", n as f64 / MIB as f64)
-    } else {
-        format!("{} KiB", n / 1024)
+    if let Some(view) = message::draw_pane(nodes.tree(), node, pane, body, frame, hits, theme) {
+        hits.note(index, SLOT_EDITOR, LayoutNote::Editor(view));
     }
+    message::draw_status(node, pane, rect, frame, hits, theme);
 }
 
 // ---- payloads ------------------------------------------------------------------
 
+#[allow(clippy::too_many_arguments)]
 fn render_payloads(
     t: &Oracle,
+    nodes: &Nodes,
+    geo: &PayloadGeo,
     index: TabId,
     rect: Rect,
     frame: &mut Frame,
@@ -1210,11 +1368,8 @@ fn render_payloads(
 ) {
     let theme = cx.theme;
     let focused = cx.show_focus;
-    let title = if t.payloads.more {
-        format!("Payloads · newest {}", t.payloads.rows.len())
-    } else {
-        format!("Payloads · {}", t.payloads.rows.len())
-    };
+    let tree = nodes.tree();
+    let title = title_of(nodes, Ids::payloads(), "Payloads");
     let block = pane_block(&title, focused, theme);
     let inner = block.inner(rect);
     frame.render_widget(block, rect);
@@ -1228,15 +1383,21 @@ fn render_payloads(
     if inner.height == 0 || inner.width < 4 {
         return;
     }
+    let Some(table) = tree.get(Ids::payload_table()) else {
+        return;
+    };
     let mut y = inner.y;
-    if let Some(field) = &t.field {
-        let label = match field.kind {
-            FieldKind::Custom => "Custom data: ",
-            FieldKind::Note(_) => "Note: ",
-        };
+    let input = tree
+        .children(table)
+        .iter()
+        .find(|n| n.role == Role::TextInput);
+    if let (Some(input), Some(field)) = (input, &t.field) {
         crate::line_input::render_row(
             &field.text,
-            Span::styled(format!(" {label}"), bold(Style::default().fg(theme.accent))),
+            Span::styled(
+                format!(" {}: ", input.label.text),
+                bold(Style::default().fg(theme.accent)),
+            ),
             "",
             Rect::new(inner.x, y, inner.width.saturating_sub(1), 1),
             Style::default().fg(theme.text),
@@ -1245,23 +1406,31 @@ fn render_payloads(
             frame,
         );
         y += 1;
-        if !field.valid() && y < inner.y + inner.height {
-            frame.render_widget(
-                Paragraph::new(Span::styled(
-                    format!(" {}", text::CUSTOM_INVALID),
-                    Style::default().fg(theme.warn),
-                )),
-                Rect::new(inner.x, y, inner.width, 1),
-            );
-            y += 1;
+        if let Some(problem) = input
+            .description
+            .as_ref()
+            .filter(|_| input.state.contains(NodeState::INVALID))
+        {
+            if y < inner.y + inner.height {
+                frame.render_widget(
+                    Paragraph::new(Span::styled(
+                        format!(" {}", problem.text),
+                        Style::default().fg(theme.warn),
+                    )),
+                    Rect::new(inner.x, y, inner.width, 1),
+                );
+            }
         }
     }
-    let end = inner.y + inner.height;
-    if y >= end {
+    let area = geo.area;
+    if area.height == 0 {
         return;
     }
-    let area = Rect::new(inner.x, y, inner.width, end - y);
-    if t.payloads.rows.is_empty() {
+    let count = table.count.unwrap_or(hexe_core::tree::Count {
+        total: 0,
+        first_shown: 0,
+    });
+    if count.total == 0 {
         let chain = t.focus_chain_now();
         let copy = copy_key(cx, &chain);
         let insert = key(
@@ -1279,60 +1448,40 @@ fn render_payloads(
         empty_state(&lines, area, frame, theme);
         return;
     }
-    let now = t.now();
-    let dates = t
-        .payloads
-        .rows
-        .iter()
-        .any(|p| !text::same_day(p.record.created, now));
-    let utc = if dates { 14 } else { 8 };
-    let width = usize::from(area.width).saturating_sub(2);
-    let custom = 6usize.max(
-        t.payloads
-            .rows
-            .iter()
-            .map(|p| p.record.payload.custom_data().map_or(1, cells))
-            .max()
-            .unwrap_or(1)
-            .min(16),
-    );
+    // Column widths by key (the look); the names are the headers'.
     let hits_w = 4;
-    let mut note = 12;
-    let fixed = utc + custom + hits_w + 4;
-    let mut payload_w = width.saturating_sub(fixed + note + 1);
-    let longest = t
-        .payloads
-        .rows
-        .iter()
-        .map(|p| cells(&p.record.payload.to_string()))
-        .max()
-        .unwrap_or(0);
-    if payload_w > longest {
-        note += (payload_w - longest).min(12);
-        payload_w = width.saturating_sub(fixed + note + 1);
-    }
-    let show_note = payload_w >= 20;
-    if !show_note {
-        payload_w = width.saturating_sub(fixed);
-    }
-    let header = {
-        let mut h = format!(
-            "  {} {} {} ",
-            pad("UTC", utc, false),
-            pad("Payload", payload_w, false),
-            pad("Custom", custom, false)
-        );
-        if show_note {
-            h.push_str(&pad("Note", note, false));
-            h.push(' ');
+    let width = |key: &hexe_core::tree::NodeKey| -> (usize, bool) {
+        match key {
+            k if *k == hexe_core::tree::NodeKey::slot("utc") => (geo.utc, false),
+            k if *k == hexe_core::tree::NodeKey::slot("payload") => (geo.payload, false),
+            k if *k == hexe_core::tree::NodeKey::slot("custom") => (geo.custom, false),
+            k if *k == hexe_core::tree::NodeKey::slot("note") => (geo.note, false),
+            _ => (hits_w, true),
         }
-        h.push_str(&pad("Hits", hits_w, true));
-        h
     };
+    let header = crate::ui::roles::table::header(tree, table);
+    let mut head = String::from("  ");
+    if let Some(h) = header {
+        let shown: Vec<_> = tree
+            .children(h)
+            .iter()
+            .filter(|n| !n.state.contains(NodeState::HIDDEN))
+            .collect();
+        for (i, n) in shown.iter().enumerate() {
+            let (w, right) = width(&n.key);
+            head.push_str(&pad(&n.label.text, w, right));
+            if i + 1 < shown.len() {
+                head.push(' ');
+            }
+        }
+    }
     frame.render_widget(
-        Paragraph::new(Span::styled(header, bold(theme.muted()))),
+        Paragraph::new(Span::styled(head, bold(theme.muted()))),
         Rect { height: 1, ..area },
     );
+    if let Some(h) = header {
+        hits.place(Rect { height: 1, ..area }, h.id, NodePart::Header);
+    }
     let list = Rect {
         y: area.y + 1,
         height: area.height.saturating_sub(1),
@@ -1340,65 +1489,41 @@ fn render_payloads(
     };
     hits.note(index, SLOT_PAYLOADS, LayoutNote::Area(list));
     let text_style = Style::default().fg(theme.text);
-    for (n, (i, p)) in t
-        .payloads
-        .rows
-        .iter()
-        .enumerate()
-        .skip(t.payloads.top)
-        .take(usize::from(list.height))
-        .enumerate()
-    {
-        let y = list.y + u16::try_from(n).unwrap_or(0);
-        let r = Rect::new(list.x, y, list.width, 1);
-        let sel = i == t.payloads.selected;
-        let rec = &p.record;
-        let clock = if dates {
-            text::date_clock(rec.created)
+    for (n, row) in crate::ui::roles::table::rows(tree, table).enumerate() {
+        let Ok(n16) = u16::try_from(n) else { break };
+        if n16 >= list.height {
+            break;
+        }
+        let r = Rect::new(list.x, list.y + n16, list.width, 1);
+        let sel = row.state.contains(NodeState::SELECTED);
+        let mut spans = vec![if sel {
+            Span::styled("▸ ", bold(Style::default().fg(theme.accent)))
         } else {
-            text::clock(rec.created)
-        };
-        let custom_text = rec.payload.custom_data().map_or("—".to_owned(), clean);
-        let mut spans = vec![
-            if sel {
-                Span::styled("▸ ", bold(Style::default().fg(theme.accent)))
+            Span::raw("  ")
+        }];
+        let cells_of: Vec<_> = tree
+            .children(row)
+            .iter()
+            .filter(|c| !c.state.contains(NodeState::HIDDEN))
+            .collect();
+        for (i, c) in cells_of.iter().enumerate() {
+            let value = c.value.as_ref().map_or("", |v| v.text.as_str());
+            let (w, right) = width(&c.key);
+            let key = &c.key;
+            let is = |k: &'static str| *key == hexe_core::tree::NodeKey::slot(k);
+            let (value, style) = if is("payload") {
+                (fit_middle(value, w), bold(text_style))
+            } else if (is("custom") && value == "—") || is("note") {
+                (value.to_owned(), theme.muted())
             } else {
-                Span::raw("  ")
-            },
-            Span::styled(format!("{} ", pad(&clock, utc, false)), text_style),
-            Span::styled(
-                format!(
-                    "{} ",
-                    pad(
-                        &fit_middle(&rec.payload.to_string(), payload_w),
-                        payload_w,
-                        false
-                    )
-                ),
-                bold(text_style),
-            ),
-            Span::styled(
-                format!("{} ", pad(&custom_text, custom, false)),
-                if rec.payload.custom_data().is_some() {
-                    text_style
-                } else {
-                    theme.muted()
-                },
-            ),
-        ];
-        if show_note {
-            let note_text = rec.note.as_deref().map(clean).unwrap_or_default();
+                (value.to_owned(), text_style)
+            };
+            let sep = if i + 1 < cells_of.len() { " " } else { "" };
             spans.push(Span::styled(
-                format!("{} ", pad(&note_text, note, false)),
-                theme.muted(),
+                format!("{}{sep}", pad(&value, w, right)),
+                style,
             ));
         }
-        let hits_text = if p.hits == 0 {
-            "—".to_owned()
-        } else {
-            p.hits.to_string()
-        };
-        spans.push(Span::styled(pad(&hits_text, hits_w, true), text_style));
         let base = if sel {
             theme.selected()
         } else {
@@ -1416,12 +1541,14 @@ fn render_payloads(
             spans
         };
         frame.render_widget(Paragraph::new(Line::from(spans)).style(base), r);
-        hits.push(
+        nodes.place_as(
+            hits,
             r,
+            row.id,
             HitTarget::Row {
                 tool: index,
                 pane: 0,
-                row: i as u64,
+                row: count.first_shown + n as u64,
             },
         );
     }
@@ -1431,6 +1558,7 @@ fn render_payloads(
 
 fn render_off(
     t: &Oracle,
+    nodes: &Nodes,
     index: TabId,
     area: Rect,
     frame: &mut Frame,
@@ -1438,11 +1566,18 @@ fn render_off(
     cx: &RenderCx,
 ) {
     let theme = cx.theme;
-    let block = pane_block("Oracle", cx.show_focus, theme);
+    let title = nodes
+        .tree()
+        .get(Ids::off())
+        .map_or("Oracle", |n| n.label.text.as_str())
+        .to_owned();
+    let block = pane_block(&title, cx.show_focus, theme);
     let inner = block.inner(area);
     frame.render_widget(block, area);
-    hits.push(
+    nodes.place_as(
+        hits,
         area,
+        Ids::off(),
         HitTarget::Pane {
             tool: index,
             pane: 0,

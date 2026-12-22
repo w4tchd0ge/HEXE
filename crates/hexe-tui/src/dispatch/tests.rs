@@ -1,5 +1,5 @@
 //! ST3: the dispatcher's rules (`semantic-tree.md` §7–§9): resolution
-//! order along the focus path, the `Opaque` fallback, unbound chords,
+//! order along the focus path, a probe's chain tree, unbound chords,
 //! disabled actions, modal and hidden focus, focus restored by identity,
 //! and mouse → node through the hit map.
 
@@ -144,18 +144,44 @@ fn an_action_the_table_lacks_never_resolves() {
     assert_eq!(v.key(Action::RecastCloseTab), Action::RecastCloseTab);
 }
 
+/// ST6.2: the test probes' trees stand for their chain exactly (the
+/// `Opaque` shim is gone); a chord no node offers keeps the keymap's
+/// action.
 #[test]
-fn the_opaque_shim_stands_for_its_views_chain() {
-    let v = View::opaque(
-        NodeKey::slot("tab-0"),
-        "Traffic",
+fn a_chain_tree_stands_for_its_chain() {
+    for chain in [
+        vec![],
+        vec![Context::Proxy],
         vec![Context::List, Context::Proxy],
+        vec![Context::TextInput, Context::List, Context::Proxy],
+    ] {
+        let v = View::ported(chain_tree("probe", "Probe", &chain));
+        assert_eq!(v.chain(), chain, "{chain:?}");
+        assert_eq!(v.tree().problems(), [], "{chain:?}");
+        assert_eq!(
+            v.focus_path().get(1),
+            Some(&NodeKey::slot("probe")),
+            "{chain:?}"
+        );
+        assert_eq!(v.key(Action::ToggleIntercept), Action::ToggleIntercept);
+    }
+}
+
+/// ST6.2: `LensTree::from_window` takes the view out of a whole-window
+/// spec, and a childless root whole (no panic).
+#[test]
+fn from_window_takes_the_view() {
+    let window = n("root", Role::Window).child(n("view", Role::Region));
+    assert_eq!(
+        LensTree::from_window(window, Vec::new()).spec.key,
+        NodeKey::slot("view")
     );
-    assert_eq!(v.chain(), [Context::List, Context::Proxy]);
-    assert_eq!(v.focus_path(), [root_key(), NodeKey::slot("tab-0")]);
-    assert_eq!(v.focus().last().map(|n| n.role.clone()), Some(Role::Opaque));
-    // No node offers anything: every key keeps the keymap's action.
-    assert_eq!(v.key(Action::ToggleIntercept), Action::ToggleIntercept);
+    assert_eq!(
+        LensTree::from_window(n("root", Role::Window), Vec::new())
+            .spec
+            .key,
+        NodeKey::slot("root")
+    );
 }
 
 #[test]
@@ -311,4 +337,154 @@ fn the_mouse_meets_a_node_through_its_gesture() {
 /// A release far away, so the next press starts a new click sequence.
 fn clock_gap<C: crate::hit::Clock>(clicks: &mut ClickTracker<C>, hits: &HitMap) {
     clicks.translate(&mouse(MouseEventKind::Up(MouseButton::Left), 30, 0), hits);
+}
+
+/// Rule 12: `Tab` on the focused `Field(Path)` runs the role's completion
+/// (as `focus.next` or as a bare Tab typed into it); elsewhere it stays
+/// Tab. A press on the field never completes, and help's table says the
+/// action rides `focus.next`.
+#[test]
+fn tab_on_a_focused_path_field_completes() {
+    let root = NodeId::root(&root_key());
+    let lens_id = root.child(&NodeKey::slot("lens"));
+    let field_id = lens_id.child(&NodeKey::slot("path"));
+    let build = |focused: bool, role: Role| {
+        let mut resolve = Vec::new();
+        let mut field = NodeSpec::new(NodeKey::slot("path"), role.clone(), TreeText::hexe("Path"))
+            .state(NodeState::FOCUSABLE);
+        if focused {
+            field = field.state(NodeState::FOCUSED);
+        }
+        if crate::ui::roles::field::is_path(&role) {
+            field = crate::ui::roles::field::with_complete(field, field_id, &mut resolve);
+        }
+        let spec = n("lens", Role::Dialog)
+            .context(ContextName::new("text_input"))
+            .state(NodeState::FOCUSED)
+            .child(field);
+        View::ported(LensTree { spec, resolve })
+    };
+    let tab = Action::Key(KeyChord::new(
+        crate::keymap::Mods::NONE,
+        crate::keymap::chord::Key::Tab,
+    ));
+    let path = build(true, crate::ui::roles::field::PATH);
+    assert_eq!(path.key(Action::FocusNext), Action::FieldComplete);
+    assert_eq!(path.key(tab.clone()), Action::FieldComplete);
+    assert_eq!(path.key(Action::FocusPrev), Action::FocusPrev);
+    // Not focused (the dialog is): Tab is Tab.
+    let unfocused = build(false, crate::ui::roles::field::PATH);
+    assert_eq!(unfocused.key(Action::FocusNext), Action::FocusNext);
+    // A text field has no completion.
+    let text = build(
+        true,
+        Role::Field(hexe_core::field::FieldKind::Text {
+            max: 64,
+            default: String::new(),
+            hint: String::new(),
+        }),
+    );
+    assert_eq!(text.key(Action::FocusNext), Action::FocusNext);
+    assert_eq!(text.key(tab.clone()), tab);
+    // A press on the path field is not a completion.
+    let node = path.tree().get(field_id).cloned();
+    assert!(
+        node.is_some_and(|n| gesture(&n, path.actions(), false).is_none()),
+        "a press never completes"
+    );
+    assert_eq!(rides(crate::ui::roles::field::COMPLETE), Some("focus.next"));
+}
+
+/// `root/lens/{list{filter?}, request{find}, response{find}}` with
+/// `focus` focused: a list (with or without a filter of its own) beside
+/// two message panes, each with the message role's bottom bar.
+fn searchable(focus: &'static str, list_filter: bool, modal: bool) -> View {
+    use crate::action::FindCmd;
+    let root = NodeId::root(&root_key());
+    let lens_id = root.child(&NodeKey::slot("lens"));
+    let state = |key: &str| {
+        if key == focus {
+            NodeState::FOCUSABLE | NodeState::FOCUSED
+        } else {
+            NodeState::FOCUSABLE
+        }
+    };
+    let mut resolve = Vec::new();
+    let mut list = n("list", Role::List).state(state("list"));
+    if list_filter {
+        list = list.action(act("nav.search", ActionKind::Secondary));
+        resolve.push((
+            lens_id.child(&NodeKey::slot("list")),
+            ActionName::new("nav.search"),
+            Action::Search,
+        ));
+    }
+    let mut pane = |key: &'static str, role: Role, response: bool| {
+        let id = lens_id.child(&NodeKey::slot(key));
+        resolve.push((
+            id.child(&NodeKey::slot("find")),
+            ActionName::new("find.open"),
+            Action::PaneFind {
+                response,
+                cmd: FindCmd::Open,
+            },
+        ));
+        n(key, role)
+            .state(state(key))
+            .child(n("find", Role::SearchBox).action(act("find.open", ActionKind::Primary)))
+    };
+    let request = pane("request", Role::RequestView { editable: true }, false);
+    let response = pane("response", Role::ResponseView, true);
+    let mut spec = n("lens", Role::Group)
+        .child(list)
+        .child(request)
+        .child(response);
+    if modal {
+        spec = spec.child(
+            n("dialog", Role::Dialog)
+                .state(NodeState::MODAL)
+                .child(n("name", Role::TextInput).state(focused_pane())),
+        );
+    }
+    View::ported(LensTree { spec, resolve })
+}
+
+/// Rule 12, user decision 2026-12-21 ("Ctrl+F starts the search
+/// everywhere"): `find.open` goes to the search of whatever has the
+/// focus, decided by the roles in the tree.
+#[test]
+fn find_open_goes_to_the_search_of_the_focus() {
+    use crate::action::FindCmd;
+    let open = |response| {
+        Some(Action::PaneFind {
+            response,
+            cmd: FindCmd::Open,
+        })
+    };
+    // A message pane: its own bottom bar, not its neighbour's.
+    assert_eq!(searchable("request", true, false).find_open(), open(false));
+    assert_eq!(searchable("response", true, false).find_open(), open(true));
+    // The bar's own field has the focus: the same bar again.
+    let v = searchable("response", false, false);
+    assert_eq!(v.find_open(), open(true));
+    // A list with a filter: the filter.
+    assert_eq!(
+        searchable("list", true, false).find_open(),
+        Some(Action::Search)
+    );
+    // A list without one has no search of its own (the app asks the
+    // tool for a filter first); the first message in view is the last
+    // resort.
+    let v = searchable("list", false, false);
+    assert_eq!(v.find_open(), None);
+    assert_eq!(v.find_any(), open(false));
+    // A dialog traps the focus: nothing behind it is searched.
+    let v = searchable("list", true, true);
+    assert_eq!(v.find_open(), None);
+    assert_eq!(v.find_any(), None);
+    // Nothing searchable at all.
+    let (l, _, _) = lens(focused_pane());
+    let v = View::ported(l);
+    assert_eq!(v.find_open(), None);
+    assert_eq!(v.find_any(), None);
 }

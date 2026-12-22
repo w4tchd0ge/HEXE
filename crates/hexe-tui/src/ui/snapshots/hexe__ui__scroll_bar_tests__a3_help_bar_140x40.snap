@@ -1,14 +1,13 @@
 ---
 source: crates/hexe-tui/src/ui/scroll_bar_tests.rs
-assertion_line: 66
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                        
+ intercept off │ held 0                                0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                             findings 0 
  Traffic ▾ proxy ▾  ┏ Keyboard shortcuts ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                    
                     ┃› Type to filter keys and actions                                                                 ┃────────────────────
                     ┃ Here: global > proxy > history > list                                                            ┃                    
                     ┃                                                                                                  ┃                    
-                    ┃ History table                                                                                    █                    
+                    ┃ Traffic · Traffic list                                                                           █                    
                     ┃   Open Space menu ········································································ Space █                    
                     ┃   Peek / close peek ·········································································· v │                    
                     ┃   Sort history by next column ································································ s │                    
@@ -19,18 +18,13 @@ expression: app.screen()
                     ┃   Delete history item ······································································ Del │                    
                     ┃   Clear history filters ······································································ x │                    
                     ┃                                                                                                  │                    
-                    ┃ Proxy                                                                                            │                    
+                    ┃ Traffic                                                                                          │                    
+                    ┃   Forward intercepted message ······················································· Ctrl+Space │                    
                     ┃   Fix Content-Length now (intercept) ······························· Alt+K  Ctrl+Shift+K (kitty) │                    
-                    ┃                                                                                                  │                    
-               Point┃ History table (mouse)                                                                            │                    
-       Get the CA ce┃   Newest first: Move to top is the newest request, Move to bottom the oldest                     │────────────────────
-                    ┃   Sort by a column, again to reverse ·············································· Click header │                    
-           Select a ┃   Turn a filter chip on or off ······················································ Click chip │                    
-                    ┃   Jump to the newest items ························································· Click N new │                    
-                    ┃                                                                                                  │                    
-                    ┃ List                                                                                             │                    
+               Point┃                                                                                                  │                    
+       Get the CA ce┃ Traffic · History                                                                                │────────────────────
                     ┃   Move up ················································································· ↑  k │                    
-                    ┃   Move down ··············································································· ↓  j │                    
+           Select a ┃   Move down ··············································································· ↓  j │                    
                     ┃   Move to top ·········································································· Home  g │                    
                     ┃   Move to bottom ·································································· End  Shift+G │                    
                     ┃   Page up ················································································· PgUp │                    
@@ -38,8 +32,13 @@ expression: app.screen()
                     ┃   Pivot (next actions) ······································································· . │                    
                     ┃   Search or filter ··········································································· / │                    
                     ┃                                                                                                  │                    
+                    ┃ History table (mouse)                                                                            │                    
+                    ┃   Newest first: Move to top is the newest request, Move to bottom the oldest                     │                    
+                    ┃   Sort by a column, again to reverse ·············································· Click header │                    
+                    ┃   Turn a filter chip on or off ······················································ Click chip │                    
+                    ┃   Jump to the newest items ························································· Click N new │                    
+                    ┃                                                                                                  │                    
                     ┃ Global · Application                                                                             │                    
                     ┃   Quit hexe ············································································· Ctrl+Q │                    
-                    ┃   Open command palette ············································ Ctrl+P  Ctrl+Shift+P (kitty) │                    
-                    ┗ ↓ 672 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛                    
+                    ┗ ↓ 673 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛                    
  Traffic › Keyboard shortcuts │ Intercept off                                                                        Esc close · ^P palette

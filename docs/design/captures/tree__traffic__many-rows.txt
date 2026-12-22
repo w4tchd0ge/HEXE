@@ -1,0 +1,186 @@
+Lens(traffic) "Traffic" = "proxy" ctx=proxy #traffic
+  Split "Traffic layout" = "auto · peek" {traffic.layout_next "Traffic layout: next" secondary, traffic.layout_auto "Traffic layout: auto (by width)" secondary, traffic.layout_side "Traffic layout: side by side" secondary, traffic.layout_bottom "Traffic layout: pair at the bottom" secondary} #layout
+    Region "Traffic list" [focusable] ctx=history #list
+      Table "History" [focusable] ctx=list count=47500@0 #table
+        Row "Columns" #header
+          ColumnHeader "#" = "descending" {history.sort.id "Sort history by #" primary agent=read} #id
+          ColumnHeader "Method" {history.sort.method "Sort history by Method" primary agent=read} #method
+          ColumnHeader "Path" {history.sort.url "Sort history by URL" primary agent=read} #path
+          ColumnHeader "Status" {history.sort.status "Sort history by Status" primary agent=read} #status
+          ColumnHeader "Size" {history.sort.length "Sort history by Length" primary agent=read} #size
+          ColumnHeader "Size bar" #bar
+          ColumnHeader "Type" {history.sort.mime "Sort history by MIME" primary agent=read} #type
+          ColumnHeader "Time" {history.sort.duration "Sort history by Took" primary agent=read} #time
+        Row "#50000" [focusable, focused, selected] #history:50000
+          Cell "#" = "50000" #id
+          Cell "Method" = «GET» #method
+          Cell "Path" = «/search?q=shoes&sort=name&page=2» #path
+          Cell "Status" = "200" #status
+          Cell "Size" = "2844" #size
+          Cell "Size bar" = "24/32" #bar
+          Cell "Type" = "html" #type
+          Cell "Time" = "83 ms" #time
+        Row "#49999" #history:49999
+          Cell "#" = "49999" #id
+          Cell "Method" = «GET» #method
+          Cell "Path" = «/account» #path
+          Cell "Status" = "200" #status
+          Cell "Size" = "441" #size
+          Cell "Size bar" = "4/32" #bar
+          Cell "Type" = "html" #type
+          Cell "Time" = "70 ms" #time
+        Row "#49998" #history:49998
+          Cell "#" = "49998" #id
+          Cell "Method" = «GET» #method
+          Cell "Path" = «/api/v1/orders» #path
+          Cell "Status" = "200" #status
+          Cell "Size" = "2299" #size
+          Cell "Size bar" = "19/32" #bar
+          Cell "Type" = "json" #type
+          Cell "Time" = "57 ms" #time
+        Row "#49997" #history:49997
+          Cell "#" = "49997" #id
+          Cell "Method" = «GET» #method
+          Cell "Path" = «/favicon.ico» #path
+          Cell "Status" = "404" #status
+          Cell "Size" = "182" #size
+          Cell "Size bar" = "2/32" #bar
+          Cell "Type" = "html" #type
+          Cell "Time" = "44 ms" #time
+        Row "#49996" #history:49996
+          Cell "#" = "49996" #id
+          Cell "Method" = «DELETE» #method
+          Cell "Path" = «/api/v1/users/42» #path
+          Cell "Status" = "200" #status
+          Cell "Size" = "266" #size
+          Cell "Size bar" = "2/32" #bar
+          Cell "Type" = "json" #type
+          Cell "Time" = "31 ms" #time
+        Row "#49995" #history:49995
+          Cell "#" = "49995" #id
+          Cell "Method" = «PUT» #method
+          Cell "Path" = «/api/v1/users/42» #path
+          Cell "Status" = "200" #status
+          Cell "Size" = "266" #size
+          Cell "Size bar" = "2/32" #bar
+          Cell "Type" = "json" #type
+          Cell "Time" = "18 ms" #time
+        Row "#49994" #history:49994
+          Cell "#" = "49994" #id
+          Cell "Method" = «GET» #method
+          Cell "Path" = «/search?q=%3Cscript%3E&sort=price» #path
+          Cell "Status" = "200" #status
+          Cell "Size" = "2852" #size
+          Cell "Size bar" = "24/32" #bar
+          Cell "Type" = "html" #type
+          Cell "Time" = "5 ms" #time
+        Row "#49993" #history:49993
+          Cell "#" = "49993" #id
+          Cell "Method" = «GET» #method
+          Cell "Path" = «/admin» #path
+          Cell "Status" = "401" #status
+          Cell "Size" = "216" #size
+          Cell "Size bar" = "2/32" #bar
+          Cell "Type" = "html" #type
+          Cell "Time" = "82 ms" #time
+        Row "#49992" #history:49992
+          Cell "#" = "49992" #id
+          Cell "Method" = «GET» #method
+          Cell "Path" = «/api/v1/export?fmt=csv&from=2026-01-01» #path
+          Cell "Status" = "500" #status
+          Cell "Size" = "264" #size
+          Cell "Size bar" = "2/32" #bar
+          Cell "Type" = "text" #type
+          Cell "Time" = "69 ms" #time
+        Row "#49991" #history:49991
+          Cell "#" = "49991" #id
+          Cell "Method" = «POST» #method
+          Cell "Path" = «/api/v1/cart» #path
+          Cell "Status" = "201" #status
+          Cell "Size" = "193" #size
+          Cell "Size bar" = "2/32" #bar
+          Cell "Type" = "json" #type
+          Cell "Time" = "56 ms" #time
+        Row "#49990" #history:49990
+          Cell "#" = "49990" #id
+          Cell "Method" = «GET» #method
+          Cell "Path" = «/api/v1/orders» #path
+          Cell "Status" = "200" #status
+          Cell "Size" = "2299" #size
+          Cell "Size bar" = "19/32" #bar
+          Cell "Type" = "json" #type
+          Cell "Time" = "43 ms" #time
+        Row "#49989" #history:49989
+          Cell "#" = "49989" #id
+          Cell "Method" = «GET» #method
+          Cell "Path" = «/api/v1/users/9001» #path
+          Cell "Status" = "404" #status
+          Cell "Size" = "196" #size
+          Cell "Size bar" = "2/32" #bar
+          Cell "Type" = "json" #type
+          Cell "Time" = "30 ms" #time
+        Row "#49988" #history:49988
+          Cell "#" = "49988" #id
+          Cell "Method" = «GET» #method
+          Cell "Path" = «/api/v1/users/1» #path
+          Cell "Status" = "403" #status
+          Cell "Size" = "219" #size
+          Cell "Size bar" = "2/32" #bar
+          Cell "Type" = "json" #type
+          Cell "Time" = "17 ms" #time
+        Row "#49987" #history:49987
+          Cell "#" = "49987" #id
+          Cell "Method" = «GET» #method
+          Cell "Path" = «/api/v1/users/42» #path
+          Cell "Status" = "200" #status
+          Cell "Size" = "266" #size
+          Cell "Size bar" = "2/32" #bar
+          Cell "Type" = "json" #type
+          Cell "Time" = "4 ms" #time
+        Row "#49986" #history:49986
+          Cell "#" = "49986" #id
+          Cell "Method" = «GET» #method
+          Cell "Path" = «/search?q=hexe&sort=name&page=1» #path
+          Cell "Status" = "200" #status
+          Cell "Size" = "2844" #size
+          Cell "Size bar" = "24/32" #bar
+          Cell "Type" = "html" #type
+          Cell "Time" = "81 ms" #time
+        Row "#49985" #history:49985
+          Cell "#" = "49985" #id
+          Cell "Method" = «GET» #method
+          Cell "Path" = «/account» #path
+          Cell "Status" = "200" #status
+          Cell "Size" = "441" #size
+          Cell "Size bar" = "4/32" #bar
+          Cell "Type" = "html" #type
+          Cell "Time" = "68 ms" #time
+        Row "#49984" #history:49984
+          Cell "#" = "49984" #id
+          Cell "Method" = «POST» #method
+          Cell "Path" = «/login» #path
+          Cell "Status" = "302" #status
+          Cell "Size" = "217" #size
+          Cell "Size bar" = "2/32" #bar
+          Cell "Type" = "-" #type
+          Cell "Time" = "55 ms" #time
+        Row "#49982" #history:49982
+          Cell "#" = "49982" #id
+          Cell "Method" = «GET» #method
+          Cell "Path" = «/static/app.js» #path
+          Cell "Status" = "200" #status
+          Cell "Size" = "3784" #size
+          Cell "Size bar" = "32/32" #bar
+          Cell "Type" = "js" #type
+          Cell "Time" = "29 ms" #time
+        Row "#49981" #history:49981
+          Cell "#" = "49981" #id
+          Cell "Method" = «GET» #method
+          Cell "Path" = «/» #path
+          Cell "Status" = "200" #status
+          Cell "Size" = "481" #size
+          Cell "Size bar" = "4/32" #bar
+          Cell "Type" = "html" #type
+          Cell "Time" = "16 ms" #time
+    Splitter "Divider" = "default" [hidden] {mode.resize "Mode: resize panes" secondary, layout.pane_grow "Grow focused pane" secondary, layout.pane_shrink "Shrink focused pane" secondary} #divider
+    Region "Exchange" [focusable, hidden] {traffic.peek "Peek / close peek" secondary} #exchange

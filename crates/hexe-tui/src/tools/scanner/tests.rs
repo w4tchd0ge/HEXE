@@ -226,6 +226,7 @@ pub(super) fn render_cx<'a>(theme: &'a Theme, km: &'a Keymap) -> RenderCx<'a> {
         level: Default::default(),
         now: crate::tools::wall_now(),
         scope_enforced: true,
+        side_page: false,
     }
 }
 
@@ -436,6 +437,7 @@ fn summary(id: i64, status: u16) -> HistorySummary {
         origin_ref: None,
         session_id: None,
         listener_port: None,
+        rewritten_by: None,
     }
 }
 
@@ -446,6 +448,7 @@ fn record(id: i64, status: u16, body: &str) -> Box<HistoryRecord> {
         summary: summary(id, status),
         request: HttpMessage::request(req.into_bytes()),
         response: Some(HttpMessage::response(resp.into_bytes())),
+        request_original: None,
     })
 }
 

@@ -36,7 +36,7 @@ every sensible next action from it in one keypress.
 | 1 | Start hexe; Proxy shows an empty state that teaches: `No traffic yet - point your browser at 127.0.0.1:8080 · ctrl+t toggles intercept` | tab bar `Proxy` / `ctrl+.` | **[LIVE]** (`shell.md` empty-state rules) |
 | 2 | Browse; rows stream into HTTP history (one `entries` table, `source=proxy`) | wheel, `j`/`k`, `/` filter | **[LIVE]** (FI section 2-4: one store implemented) |
 | 3 | Narrow: filter `host:shop.example status:200 method:POST`; sort `s`; highlight `h`; comment `c` | `/`, `s`, `h`, `c` / click header, right-click | **[LIVE]** (`[history]` keymap) |
-| 4 | Optionally intercept: `ctrl+t`, edit, `ctrl+f` forward / `ctrl+d` drop | | **[LIVE]** |
+| 4 | Optionally intercept: `ctrl+t`, edit, `ctrl+space` forward / `ctrl+d` drop | | **[LIVE]** |
 | 5 | Stand on the row; press **`.`** (Pivot) | `.` / right-click, `Shift+F10`, `Alt+M` | **[LIVE]** (M9b): pivots lead the context menu's first section (`menu::pivot_entries`), with per-node `Count` chips |
 | 6 | Popup rows: **Send** (Recast, Ritual, Scry, Transmuter), **Scan** (Quick scan, Insertion mode), **Related** (same host / param / session), **Evidence** (finding, canary hit, Oracle payload), **Enrich**, **Orchestrate** | click row, `enter`, digit | Send rows **[LIVE]** (`recast.send_to` `ctrl+r`, `ritual.send_to` `ctrl+i`, `transmuter.send_to`, `scry.send_to`). Scan rows **[MISSING]** (scanner engine). Related/Evidence/Enrich **[MISSING]**. Orchestrate **[PARTIAL]** for hosts/services only |
 | 7 | Choose **Open in Recast** (`ctrl+r`): a Recast tab opens preloaded; nothing is sent | `ctrl+r` / row | **[LIVE]** (rule 9) |

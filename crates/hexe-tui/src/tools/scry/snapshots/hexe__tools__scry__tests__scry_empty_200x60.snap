@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/scry/tests.rs
-assertion_line: 692
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                                                                    
+ intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0 
  ◆               │ Scry ▾                                                                                                                                                                               
                  │━ ▸ Item 1 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Item 2 ─────────────────────────────────────────────────────────────────────────────────
   Traffic      – │                                                                                           │                                                                                          
@@ -13,11 +12,11 @@ expression: app.screen()
   Signals      0 │                                   Nothing to compare yet                                  │                                       No items yet                                       
   Jobs         0 │                              Use Send to Scry on two messages                             │                                Both lists show every item                                
                  │                                     Or paste text here                                    │                                                                                          
-                 │                                                                                           │                                                                                          
   Bench          │                                                                                           │                                                                                          
   Recast       0 │                                                                                           │                                                                                          
   Ritual       0 │                                                                                           │                                                                                          
-  Scanner      0 │  Compare: Words  Bytes    Text  Hex    Modified  Removed  Added                                                                                                                      
+  Scanner      0 │                                                                                           │                                                                                          
+                 │  Compare: Words  Bytes    Text  Hex    Modified  Removed  Added                                                                                                                      
                  │─ Item 1 diff ─────────────────────────────────────────────────────────────────────────────│─ Item 2 diff ────────────────────────────────────────────────────────────────────────────
                  │                                                                                           │                                                                                          
                  │                                                                                           │                                                                                          
@@ -54,12 +53,12 @@ expression: app.screen()
                  │                                                                                           │                                                                                          
                  │                                                                                           │                                                                                          
                  │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
   Apprentice   0 │                                                                                           │                                                                                          
   ○ off          │                                                                                           │                                                                                          
-                 │                                                                                           │                                                                                          
-                 │                                                                                           │                                                                                          
-  Proxy          │                                                                                           │                                                                                          
-  ○ 127.0.0.1    │                                                                                           │                                                                                          
-    :8080        │                                                                                           │                                                                                          
-  Intercept off  │                                                                                           │                                                                                          
  Scry › Item 1 │ Intercept off                                                                                                                   F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

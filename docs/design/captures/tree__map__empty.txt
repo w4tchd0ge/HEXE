@@ -1,0 +1,21 @@
+Window "HEXE" #root
+  Lens(map) "Map" = "site map" ctx=target #map
+    Toolbar "Paths shown" #seen
+      Button "all" [expanded] {map.seen.all "Map: list every path" secondary} #all
+      Button "visited" = "0" {map.seen.visited "Map: list visited paths only" secondary} #visited
+      Button "found" = "0" {map.seen.found "Map: list found paths only" secondary} #found
+    Region "Map" [focusable] ctx=services #tree
+      Group "Map" ctx=sitemap #sitemap
+        Group "Map" ctx=list #list
+          Tree "Map tree" [focusable, focused] ctx=map_tree count=0@0 #rows
+    Region "Card" [focusable] ctx=list #card
+      Article "Card" [focusable, read-only] ctx=map_card #lines
+    Region "Preview" [focusable] ctx=list #preview
+      Document "Request preview" [focusable, read-only] ctx=map_card #request
+    Toolbar "Controls" #controls
+      Button "Show site map" {target.show_site_map "Show site map" primary} #target.show_site_map-b4aaaddf
+      Button "Show scope rules" {target.show_scope "Show scope rules" primary} #target.show_scope-e3c113ea
+      Button "Show credentials" {target.show_credentials "Show credentials" primary} #target.show_credentials-414c59fc
+      Button "Search or filter" {nav.search "Search or filter" primary} #nav.search-619ac0c9
+      Button "Toggle site map filter: hide not found" {target.filter.hide_404 "Toggle site map filter: hide not found" primary} #target.filter.hide_404-0885f990
+      Button "Toggle site map filter: hide static" {target.filter.hide_static "Toggle site map filter: hide static" primary} #target.filter.hide_static-bdded472

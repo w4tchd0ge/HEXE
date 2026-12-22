@@ -1,14 +1,12 @@
 ---
 source: crates/hexe-tui/src/tools/target/surface/tests/card_world.rs
-assertion_line: 761
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
  Map ▾ surface  scope 3  creds   / filter…    in scope hide:404 hide:static   3 
 ─ 443 https on shop.acme.test ───────────────────────────── service · in scope ─
+ Traffic  Copy URL  × Exclude  Run…  Tag…  Note…                                
 ─ Facts ────────────────────────────────────────────────────────────────────────
-▸ Tags                                                           click to edit  
-  Note                                                                          
  Product     nginx 1.24.0                                                       
  Tech        PHP 8.2.3 · X-Powered-By header · claimed                          
              nginx/1.24.0\x1b[2J · Server header · claimed                      
@@ -18,6 +16,7 @@ expression: app.screen()
  Sources     nmap import scan1.xml · proxy                                      
  Scope       rule *.acme.test                                                   
  Canary      2 endpoints reflect a canary                                       
+                                                                                
                                                                                 
                                                                                 
                                                                                 

@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/transmuter/recipe/tests.rs
-assertion_line: 131
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                            
+ intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
  ◆               │ Transmuter ▾ │ panels  recipe · Untitled •                                                                     payload-safe  open save share 
                  │─ Operations · 146 ───────│━ ▸ Recipe · 3 steps ━━━━━━━━━━━━━━━━━━━━│─ Input · 24 B ──────────────────────────────────────────────────────────
   Traffic      – │ ›                        │ ≡ 1 [x] ✓ Base64 decode          17 B   │ eyJ0aGVtZSI6ImxpZ2h0In0=                                                
@@ -13,11 +12,11 @@ expression: app.screen()
   Signals      0 │  Lower case              │           Regex       [ ]               │                                                                         
   Jobs         0 │  Filter                  │           Match case  [x]               │                                                                         
                  │  Sort                    │           Whole word  [ ]               │                                                                         
-                 │  Unique                  │           Global      [x]               │                                                                         
-  Bench          │  Reverse                 │           Multiline   [ ]               │                                                                         
-  Recast       0 │  Head                    │           Dot match…  [ ]               │                                                                         
-  Ritual       0 │  Tail                    │           Extended    [ ]               │                                                                         
-  Scanner      0 │  Split                   │           The text or regular expressio…│                                                                         
+  Bench          │  Unique                  │           Global      [x]               │                                                                         
+  Recast       0 │  Reverse                 │           Multiline   [ ]               │                                                                         
+  Ritual       0 │  Head                    │           Dot match…  [ ]               │                                                                         
+  Scanner      0 │  Tail                    │           Extended    [ ]               │                                                                         
+                 │  Split                   │           The text or regular expressio…│                                                                         
                  │  Remove whitespace       │ ≡ 3 [x] ✓ Base64 encode          24 B   │                                                                         
                  │  Remove null bytes       │                                         │                                                                         
                  │  Pad lines               │                                         │                                                                         
@@ -39,12 +38,12 @@ expression: app.screen()
                  │  Charcode encode         │                                         │                                                                         
                  │  Charcode decode         │                                         │                                                                         
                  │  Decimal encode          │                                         │                                                                         
-  Apprentice   0 │  Decimal decode          │                                         │                                                                         
-  ○ off          │  Binary encode           │                                         │                                                                         
+                 │  Decimal decode          │                                         │                                                                         
+                 │  Binary encode           │                                         │                                                                         
                  │  Binary decode           │                                         │                                                                         
                  │  Octal encode            │                                         │                                                                         
-  Proxy          │ ──────────────────────── │                                         │                                                                         
-  ○ 127.0.0.1    │ Find & replace · Replace…│                                         │                                                                         
-    :8080        │ find · replace · regex o…│                                         │                                                                         
-  Intercept off  │ Enter add · Esc back     │                                         │                                                                         
+                 │ ──────────────────────── │                                         │                                                                         
+                 │ Find & replace · Replace…│                                         │                                                                         
+  Apprentice   0 │ find · replace · regex o…│                                         │                                                                         
+  ○ off          │ Enter add · Esc back     │                                         │                                                                         
  Transmuter │ Intercept off                                                             ✓ Sent 24 B to Transmuter › recipe · ^G go to · ^P palette · M-; menu

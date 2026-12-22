@@ -35,7 +35,8 @@ use crate::findings::Severity;
 
 use super::check::{Check, PayloadResolver};
 use super::error::ScanError;
-use super::outcome::RunReport;
+use super::gate::BudgetAccount;
+use super::outcome::{RunReport, Verdict};
 use super::registry::CheckRegistry;
 use super::runner::{InsertionTarget, ScanRunner};
 
@@ -444,6 +445,15 @@ impl Profile {
     /// send is then gated exactly as a single quick scan is. Cancellation stops
     /// launching further checks promptly.
     ///
+    /// **One shared budget (roadmap §2 G2).** Every member spends from one
+    /// scan-level [`BudgetAccount`]: the one already on `runner` (from a
+    /// [`ScanGate`](super::gate::ScanGate)) if present, else one built from the
+    /// profile's `request_budget` ceiling. The account is debited at each actual
+    /// send, so N checks over M points can never multiply past the ceiling and
+    /// the count holds even when a check ends on an error path. A member reached
+    /// after the budget is exhausted is **not silently dropped**: it is reported
+    /// [`Verdict::Inconclusive`] (it was never run), distinct from "no vuln".
+    ///
     /// An intrusive member is never run here: its outcome is
     /// [`ScanError::Intrusive`] and nothing is sent for it (SC6 defence in
     /// depth; intrusive checks run one at a time, with their parameters).
@@ -455,14 +465,27 @@ impl Profile {
         scan_id: &str,
         cancel: &tokio_util::sync::CancellationToken,
     ) -> Vec<ProfileRunOutcome> {
+        // The scan-level account every member spends from: the gate's if the
+        // caller attached one (roadmap §2 G1), else one built from this
+        // profile's own ceiling. Both ceilings are honoured — a gate attached
+        // only to share scope (an unlimited budget) never silently drops the
+        // profile's `request_budget`: the profile's cap is enforced on top, as
+        // the requests this run adds to the shared account.
+        let account = runner
+            .budget()
+            .cloned()
+            .unwrap_or_else(|| BudgetAccount::from_limit(self.options.request_budget));
+        // The runner the loop drives carries the account, so every probe send
+        // debits it (including a send on a step that a scope change then
+        // refuses): spend stays true to the wire.
+        let runner = runner.clone().with_budget(account.clone());
+        // What the shared account had spent before this run: the profile's own
+        // `request_budget` caps only the requests this run adds.
+        let spent_before = account.spent();
+
         let mut out = Vec::new();
-        let mut spent = 0usize;
         for check in self.selected_checks(registry) {
             if cancel.is_cancelled() {
-                break;
-            }
-            let remaining = self.options.request_budget.map(|b| b.saturating_sub(spent));
-            if remaining == Some(0) {
                 break;
             }
             // Defence in depth (SC6): a profile run never runs an intrusive
@@ -476,17 +499,89 @@ impl Profile {
                 });
                 continue;
             }
-            let effective = self.capped(check, remaining);
-            let result = runner.run(&effective, insertion, scan_id, cancel).await;
-            if let Ok(report) = &result {
-                spent += report.requests_sent;
+            // Requests still allowed: the smaller of the shared account's
+            // headroom and this profile's own `request_budget` headroom.
+            let here = account.spent().saturating_sub(spent_before);
+            let profile_rem = self.options.request_budget.map(|b| b.saturating_sub(here));
+            let remaining = min_budget(account.remaining(), profile_rem);
+            // Budget exhausted (G2): this member and every later one are
+            // reported Inconclusive — they were never tested — not dropped.
+            if remaining == Some(0) {
+                out.push(ProfileRunOutcome {
+                    check_id: check.id().to_owned(),
+                    result: Ok(unrun_inconclusive(check.id())),
+                });
+                continue;
             }
+            let effective = self.capped(check, remaining);
+            let at = member_target(check, insertion);
+            let result = runner
+                .run(
+                    &effective,
+                    at.as_ref().unwrap_or(insertion),
+                    scan_id,
+                    cancel,
+                )
+                .await;
             out.push(ProfileRunOutcome {
                 check_id: check.id().to_owned(),
                 result,
             });
         }
         out
+    }
+}
+
+/// Where a member runs when the profile's point is not one it takes (SR2,
+/// roadmap G3): the first structural point of the same request its
+/// `contexts` accept (`path.full`, `path.suffix`, `method`, …), so a
+/// URL-level member of a profile probes the URL of the row it was started
+/// on. `None` keeps the profile's point: it fits, there is no point
+/// (template mode), the check names no context, or no structural point
+/// fits (the run then behaves as before).
+fn member_target(check: &Check, insertion: &InsertionTarget) -> Option<InsertionTarget> {
+    let point = insertion.point.as_ref()?;
+    if check.contexts().is_empty() || check.fits_point(point) {
+        return None;
+    }
+    let found = crate::insertion::discover_with(
+        &insertion.template,
+        crate::insertion::DiscoverOptions {
+            headers: false,
+            host: false,
+            structural: true,
+        },
+    );
+    let fit = found.structural.into_iter().find(|p| check.fits_point(p))?;
+    Some(InsertionTarget::at_point(
+        insertion.target.clone(),
+        insertion.template.clone(),
+        fit,
+    ))
+}
+
+/// The smaller of two optional request ceilings, where `None` is "no limit".
+fn min_budget(a: Option<usize>, b: Option<usize>) -> Option<usize> {
+    match (a, b) {
+        (Some(x), Some(y)) => Some(x.min(y)),
+        (Some(x), None) | (None, Some(x)) => Some(x),
+        (None, None) => None,
+    }
+}
+
+/// The report of a member that the scan-level budget left no room to run
+/// (roadmap §2 G2): `Inconclusive`, nothing sent, no evidence. The caller sees
+/// it exactly as a quick scan's "budget exhausted" verdict.
+fn unrun_inconclusive(check_id: &str) -> RunReport {
+    RunReport {
+        check_id: check_id.to_owned(),
+        verdict: Verdict::Inconclusive {
+            reason: "budget exhausted · not run within the scan's request budget".to_owned(),
+        },
+        requests_sent: 0,
+        transactions: Vec::new(),
+        calibrated: false,
+        more_issues: Vec::new(),
     }
 }
 
@@ -637,7 +732,7 @@ pub fn intrusive_builtin_profile_sources() -> [&'static str; 1] {
 }
 
 /// The TOML sources of the shipped built-in profiles.
-pub fn builtin_profile_sources() -> [&'static str; 7] {
+pub fn builtin_profile_sources() -> [&'static str; 8] {
     [
         include_str!("checks/quick-web.profile.toml"),
         include_str!("checks/reflection.profile.toml"),
@@ -646,6 +741,7 @@ pub fn builtin_profile_sources() -> [&'static str; 7] {
         include_str!("checks/access-control.profile.toml"),
         include_str!("checks/passive-baseline.profile.toml"),
         include_str!("checks/oast.profile.toml"),
+        include_str!("checks/surface.profile.toml"),
     ]
 }
 

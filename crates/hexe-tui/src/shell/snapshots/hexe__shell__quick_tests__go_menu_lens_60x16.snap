@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/shell/quick_tests.rs
-assertion_line: 93
 expression: a.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
+ intercept off │ held 0   0.0 Mb/s               findings 0 
  T┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓20 
   ┃  Lenses                     Tools and pages         █   
   ┃▸ Traffic             20     Recast                  █  ▀

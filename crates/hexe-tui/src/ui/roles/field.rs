@@ -11,6 +11,14 @@
 //!   choice, underlined while `FOCUSED` when the look says so, then the
 //!   node's description in parentheses (a note on the value).
 //!
+//! A `Field(Path)` completes on Tab (rule 12, behaviour belongs to the
+//! role): every one carries the [`COMPLETE`] action ([`with_complete`] is
+//! the one place it is added), the dispatcher runs it for `Tab` on the
+//! focused field ([`crate::dispatch::ROLE_KEYS`]), the kit's
+//! [`crate::ui::kit::form::PathComplete`] asks the engine and takes the
+//! answer, and the field's description is what the last Tab found,
+//! drawn muted on the row the look gives a problem.
+//!
 //! A `DISABLED` field draws label and value in `text_disabled` and no
 //! caret. An `INVALID` field draws its description (the problem) in
 //! `danger` on the row the look gives it. A press on the row runs the
@@ -18,7 +26,9 @@
 //! text as the builder cleaned it; nothing in it is interpreted.
 
 use hexe_core::field::FieldKind;
-use hexe_core::tree::{NodeState, Role};
+use hexe_core::tree::{
+    ActionKind, ActionName, NodeAction, NodeId, NodeSpec, NodeState, Role, TreeText,
+};
 use ratatui::layout::{Position, Rect};
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
@@ -27,10 +37,77 @@ use ratatui::Frame;
 
 use super::form::Cue;
 use super::{Actions, Paint, PaintItem, Part};
+use crate::action::Action;
 use crate::hit::HitMap;
 use crate::theme::Theme;
 use crate::tree::Node;
 use crate::ui::ellipsize;
+
+/// The action every `Field(Path)` offers: complete the typed path
+/// (rule 12; `Tab` runs it on the focused field).
+pub const COMPLETE: &str = "field.complete";
+
+/// The role of a path field (a file; the kind's default is not used by
+/// the TUI's own forms).
+pub const PATH: Role = Role::Field(FieldKind::Path {
+    dir: false,
+    default: String::new(),
+});
+
+/// True for a `Field(Path)`: the role that completes on Tab.
+pub fn is_path(role: &Role) -> bool {
+    matches!(role, Role::Field(FieldKind::Path { .. }))
+}
+
+/// `spec` (a `Field(Path)` at `id`) with its completion action, recorded
+/// in `resolve` as [`Action::FieldComplete`]: the one place a path field
+/// gets it, so no feature wires its own. Agents get `Never`: the answer
+/// lists the local file system.
+pub fn with_complete(
+    spec: NodeSpec,
+    id: NodeId,
+    resolve: &mut Vec<(NodeId, ActionName, Action)>,
+) -> NodeSpec {
+    let action = Action::FieldComplete;
+    resolve.push((id, ActionName::new(COMPLETE), action.clone()));
+    spec.action(NodeAction::new(
+        COMPLETE,
+        action.title(),
+        ActionKind::Secondary,
+    ))
+}
+
+/// `spec` with what the last Tab found (`note`) as its description: names
+/// read from the file system, so not HEXE's text.
+pub fn with_note(spec: NodeSpec, note: Option<&crate::ui::kit::form::CompletionNote>) -> NodeSpec {
+    match note {
+        Some(n) => spec.description(TreeText::target(n.line(u16::MAX))),
+        None => spec,
+    }
+}
+
+/// The shared id of "flip this bool field" (rule 12; **no chord yet** —
+/// the key is the user's call, `docs/design/roles/forms.md` §5). Offered
+/// next to the tool's own action, which keeps working; both names
+/// resolve to the same action.
+pub const TOGGLE: &str = "field.toggle";
+
+/// `spec` (a `Field(Bool)` at `id` in a form dialog) also offering its
+/// action under [`TOGGLE`]: the one name every bool field answers, so
+/// the palette and help reach it everywhere and one chord can be chosen
+/// later without touching the views. The tool's own id stays on the node
+/// and keeps working; the shared name is appended last and `Secondary`,
+/// so a press still runs what it ran before. Agents get `Never` (the
+/// `NodeAction` default).
+pub fn with_toggle(
+    spec: NodeSpec,
+    id: NodeId,
+    action: &Action,
+    resolve: &mut Vec<(NodeId, ActionName, Action)>,
+) -> NodeSpec {
+    resolve.push((id, ActionName::new(TOGGLE), action.clone()));
+    spec.action(NodeAction::new(TOGGLE, "Toggle", ActionKind::Secondary))
+}
 
 /// How one field is laid out (a layout hint, never in the tree).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -170,6 +247,20 @@ pub fn draw(
         ));
         frame.render_widget(Paragraph::new(Line::from(problem)), p);
         hits.place(p, node.id, Part::Body);
+    } else if let (Some(p), Some(d), true) =
+        (look.problem, node.description.as_ref(), is_path(&node.role))
+    {
+        // A path field's note (what the last Tab found), muted.
+        let mut note: Vec<Span> = look
+            .cue
+            .map(|_| Cue::Blank.span(theme))
+            .into_iter()
+            .collect();
+        note.push(Span::styled(
+            format!("{:i$}{}", "", d.text, i = usize::from(look.indent)),
+            muted,
+        ));
+        frame.render_widget(Paragraph::new(Line::from(note)), p);
     }
     let gesture = crate::dispatch::gesture(node, *actions, false);
     match gesture {
@@ -181,7 +272,10 @@ pub fn draw(
 #[cfg(test)]
 mod tests {
     use hexe_core::field::{FieldChoice, FieldKind};
-    use hexe_core::tree::{ActionKind, ActionName, NodeAction, NodeKey, NodeSpec, TreeText};
+    use hexe_core::tree::{
+        ActionKind, ActionName, AgentExposure, NodeAction, NodeId, NodeKey, NodeSpec, Role,
+        TreeText,
+    };
     use ratatui::backend::TestBackend;
     use ratatui::Terminal;
 
@@ -190,6 +284,38 @@ mod tests {
     use crate::hit::HitTarget;
     use crate::line_input::LineInput;
     use crate::tree::TreeBuilder;
+
+    /// The shared toggle name rides along the tool's own action: both
+    /// names offered, the alias appended last and `Secondary` with
+    /// agent `Never`, and the resolve table maps it to the same action.
+    #[test]
+    fn toggle_alias_keeps_the_tools_own_action_first() {
+        let mut resolve = Vec::new();
+        let spec = NodeSpec::new(
+            NodeKey::slot("f"),
+            Role::Field(FieldKind::Bool { default: false }),
+            TreeText::hexe("Literal"),
+        )
+        .action(NodeAction::new(
+            "mouse.x",
+            "Focus field",
+            ActionKind::Primary,
+        ));
+        let id = NodeId::root(&NodeKey::slot("root")).child(&NodeKey::slot("f"));
+        let spec = with_toggle(spec, id, &Action::Confirm, &mut resolve);
+        let tree = TreeBuilder::new().build(spec);
+        let Some(n) = tree.root() else {
+            panic!("no root");
+        };
+        let names: Vec<&str> = n.actions.iter().map(|a| a.name.as_str()).collect();
+        assert_eq!(names, ["mouse.x", TOGGLE], "{names:?}");
+        assert_eq!(n.actions[1].kind, ActionKind::Secondary);
+        assert_eq!(n.actions[1].agent, AgentExposure::Never);
+        assert_eq!(
+            resolve.as_slice(),
+            &[(id, ActionName::new(TOGGLE), Action::Confirm)]
+        );
+    }
 
     fn text_kind() -> FieldKind {
         FieldKind::Text {

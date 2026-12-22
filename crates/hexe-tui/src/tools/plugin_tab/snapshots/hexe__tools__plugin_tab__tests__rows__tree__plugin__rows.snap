@@ -1,0 +1,34 @@
+---
+source: crates/hexe-tui/src/tools/plugin_tab/tests_rows.rs
+assertion_line: 91
+expression: tree
+---
+Window "HEXE" #root
+  Place(plugin) plugin(host-notes)«Hosts seen» [focusable] {refresh plugin(host-notes)«Refresh» secondary, scan plugin(host-notes)«Scan» secondary, forget plugin(host-notes)«Forget» secondary, plugin_view.actions "Plugin actions" secondary} ctx=plugin-host-notes-hosts #plugin:host-notes:hosts
+    Label "◇ plugin" = plugin(host-notes)«host-notes» #owner
+    Button "Lens menu" = plugin(host-notes)«Hosts seen» {shell.lens_menu "Open lens menu" primary agent=read} #chip
+    Toolbar "Actions" #actions
+      Button plugin(host-notes)«Refresh» {refresh plugin(host-notes)«Refresh» primary} #plugin:host-notes:refresh
+      Button plugin(host-notes)«Scan» {scan plugin(host-notes)«Scan» primary} #plugin:host-notes:scan
+      Button plugin(host-notes)«Forget» {forget plugin(host-notes)«Forget» primary} #plugin:host-notes:forget
+      Button "⋯" {plugin_view.actions "Plugin actions" primary} #more
+    Split "Panes" #panes
+      Region plugin(host-notes)«Hosts» [focusable] ctx=list #ordinal:0
+        Table "Rows" count=3@0 #rows
+          Row "Header row" #header
+            ColumnHeader plugin(host-notes)«Host» #ordinal:0
+            ColumnHeader plugin(host-notes)«Scope» #ordinal:1
+          Row plugin(host-notes)«a.example» [focusable, focused, selected] {nav.confirm "Confirm" primary, scan plugin(host-notes)«Scan» secondary, forget plugin(host-notes)«Forget» secondary, graph.pivot_open "Pivot (next actions)" navigation agent=read} entity=host:a.example #plugin:host-notes:a.example
+            Cell plugin(host-notes)«Host» = plugin(host-notes)«a.example» #ordinal:0
+            Cell plugin(host-notes)«Scope» = plugin(host-notes)«in scope» #ordinal:1
+          Row plugin(host-notes)«b.example» [focusable] {nav.confirm "Confirm" primary, scan plugin(host-notes)«Scan» secondary, forget plugin(host-notes)«Forget» secondary, graph.pivot_open "Pivot (next actions)" navigation agent=read} entity=host:b.example #plugin:host-notes:b.example
+            Cell plugin(host-notes)«Host» = plugin(host-notes)«b.example» #ordinal:0
+            Cell plugin(host-notes)«Scope» = plugin(host-notes)«in scope» #ordinal:1
+          Row plugin(host-notes)«c.example» [focusable] {nav.confirm "Confirm" primary, scan plugin(host-notes)«Scan» secondary, forget plugin(host-notes)«Forget» secondary, graph.pivot_open "Pivot (next actions)" navigation agent=read} entity=host:c.example #plugin:host-notes:c.example
+            Cell plugin(host-notes)«Host» = plugin(host-notes)«c.example» #ordinal:0
+            Cell plugin(host-notes)«Scope» = plugin(host-notes)«in scope» #ordinal:1
+      Region plugin(host-notes)«Notes» [focusable] ctx=list #ordinal:1
+        List "Rows" count=2@0 #rows
+          ListItem plugin(host-notes)«first note» [focusable, selected] {nav.confirm "Confirm" primary} #plugin:host-notes:n1
+          ListItem plugin(host-notes)«a row without a key» — "no usable key" [focusable] #ordinal:1
+        Status "Rows fixed" = "1 row without a usable key" #fixed

@@ -11,12 +11,15 @@
 //! fn on_view_event(id, ev)   -> #{ model: <as view(id)>, effects: [ effect ] }
 //!
 //! pane    #{ kind: "list",      title, rows:  [ line ] }
+//!         #{ kind: "rows",      title, columns, empty: line,
+//!            rows: [ #{ key, cells: [ line ] | line: line, entity: "host:a.example", actions: [ "id" ] } ] }
 //!         #{ kind: "table",     title, columns: [ "Header" | #{ header, align } ], rows: [ [ line ] ] }
 //!         #{ kind: "text",      title, lines: [ line ] }
 //!         #{ kind: "key_value", title, pairs: [ [ label, line ] | #{ label, value } ] }
 //! line    "text" | 42 | #{ text, role } | [ "text" | #{ text, role } ]
 //! ev      #{ kind: "opened" | "closed" | "select" | "activate" | "invoke" | "input",
 //!            pane, row, action, text }
+//!         #{ kind: "row_select" | "row_activate" | "row_invoke", pane, key, action }  (about a `rows` pane)
 //! effect  #{ effect: "notify", text } | #{ effect: "recast", request, host, port, tls }
 //!         | #{ effect: "open_exchange", id } | #{ effect: "finding", title, severity, detail }
 //! ```
@@ -44,6 +47,15 @@
 //! model's caps, so [`ViewModel::clamp`] still sees that something was cut
 //! and flags it.
 //!
+//! The `rows` pane (plugin API 1.9, ST6.3) is a kind of its own, not new
+//! keys on a `list` row (a v1 row is a span map: a `key` in it would
+//! change an old script's tree). Any script may use it, a bare `.rhai`
+//! too (design D9 gates only defaults). A row that is not a map is the
+//! script's fault like any other unreadable row; a key, an entity or a row
+//! action that cannot stand is fixed and counted by the clamp
+//! ([`RowsPane`]), never a fault. A process plugin's answers are read by
+//! these same functions (PC8 §4.2), so its caps and refusals are these.
+//!
 //! The model's `rev` is the bridge's: a counter, so of two models the one
 //! made later is the newer. A script does not supply one.
 
@@ -62,6 +74,7 @@ use super::view::{
     ViewId, ViewModel, ViewProvider, ViewResponse, ViewSpec, MAX_ACTIONS, MAX_COLUMNS, MAX_EFFECTS,
     MAX_PANES, MAX_ROWS, MAX_SPANS, MAX_VIEWS_PER_PLUGIN,
 };
+use super::view::{ActionId, RowDecl, RowsPane, MAX_ENTITY_BYTES, MAX_ROW_KEY};
 
 /// Most view declarations read from one `views()` answer: the cap per
 /// plugin and room for the refusals that are worth showing.
@@ -195,6 +208,22 @@ fn event_map(event: &ViewEvent) -> Option<Map> {
             map.insert("text".into(), text.clone().into());
             "input"
         }
+        ViewEvent::RowSelect { pane, key } => {
+            map.insert("pane".into(), as_int(*pane).into());
+            map.insert("key".into(), key.clone().into());
+            "row_select"
+        }
+        ViewEvent::RowActivate { pane, key } => {
+            map.insert("pane".into(), as_int(*pane).into());
+            map.insert("key".into(), key.clone().into());
+            "row_activate"
+        }
+        ViewEvent::RowInvoke { pane, key, action } => {
+            map.insert("pane".into(), as_int(*pane).into());
+            map.insert("key".into(), key.clone().into());
+            map.insert("action".into(), action.as_str().to_owned().into());
+            "row_invoke"
+        }
         #[allow(unreachable_patterns)]
         _ => return None,
     };
@@ -327,6 +356,7 @@ fn pane_kind(name: &str) -> Option<PaneKind> {
         "table" => Some(PaneKind::Table),
         "text" => Some(PaneKind::Text),
         "key_value" | "keyvalue" | "kv" => Some(PaneKind::KeyValue),
+        "rows" => Some(PaneKind::Rows),
         _ => None,
     }
 }
@@ -439,6 +469,7 @@ fn pane(value: Dynamic) -> Result<PaneModel, String> {
                 .collect::<Result<Vec<_>, _>>()?;
             PaneModel::key_value(pairs)
         }
+        PaneKind::Rows => PaneModel::Rows(rows_pane(&map)?),
         // `PaneKind` is open: a kind added to it later has no reader here.
         #[allow(unreachable_patterns)]
         _ => return Ok(PaneModel::Unsupported { title, kind }),
@@ -454,7 +485,90 @@ fn set_title(model: &mut PaneModel, new: Option<String>) {
         | PaneModel::Text { title, .. }
         | PaneModel::KeyValue { title, .. }
         | PaneModel::Unsupported { title, .. } => *title = new,
+        PaneModel::Rows(r) => r.title = new,
+        // A kind a newer core adds keeps the title it was read with.
+        #[allow(unreachable_patterns)]
+        _ => {}
     }
+}
+
+/// A `rows` pane: its columns (none for a list), rows and empty line.
+fn rows_pane(map: &Map) -> Result<RowsPane, String> {
+    let columns = array_of(map, "columns")?
+        .unwrap_or_default()
+        .into_iter()
+        .take(MAX_COLUMNS + 1)
+        .map(column)
+        .collect::<Result<Vec<_>, _>>()?;
+    let rows = array_of(map, "rows")?
+        .unwrap_or_default()
+        .into_iter()
+        .take(MAX_ROWS + 1)
+        .map(row_decl)
+        .collect::<Result<Vec<_>, _>>()?;
+    let mut pane = RowsPane::table(columns, rows);
+    pane.empty = match map.get("empty") {
+        None => None,
+        Some(d) if d.is_unit() => None,
+        Some(d) => Some(line(d)?),
+    };
+    Ok(pane)
+}
+
+/// Text of a scalar a script may use as a key or a ref: a string or a
+/// number; `None` for anything else. At most `max + 1` bytes are kept, so
+/// the clamp still sees an over-long one.
+fn scalar_text(value: Option<&Dynamic>, max: usize) -> Option<String> {
+    let value = value?;
+    let mut text = if value.is_string() {
+        value.clone().into_string().ok()?
+    } else if value.is_int() {
+        value.to_string()
+    } else {
+        return None;
+    };
+    if text.len() > max + 1 {
+        let mut at = max + 1;
+        while at > 0 && !text.is_char_boundary(at) {
+            at -= 1;
+        }
+        text.truncate(at);
+    }
+    Some(text)
+}
+
+/// One row of a `rows` pane: `#{ key, cells | line, entity, actions }`.
+fn row_decl(value: Dynamic) -> Result<RowDecl, String> {
+    let Some(map) = value.try_cast::<Map>() else {
+        return Err("a `rows` row is a `#{ key, cells, entity, actions }` map".to_owned());
+    };
+    // A key that is no text is a missing key: the clamp counts it.
+    let key = scalar_text(map.get("key"), MAX_ROW_KEY).unwrap_or_default();
+    let cells = match (array_of(&map, "cells")?, map.get("line")) {
+        (Some(cells), _) => cells
+            .iter()
+            .take(MAX_COLUMNS + 1)
+            .map(line)
+            .collect::<Result<Vec<_>, _>>()?,
+        (None, Some(l)) => vec![line(l)?],
+        (None, None) => Vec::new(),
+    };
+    let mut row = RowDecl::new(key, cells);
+    // An entity that is no text is a bad ref: kept as text the clamp drops.
+    row.entity = match map.get("entity") {
+        None => None,
+        Some(d) if d.is_unit() => None,
+        Some(d) => Some(scalar_text(Some(d), MAX_ENTITY_BYTES).unwrap_or_default()),
+    };
+    row.actions = array_of(&map, "actions")?
+        .unwrap_or_default()
+        .into_iter()
+        .take(MAX_ACTIONS + 1)
+        // An id that is no text cannot name an action: the clamp drops
+        // and counts it.
+        .map(|d| ActionId(d.into_string().unwrap_or_default()))
+        .collect();
+    Ok(row)
 }
 
 /// A table column: its header, or `#{ header, align }`.

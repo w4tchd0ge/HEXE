@@ -568,6 +568,12 @@ Code-shape blockers (flagged, not worked around):
 
 ### 6.2 Apprentice: window and lens (AP0, 2026-11-18; built in AP2/AP3)
 
+> **Post-ST rework [AP7], build after ST5:** `apprentice.md` §17 makes the
+> lens the one Apprentice view (`conversation`, `inbox`, `activity`,
+> `context`, `cage`, `memory`, `run`) and, as recommended there, retires the
+> window and the sheet: `apprentice.toggle` opens the lens and goes back.
+> This section describes what runs until AP7 is built.
+
 > **As built in AP2 (2026-11-18):** the window and the sheet replace the
 > right-hand drawer (`crate::apprentice`, `Overlay::Apprentice(Window)`,
 > `Context::Apprentice`, plus `Context::ApprenticePrompt` for AP6's prompt). The
@@ -830,6 +836,34 @@ tab has an empty state (section 3); (2) every action keyboard+mouse
 (section 8); (3) nothing hidden: palette, help, status chips, header chips;
 (4) consistent: lists use `[list]` bare keys, editors use chords only;
 (5) 80x24 and 200x60 addressed in section 9.
+
+## 11. Dropdown menus and their shortcut style [UA7] — build after ST5
+
+The rule is `interaction.md` §8.2 (mnemonic letter in the Go to menu's
+`letter_style`, chords in `key_label()`, keys in footers set off from their
+verbs). This is the inventory it applies to, read from the code on main
+`91d6daea` (2026-12-19): every surface below opens an `Overlay::Menu`
+drawn by `ui/menu.rs`, so one renderer change reaches all of them.
+
+| Menu | Opened by | Built in |
+|---|---|---|
+| Pane context menus (Traffic, Recast request/response, editors, lists) | right press, `{nav.context_menu}` | `app.rs::open_menu`, each tool's `context_menu()` |
+| Pivot popup (`.`) and the pivot rows of every context menu | `{graph.pivot_open}`, right press on an entity | `app.rs`, rows from `hexe-core` `graph/pivot.rs` |
+| Recast: tab menu, method picker (K1), group mode chip, template change, Render view | bar buttons, rule items, tab right press | `tools/recast.rs`, `tools/recast/template.rs`, `render_view::menu_entries` |
+| Insertion dropdown and families menu | point click, `Enter` on a hot point | `tools/insertion/mod.rs` |
+| Quick Cast list (with footer) | `{scan.quick_cast}` | `tools/quick_cast.rs` |
+| Map / Target: row menus, `Run ▸`, services, batch picker, certificate names, Edit command choices | row right press, buttons | `tools/target/{mod,run,batch,surface_ops,cert_names,edit_command}.rs`, `tools/target/services/menu.rs` |
+| Findings tool menus (row, status choice) | row, status field | `tools/findings/mod.rs` |
+| Transmuter and recipe menus | step rows, pickers | `tools/transmuter/{mod,recipe/mod}.rs` |
+| Scry, Canary, Apprentice inbox, Extensions rows, plugin tab actions | row right press | `tools/{scry,canary,apprentice,extensions,plugin_tab}/mod.rs` |
+| Settings menus, Hooks menu (with a title chip) | row right press | `tools/settings/mod.rs`, `hooks/app.rs` |
+| Stats-bar and status-chip menus (project name, Apprentice chip), the Apprentice `about` menu | click / right press on the chip | `app.rs`, `apprentice/app_window.rs` |
+| Tutorial and project-picker menus | their rows | `tutorial/app_*.rs`, `project_picker.rs` |
+
+Plus one dropdown with its own renderer: the **findings dropdown** under the
+stats bar (`ui/findings_menu.rs`, `Overlay::Findings`), whose bottom-edge
+key line gets the footer rule of §8.2. The quick menus (`ui/quick_menu.rs`)
+are the reference and do not change. Checklist: **UA7**, `depends: ST5`.
 
 ## Tutorial checklist (pivot rows listed once, QA-2321, 2026-11-20)
 

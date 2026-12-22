@@ -142,6 +142,15 @@ fn canary_empty(app: &mut App) {
     app.act(LensView::Canary.action());
 }
 
+/// The one-line field dialog (new label, rename, add a chain, pair): a
+/// bare `TextInput` under the dialog, which no scenario opened before.
+fn canary_field(app: &mut App) {
+    app.act(LensView::Canary.action());
+    app.act(Action::Canary(
+        crate::tools::canary::actions::CanaryCmd::New,
+    ));
+}
+
 fn settings(app: &mut App) {
     app.act(Action::SelectTab(ToolId::Settings.tab()));
 }
@@ -213,6 +222,12 @@ pub fn scenarios() -> Vec<Scenario> {
             oracle_detail,
         ),
         sc("signals", "canary-empty", "signals-canary", canary_empty),
+        sc(
+            "signals",
+            "canary-field-dialog",
+            "signals-canary",
+            canary_field,
+        ),
         sc("settings", "sections", "settings", settings),
         sc("settings", "section-focused", "settings", settings_section),
         sc("extensions", "list", "extensions", extensions),

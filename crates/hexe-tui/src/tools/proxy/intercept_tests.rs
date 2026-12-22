@@ -6,7 +6,8 @@ use std::time::{Duration, UNIX_EPOCH};
 
 use hexe_core::http::{HttpMessage, MessageKind};
 use hexe_core::intercept::{
-    InterceptAction, InterceptError, InterceptId, InterceptKind, InterceptSummary,
+    forward_length_update, InterceptAction, InterceptError, InterceptId, InterceptKind,
+    InterceptSummary, LengthUpdate,
 };
 use hexe_core::net::{parse_authority, Scheme, Target};
 use hexe_core::proxy::ExchangeId;
@@ -40,6 +41,8 @@ struct Fake {
     responses: Cell<bool>,
     queue: RefCell<Vec<(InterceptSummary, HttpMessage)>>,
     calls: RefCell<Vec<Call>>,
+    /// `[proxy] intercept_update_content_length = false`.
+    length_off: Cell<bool>,
 }
 
 impl Fake {
@@ -91,16 +94,32 @@ impl InterceptApi for Fake {
             .find(|(s, _)| s.id == id)
             .map(|(_, m)| m.clone())
     }
-    fn forward(&self, id: InterceptId, edited: Option<HttpMessage>) -> Result<(), InterceptError> {
+    fn forward(
+        &self,
+        id: InterceptId,
+        edited: Option<HttpMessage>,
+    ) -> Result<Option<LengthUpdate>, InterceptError> {
         if edited.as_ref().is_some_and(HttpMessage::is_empty) {
             return Err(InterceptError::EmptyEdit(id));
         }
+        let method = self
+            .queue
+            .borrow()
+            .iter()
+            .find(|(s, _)| s.id == id)
+            .map(|(s, _)| s.method.clone());
         if !self.remove(id) {
             return Err(InterceptError::NotQueued(id));
         }
+        // What the engine reports (its rewrite is tested in core); the
+        // call records the bytes the view handed over.
+        let update = edited
+            .as_ref()
+            .filter(|_| !self.length_off.get())
+            .and_then(|m| forward_length_update(m, method.as_deref().unwrap_or("")));
         let bytes = edited.map(|m| m.as_bytes().to_vec());
         self.calls.borrow_mut().push(Call::Forward(id, bytes));
-        Ok(())
+        Ok(update)
     }
     fn drop(&self, id: InterceptId) -> Result<(), InterceptError> {
         if !self.remove(id) {
@@ -156,6 +175,7 @@ fn summary(id: u64, kind: InterceptKind, msg: &HttpMessage, url: &str) -> Interc
         status: msg.status_code(),
         length: msg.len(),
         queued_at: UNIX_EPOCH + Duration::from_secs(1_700_000_000 + id),
+        rewritten_by: Vec::new(),
     }
 }
 
@@ -873,6 +893,45 @@ fn fix_content_length_is_one_visible_undoable_edit() {
     );
 }
 
+/// User request 2026-12-15: with `[proxy] intercept_update_content_length`
+/// on (the default) the caveat says what forward will send and the toast
+/// names the change; off, the C5 warning and its fix key come back.
+#[test]
+fn an_edited_length_is_updated_on_forward_and_said() {
+    let end = Action::Key(KeyChord::new(
+        Mods {
+            ctrl: true,
+            ..Mods::NONE
+        },
+        Key::End,
+    ));
+    let (fake, mut p) = one_pending();
+    assert!(p.intercept.auto_length());
+    act(&mut p, &fake, end.clone());
+    type_text(&mut p, &fake, "yz");
+    let l = p.intercept.current_loaded().expect("loaded");
+    assert_eq!(
+        l.length_update.map(|u| u.note()).as_deref(),
+        Some("Content-Length 12 → 14")
+    );
+    let (_, said) = act(&mut p, &fake, Action::Forward);
+    assert_eq!(toasts(&said), ["Forwarded edited · Content-Length 12 → 14"]);
+
+    // Switched off: no update is reported, the plain toast.
+    let (fake, mut p) = one_pending();
+    fake.length_off.set(true);
+    p.intercept.set_auto_length(false);
+    act(&mut p, &fake, end);
+    type_text(&mut p, &fake, "yz");
+    let (_, said) = act(&mut p, &fake, Action::Forward);
+    assert!(
+        toasts(&said)
+            .first()
+            .is_some_and(|t| t.starts_with("Forwarded edited POST")),
+        "{said:?}"
+    );
+}
+
 #[test]
 fn a_bodiless_response_is_not_offered_the_length_fix() {
     let fake = Fake::on();
@@ -1096,8 +1155,9 @@ fn forward_from_another_tool_only_says_where_to_go() {
     assert_eq!(toast(&s).as_deref(), Some("Nothing intercepted"));
 
     s.handle_notice(queued(1));
-    // Ctrl+F reaches the app from the Recast editor (QA-21: it was a dead
-    // key there) and only points the way.
+    // Regression (user decision 2026-12-21): Ctrl+F is Find, in the
+    // Recast editor too; it no longer forwards anything. Forward (the
+    // palette's, outside Proxy) only points the way.
     let chord = |c: &str| match c.parse::<KeyChord>() {
         Ok(k) => k,
         Err(e) => panic!("{e}"),
@@ -1105,6 +1165,15 @@ fn forward_from_another_tool_only_says_where_to_go() {
     let chain = [Context::Editor, Context::Recast];
     assert_eq!(
         s.keymap.lookup(&chain, &chord("ctrl+f")),
+        Some(&Action::Find(crate::action::FindCmd::Open))
+    );
+    assert_eq!(
+        s.keymap.lookup(&chain, &chord("ctrl+space")),
+        Some(&Action::CastRequest)
+    );
+    assert_eq!(
+        s.keymap
+            .lookup(&[Context::Editor, Context::Proxy], &chord("ctrl+space")),
         Some(&Action::Forward)
     );
     s.apply(Action::Forward);
@@ -1374,7 +1443,7 @@ fn snapshot_one_pending_request() {
         let (screen, hits) = draw(&mut s, w, h);
         assert!(screen.contains("Intercept · request 1 of 1"), "{screen}");
         assert!(screen.contains("POST /login HTTP/1.1"), "{screen}");
-        assert!(screen.contains("^F forward"), "{screen}");
+        assert!(screen.contains("^Space forward"), "{screen}");
         // The buttons fire on release and carry the item id.
         let fwd = HitTarget::ReleaseButton(Box::new(Action::Intercept(InterceptCmd::ForwardItem(
             InterceptId(1),
@@ -1448,6 +1517,9 @@ fn snapshot_a_response_and_a_queue() {
 #[test]
 fn snapshot_framing_warning() {
     let (fake, mut p) = one_pending();
+    // `[proxy] intercept_update_content_length = false`: the edit goes as
+    // typed, so the warning stands.
+    p.intercept.set_auto_length(false);
     act(
         &mut p,
         &fake,
@@ -1476,8 +1548,59 @@ fn snapshot_framing_warning() {
     assert!(rule.contains("! Content-Length 12 ≠ body 16"), "{screen}");
     // QA-2750: the held request's way on stays on the status line.
     let last = screen.lines().last().unwrap_or_default();
-    assert!(last.contains("^F forward · ^D drop"), "{screen}");
+    assert!(last.contains("^Space forward · ^D drop"), "{screen}");
     insta::assert_snapshot!("intercept_framing_warning_80x24", screen);
+}
+
+/// The palette toggle is the app's (it flips the engine and saves the
+/// setting); Proxy only mirrors what the app hands it.
+#[test]
+fn the_length_toggle_is_the_apps_and_the_view_mirrors_it() {
+    let (fake, mut p) = one_pending();
+    let toggle = Action::Intercept(InterceptCmd::ToggleAutoLength);
+    assert!(matches!(act(&mut p, &fake, toggle).0, Handled::No));
+    assert!(p.intercept.auto_length());
+    act(
+        &mut p,
+        &fake,
+        Action::Intercept(InterceptCmd::SetAutoLength(false)),
+    );
+    assert!(!p.intercept.auto_length());
+    assert_eq!(
+        crate::app::intercept_length_app::toggled_text(false, true),
+        "Content-Length on forward: off · this session"
+    );
+}
+
+/// User request 2026-12-15: with the update on forward on (the default)
+/// the Held rule says what forward will send, as a note, not a warning.
+#[test]
+fn snapshot_length_updated_on_forward() {
+    let (fake, mut p) = one_pending();
+    act(
+        &mut p,
+        &fake,
+        Action::Key(KeyChord::new(
+            Mods {
+                ctrl: true,
+                ..Mods::NONE
+            },
+            Key::End,
+        )),
+    );
+    type_text(&mut p, &fake, "&y=1");
+    let mut s = state_with(p, true);
+    let (screen, _) = draw(&mut s, 80, 24);
+    let rule = screen
+        .lines()
+        .find(|l| l.contains("· edited"))
+        .unwrap_or_default();
+    assert!(
+        rule.contains("Content-Length 12 → 16 on forward"),
+        "{screen}"
+    );
+    assert!(!screen.contains("connection will close"), "{screen}");
+    insta::assert_snapshot!("intercept_length_on_forward_80x24", screen);
 }
 
 /// QA-2103 (shell.md L9): under the lens shell Held's focused editor shows
@@ -1512,11 +1635,14 @@ fn held_editor_status_is_in_the_status_line() {
         )),
     );
     type_text(&mut p, &fake, "&y=1");
+    // Sent as typed, so the framing warning stands.
+    p.intercept.set_auto_length(false);
     let mut s = lens(state_with(p, true));
     s.apply(Action::Intercept(InterceptCmd::ShowIntercept));
     let (screen, _) = draw(&mut s, 120, 40);
     let last = screen.lines().last().unwrap_or_default();
-    assert!(last.contains("! Content-Length"), "{last}");
+    // (Cut at 120 cells beside the longer forward chord.)
+    assert!(last.contains("! Content-Len"), "{last}");
     assert!(
         !screen.lines().take(39).any(|l| l.contains("Ln ")),
         "{screen}"
@@ -1577,10 +1703,10 @@ fn snapshot_60x16_shows_forward_in_the_status_bar() {
     let (screen, hits) = draw(&mut s, 60, 16);
     let last = screen.lines().last().unwrap_or_default().to_owned();
     // Rule 5: the pane name went before the first tool hint did.
-    // QA-2761 (U8): below 64 cells the held keys read `^F fwd · ^D drop`
+    // QA-2761 (U8): below 64 cells the held keys read `^Space fwd · ^D drop`
     // and outrank `^G go to` (3 cells short beside it; Go to stays in the
     // menus and help).
-    assert!(last.contains("^F fwd · ^D drop"), "{last}");
+    assert!(last.contains("^Space fwd · ^D drop"), "{last}");
     assert!(!last.contains("^G go to"), "{last}");
     assert!(!last.contains("› Intercept"), "{last}");
     // Rule 4: two blank cells before the first hint.
@@ -1606,14 +1732,14 @@ fn snapshot_60x16_shows_forward_in_the_status_bar() {
     let (screen, _) = draw(&mut s, 80, 24);
     let last = screen.lines().last().unwrap_or_default().to_owned();
     assert!(!last.contains("› Intercept"), "{last}");
-    assert!(last.contains("^F forward · ^D drop"), "{last}");
+    assert!(last.contains("^Space forward · ^D drop"), "{last}");
     // The lens left segment names the lens (`Held`), not `Proxy ›
     // Intercept`; with room the held request's keys still lead.
     let (screen, _) = draw(&mut s, 200, 24);
     let last = screen.lines().last().unwrap_or_default().to_owned();
     assert!(last.starts_with(" Held"), "{last}");
     assert!(
-        last.contains("^F forward") && last.contains("^D drop"),
+        last.contains("^Space forward") && last.contains("^D drop"),
         "{last}"
     );
 }
@@ -2489,4 +2615,153 @@ fn snapshot_intercept_editor_menu_overflow_80x24() {
     app.click(cx_, cy);
     let screen = app.screen();
     assert!(screen.contains("▴ "), "scrolled: {screen}");
+}
+
+/// MR: a held request the proxy's rules already changed says which rules
+/// on its title (what the user edits is what is sent).
+#[test]
+fn a_held_request_names_the_rules_that_changed_it() {
+    let fake = Fake::on();
+    let mut p = shown(&fake);
+    let msg = HttpMessage::request(LOGIN.to_vec());
+    let mut s = summary(1, InterceptKind::Request, &msg, "http://example.com/login");
+    s.rewritten_by = vec!["no-gzip".to_owned()];
+    park(&mut p, &fake, s, msg);
+    let mut st = state_with(p, true);
+    let (screen, _) = draw(&mut st, 120, 40);
+    assert!(
+        screen.contains("Intercept · request 1 of 1 · rule no-gzip applied"),
+        "{screen}"
+    );
+}
+
+// ---- the semantic tree (ST5 lane C) ----------------------------------------
+
+/// Held on the semantic tree (`intercept_render.rs`, schema in
+/// `docs/ux/intercept.md` "Tree schema"): the chain is the pane chain in
+/// every state, every node action resolves, the snapshot, and the drawn
+/// bar and rows are nodes in the layout map.
+mod held_tree {
+    use super::*;
+    use crate::dispatch::View as TreeView;
+    use hexe_core::tree::{NodeKey, NodeState};
+
+    fn view_of(p: &Proxy) -> TreeView {
+        TreeView::ported(p.tree())
+    }
+
+    /// Behaviour unchanged: in every state the tree's focus path gives the
+    /// keymap chain the pane chain gave.
+    #[test]
+    fn the_chain_is_the_pane_chain_in_every_state() {
+        let fake = Fake::on();
+        let mut p = shown(&fake);
+        let check = |p: &Proxy, what: &str| {
+            assert_eq!(view_of(p).chain(), p.focus_chain(), "{what}");
+        };
+        for pane in [MESSAGE, QUEUE] {
+            p.intercept.panes_mut().set_focus(pane);
+            check(&p, &format!("empty, pane {pane}"));
+        }
+        park_get(&mut p, &fake, 1, "/a");
+        park_get(&mut p, &fake, 2, "/b");
+        for pane in [MESSAGE, QUEUE] {
+            p.intercept.panes_mut().set_focus(pane);
+            check(&p, &format!("two held, pane {pane}"));
+        }
+    }
+
+    /// Every node action resolves; the focused Pending row is the current
+    /// item; the bar's sending buttons are never offered to agents.
+    #[test]
+    fn every_node_action_resolves_and_nothing_is_an_agents() {
+        let fake = Fake::on();
+        let mut p = shown(&fake);
+        park_get(&mut p, &fake, 1, "/a");
+        park_get(&mut p, &fake, 2, "/b");
+        p.intercept.panes_mut().set_focus(QUEUE);
+        let v = view_of(&p);
+        let tree = v.tree();
+        assert_eq!(tree.problems(), [], "build problems");
+        let mut n = 0;
+        for node in tree.preorder() {
+            for a in &node.actions {
+                assert!(
+                    v.resolve(node.id, a.name.as_str()).is_some(),
+                    "{:?}",
+                    a.name
+                );
+                // The message role's bottom bar: find is `read`.
+                if crate::ui::roles::message::find::agent_readable(a.name.as_str()) {
+                    continue;
+                }
+                assert_eq!(a.agent, hexe_core::tree::AgentExposure::Never);
+                // (The bar's replace and options: counted by its own tests.)
+                if a.name.as_str().starts_with("find.") {
+                    continue;
+                }
+                n += 1;
+            }
+        }
+        assert_eq!(n, 5, "the bar's five buttons");
+        let focus = v.focus();
+        let last = focus.last().map(|n| n.key.clone());
+        assert_eq!(last, Some(NodeKey::Intercept(InterceptId(1))));
+    }
+
+    /// Nothing held: Forward and Drop are disabled, so their keys and
+    /// presses offer nothing from the tree.
+    #[test]
+    fn nothing_held_disables_forward_and_drop() {
+        let fake = Fake::on();
+        let p = shown(&fake);
+        let v = view_of(&p);
+        for key in ["forward", "drop"] {
+            let n = v
+                .tree()
+                .preorder()
+                .find(|n| n.key == NodeKey::slot(key))
+                .unwrap_or_else(|| panic!("{key}"));
+            assert!(n.state.contains(NodeState::DISABLED), "{key}");
+        }
+    }
+
+    /// The tree of two held requests, the head in the editor.
+    #[test]
+    fn tree_snapshot() {
+        let fake = Fake::on();
+        let mut p = shown(&fake);
+        park_get(&mut p, &fake, 1, "/a");
+        park_get(&mut p, &fake, 2, "/b?q=1");
+        let v = view_of(&p);
+        insta::assert_snapshot!("tree__held__two_held", crate::tree::snapshot(v.tree()));
+    }
+
+    /// The drawn frame places the bar's buttons, the message and each
+    /// Pending row as nodes in the layout map.
+    #[test]
+    fn the_drawn_view_places_its_nodes() {
+        let fake = Fake::on();
+        let mut p = shown(&fake);
+        park_get(&mut p, &fake, 1, "/a");
+        park_get(&mut p, &fake, 2, "/b");
+        let mut s = state_with(p, true);
+        let (screen, hits) = draw(&mut s, 100, 30);
+        let placed = hits.layout().len();
+        assert!(placed >= 5 + 1 + 2, "{placed} placed\n{screen}");
+        assert!(screen.contains("Pending · 2"), "{screen}");
+    }
+
+    /// Regression (real-app run): with the Pending list focused on its
+    /// current row, its rule is the focused one (`━ ▸ Pending`).
+    #[test]
+    fn a_focused_pending_row_marks_the_pending_rule() {
+        let fake = Fake::on();
+        let mut p = shown(&fake);
+        park_get(&mut p, &fake, 1, "/a");
+        p.intercept.panes_mut().set_focus(QUEUE);
+        let mut s = state_with(p, true);
+        let (screen, _) = draw(&mut s, 100, 30);
+        assert!(screen.contains("━ ▸ Pending · 1"), "{screen}");
+    }
 }

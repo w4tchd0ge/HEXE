@@ -1,0 +1,48 @@
+---
+source: crates/hexe-tui/src/tools/target/nodes_tests.rs
+assertion_line: 200
+expression: tree
+---
+Window "HEXE" #root
+  Lens(map) "Map" = "services" ctx=target #map
+    Region "URLs" [focusable] ctx=services #urls
+      Group "URLs" ctx=list #list
+        Table "URL table" [focusable] ctx=service_urls count=12@0 #table
+          Row "Columns" #header
+            ColumnHeader "St" {target.urls.sort_by.status "Sort URLs by status" primary agent=read} #status
+            ColumnHeader "Size" {target.urls.sort_by.size "Sort URLs by size" primary agent=read} #size
+            ColumnHeader "Words" {target.urls.sort_by.words "Sort URLs by words" primary agent=read} #words
+            ColumnHeader "Lines" {target.urls.sort_by.lines "Sort URLs by lines" primary agent=read} #lines
+            ColumnHeader "Type" {target.urls.sort_by.type "Sort URLs by type" primary agent=read} #type
+            ColumnHeader "Path" [selected] {target.urls.sort_by.path "Sort URLs by path" primary agent=read} #path
+          Row «https://www.example/.git/config» [focusable, focused, selected] #url-6
+          Row «https://www.example/.htaccess» #url-7
+          Row «https://www.example/admin» #url-5
+          Row «https://www.example/api/users.json» #url-3
+          Row «https://www.example/backup.zip» #url-12
+          Row «https://www.example/boom» #url-9
+          Row «https://www.example/login» #url-4
+          Row «https://www.example/p2» #url-1
+          Row «https://www.example/p10» #url-2
+          Row «https://www.example/robots.txt» #url-10
+          Row «https://www.example/server-status» #url-8
+          Row «https://www.example/x%E2%80%AEgpj.exe» #url-11
+    Region "Detail" [focusable] ctx=services #detail
+      Document "Service detail" [focusable, read-only] ctx=list #detail
+    Toolbar "Controls" #controls
+      Button "Toggle URL filter: 2xx" {target.urls.filter.2xx "Toggle URL filter: 2xx" primary} #target.urls.filter.2xx-6333250c
+      Button "Toggle URL filter: 3xx" {target.urls.filter.3xx "Toggle URL filter: 3xx" primary} #target.urls.filter.3xx-a833958a
+      Button "Toggle URL filter: 401/403" {target.urls.filter.denied "Toggle URL filter: 401/403" primary} #target.urls.filter.denied-24631e99
+      Button "Toggle URL filter: 5xx" {target.urls.filter.5xx "Toggle URL filter: 5xx" primary} #target.urls.filter.5xx-8afee051
+      Button "Toggle URL filter: new" {target.urls.filter.new "Toggle URL filter: new" primary} #target.urls.filter.new-96c4a790
+      Button "Search or filter" {nav.search "Search or filter" primary} #nav.search-619ac0c9
+      Button "Sort URLs by status" {target.urls.sort_by.status "Sort URLs by status" primary agent=read} #target.urls.sort_by.status-1935dba1
+      Button "Sort URLs by size" {target.urls.sort_by.size "Sort URLs by size" primary agent=read} #target.urls.sort_by.size-4daf7072
+      Button "Sort URLs by words" {target.urls.sort_by.words "Sort URLs by words" primary agent=read} #target.urls.sort_by.words-054ccf30
+      Button "Sort URLs by lines" {target.urls.sort_by.lines "Sort URLs by lines" primary agent=read} #target.urls.sort_by.lines-40b6cb52
+      Button "Sort URLs by type" {target.urls.sort_by.type "Sort URLs by type" primary agent=read} #target.urls.sort_by.type-68b693df
+      Button "Sort URLs by path" {target.urls.sort_by.path "Sort URLs by path" primary agent=read} #target.urls.sort_by.path-e972404c
+      Button "Show URL in site map" {target.urls.show_in_site_map "Show URL in site map" primary} #target.urls.show_in_site_map-d0f3870e
+      Button "Show site map" {target.show_site_map "Show site map" primary} #target.show_site_map-b4aaaddf
+      Button "Show scope rules" {target.show_scope "Show scope rules" primary} #target.show_scope-e3c113ea
+      Button "Show credentials" {target.show_credentials "Show credentials" primary} #target.show_credentials-414c59fc

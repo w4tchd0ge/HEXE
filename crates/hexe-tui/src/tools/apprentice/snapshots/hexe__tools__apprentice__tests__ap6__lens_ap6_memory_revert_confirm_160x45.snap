@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/apprentice/ap6_tests.rs
-assertion_line: 358
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                ◆ temporary 
+ intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                         findings 0 │ ◆ temporary 
  ◆ temporary     │ inbox  thread  activity  cage  memory                                                                                                  1 new 
                  │ your pentest data never leaves this box                                                                                                      
   Traffic      – │ temporary project · handoffs are not kept                                                                                                    
@@ -13,11 +12,11 @@ expression: app.screen()
   Signals      0 │                                                                                                                                              
   Jobs         0 │ 1 proposal waiting for you                                                                                                                   
                  │ MEMORY.md                write · 2 changed line(s)                                                                                           
-                 │                                                                                                                                              
-  Bench          │ Temporary project · its memory is deleted with it.                                                                                           
-  Recast       0 │ 2 file(s) · 343 B                                                                                                                            
-  Ritual       0 │▸MEMORY.md                     33 B  current (abc123def456)  3 m  2 kept                                                                      
-  Scanner      0 │ auth.md                      310 B  current (77aa88bb99cc)  3 m  0 kept                                                                      
+  Bench          │                                                                                                                                              
+  Recast       0 │ Temporary project · its memory is deleted with it.                                                                                           
+  Ritual       0 │ 2 file(s) · 343 B                                                                                                                            
+  Scanner      0 │▸MEMORY.md                     33 B  current (abc123def456)  3 m  2 kept                                                                      
+                 │ auth.md                      310 B  current (77aa88bb99cc)  3 m  0 kept                                                                      
                  │                                                                                                                                              
                  │ Versions of MEMORY.md                                                                                                                        
                  │ current (abc123def456)                                                                                                                       
@@ -39,12 +38,12 @@ expression: app.screen()
                  │                                                                                                                                              
                  │                                                                                                                                              
                  │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
 ▸ Apprentice   1 │                                                                                                                                              
   ● T1 · local   │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-  Proxy          │                                                                                                                                              
-  ○ 127.0.0.1    │                                                                                                                                              
-    :8080        │                                                                                                                                              
-  Intercept off  │                                                                                                                                              
  Apprentice › Revert the memory file │ Intercept off

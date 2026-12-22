@@ -898,7 +898,7 @@ async fn anchor_then_history_prev_then_compare() {
     assert!(app.state.scry_anchor.is_some());
     let screen = app.screen();
     assert!(
-        screen.contains("Response · A · "),
+        screen.contains("Response · A "),
         "badge on the response: {screen}"
     );
     assert!(screen.contains(" A set · "), "status chip: {screen}");
@@ -930,7 +930,11 @@ async fn the_anchor_spans_tabs_and_survives_closing_its_tab() {
     let mut app = recast_app();
     app.keys("ctrl+, shift+f12 ctrl+.");
     // Tab 2 is shown; tab 1 holds A (badged in the strip).
-    assert!(app.screen().contains("/api/login ·A "), "{}", app.screen());
+    assert!(
+        app.screen().contains("1 POST   /api/login     ·A ×2"),
+        "{}",
+        app.screen()
+    );
     app.keys("ctrl+f12");
     let s = scry(&app);
     assert!(s.b.label.contains("GET /other · #1 · 500"), "{}", s.b.label);

@@ -117,7 +117,7 @@ fn acceptance_7_edit_decoded_by_mouse() {
     // 80×24: one column, no rail; 160×45: the rail beside Recast.
     for (w, h) in [(80, 24), (160, 45)] {
         let mut app = lens_at(tab_of(SEARCH), w, h);
-        click_text(&mut app, "[ Cast Settings ]");
+        click_text(&mut app, "Cast Settings");
         let before = request_bytes(rc(&app));
         let span = select(&mut app, b"%3Cscript%3E");
         let screen = app.screen();
@@ -192,9 +192,10 @@ fn edit_decoded_by_keyboard() {
     }
 }
 
-/// With the rail beside Recast (160×45), Tab runs request → response →
-/// Cast Settings → rail → request, and Shift+Tab the other way (the rail
-/// took focus from the response before, so Cast Settings was skipped).
+/// With the tab list beside Recast (160×45), Tab runs request → response
+/// → Cast Settings → tab list → request, and Shift+Tab the other way (the
+/// left bar took focus from the response before, so Cast Settings was
+/// skipped).
 #[test]
 fn tab_reaches_cast_settings_before_the_rail() {
     let mut app = lens_at(tab_of(SEARCH), 160, 45);
@@ -202,6 +203,8 @@ fn tab_reaches_cast_settings_before_the_rail() {
     let at = |app: &App| -> &'static str {
         if app.state.rail_focused() {
             "rail"
+        } else if rc(app).list.has_keys() {
+            "list"
         } else if rc(app).settings.focused {
             "settings"
         } else if rc(app).panes.focus() == REQUEST {
@@ -215,13 +218,13 @@ fn tab_reaches_cast_settings_before_the_rail() {
         app.keys("tab");
         seen.push(at(&app));
     }
-    assert_eq!(seen, ["request", "response", "settings", "rail", "request"]);
+    assert_eq!(seen, ["request", "response", "settings", "list", "request"]);
     let mut back = Vec::new();
     for _ in 0..4 {
         app.keys("shift+tab");
         back.push(at(&app));
     }
-    assert_eq!(back, ["rail", "settings", "response", "request"]);
+    assert_eq!(back, ["list", "settings", "response", "request"]);
 }
 
 /// Edit decoded round trips through every invertible layer, nested ones
@@ -439,6 +442,10 @@ fn edit_decoded_field_snapshot() {
 #[test]
 fn plain_http_with_http2_says_so() {
     let mut app = lens_at(tab_of(SEARCH), 120, 40);
+    // The left bar hidden: Recast has the 120 cells to itself.
+    app.act(Action::Shell(
+        crate::shell::quick_menu::ShellCmd::RailToggle,
+    ));
     app.keys("shift+f7");
     app.act(Action::CastSettings(CastSettingsCmd::SetHttp2(true)));
     app.act(Action::CastSettings(CastSettingsCmd::ViewOptions));
@@ -502,7 +509,7 @@ fn copy_decoded_copies_the_marked_layer() {
 #[test]
 fn views_and_rows_by_mouse_and_keys() {
     let mut app = lens_at(tab_of(SEARCH), 160, 45);
-    click_text(&mut app, "[ Cast Settings ]");
+    click_text(&mut app, "Cast Settings");
     assert!(app.screen().contains("Query 2"), "{}", app.screen());
     click_text(&mut app, "sort = price");
     let sel = active_ui(rc(&app)).request.selected_bytes().to_vec();
@@ -544,7 +551,7 @@ fn views_and_rows_by_mouse_and_keys() {
 #[test]
 fn options_by_mouse_persist_and_old_files_load() {
     let mut app = lens_at(tab_of(SEARCH), 160, 45);
-    click_text(&mut app, "[ Cast Settings ]");
+    click_text(&mut app, "Cast Settings");
     click_text(&mut app, " options ");
     insta::assert_snapshot!("cast_settings_options_160x45", app.screen());
     click_text(&mut app, "HTTP/2");
@@ -605,7 +612,7 @@ fn options_by_mouse_persist_and_old_files_load() {
 
 #[test]
 fn every_pane_control_is_an_action() {
-    let mut app = lens_at(tab_of(SEARCH), 200, 60);
+    let mut app = lens_at(tab_of(SEARCH), 220, 60);
     app.keys("shift+f7");
     select(&mut app, b"%3Cscript%3E");
     for label in ["[ Edit decoded ]", "[ Transmute… ]", "[ Copy decoded ]"] {
@@ -665,6 +672,10 @@ fn cast_settings_layouts() {
 #[test]
 fn the_settings_split_drags_persists_and_keeps_eight_rows() {
     let mut app = lens_at(tab_of(SEARCH), 120, 40);
+    // The left bar hidden: Recast has the 120 cells to itself.
+    app.act(Action::Shell(
+        crate::shell::quick_menu::ShellCmd::RailToggle,
+    ));
     app.keys("shift+f7");
     let screen = app.screen();
     let rule = screen
@@ -731,8 +742,9 @@ fn cast_settings_low_colour() {
 }
 
 #[test]
-fn at_200_cells_the_pane_is_a_third_column() {
-    let mut app = lens_at(tab_of(SEARCH), 200, 60);
+fn from_182_cells_of_its_own_the_pane_is_a_third_column() {
+    // 220 cells: the tab list (36 and its `│`) leaves Recast 183.
+    let mut app = lens_at(tab_of(SEARCH), 220, 60);
     app.keys("shift+f7");
     let eds: Vec<(usize, u16, u16)> = app
         .hits()
@@ -748,14 +760,15 @@ fn at_200_cells_the_pane_is_a_third_column() {
     assert_eq!(
         rule.matches('│').count(),
         3,
-        "the rail's, then three columns: {rule}"
+        "the tab list's, then three columns: {rule}"
     );
-    // No column is squeezed by the rail: each is at least 59 cells.
+    // No column is squeezed by the list: each is at least 59 cells.
     let cols: Vec<usize> = rule.split('│').skip(1).map(|c| c.chars().count()).collect();
     assert!(cols.iter().all(|&w| w >= 59), "{cols:?}");
-    // Under the threshold (199 with the rail leaves 181) the pane goes
-    // under the response; with the rail hidden 182 cells already qualify.
-    let mut app = lens_at(tab_of(SEARCH), 199, 60);
+    // Under the threshold (218 with the tab list leaves 181) the pane
+    // goes under the response; with the left bar hidden 182 cells already
+    // qualify.
+    let mut app = lens_at(tab_of(SEARCH), 218, 60);
     app.keys("shift+f7");
     assert!(!third_column(&app, true), "{}", app.screen());
     for (w, column) in [(182, true), (181, false)] {
@@ -774,7 +787,7 @@ fn at_200_cells_the_pane_is_a_third_column() {
 /// and the resize keys write nothing; under 182 cells the gutter is back.
 #[test]
 fn the_third_column_form_records_no_request_response_gutter() {
-    let mut app = lens_at(tab_of(SEARCH), 200, 60);
+    let mut app = lens_at(tab_of(SEARCH), 220, 60);
     app.keys("shift+f7");
     assert!(third_column(&app, true), "{}", app.screen());
     let gutters: Vec<usize> = app
@@ -871,7 +884,7 @@ async fn off_a_3xx_offers_follow_redirect_one_hop_per_click() {
         super::settings::follow_offered(active(&r)),
         "off: the click is offered"
     );
-    let buttons = super::bar::buttons(&r, true);
+    let buttons = super::bar::buttons(&r, true, None, None, true);
     assert!(buttons
         .iter()
         .any(|b| b.action == Action::RecastFollowRedirect));

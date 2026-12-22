@@ -16,6 +16,6 @@ expression: "render_annotated(&mut e, 60, 8)"
     · 2-3 muted | 4-8 markup.comment i | 9-13 markup.comment i | 14-17 markup.comment i
   7
     · 2-3 muted
-Ln 1, Col 1 · 0/129 B                    HTML · utf-8 · CRLF
-    · 0-2 muted | 3-5 muted | 6-9 muted | 10-11 muted | 12-13 muted | 14-19 muted | 20-21 muted | 41-45 muted | 46-47 muted | 48-53 muted | 54-55 muted | 56-60 muted
+Ln 1, Col 1 · offset 0                   HTML · utf-8 · CRLF
+    · 0-2 muted | 3-5 muted | 6-9 muted | 10-11 muted | 12-13 muted | 14-20 muted | 21-22 muted | 41-45 muted | 46-47 muted | 48-53 muted | 54-55 muted | 56-60 muted
 cursor at (4, 0)

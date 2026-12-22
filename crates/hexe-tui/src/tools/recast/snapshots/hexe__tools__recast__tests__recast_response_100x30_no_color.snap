@@ -2,63 +2,63 @@
 source: crates/hexe-tui/src/tools/recast/tests.rs
 expression: "app.styled_with(Theme::builtin(Variant::Light, Depth::None))"
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
-    · 1-68 default
- Recast ▾ 1 POST /api/login  to https://shop.test:443                                attempts 1 200
-    · 0-1 r | 1-8 default br | 8-9 default | 10-27 default bu | 29-93 default | 94-99 default bu
- [ Cast ]  [ POST ▾ ]                                      [ Group… ]  [ Cast Settings ]  [ + New ]
-    · 1-9 default br | 11-99 default
-━ ▸ Request · 144 B ━━━━━━━━━━━━ brief  raw  hex ━│─ Response · 97 B · 87 ms  raw  decoded  render ─
-    · 0-1 default | 2-11 default b | 12-38 default | 40-43 default bu | 45-76 default | 78-81 default bu | 83-100 default
-  1 POST /api/login HTTP/1.1                      │  1 HTTP/1.1 200 OK
-    · 2-3 default | 4-8 default b | 9-63 default | 64-67 default b | 68-70 default
-  2 Host: shop.test                               │  2 Content-Type: application/json
-    · 2-85 default
-  3 Content-Type: application/json                │  3 Content-Length: 27
-    · 2-73 default
-  4 Content-Length: 27                            │  4
-    · 2-54 default
-  5 Cookie: sid=abc123                            │  5 {"ok":true,"user":"alice"}
-    · 2-61 default | 61-65 default b | 65-81 default
-  6                                               │
-    · 2-51 default
-  7 {"user":"alice","pass":"x"}                   │
-    · 2-51 default
-                                                  │
-    · 50-51 default
-                                                  │
-    · 50-51 default
-                                                  │
-    · 50-51 default
-                                                  │
-    · 50-51 default
-                                                  │
-    · 50-51 default
-                                                  │
-    · 50-51 default
-                                                  │
-    · 50-51 default
-                                                  │
-    · 50-51 default
-                                                  │
-    · 50-51 default
-                                                  │
-    · 50-51 default
-                                                  │
-    · 50-51 default
-                                                  │
-    · 50-51 default
-                                                  │
-    · 50-51 default
-                                                  │
-    · 50-51 default
-                                                  │
-    · 50-51 default
-                                                  │
-    · 50-51 default
-                                                  │
-    · 50-51 default
-                                                  │
-    · 50-51 default
+ intercept off │ held 0            0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                         findings 0
+    · 1-99 default u
+ ← Places                        │ Recast ▾ shop.test
+    · 1-2 default b | 3-34 default | 34-35 r | 35-42 default br | 42-53 default
+                                 │   ▶ Cast ^Space    ‹   1 200   ›  POST ▾  redirects off
+    · 33-34 default | 35-37 r | 37-52 default br | 54-55 default | 57-58 r | 58-64 default br | 66-90 default
+ / search tabs                   │━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━
+    · 1-35 default | 36-45 default b | 46-88 default | 90-93 default bu | 95-100 default
+ 1 tab · shop.test               │  1 POST /api/login HTTP/1.1
+    · 1-37 default | 38-42 default b | 43-62 default
+▸ 1 POST   /api/login        200 │  2 Host: shop.test
+    · 0-1 default | 2-8 default b | 11-21 default | 29-32 default b | 33-53 default
+                                 │  3 Content-Type: application/json
+    · 33-68 default
+                                 │  4 Content-Length: 27
+    · 33-56 default
+                                 │  5 Cookie: sid=abc123
+    · 33-56 default
+                                 │  6
+    · 33-37 default
+                                 │  7 {"user":"alice","pass":"x"}
+    · 33-65 default
+                                 │
+    · 33-34 default
+                                 │
+    · 33-34 default
+                                 │
+    · 33-34 default
+                                 │
+    · 33-34 default
+                                 │ 144 B │ / find
+    · 33-49 default
+                                 │─ Response ──────────────────────────────── raw  decoded  render ─
+    · 33-77 default | 78-81 default bu | 83-100 default
+                                 │  1 HTTP/1.1 200 OK
+    · 33-46 default | 47-50 default b | 51-53 default
+                                 │  2 Content-Type: application/json
+    · 33-68 default
+                                 │  3 Content-Length: 27
+    · 33-56 default
+                                 │  4
+    · 33-37 default
+                                 │  5 {"ok":true,"user":"alice"}
+    · 33-44 default | 44-48 default b | 48-64 default
+                                 │
+    · 33-34 default
+                                 │
+    · 33-34 default
+                                 │
+    · 33-34 default
+                                 │
+    · 33-34 default
+                                 │
+    · 33-34 default
+  Apprentice                   0 │
+    · 2-34 default
+  ○ off                          │ 97 B · 87 ms │ / find
+    · 2-56 default
  Recast │ Intercept off  1:1      ^Space cast · M-Sh-. history · ^G go to · ^P palette · M-; menu
     · 1-7 default b | 8-28 default | 34-40 default b | 41-47 default | 48-54 default b | 55-64 default | 65-67 default b | 68-75 default | 76-78 default b | 79-88 default | 89-92 default b | 93-97 default

@@ -1,29 +1,28 @@
 ---
 source: crates/hexe-tui/src/tools/ritual/task_tests.rs
-assertion_line: 44
 expression: masked(&app.screen())
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0      14:00 
- Recast ▾ 1 GET /  to http://127.0.0.1:#####                                    
- [ Cast ]  [ GET ▾ ]                   [ Group… ]  [ Cast Settings ]  [ + New ] 
-─ Request · 39 B ───── brief  raw  hex ─│─ Response ────────────────────────────
+ intercept off │ held 0    0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁     findings 0 │ 14:00 
+ Recast ▾ 1 GET /  http 127.0.0.1:#####                                         
+   ▶ Cast ^Space    GET ▾  redirects off  → Ritual      Cast Settings  Tab list 
+─ Request ──────────── brief  raw  hex ─│─ Response ────────────────────────────
   1 GET /?q=x HTTP/1.1                  │                                       
-  2 Host: sho┏ Quick Cast · 1 byte: x → 127.0.0.1:##### ━━━━━━━┓                
-  3          ┃  Saved Casts                                    ┃                
-  4          ┃▸ ↻ Byte range %00–%ff · 256 requests            ┃                
-             ┃  ↻ Byte range 0x00–0xff (raw) · 256 requests    ┃                
-             ┃  ↻ Printable ASCII (0x20–0x7e) · 95 requests    ┃                
-             ┃  ↻ Special characters · 28 requests             ┃                
-             ┃  ↻ Numbers 0–999 · 1,000 requests               ┃                
-             ┃─────────────────────────────────────────────────┃ yet            
-             ┃    New Cast from file…                          ┃d the request   
-             ┃    New Cast…                                    ┃                
-             ┃    Ask Apprentice…   off · Alt+Shift+A opens it ┃                
-             ┃─────────────────────────────────────────────────┃                
-             ┃    Checks for param.value · 15                ▸ ┃                
-             ┃─────────────────────────────────────────────────┃                
-             ┃    Transmute with recipe…                       ┃                
-             ┗ Enter starts at once · scope checked ━━━━━━━━━━━┛                
+  2 Host: sho┏ Quick Cast · 1 byte: x → 127.0.0.1:##### ━━━━━┓                  
+  3          ┃  Saved Casts                                  ┃                  
+  4          ┃▸ Byte range %00–%ff · 256 requests            ┃                  
+             ┃  Byte range 0x00–0xff (raw) · 256 requests    ┃                  
+             ┃  Printable ASCII (0x20–0x7e) · 95 requests    ┃                  
+             ┃  Special characters · 28 requests             ┃                  
+             ┃  Numbers 0–999 · 1,000 requests               ┃                  
+             ┃───────────────────────────────────────────────┃se yet            
+             ┃  New Cast from file…                          ┃end the request   
+             ┃  New Cast…                                    ┃                  
+             ┃  Ask Apprentice…   off · Alt+Shift+A opens it ┃                  
+             ┃───────────────────────────────────────────────┃                  
+             ┃  Checks for param.value · 15                ▸ ┃                  
+             ┃───────────────────────────────────────────────┃                  
+             ┃  Transmute with recipe…                       ┃                  
+             ┗ Enter starts at once · scope checked ━━━━━━━━━┛                  
                                         │                                       
-                                        │                                       
+ 39 B │ / find                          │                                       
  Recast │ Intercept off              ✓ Sent to Recast #1 · Alt+Shift+R shows it

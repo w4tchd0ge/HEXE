@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/tools/transmuter/tree_tests.rs
+assertion_line: 117
+expression: checked(app)
+---
+Window "HEXE" #root
+  Place(transmuter) "Transmuter" = "recipe" ctx=transmuter_recipe #transmuter
+    Region "Operations" = "146 of 146" ctx=transmuter_catalog #catalog
+      TextInput "Search" #search
+      ListBox "Operations" [focusable] count=146@0 #operations
+        ListBoxOption "Operation" = "Find & replace" [selected] #find-replace
+        ListBoxOption "Operation" = "Upper case" #upper-case
+        ListBoxOption "Operation" = "Lower case" #lower-case
+        ListBoxOption "Operation" = "Filter" #filter
+        ListBoxOption "Operation" = "Sort" #sort
+    Region "Recipe" = "2 steps" #recipe
+      Group "Steps" ctx=transmuter_steps #steps
+        List "Steps" [focusable] ctx=list count=2@0 #list
+          ListItem "Step 1" = "Base64 decode" [focusable] #ordinal:0
+            Button "Move" {mouse.transmuter_recipe "Move" primary} #move
+            CheckBox "On" = "on" {mouse.transmuter_recipe "On" primary} #switch
+            Button "Edit" {mouse.transmuter_recipe "Edit" primary} #edit
+            Button "Problem" {mouse.transmuter_recipe "Problem" primary} #problem
+          ListItem "Step 2" = "Find & replace" — «\u{22}\u{22} → » [focusable, selected, expanded] #ordinal:1
+            Button "Move" {mouse.transmuter_recipe "Move" primary} #move
+            CheckBox "On" = "on" {mouse.transmuter_recipe "On" primary} #switch
+            Button "Edit" {mouse.transmuter_recipe "Edit" primary} #edit
+            Button "Problem" {mouse.transmuter_recipe "Problem" primary} #problem
+            Button "Delete" {mouse.transmuter_recipe "Delete" primary} #delete
+      Group "Arguments" = "step 2" [focusable, focused] ctx=transmuter_args #args
+        Field(text) "Find" = «» [focusable, focused] {mouse.transmuter_recipe "Edit argument" primary} #field-0
+        Field(text) "Replace" = «» [focusable] {mouse.transmuter_recipe "Edit argument" primary} #field-1
+        Field(bool) "Regex" = «[ ]» [focusable] {mouse.transmuter_recipe "Edit argument" primary} #field-2
+        Field(bool) "Match case" = «[x]» [focusable] {mouse.transmuter_recipe "Edit argument" primary} #field-3
+        Field(bool) "Whole word" = «[ ]» [focusable] {mouse.transmuter_recipe "Edit argument" primary} #field-4
+        Field(bool) "Global" = «[x]» [focusable] {mouse.transmuter_recipe "Edit argument" primary} #field-5
+        Field(bool) "Multiline" = «[ ]» [focusable] {mouse.transmuter_recipe "Edit argument" primary} #field-6
+        Field(bool) "Dot matches all" = «[ ]» [focusable] {mouse.transmuter_recipe "Edit argument" primary} #field-7
+        Field(bool) "Extended" = «[ ]» [focusable] {mouse.transmuter_recipe "Edit argument" primary} #field-8
+    MultilineTextInput "Input" = "8 B" [focusable] ctx=editor #input
+    Document "Output" = "5 B" [focusable, read-only] ctx=editor #output
+      Toolbar "Output actions" #bar
+        Button "Text" [selected] {mouse.transmuter_recipe "Text" primary} #text
+        Button "Hex" {mouse.transmuter_recipe "Hex" primary} #hex

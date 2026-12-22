@@ -1069,8 +1069,11 @@ fn value_checks_are_not_offered_at_structural_points() {
                 // unmodified, so it is offered at the `method` point only
                 // (it places nothing; the point says where it runs).
                 let sc6_method = c.id() == "limit-overrun" && p.context.taxonomy() == "method";
+                // SR2: the host/URL surface checks are structural by design
+                // (path suffix, whole path, method).
                 assert!(
                     SC4_CHECKS.contains(&c.id())
+                        || crate::checks::sr2::SR2_CHECKS.contains(&c.id())
                         || ["cache-poisoning-confirm", "persistent-mass-assignment"]
                             .contains(&c.id())
                         || sc6_method,

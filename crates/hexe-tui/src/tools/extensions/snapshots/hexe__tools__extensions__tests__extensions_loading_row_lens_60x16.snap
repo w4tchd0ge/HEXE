@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/extensions/tests.rs
-assertion_line: 423
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
+ intercept off │ held 0   0.0 Mb/s               findings 0 
  Extensions ▾                                               
 ━ ▸ Extensions (4) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   ● ENABLED  Demo                                           

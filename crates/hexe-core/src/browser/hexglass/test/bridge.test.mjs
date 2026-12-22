@@ -257,3 +257,22 @@ test("pushes move the status: intercept, scope generation, decisions (BX4)", asy
   assert.equal(r.pushes.at(-1).body.accepted, true);
   r.bridge.stop();
 });
+
+test("a frame over HEXE's cap is refused at once with its reason, never sent (BX6 review)", async () => {
+  const r = rig();
+  r.bridge.start();
+  await tick();
+  const ws = r.sockets[0];
+  await r.handshake(ws);
+  const sent = ws.sent.length;
+  const timers = r.timers.length;
+  // Multi-byte text: the cap is in UTF-8 bytes, not string length.
+  const big = { x: "é".repeat(p.MAX_FRAME / 2) };
+  await assert.rejects(r.bridge.call("capture.state", big), (e) => e.code === "too_large" && /1 MiB/.test(e.message));
+  assert.equal(ws.sent.length, sent, "nothing sent");
+  assert.equal(r.timers.length, timers, "no answer awaited");
+  assert.equal(r.bridge.pending.size, 0);
+  assert.equal(ws.closed, null, "the connection stays");
+  assert.equal(b.utf8Length("é"), 2);
+  r.bridge.stop();
+});

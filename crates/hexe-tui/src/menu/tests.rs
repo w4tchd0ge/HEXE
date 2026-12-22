@@ -68,6 +68,11 @@ pub(crate) fn assert_in_palette(menu: &Menu) {
         if matches!(a, Action::PluginView { .. }) {
             continue;
         }
+        // A plugin row's action (ST6.4): the tab, pane, row key and the
+        // plugin's action id; runtime rows of the selected row, no key.
+        if matches!(a, Action::PluginRow { .. }) {
+            continue;
+        }
         // Entity-graph pivot rows (M9b): a runtime `PivotAction` payload the
         // pivot popup builds for the node under the cursor; reached from the
         // popup (`graph.pivot_open`, a palette action), never bound itself.

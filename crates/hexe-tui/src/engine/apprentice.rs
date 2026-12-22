@@ -1005,6 +1005,9 @@ pub struct EngineApprenticeTools {
     memory_lines: Arc<StdMutex<Vec<hexe_core::apprentice::driver::thread::MemoryLine>>>,
     /// Where memory activity lines go.
     audit: (Arc<StdMutex<ServerState>>, NoticeTx),
+    /// The window's tree (ST4: `ui_snapshot`, `ui_act`); detached for a
+    /// facade with no window.
+    ui_tree: super::ui_tree::UiBridge,
 }
 
 /// What `task_start` calls: the engine's start of an agent task (refused at
@@ -1726,6 +1729,26 @@ impl EngineApprenticeTools {
 }
 
 impl ApprenticeTools for EngineApprenticeTools {
+    fn ui_snapshot(
+        &self,
+        args: hexe_core::apprentice::ui_tools::UiSnapshotArgs,
+    ) -> impl std::future::Future<
+        Output = Result<hexe_core::apprentice::ui_tools::UiSnapshot, ToolError>,
+    > + Send {
+        let bridge = self.ui_tree.clone();
+        async move { bridge.snapshot(args).await }
+    }
+
+    fn ui_act(
+        &self,
+        args: hexe_core::apprentice::ui_tools::UiActArgs,
+    ) -> impl std::future::Future<
+        Output = Result<hexe_core::apprentice::ui_tools::UiActOutcome, ToolError>,
+    > + Send {
+        let bridge = self.ui_tree.clone();
+        async move { bridge.act(args).await }
+    }
+
     /// CQ-10: the MCP client hung up. Its parked confirm is denied (`denied
     /// · client disconnected`) at once, so the card can no longer be
     /// approved and the parked call returns, which ends the connection task
@@ -3832,6 +3855,7 @@ impl<'a> ApprenticeApi<'a> {
             memory_writes: Arc::default(),
             memory_lines: Arc::default(),
             audit: (self.slot().state.clone(), inner.ui.clone()),
+            ui_tree: inner.ui_tree.clone(),
         })
     }
 
@@ -4337,6 +4361,9 @@ fn notify_changed(ui: &NoticeTx) {
 pub enum ApprenticeNotice {
     /// The server state, activity log or notes changed; re-read the snapshot.
     Changed,
+    /// A facade queued a `ui_snapshot`/`ui_act` request on the
+    /// [`super::ui_tree::UiBridge`] (ST4): serve the queue.
+    UiTree,
     /// The answer to [`ApprenticeApi::request_import_plan`]: where an import
     /// of Recipe handoff `handoff` would write (AP2's Import confirm).
     ImportPlanned {
@@ -4414,6 +4441,11 @@ impl EngineHandle {
     /// facade's state, and the quarantined agent-notes review.
     pub fn apprentice(&self) -> ApprenticeApi<'_> {
         ApprenticeApi::new(self)
+    }
+
+    /// The Apprentice's queue to the window's tree (ST4): the UI drains it.
+    pub fn ui_tree(&self) -> super::ui_tree::UiBridge {
+        self.inner.ui_tree.clone()
     }
 }
 
@@ -4574,6 +4606,8 @@ impl InnerFacades for Tier3WorkerFactory {
             memory_writes: Arc::default(),
             memory_lines: Arc::default(),
             audit: (self.state.clone(), self.ui.clone()),
+            // A worker is never offered the UI tools.
+            ui_tree: super::ui_tree::UiBridge::detached(),
         }
     }
 }
@@ -5686,6 +5720,7 @@ mod tests {
                 first_exchange_id: FIRST_EXCHANGE_ID,
                 own_listeners: OwnListeners::default(),
                 pages: handle.inner.pages.clone(),
+                rewriter: Default::default(),
             },
         )
         .await

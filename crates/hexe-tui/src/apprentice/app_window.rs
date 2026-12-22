@@ -315,6 +315,8 @@ impl AppState {
     /// An engine notice of the Apprentice.
     pub(super) fn apprentice_notice(&mut self, notice: ApprenticeNotice) {
         match notice {
+            // ST4: a facade queued a `ui_snapshot` / `ui_act` request.
+            ApprenticeNotice::UiTree => self.serve_ui_requests(),
             ApprenticeNotice::ImportPlanned { handoff, plan } => {
                 self.refresh_apprentice();
                 self.apprentice_planned(handoff, plan);
@@ -2182,7 +2184,7 @@ impl AppState {
         let Some(tool) = self.active_tool() else {
             return about;
         };
-        let entity = crate::tools::sources_of(tool).graph_node();
+        let entity = crate::tools::graph_node_of(tool);
         let request = match entity.as_ref().and_then(|e| e.node()) {
             Some(NodeId::Request(id)) => Some(id.0),
             _ => crate::tools::sources_of(tool)

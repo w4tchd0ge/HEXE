@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/project_picker.rs
 expression: screen
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0   ◆ default
+ intercept off │ held 0   0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁   findings 0 │ ◆ default
  Traffic ▾ all  proxy  sockets   / filter…        2xx 3xx 4xx 5xx  static scope 
                                                                                 
   ┏ Open project ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  

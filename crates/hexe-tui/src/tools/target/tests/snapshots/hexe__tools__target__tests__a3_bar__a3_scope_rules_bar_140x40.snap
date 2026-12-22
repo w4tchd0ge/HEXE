@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/target/tests/a3_bar.rs
-assertion_line: 65
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                        
+ intercept off │ held 0                                0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                             findings 0 
  Map ▾ surface  scope  creds                                                                                                       40 rules 
 ━ ▸ Scope · 40 include · 0 exclude ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  + Include  + Exclude  Edit  Remove  Import…  Export…                                                                                       

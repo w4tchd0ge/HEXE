@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/plugin_tab/tests.rs
-assertion_line: 1058
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                            
+ intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
  ◆               │ findings  ◇ Host notes                                                                                                                       
                  │━ ▸ Findings ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Detail ─────────────────────────────────────────────────────────────
   Traffic      – │ / filter                                                              │                                                                      
@@ -13,11 +12,11 @@ expression: app.screen()
   Signals      0 │                                                                       │                                                                      
   Jobs         0 │                                                                       │                                                                      
                  │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-  Bench          │                                                                       │                          No finding selected                         
-  Recast       0 │                                                                       │                        Select one in Findings                        
-  Ritual       0 │                                                                       │                                                                      
+  Bench          │                                                                       │                                                                      
+  Recast       0 │                                                                       │                          No finding selected                         
+  Ritual       0 │                                                                       │                        Select one in Findings                        
   Scanner      0 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
                  │                                                                       │                                                                      
                  │                                                                       │                                                                      
                  │                                                                       │                                                                      
@@ -34,12 +33,12 @@ expression: app.screen()
                  │                                                                       │                                                                      
                  │                                                                       │                                                                      
                  │                                                                       │                             Nothing open                             
-  Apprentice   0 │                                                                       │                   Select text or evidence in Detail                  
+                 │                                                                       │                   Select text or evidence in Detail                  
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+  Apprentice   0 │                                                                       │                                                                      
   ○ off          │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-  Proxy          │                                                                       │                                                                      
-  ○ 127.0.0.1    │                                                                       │                                                                      
-    :8080        │                                                                       │                                                                      
-  Intercept off  │                                                                       │                                                                      
  Findings │ Intercept off                                        / filter · . pivot · n new · s status · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

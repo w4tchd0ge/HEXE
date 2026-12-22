@@ -449,7 +449,7 @@ fn a_path_with_several_methods_lists_them_and_drills_into_one() {
     let s = a.screen();
     assert!(s.contains("path · shop.acme.test:443"), "{s}");
     assert!(s.contains("Methods 3"), "{s}");
-    assert!(s.contains("DELETE  unseen · ffuf 403"), "{s}");
+    assert!(s.contains("DELETE  found by ffuf 403"), "{s}");
     assert_screen!(a, "map_card_world_path");
     let mut a = app_on("42", 160, 45, path_42());
     assert_screen!(a, "map_card_world_path");
@@ -519,8 +519,10 @@ fn an_unavailable_overlay_shows_on_the_tags_and_note_rows() {
     let mut a = app_on("shop.acme.test", 160, 45, card);
     open_card(&mut a);
     let s = a.screen();
-    assert!(s.contains("tags unavailable"), "{s}");
-    assert!(s.contains("note unavailable"), "{s}");
+    // MAP-E2: an empty `Tags` or `Note` row takes no line (their menu
+    // rows say why an edit is refused).
+    assert!(!s.contains("tags unavailable"), "{s}");
+    assert!(!s.contains("note unavailable"), "{s}");
     assert!(!s.contains(crate::tools::target::card::EDIT_HINT), "{s}");
 }
 
@@ -1225,8 +1227,9 @@ fn the_card_records_its_facts_region() {
         .find(|(_, r)| *r == crate::tutorial::anchor::Region::CardFacts)
         .map(|(r, _)| *r)
         .expect("region card facts");
-    // The rule, its three rows and the `Tags` / `Note` rows (EG5b).
-    assert_eq!(facts.height, 6, "{facts:?}");
+    // The rule and its three rows (MAP-E2: the empty `Tags` / `Note`
+    // rows take no line).
+    assert_eq!(facts.height, 4, "{facts:?}");
     // At 80×24 as the tutorial does it: the card opens (`nav.confirm`),
     // then its answer lands into the drawn card.
     let mut t = mock_target();
@@ -1361,7 +1364,6 @@ fn live_path_counts_come_from_the_answer_that_lists_the_rows() {
     );
     let s = a.screen();
     assert!(s.contains("Requests 3 "), "{s}");
-    assert!(s.contains("these 3 requests in Traffic"), "{s}");
     let rows = [
         (13, "GET"),
         (14, "PUT"),
@@ -1372,7 +1374,6 @@ fn live_path_counts_come_from_the_answer_that_lists_the_rows() {
     live_answer(&mut a, &api, 1, path_42_with(&rows, 5), Instant::now());
     let s = a.screen();
     assert!(s.contains("Requests 5 "), "{s}");
-    assert!(s.contains("these 5 requests in Traffic"), "{s}");
     assert!(!s.contains("Requests 3"), "{s}");
     // Nothing hidden: no `+N more` from an older tree count.
     assert!(

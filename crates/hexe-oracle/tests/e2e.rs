@@ -86,6 +86,11 @@ impl Harness {
 }
 
 async fn start() -> Harness {
+    start_with("").await
+}
+
+/// [`start`] with extra `[limits]` lines.
+async fn start_with(limits: &str) -> Harness {
     let dir = tempfile::tempdir().unwrap();
     let pki = pki();
     let cert = dir.path().join("fullchain.pem");
@@ -112,6 +117,7 @@ cert = {cert:?}
 key = {key:?}
 [limits]
 idle_timeout_secs = 5
+{limits}
 "#,
         state = state.display().to_string(),
         token = token.display().to_string(),
@@ -270,6 +276,10 @@ async fn dns_http_smtp_hits_reach_the_core_client() {
         .unwrap();
     let host = p.to_string();
     assert!(host.ends_with(".oast.test"), "{host}");
+    // QA-3066: minted under the payload domain while the API (registered
+    // and polled below) is reached at another name and port.
+    assert!(backend.server_url().starts_with("https://127.0.0.1:"));
+    assert!(!host.contains("127.0.0.1"), "{host}");
 
     // DNS over UDP: an authoritative A answer pointing at the server.
     let reply = udp_lookup(b.dns_udp.unwrap(), &host, 1).await;
@@ -514,5 +524,160 @@ async fn a_scan_confirms_a_blind_fetch_through_the_server() {
     let planted = String::from_utf8_lossy(&issue.payload.raw).into_owned();
     let (id, _) = Payload::parse_any(&planted).unwrap();
     assert!(issue.oast.iter().all(|e| e.payload_id == id));
+    h.running.shutdown().await;
+}
+
+/// A UDP lookup that may get no answer.
+async fn udp_try(sock: &UdpSocket, server: SocketAddr, name: &str, id: u16) -> Option<Vec<u8>> {
+    sock.send_to(&dns_query(name, 1, id), server).await.unwrap();
+    let mut buf = [0u8; 600];
+    match tokio::time::timeout(Duration::from_millis(500), sock.recv_from(&mut buf)).await {
+        Ok(Ok((n, _))) => Some(buf[..n].to_vec()),
+        _ => None,
+    }
+}
+
+// Regression (K3 review): UDP answers had no per-source rate limit, so the
+// server reflected (and amplified up to ~17x) at whatever rate a spoofer
+// sent. Over the limit a source gets a truncated empty answer for every
+// other query and nothing for the rest; the hit still arrives over TCP.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn dns_over_the_rate_limit_slips_and_tcp_still_records() {
+    let h = start_with("dns_per_sec_per_ip = 0.0\ndns_burst_per_ip = 1.0").await;
+    let b = h.bound();
+    let client = h.backend(Some(TOKEN)).create().await.unwrap();
+    let host = client
+        .generate_payload(None, PayloadOptions::default())
+        .unwrap()
+        .to_string();
+    let udp = b.dns_udp.unwrap();
+    let sock = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let full = udp_try(&sock, udp, "oast.test", 1).await.unwrap();
+    assert_eq!(u16::from_be_bytes([full[6], full[7]]), 1, "one A answer");
+    let q = dns_query(&host, 1, 2);
+    let slip = udp_try(&sock, udp, &host, 2).await.expect("a slip");
+    assert!(slip[2] & 0x02 != 0, "TC set");
+    assert_eq!(u16::from_be_bytes([slip[6], slip[7]]), 0, "no answers");
+    assert!(slip.len() <= q.len(), "never larger than the query");
+    assert!(
+        udp_try(&sock, udp, &host, 3).await.is_none(),
+        "then nothing"
+    );
+
+    // The resolver's TCP retry is answered and recorded.
+    let reply = tcp_lookup(b.dns_tcp.unwrap(), &host, 1).await;
+    assert_eq!(u16::from_be_bytes([reply[6], reply[7]]), 1);
+    let got = poll_until(&client, 1).await;
+    assert_eq!(got.len(), 1, "only the TCP query is recorded: {got:#?}");
+    h.running.shutdown().await;
+}
+
+async fn http_post(server: SocketAddr, host: &str, body_len: usize) {
+    let mut s = TcpStream::connect(server).await.unwrap();
+    let head = format!("POST /big HTTP/1.1\r\nHost: {host}\r\nContent-Length: {body_len}\r\n\r\n");
+    s.write_all(head.as_bytes()).await.unwrap();
+    s.write_all(&vec![b'x'; body_len]).await.unwrap();
+    let mut out = Vec::new();
+    let _ = tokio::time::timeout(Duration::from_secs(5), s.read_to_end(&mut out)).await;
+}
+
+// Regression (K3 review): one poll answer could hold 500 hits of 1 MiB
+// each. Anyone who saw a payload could send a dozen large requests to it
+// and every later poll overran the client's 16 MiB cap, so nothing was
+// ever acknowledged or shown again.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn large_hits_on_a_payload_never_wedge_the_client() {
+    let h = start().await;
+    let b = h.bound();
+    let client = h.backend(Some(TOKEN)).create().await.unwrap();
+    let host = client
+        .generate_payload(None, PayloadOptions::default())
+        .unwrap()
+        .to_string();
+    for _ in 0..14 {
+        http_post(b.http.unwrap(), &host, 1 << 20).await;
+    }
+    let got = poll_until(&client, 14).await;
+    assert_eq!(got.len(), 14);
+    assert!(got
+        .iter()
+        .all(|i| i.http.as_ref().unwrap().request.as_bytes().len() == 1 << 20));
+    h.running.shutdown().await;
+}
+
+// Regression (K3 review): the listener's outer timeout equalled the SMTP
+// session limit, so a session still talking at the limit was cancelled
+// before it was recorded.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_smtp_session_cut_at_the_time_limit_is_still_recorded() {
+    let h = start_with("session_timeout_secs = 2").await;
+    let client = h.backend(Some(TOKEN)).create().await.unwrap();
+    let host = client
+        .generate_payload(None, PayloadOptions::default())
+        .unwrap()
+        .to_string();
+    let mut r = BufReader::new(TcpStream::connect(h.bound().smtp.unwrap()).await.unwrap());
+    smtp_say(&mut r, "").await;
+    smtp_say(&mut r, "EHLO e2e").await;
+    smtp_say(&mut r, "MAIL FROM:<a@example.org>").await;
+    smtp_say(&mut r, &format!("RCPT TO:<x@{host}>")).await;
+    let mut last = String::new();
+    for _ in 0..12 {
+        last = smtp_say(&mut r, "NOOP").await;
+        if last.starts_with("421") || last.is_empty() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(300)).await;
+    }
+    // The server ended it: `421` when the limit fell between commands, a
+    // close when it fell while waiting for one.
+    assert!(last.starts_with("421") || last.is_empty(), "{last:?}");
+    let got = poll_until(&client, 1).await;
+    assert_eq!(got.len(), 1, "the session was recorded");
+    let smtp = got[0].smtp.as_ref().unwrap();
+    assert!(smtp.conversation.contains("C: NOOP"));
+    h.running.shutdown().await;
+}
+
+// STARTTLS command injection (RFC 3207 §5, CVE-2011-0411 class): commands
+// pipelined in plaintext behind STARTTLS must never run inside TLS.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn plaintext_pipelined_after_starttls_is_discarded() {
+    let h = start().await;
+    let client = h.backend(Some(TOKEN)).create().await.unwrap();
+    let host = client
+        .generate_payload(None, PayloadOptions::default())
+        .unwrap()
+        .to_string();
+    let mut r = BufReader::new(TcpStream::connect(h.bound().smtp.unwrap()).await.unwrap());
+    smtp_say(&mut r, "").await;
+    smtp_say(&mut r, "EHLO e2e").await;
+    let reply = smtp_say(&mut r, "STARTTLS\r\nMAIL FROM:<injected@example.org>").await;
+    assert!(reply.starts_with("220"), "{reply}");
+    let tls = tls_connector(&h.pki.ca)
+        .connect(ServerName::try_from(DOMAIN).unwrap(), r.into_inner())
+        .await
+        .unwrap();
+    let mut r = BufReader::new(tls);
+    smtp_say(&mut r, "EHLO e2e").await;
+    // Had the injected MAIL run, this would be a second MAIL (still 250)
+    // but the transcript would show it; RCPT before MAIL must be refused.
+    assert!(smtp_say(&mut r, &format!("RCPT TO:<x@{host}>"))
+        .await
+        .starts_with("503"));
+    smtp_mail(&mut r, &format!("x@{host}")).await;
+    let got = poll_until(&client, 1).await;
+    let smtp = got[0].smtp.as_ref().unwrap();
+    assert!(
+        smtp.conversation
+            .contains("-- discarded plaintext pipelined after STARTTLS --"),
+        "{}",
+        smtp.conversation
+    );
+    assert!(
+        !smtp.conversation.contains("injected@"),
+        "{}",
+        smtp.conversation
+    );
     h.running.shutdown().await;
 }

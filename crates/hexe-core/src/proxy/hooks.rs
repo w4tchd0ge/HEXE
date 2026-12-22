@@ -33,7 +33,54 @@ pub struct ExchangeContext {
     pub client_protocol: Protocol,
     /// True if the client connection is intercepted TLS.
     pub client_tls: bool,
+    /// The match-and-replace rules that changed the request before the
+    /// hooks saw it (MR), in order; empty when none did.
+    pub rewritten_by: Vec<String>,
 }
+
+/// A request a [`RequestRewriter`] changed: the bytes now sent and the
+/// rules that changed them, in order.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Rewritten {
+    /// The request as rewritten.
+    pub request: HttpMessage,
+    /// The ids of the rules that changed it.
+    pub rules: Vec<String>,
+}
+
+/// Match and replace (MR): rewrites each buffered request **before**
+/// [`ProxyHooks::on_request`] (scope, intercept), so a held request shows
+/// the rewrite and history records the original next to what was sent.
+/// Synchronous and quick: it runs on the connection's task.
+pub trait RequestRewriter: Send + Sync + std::fmt::Debug + 'static {
+    /// `None` when nothing changed. `streamed`: the body went past the
+    /// in-memory limit and `request` holds only its first part.
+    fn rewrite(
+        &self,
+        ctx: &ExchangeContext,
+        request: &HttpMessage,
+        streamed: bool,
+    ) -> Option<Rewritten>;
+}
+
+/// A listener's [`RequestRewriter`], if it has one ([`ProxyConfig::rewriter`]).
+/// Two slots are equal when they hold the same rewriter.
+///
+/// [`ProxyConfig::rewriter`]: super::ProxyConfig::rewriter
+#[derive(Debug, Clone, Default)]
+pub struct RewriterSlot(pub Option<std::sync::Arc<dyn RequestRewriter>>);
+
+impl PartialEq for RewriterSlot {
+    fn eq(&self, other: &Self) -> bool {
+        match (&self.0, &other.0) {
+            (None, None) => true,
+            (Some(a), Some(b)) => std::sync::Arc::ptr_eq(a, b),
+            _ => false,
+        }
+    }
+}
+
+impl Eq for RewriterSlot {}
 
 /// What a `CONNECT` asked for.
 #[derive(Debug, Clone, PartialEq, Eq)]

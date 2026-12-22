@@ -1,0 +1,33 @@
+Window "HEXE" #root
+  Lens(findings) "Findings" {findings.new "New finding" secondary, findings.export "Export findings…" secondary, findings.import "Import findings…" secondary} ctx=findings #findings
+    Region "List" ctx=finding_list #list
+      Toolbar "Filters" #filters
+        Group "Severity" #severity
+          CheckBox "crit" {findings.filter.critical "Filter findings: Critical" primary agent=read} #crit
+          CheckBox "high" {findings.filter.high "Filter findings: High" primary agent=read} #high
+          CheckBox "med" {findings.filter.medium "Filter findings: Medium" primary agent=read} #med
+          CheckBox "low" {findings.filter.low "Filter findings: Low" primary agent=read} #low
+          CheckBox "info" {findings.filter.info "Filter findings: Info" primary agent=read} #info
+          CheckBox "none" {findings.filter.severity_none "Filter findings: severity None" primary agent=read} #none
+        Group "Status" #status
+          CheckBox "draft" {findings.filter.draft "Filter findings: Draft" primary agent=read} #draft
+          CheckBox "conf" {findings.filter.confirmed "Filter findings: Confirmed" primary agent=read} #conf
+          CheckBox "fp" {findings.filter.false_positive "Filter findings: False positive" primary agent=read} #fp
+          CheckBox "fixed" {findings.filter.fixed "Filter findings: Fixed" primary agent=read} #fixed
+          CheckBox "retest" {findings.filter.retest "Filter findings: Retest" primary agent=read} #retest
+      Table "Findings" [focusable, focused] ctx=list count=0@0 #rows
+        Row "Columns" #header
+          ColumnHeader "#" = "descending" [selected] {findings.sort.seq "Sort findings by number" primary agent=read} #seq
+          ColumnHeader "Sev" {findings.sort.severity "Sort findings by severity" primary agent=read} #severity
+          ColumnHeader "Status" {findings.sort.status "Sort findings by status" primary agent=read} #status
+          ColumnHeader "Title" {findings.sort.title "Sort findings by title" primary agent=read} #title
+          ColumnHeader "Host" {findings.sort.host "Sort findings by host" primary agent=read} #host
+          ColumnHeader "CVSS" {findings.sort.cvss "Sort findings by CVSS score" primary agent=read} #cvss
+          ColumnHeader "Updated" {findings.sort.updated "Sort findings by last change" primary agent=read} #updated
+        Button "Filter" {nav.search "Search or filter" primary agent=read} #filter
+        Paragraph "Empty" = "No findings yet" #empty
+    Region "Detail" ctx=finding_detail #detail
+      List "Rows" [focusable] ctx=list #rows
+        Paragraph "Empty" = "No finding selected" #empty
+    Region "Viewer" [focusable] ctx=editor #viewer
+      Paragraph "Empty" = "Nothing open" #empty

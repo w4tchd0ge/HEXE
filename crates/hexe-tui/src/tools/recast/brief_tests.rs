@@ -29,7 +29,8 @@ async fn the_response_rule_does_not_repeat_the_status() {
     let rule = screen.lines().nth(3).unwrap_or_default();
     // Row 3 (under the Q2 action bar). 39 cells: the time gives way first
     // (mock 5 drops it too).
-    assert!(rule.contains("Response · 97 B "), "{screen}");
+    assert!(rule.contains("─ Response ─"), "{screen}");
+    assert!(screen.contains("97 B"), "{screen}");
     assert!(!rule.contains("200 OK"), "{rule}");
     assert!(screen.contains("HTTP/1.1 200 OK"), "{screen}");
     assert!(rule.contains("brief  raw  hex"), "{rule}");

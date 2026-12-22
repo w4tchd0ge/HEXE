@@ -316,7 +316,7 @@ async fn an_excluded_cast_is_refused_while_enforced() {
     let toast = app.toast();
     assert!(toast == "Not sent · excluded by 127.0.0.1", "{toast}");
     // By mouse: the bar's [ Cast ].
-    let (x, y) = app.find_text("[ Cast ]");
+    let (x, y) = app.find_text("▶ Cast");
     app.click(x + 2, y);
     assert!(!app.screen().contains("is out of scope"));
     assert!(!sending(&app));

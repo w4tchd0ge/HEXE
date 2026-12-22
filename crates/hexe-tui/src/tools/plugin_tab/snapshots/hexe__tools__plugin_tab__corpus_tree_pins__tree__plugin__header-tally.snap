@@ -1,0 +1,57 @@
+---
+source: crates/hexe-tui/src/tools/plugin_tab/corpus_tree_pins.rs
+assertion_line: 243
+expression: "checked(& app, id)"
+---
+Window "HEXE" #root
+  Place(plugin) plugin(script.header-tally)«Header tally» [focusable] {mark plugin(script.header-tally)«Mark this header» secondary, clear plugin(script.header-tally)«Clear the tally» secondary, plugin_view.actions "Plugin actions" secondary} ctx=plugin-script-header-tally-tally #plugin:script.header-tally:tally
+    Label "◇ plugin" = plugin(script.header-tally)«script.header-tally» #owner
+    Button "Lens menu" = plugin(script.header-tally)«Header tally» {shell.lens_menu "Open lens menu" primary agent=read} #chip
+    Status "Status" = plugin(script.header-tally)«7 header names» #status
+    Toolbar "Actions" #actions
+      Button plugin(script.header-tally)«Mark this header» {mark plugin(script.header-tally)«Mark this header» primary} #plugin:script.header-tally:mark
+      Button plugin(script.header-tally)«Clear the tally» {clear plugin(script.header-tally)«Clear the tally» primary} #plugin:script.header-tally:clear
+      Button "⋯" {plugin_view.actions "Plugin actions" primary} #more
+    Split "Panes" #panes
+      Region plugin(script.header-tally)«Headers» [focusable] ctx=list #ordinal:0
+        Table "Rows" count=7@0 #rows
+          Row "Header row" #header
+            ColumnHeader plugin(script.header-tally)«Header» #ordinal:0
+            ColumnHeader plugin(script.header-tally)«Responses» #ordinal:1
+            ColumnHeader plugin(script.header-tally)«Mark» #ordinal:2
+          Row plugin(script.header-tally)«content-length» [focusable, focused, selected] {nav.confirm "Confirm" primary} #ordinal:0
+            Cell plugin(script.header-tally)«Header» = plugin(script.header-tally)«content-length» #ordinal:0
+            Cell plugin(script.header-tally)«Responses» = plugin(script.header-tally)«3» #ordinal:1
+            Cell plugin(script.header-tally)«Mark» = plugin(script.header-tally)«» #ordinal:2
+          Row plugin(script.header-tally)«content-security-policy» [focusable] {nav.confirm "Confirm" primary} #ordinal:1
+            Cell plugin(script.header-tally)«Header» = plugin(script.header-tally)«content-security-policy» #ordinal:0
+            Cell plugin(script.header-tally)«Responses» = plugin(script.header-tally)«1» #ordinal:1
+            Cell plugin(script.header-tally)«Mark» = plugin(script.header-tally)«» #ordinal:2
+          Row plugin(script.header-tally)«content-type» [focusable] {nav.confirm "Confirm" primary} #ordinal:2
+            Cell plugin(script.header-tally)«Header» = plugin(script.header-tally)«content-type» #ordinal:0
+            Cell plugin(script.header-tally)«Responses» = plugin(script.header-tally)«2» #ordinal:1
+            Cell plugin(script.header-tally)«Mark» = plugin(script.header-tally)«» #ordinal:2
+          Row plugin(script.header-tally)«location» [focusable] {nav.confirm "Confirm" primary} #ordinal:3
+            Cell plugin(script.header-tally)«Header» = plugin(script.header-tally)«location» #ordinal:0
+            Cell plugin(script.header-tally)«Responses» = plugin(script.header-tally)«1» #ordinal:1
+            Cell plugin(script.header-tally)«Mark» = plugin(script.header-tally)«» #ordinal:2
+          Row plugin(script.header-tally)«server» [focusable] {nav.confirm "Confirm" primary} #ordinal:4
+            Cell plugin(script.header-tally)«Header» = plugin(script.header-tally)«server» #ordinal:0
+            Cell plugin(script.header-tally)«Responses» = plugin(script.header-tally)«2» #ordinal:1
+            Cell plugin(script.header-tally)«Mark» = plugin(script.header-tally)«» #ordinal:2
+          Row plugin(script.header-tally)«set-cookie» [focusable] {nav.confirm "Confirm" primary} #ordinal:5
+            Cell plugin(script.header-tally)«Header» = plugin(script.header-tally)«set-cookie» #ordinal:0
+            Cell plugin(script.header-tally)«Responses» = plugin(script.header-tally)«1» #ordinal:1
+            Cell plugin(script.header-tally)«Mark» = plugin(script.header-tally)«» #ordinal:2
+          Row plugin(script.header-tally)«x-request-id» [focusable] {nav.confirm "Confirm" primary} #ordinal:6
+            Cell plugin(script.header-tally)«Header» = plugin(script.header-tally)«x-request-id» #ordinal:0
+            Cell plugin(script.header-tally)«Responses» = plugin(script.header-tally)«1» #ordinal:1
+            Cell plugin(script.header-tally)«Mark» = plugin(script.header-tally)«» #ordinal:2
+      Region plugin(script.header-tally)«About» [focusable] ctx=list #ordinal:1
+        DescriptionList "Key/value pairs" count=3@0 #pairs
+          Term plugin(script.header-tally)«header» #term-0
+          Definition plugin(script.header-tally)«header» = plugin(script.header-tally)«content-length» #def-0
+          Term plugin(script.header-tally)«responses» #term-1
+          Definition plugin(script.header-tally)«responses» = plugin(script.header-tally)«3» #def-1
+          Term plugin(script.header-tally)«marked» #term-2
+          Definition plugin(script.header-tally)«marked» = plugin(script.header-tally)«no» #def-2

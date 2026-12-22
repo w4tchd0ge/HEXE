@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/shell/ui_tests.rs
-assertion_line: 752
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
  Map ▾ surface  scope  creds                                             1 rule 
 ─ Scope · 1 include · 0 exclude ────────────────────────────────────────────────
  + Include  + Exclude  Edit  Remove  Import…  Export…                           
@@ -16,7 +15,7 @@ expression: app.screen()
         ┃  File  ~/scope.toml or a .json scope export                  ┃        
         ┃                                                              ┃        
         ┃  TOML, or scope JSON (.json) · ~ is your home                ┃        
-        ┃  Enter imports · Esc cancels                                 ┃        
+        ┃  Enter imports · Tab completes · Esc cancels                 ┃        
         ┃                                                              ┃        
         ┃                   [ Import ]   [ Cancel ]                    ┃        
         ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛        

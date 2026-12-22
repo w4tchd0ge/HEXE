@@ -107,6 +107,7 @@ fn hooks(text: &str) -> SharedHooks {
     SharedHooks::new(HookSet {
         global: HookFile::from_toml(text).unwrap(),
         project: HookFile::default(),
+        ..HookSet::default()
     })
 }
 

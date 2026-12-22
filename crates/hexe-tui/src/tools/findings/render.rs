@@ -2,10 +2,20 @@
 //! (rows, headers, chips, detail controls, the viewer's side labels) plus
 //! layout feedback. Untrusted text (titles, hosts, notes) is drawn through
 //! [`columns::clean`], so it can neither emit escapes nor reorder text.
+//!
+//! ST5: every click region the lens records is a node of its semantic tree
+//! ([`super::tree`]): the frame builds the tree once ([`Nodes`],
+//! `tools/lens_tree.rs`) and places
+//! each control, row and pane at its rect in the layout map
+//! ([`HitMap::place_node`]); what a press does is the node's action as the
+//! tree resolves it (a control's `Primary`), or for rows and panes the
+//! row / pane press they always had (selection, double click, the editor's
+//! gestures). The cells are still drawn here until the list, table and
+//! description-list role renderers exist.
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use hexe_core::findings::{EvidenceKind, FindingSummary, Severity, Side, SortDir, Status};
+use hexe_core::findings::{EvidenceKind, Severity, Side, Status};
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
@@ -14,6 +24,7 @@ use ratatui::Frame;
 
 use super::actions::{self, FindingColumn, FindingsCmd};
 use super::detail::{self, Row};
+use super::tree::{build as build_tree, Ids};
 use super::{
     evidence_line, Findings, Input, Shown, DETAIL, LIST, PANES, SLOT_DETAIL_ROWS, SLOT_LIST_ROWS,
     VIEWER,
@@ -22,14 +33,27 @@ use crate::action::Action;
 use crate::hit::{HitMap, HitTarget, LayoutNote};
 use crate::theme::{Sev, Theme};
 use crate::tools::deck::{self, Slot};
+pub(super) use crate::tools::lens_tree::Nodes;
 use crate::tools::proxy::columns;
 use crate::tools::proxy::render::{empty_state, padded};
 use crate::tools::tab::TabId;
 use crate::tools::PaneBlock;
 use crate::tools::{border, fill_marked, pane_block, Filled, RenderCx, ToolView, FOCUS_MARKER};
+use crate::ui::roles::message;
+use crate::ui::roles::table::{Align, ColumnLook, Look, Tone};
+use hexe_core::tree::{NodeId, NodeKey};
 
 /// Width of the detail label column.
 const LABEL: u16 = 12;
+
+/// The node of pane `pane`.
+fn pane_node(pane: usize) -> NodeId {
+    match pane {
+        DETAIL => Ids::detail_pane(),
+        VIEWER => Ids::viewer(),
+        _ => Ids::list_pane(),
+    }
+}
 
 /// Draws the three panes.
 pub fn render(
@@ -44,9 +68,20 @@ pub fn render(
     let slots = f.slots_in(area, geo);
     let rects = f.rects_in(area, geo);
     let shown = |r: &Rect| r.width > 0 && r.height > 0;
+    let mut built = build_tree(f, true);
+    // The columns the list's width sheds stay in the tree, HIDDEN (§18).
+    let list_w = padded(pane_block("", false, cx.theme).inner(rects[LIST]), cx.theme).width;
+    let kept: Vec<FindingColumn> = column_layout(list_w).iter().map(|(c, _)| *c).collect();
+    super::tree::hide_columns(&mut built.spec, &kept);
+    let nodes = Nodes::new(built.spec, built.resolve);
     for (pane, rect) in rects.iter().enumerate() {
         if shown(rect) {
-            hits.push(*rect, HitTarget::Pane { tool: index, pane });
+            nodes.place_as(
+                hits,
+                *rect,
+                pane_node(pane),
+                HitTarget::Pane { tool: index, pane },
+            );
         }
     }
     // Resizable split panes: the list/detail divider, above the pane border
@@ -55,19 +90,19 @@ pub fn render(
     // Below 80 columns Detail and Viewer share one deck slot.
     let deck = slots.iter().find(|s| s.is_deck());
     let [list, det, view] = rects;
-    render_list(f, index, list, frame, hits, cx);
+    render_list(f, index, list, frame, hits, &nodes, cx);
     if shown(&det) {
-        render_detail(f, index, det, deck, frame, hits, cx);
+        render_detail(f, index, det, deck, frame, hits, &nodes, cx);
     }
     if shown(&view) {
-        render_viewer(f, index, view, deck, frame, hits, cx);
+        render_viewer(f, index, view, deck, frame, hits, &nodes, cx);
     }
     // Lens: the `│` between the list and the Detail/Viewer column.
     for right in [det, view].into_iter().filter(shown) {
         crate::shell::draw_separator(frame.buffer_mut(), list, right, cx.theme);
     }
     if let Some(t) = &f.transfer {
-        super::transfer::render(t, area, frame, hits, cx);
+        super::transfer::render(t, area, frame, hits, &nodes, cx);
     }
 }
 
@@ -152,10 +187,6 @@ fn side_truncated(x: &hexe_core::findings::Exchange, side: Side) -> bool {
 
 fn focused(f: &Findings, pane: usize, cx: &RenderCx) -> bool {
     cx.show_focus && f.panes.focus() == pane
-}
-
-fn button(action: FindingsCmd) -> HitTarget {
-    HitTarget::Button(Box::new(Action::Findings(action)))
 }
 
 /// The style of a severity word.
@@ -250,21 +281,6 @@ pub fn column_layout(width: u16) -> Vec<(FindingColumn, u16)> {
             )
         })
         .collect()
-}
-
-fn cell(c: FindingColumn, r: &FindingSummary) -> String {
-    match c {
-        FindingColumn::Seq => r.label(),
-        FindingColumn::Severity => r.severity.label().to_owned(),
-        FindingColumn::Status => r.status.label().to_owned(),
-        FindingColumn::Title => columns::clean(&r.title),
-        FindingColumn::Host => columns::clean(r.host.as_deref().unwrap_or("")),
-        FindingColumn::Cvss => r
-            .cvss_score()
-            .map(|s| format!("{s:.1}"))
-            .unwrap_or_default(),
-        FindingColumn::Updated => date(r.updated_at),
-    }
 }
 
 /// A chip of the filter bar: label, action, on.
@@ -371,6 +387,7 @@ fn render_list(
     rect: Rect,
     frame: &mut Frame,
     hits: &mut HitMap,
+    nodes: &Nodes,
     cx: &RenderCx,
 ) {
     let theme = cx.theme;
@@ -428,10 +445,7 @@ fn render_list(
             );
         }
     }
-    hits.push(
-        Rect::new(x, y, field_w, 1),
-        HitTarget::Button(Box::new(Action::Search)),
-    );
+    nodes.place(hits, Rect::new(x, y, field_w, 1), Ids::filter());
     for (r, items) in bar.iter().enumerate() {
         let cy = y.saturating_add(u16::try_from(r).unwrap_or(u16::MAX));
         if cy >= body.y + body.height {
@@ -468,7 +482,9 @@ fn render_list(
                         theme.muted()
                     };
                     frame.buffer_mut().set_string(at, cy, chip.label, style);
-                    hits.push(Rect::new(at, cy, w, 1), button(chip.action));
+                    if let Some(id) = Ids::chip(chip.action) {
+                        nodes.place(hits, Rect::new(at, cy, w, 1), id);
+                    }
                     at = at.saturating_add(w).saturating_add(1);
                 }
             }
@@ -512,78 +528,45 @@ fn render_list(
         return;
     }
 
-    // Header.
+    // The table role draws the header and the rows on screen (ST5).
     let cols = column_layout(body.width);
-    let mut hx = body.x + 2;
-    for (c, w) in &cols {
-        let mut h = c.header().to_owned();
-        if f.sort == *c {
-            h.push(if f.dir == SortDir::Asc { '▲' } else { '▼' });
-        }
-        let right = matches!(c, FindingColumn::Cvss);
-        let style = if f.sort == *c {
-            theme.accented()
-        } else {
-            theme.muted().add_modifier(Modifier::BOLD)
-        };
-        frame
-            .buffer_mut()
-            .set_string(hx, header_y, columns::pad(&h, *w, right), style);
-        hits.push(
-            Rect::new(hx, header_y, *w, 1),
-            button(FindingsCmd::SortBy(*c)),
-        );
-        hx += w + 1;
-    }
-
-    // Rows.
-    for screen in 0..rows_area.height {
-        let i = f.top + usize::from(screen);
-        let Some(r) = f.row_at(i) else {
-            continue;
-        };
-        let y = rows_area.y + screen;
-        let selected = f.selected == Some(i);
-        let base = if selected {
-            theme.selected()
-        } else {
-            Style::default().fg(theme.text)
-        };
-        let marker = if selected { FOCUS_MARKER } else { "  " };
-        let mut spans = vec![Span::styled(marker.to_owned(), base)];
-        for (c, w) in &cols {
-            let text = columns::pad(&cell(*c, r), *w, matches!(c, FindingColumn::Cvss));
-            let style = match c {
-                FindingColumn::Severity => {
-                    let sev = severity_style(r.severity, theme);
-                    if selected && theme.reverse_states() {
-                        base
-                    } else {
-                        base.patch(sev)
-                    }
-                }
-                FindingColumn::Updated | FindingColumn::Host => {
-                    theme.tint(base, theme.text_muted, selected)
-                }
-                _ => base,
-            };
-            spans.push(Span::styled(text, style));
-            spans.push(Span::styled(" ", base));
-        }
-        let line = Line::from(spans);
-        frame.render_widget(
-            Paragraph::new(line).style(base),
-            Rect::new(body.x, y, body.width, 1),
-        );
-        hits.push(
-            Rect::new(body.x, y, body.width, 1),
-            HitTarget::Row {
-                tool: index,
-                pane: LIST,
-                row: i as u64,
-            },
-        );
-    }
+    let look = Look {
+        lead: 2,
+        columns: cols
+            .iter()
+            .map(|(c, w)| ColumnLook {
+                width: *w,
+                align: if matches!(c, FindingColumn::Cvss) {
+                    Align::Right
+                } else {
+                    Align::Left
+                },
+                heading: None,
+                tone: match c {
+                    FindingColumn::Updated | FindingColumn::Host => Tone::Muted,
+                    _ => Tone::Text,
+                },
+            })
+            .collect(),
+        tones: f
+            .rows
+            .iter()
+            .map(|r| {
+                let at = Ids::row(r.id).child(&NodeKey::slot("severity"));
+                (at, Tone::Status(severity_style(r.severity, theme).fg))
+            })
+            .collect(),
+        owner: Some((index, LIST)),
+        ..Look::default()
+    };
+    nodes.table(
+        Ids::rows(),
+        &look,
+        Rect::new(body.x, header_y, body.width, rows_area.height + 1),
+        frame,
+        hits,
+        theme,
+    );
     // A3: the list's scroll bar, over its last column.
     let total = f.total.unwrap_or(0).max(f.rows.len() as u64);
     crate::ui::kit::scrollbar::pane_left(
@@ -624,6 +607,7 @@ fn render_detail(
     deck: Option<&Slot>,
     frame: &mut Frame,
     hits: &mut HitMap,
+    nodes: &Nodes,
     cx: &RenderCx,
 ) {
     let theme = cx.theme;
@@ -705,14 +689,15 @@ fn render_detail(
         };
         let line_rect = Rect::new(body.x, y, body.width, 1);
         frame.render_widget(Paragraph::new("").style(base), line_rect);
-        hits.push(
-            line_rect,
-            HitTarget::Row {
-                tool: index,
-                pane: DETAIL,
-                row: i as u64,
-            },
-        );
+        let press = HitTarget::Row {
+            tool: index,
+            pane: DETAIL,
+            row: i as u64,
+        };
+        match Ids::detail_row(f, *row) {
+            Some(id) => nodes.place_as(hits, line_rect, id, press),
+            None => hits.push(line_rect, press),
+        }
         let (label, label_style) = row_label(*row);
         frame.buffer_mut().set_string(
             body.x,
@@ -763,7 +748,9 @@ fn render_detail(
                 continue;
             }
         }
-        draw_row(f, o, *row, content, base, selected, frame, hits, theme);
+        draw_row(
+            f, o, *row, content, base, selected, frame, hits, nodes, theme,
+        );
     }
     // A3: the detail's scroll bar, over its last column.
     crate::ui::kit::scrollbar::pane(
@@ -913,7 +900,7 @@ fn row_label(row: Row) -> (String, Style) {
 /// Draws chips left to right from `x`; returns where the next one goes.
 #[allow(clippy::too_many_arguments)]
 fn chip_run(
-    items: &[(String, bool, Option<FindingsCmd>)],
+    items: &[(String, bool, Option<NodeId>)],
     mut x: u16,
     y: u16,
     end: u16,
@@ -921,6 +908,7 @@ fn chip_run(
     selected: bool,
     frame: &mut Frame,
     hits: &mut HitMap,
+    nodes: &Nodes,
     theme: &Theme,
 ) -> u16 {
     for (label, on, action) in items {
@@ -939,8 +927,8 @@ fn chip_run(
             theme.tint(base, theme.text_muted, selected)
         };
         frame.buffer_mut().set_string(x, y, &text, style);
-        if let Some(a) = action {
-            hits.push(Rect::new(x, y, w, 1), button(*a));
+        if let Some(id) = action {
+            nodes.place(hits, Rect::new(x, y, w, 1), *id);
         }
         x += w;
     }
@@ -957,9 +945,11 @@ fn draw_row(
     selected: bool,
     frame: &mut Frame,
     hits: &mut HitMap,
+    nodes: &Nodes,
     theme: &Theme,
 ) {
     let d = &o.draft;
+    let button = |key: &'static str| Ids::detail_button(f, row, &NodeKey::slot(key));
     let end = area.x + area.width;
     let muted = theme.tint(base, theme.text_muted, selected);
     let put = |frame: &mut Frame, text: &str, style: Style| {
@@ -993,10 +983,9 @@ fn draw_row(
             let w = u16::try_from(columns::cells(&text))
                 .unwrap_or(u16::MAX)
                 .min(area.width);
-            hits.push(
-                Rect::new(area.x, area.y, w, 1),
-                button(FindingsCmd::ListDuplicates),
-            );
+            if let Some(id) = button("list") {
+                nodes.place(hits, Rect::new(area.x, area.y, w, 1), id);
+            }
         }
         Row::Duplicate(i) => {
             let Some(h) = f.hints.get(&o.finding.id).and_then(|h| h.get(i)) else {
@@ -1027,14 +1016,13 @@ fn draw_row(
                         .tint(base, theme.accent, selected)
                         .add_modifier(Modifier::UNDERLINED),
                 );
-                hits.push(Rect::new(x, area.y, w, 1), button(FindingsCmd::Open(h.seq)));
+                if let Some(id) = button("open") {
+                    nodes.place(hits, Rect::new(x, area.y, w, 1), id);
+                }
             }
             // Merge and Dismiss as links at the right, when they fit after
             // the text (else the menu, `m` and Del do it).
-            let links = [
-                ("merge", FindingsCmd::MergeInto(h.seq)),
-                ("dismiss", FindingsCmd::DismissDuplicate(h.seq)),
-            ];
+            let links = [("merge", button("merge")), ("dismiss", button("dismiss"))];
             let links_w: u16 = links.iter().map(|(t, _)| t.len() as u16 + 2).sum();
             let text_w = u16::try_from(columns::cells(&text)).unwrap_or(u16::MAX);
             if text_w.saturating_add(links_w) < area.width {
@@ -1050,7 +1038,9 @@ fn draw_row(
                             .tint(base, theme.accent, selected)
                             .add_modifier(Modifier::UNDERLINED),
                     );
-                    hits.push(Rect::new(lx, area.y, w, 1), button(cmd));
+                    if let Some(id) = cmd {
+                        nodes.place(hits, Rect::new(lx, area.y, w, 1), id);
+                    }
                     lx += w;
                 }
             }
@@ -1063,12 +1053,12 @@ fn draw_row(
                     (
                         s.label().to_owned(),
                         s == d.status,
-                        Some(FindingsCmd::SetStatus(s)),
+                        button(actions::status_chip(s)),
                     )
                 })
                 .collect();
             chip_run(
-                &items, area.x, area.y, end, base, selected, frame, hits, theme,
+                &items, area.x, area.y, end, base, selected, frame, hits, nodes, theme,
             );
         }
         Row::Severity => {
@@ -1082,12 +1072,12 @@ fn draw_row(
                         (
                             s.label().to_owned(),
                             s == d.severity,
-                            Some(FindingsCmd::SetSeverity(s)),
+                            button(actions::severity_chip(s)),
                         )
                     })
                     .collect();
                 chip_run(
-                    &items, area.x, area.y, end, base, selected, frame, hits, theme,
+                    &items, area.x, area.y, end, base, selected, frame, hits, nodes, theme,
                 );
             }
         }
@@ -1120,24 +1110,14 @@ fn draw_row(
             let at = detail::value_index(c, def);
             // The value chips start at the content column in every metric
             // row; the long name follows, muted and cut with `…`.
-            let metric = u8::try_from(i).unwrap_or(u8::MAX);
             let items: Vec<_> = def
                 .values
                 .iter()
                 .enumerate()
-                .map(|(v, (k, _))| {
-                    (
-                        (*k).to_owned(),
-                        v == at,
-                        Some(FindingsCmd::CvssSet {
-                            metric,
-                            value: u8::try_from(v).unwrap_or(u8::MAX),
-                        }),
-                    )
-                })
+                .map(|(v, (k, _))| ((*k).to_owned(), v == at, button(k)))
                 .collect();
             let x = chip_run(
-                &items, area.x, area.y, end, base, selected, frame, hits, theme,
+                &items, area.x, area.y, end, base, selected, frame, hits, nodes, theme,
             );
             let name_x = x.saturating_add(2);
             if name_x < end {
@@ -1244,6 +1224,7 @@ fn render_viewer(
     deck: Option<&Slot>,
     frame: &mut Frame,
     hits: &mut HitMap,
+    nodes: &Nodes,
     cx: &RenderCx,
 ) {
     let theme = cx.theme;
@@ -1259,7 +1240,7 @@ fn render_viewer(
         " ".to_owned()
     };
     // Title pieces: (text, style, button).
-    let mut parts: Vec<(String, Style, Option<FindingsCmd>)> = Vec::new();
+    let mut parts: Vec<(String, Style, Option<NodeId>)> = Vec::new();
     let shown_ev = match f.viewer.shown {
         Some(Shown::Evidence(i, side)) => f
             .open
@@ -1290,14 +1271,14 @@ fn render_viewer(
                     parts.push((
                         "Request".to_owned(),
                         pick(Side::Request),
-                        Some(FindingsCmd::ViewPrev),
+                        Some(Ids::side(Side::Request)),
                     ));
                     if x.response.is_some() {
                         parts.push((" │ ".to_owned(), theme.muted(), None));
                         parts.push((
                             "Response".to_owned(),
                             pick(Side::Response),
-                            Some(FindingsCmd::ViewNext),
+                            Some(Ids::side(Side::Response)),
                         ));
                     }
                     // The shown message is a recorded prefix (QA-136).
@@ -1328,7 +1309,7 @@ fn render_viewer(
             let w = u16::try_from(columns::cells(text)).unwrap_or(0);
             if let Some(a) = action {
                 if tx + w <= max_x {
-                    hits.push(Rect::new(tx, rect.y, w, 1), button(*a));
+                    nodes.place(hits, Rect::new(tx, rect.y, w, 1), *a);
                 }
             }
             tx += w;
@@ -1347,6 +1328,28 @@ fn render_viewer(
         width: inner.width.saturating_sub(1),
         ..inner
     };
+    if let Some(p) = &f.viewer.pane {
+        // An exchange side: the message role draws the view switch in the
+        // rule, the bytes and the status.
+        if let Some(node) = nodes.tree().get(Ids::evidence()) {
+            message::draw_switch(
+                nodes.tree(),
+                node,
+                &nodes.actions(),
+                rect,
+                frame,
+                hits,
+                theme,
+            );
+            if let Some(view) =
+                message::draw_pane(nodes.tree(), node, p, content, frame, hits, theme)
+            {
+                hits.note(index, VIEWER, LayoutNote::Editor(view));
+            }
+            message::draw_status(node, p, rect, frame, hits, theme);
+        }
+        return;
+    }
     if let Some(ed) = &f.viewer.editor {
         let view = ed.render(content, frame.buffer_mut(), theme, is_focused);
         if is_focused {

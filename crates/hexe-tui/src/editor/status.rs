@@ -1,7 +1,7 @@
 //! Cursor position, caveat and encoding indicator (docs/ux/editor.md §6):
 //!
 //! ```text
-//! Ln 7, Col 12 · 52/168 B   Chunked body · framing shown as-is   JSON · utf-8 · CRLF
+//! Ln 7, Col 12 · offset 52   Chunked body · framing shown as-is   JSON · utf-8 · CRLF
 //! ```
 //!
 //! [`EditorStatus::line`] fits the three segments to a width in the spec's
@@ -57,11 +57,12 @@ pub struct EditorStatus {
 }
 
 impl EditorStatus {
-    /// `Ln 3, Col 14 · 52/1024 B`, plus `· 12 B selected`.
+    /// `Ln 3, Col 14 · offset 52`, plus `· 12 B selected`. The message's
+    /// size is not here: the pane's bottom bar is its one home (F5).
     pub fn position(&self) -> String {
         let mut s = format!(
-            "Ln {}, Col {} · {}/{} B",
-            self.line, self.col, self.offset, self.len
+            "Ln {}, Col {} · offset {}",
+            self.line, self.col, self.offset
         );
         if let Some(sel) = self.selection {
             s.push_str(&format!(" · {} B selected", sel.len()));
@@ -69,12 +70,9 @@ impl EditorStatus {
         s
     }
 
-    /// The narrow position: `3:14 · 52/1024 B · 12 B sel`.
+    /// The narrow position: `3:14 · @52 · 12 B sel`.
     pub fn position_short(&self) -> String {
-        let mut s = format!(
-            "{}:{} · {}/{} B",
-            self.line, self.col, self.offset, self.len
-        );
+        let mut s = format!("{}:{} · @{}", self.line, self.col, self.offset);
         if let Some(sel) = self.selection {
             s.push_str(&format!(" · {} B sel", sel.len()));
         }
@@ -653,16 +651,17 @@ mod tests {
             line_endings: "CRLF",
             line_endings_warn: false,
         };
-        assert_eq!(text(&s, 34), "2:13 · 29/101 B · 20 B sel");
-        assert_eq!(text(&s, 25), "2:13 · 20 B sel");
+        assert_eq!(text(&s, 34), "2:13 · @29 · 20 B sel read-only");
+        assert_eq!(text(&s, 25), "2:13 · @29 · 20 B sel");
+        assert_eq!(text(&s, 18), "2:13 · 20 B sel");
         // Without a selection the offset stays.
         let caret = EditorStatus {
             selection: None,
             ..s
         };
-        assert_eq!(text(&caret, 34), "2:13 · 29/101 B read-only · HTML");
-        assert_eq!(text(&caret, 27), "2:13 · 29/101 B read-only");
-        assert_eq!(text(&caret, 20), "2:13 · 29/101 B");
+        assert_eq!(text(&caret, 34), "2:13 · @29 read-only · HTML");
+        assert_eq!(text(&caret, 27), "2:13 · @29 read-only");
+        assert_eq!(text(&caret, 20), "2:13 · @29");
         // Nothing is ever cut mid-part.
         for w in 0..60 {
             let t = text(&caret, w);
@@ -673,28 +672,28 @@ mod tests {
     #[test]
     fn narrowing_order() {
         let s = st(false, "CRLF", Some("Chunked body · framing shown as-is"));
-        let full = "Ln 7, Col 12 · 52/168 B · 20 B selected Chunked body · framing shown as-is JSON · utf-8 · CRLF";
+        let full = "Ln 7, Col 12 · offset 52 · 20 B selected Chunked body · framing shown as-is JSON · utf-8 · CRLF";
         assert_eq!(text(&s, 120), full);
         // 1. CRLF goes first.
         assert_eq!(
             text(&s, 92),
-            "Ln 7, Col 12 · 52/168 B · 20 B selected Chunked body · framing shown as-is JSON · utf-8"
+            "Ln 7, Col 12 · offset 52 · 20 B selected Chunked body · framing shown as-is JSON · utf-8"
         );
         // 2. Then the position shortens.
         assert_eq!(
             text(&s, 80),
-            "7:12 · 52/168 B · 20 B sel Chunked body · framing shown as-is JSON · utf-8"
+            "7:12 · @52 · 20 B sel Chunked body · framing shown as-is JSON · utf-8"
         );
         // 3. Then the charset and the kind.
         assert_eq!(
             text(&s, 70),
-            "7:12 · 52/168 B · 20 B sel Chunked body · framing shown as-is JSON"
+            "7:12 · @52 · 20 B sel Chunked body · framing shown as-is JSON"
         );
         assert_eq!(
             text(&s, 64),
-            "7:12 · 52/168 B · 20 B sel Chunked body · framing shown as-is"
+            "7:12 · @52 · 20 B sel Chunked body · framing shown as-is"
         );
-        // 4b. QA-196: the position's byte counts (`52/168 B`) go before the
+        // 4b. QA-196: the position's byte counts (`@52`) go before the
         //     caveat is cut, so more of the caveat survives at narrow
         //     widths (the Recast `… · M-K fixes` key is kept this way).
         assert_eq!(
@@ -739,12 +738,12 @@ mod tests {
         let s = st(true, "LF", Some("Binary body · hex view"));
         assert_eq!(
             text(&s, 120),
-            "Ln 7, Col 12 · 52/168 B · 20 B selected Binary body · hex view read-only · JSON · utf-8 · LF"
+            "Ln 7, Col 12 · offset 52 · 20 B selected Binary body · hex view read-only · JSON · utf-8 · LF"
         );
         // After the kind: read-only, then the caveat, then the offset.
         assert_eq!(
             text(&s, 57),
-            "7:12 · 52/168 B · 20 B sel Binary body · hex view LF"
+            "7:12 · @52 · 20 B sel Binary body · hex view LF"
         );
         // QA-196: the byte counts drop before the caveat, so the whole
         // `Binary body · hex view` survives narrower than before.

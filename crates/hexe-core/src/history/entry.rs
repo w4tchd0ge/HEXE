@@ -55,6 +55,11 @@ pub struct NewEntry {
     /// The local listener the row came through — operator (8080) vs
     /// Apprentice (8081) — distinct from the destination [`Target::port`].
     pub listener_port: Option<u16>,
+    /// The request as the client sent it, when a match-and-replace rule
+    /// changed it (MR); [`Self::request`] holds what was sent.
+    pub request_original: Option<HttpMessage>,
+    /// The ids of the rules that changed it, in order.
+    pub rewritten_by: Vec<String>,
 }
 
 impl NewEntry {
@@ -83,6 +88,8 @@ impl NewEntry {
             origin_ref: None,
             session_id: None,
             listener_port: None,
+            request_original: None,
+            rewritten_by: Vec::new(),
         }
     }
 
@@ -113,6 +120,8 @@ impl NewEntry {
             origin_ref: None,
             session_id: None,
             listener_port: x.listener_port,
+            request_original: x.request_original,
+            rewritten_by: x.rewritten_by,
         }
     }
 
@@ -153,6 +162,8 @@ impl NewEntry {
             origin_ref: None,
             session_id: None,
             listener_port: None,
+            request_original: None,
+            rewritten_by: Vec::new(),
         })
     }
 }

@@ -6,7 +6,7 @@ use hexe_core::http::HttpMessage;
 use hexe_core::net::{Scheme, Target};
 
 use super::{sc, skip, Scenario, Skipped};
-use crate::action::{Action, RitualCmd};
+use crate::action::{Action, MethodPick, RitualCmd};
 use crate::testkit::App;
 use crate::tools::cast_settings::actions::CastSettingsCmd;
 use crate::tools::insertion::actions::InsertionCmd;
@@ -57,6 +57,18 @@ fn recast_attempts(app: &mut App) {
 fn recast_group(app: &mut App) {
     recast_request(app);
     app.act(Action::RecastGroup(GroupCmd::Dialog));
+}
+
+/// The rename tab dialog: a modal with a one-line Name field.
+fn recast_rename(app: &mut App) {
+    recast_request(app);
+    app.act(Action::RecastRenameTab);
+}
+
+/// The custom method dialog: a modal with a one-line Method field.
+fn recast_method(app: &mut App) {
+    recast_request(app);
+    app.act(Action::RecastSetMethod(MethodPick::Custom));
 }
 
 fn recast_cast_settings(app: &mut App) {
@@ -196,6 +208,18 @@ pub fn scenarios() -> Vec<Scenario> {
             recast_attempts,
         ),
         sc("recast", "group-dialog", "dlg-recast-group", recast_group),
+        sc(
+            "recast",
+            "rename-dialog",
+            "dlg-recast-rename",
+            recast_rename,
+        ),
+        sc(
+            "recast",
+            "method-dialog",
+            "dlg-recast-method",
+            recast_method,
+        ),
         sc(
             "recast",
             "cast-settings",

@@ -43,7 +43,7 @@ check = "edit applied cast settings"
 [[task]]
 id = "unseen"
 task = "Find a path nobody has requested yet"
-hint = "Dim rows in the Map say unseen."
+hint = "Dim ◌ rows in the Map say found by."
 anchors = ["hint:shell.go_menu", "region:status line"]
 check = "selection is path /backup"
 

@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/settings/tests/plugin.rs
-assertion_line: 1025
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
  Settings ▾ / filter…                                                           
 ─ Sections ─────────│━ ▸ ◇ Acme OAST · [plugins.acme-oast] ━━━━━━━━━━━━━━━━━━━━━
    Render           │ ◇ acme.oast · not loaded · applies when it is enabled     

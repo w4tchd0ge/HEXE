@@ -37,6 +37,7 @@ pub(super) fn cart_record(s: &HistorySummary) -> HistoryRecord {
         summary: s.clone(),
         request: HttpMessage::request(CART_REQUEST.as_bytes().to_vec()),
         response: Some(HttpMessage::response(CART_RESPONSE.as_bytes().to_vec())),
+        request_original: None,
     }
 }
 
@@ -255,9 +256,12 @@ fn keyboard_toggle_navigate_enter_esc() {
     // Enter: the exchange over the whole body, request │ response.
     app.keys("enter").settle();
     let screen = app.screen();
-    assert!(screen.contains("Request · 275 B"), "{screen}");
-    // 40 cells: the time gives way first (mock 5 drops it too).
-    assert!(screen.contains("Response · 193 B "), "{screen}");
+    // Size and time are the bottom bars' (F5).
+    assert!(screen.contains("─ Response "), "{screen}");
+    assert!(
+        screen.contains("275 B") && screen.contains("193 B"),
+        "{screen}"
+    );
     assert!(
         !screen.contains("201 Created ·"),
         "status not repeated:\n{screen}"
@@ -474,7 +478,7 @@ fn a_double_click_opens_the_exchange() {
     let (x, y) = app.find_text("/api/v1/cart");
     app.dbl(x, y).settle();
     assert!(
-        app.screen().contains("Request · 275 B"),
+        app.screen().contains("─ Response ") && app.screen().contains("275 B"),
         "{:?}\n{}",
         app.actions(),
         app.screen()
@@ -502,7 +506,7 @@ fn message_rules_show_the_status_only_off_screen() {
     app.keys("enter").settle();
     let screen = app.screen();
     let rule = line(&app, 2);
-    assert!(rule.contains("Response · "), "{screen}");
+    assert!(rule.contains("Response "), "{screen}");
     assert!(!rule.contains("201"), "line 1 on screen: {rule}");
     insta::assert_snapshot!("exchange_raw_top_80x24", screen);
     // Scrolled past line 1: the status joins the rule.
@@ -597,6 +601,7 @@ fn a_large_body_and_many_rows_stay_within_budget() {
         summary: all[50_000].clone(),
         request: HttpMessage::request(CART_REQUEST.as_bytes().to_vec()),
         response: Some(HttpMessage::response(body.into_bytes())),
+        request_original: None,
     });
     let mut app = App::with_state(state_with(p), 160, 45);
     app.lens();

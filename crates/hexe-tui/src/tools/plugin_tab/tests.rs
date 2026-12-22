@@ -1232,11 +1232,11 @@ fn extensions_view_rows_go_to_their_tabs_by_click_and_enter() {
     let trail = tab_of(&app, PLUGIN, "audit");
     app.act(Action::SelectTab(ToolId::Extensions.tab()))
         .settle();
-    // Both rows are hit targets of the detail pane.
+    // Both rows are hit targets of the detail pane (placed as their tree
+    // nodes since ST5: the lowered map has the press).
     let rows: Vec<u64> = app
         .hits()
-        .regions()
-        .iter()
+        .lowered()
         .filter_map(|(_, t)| match t {
             HitTarget::Row { pane: 1, row, .. } => Some(*row),
             _ => None,
@@ -3413,13 +3413,13 @@ fn the_tour_card_points_at_the_more_button_and_names_the_marker_on_screen() {
             assert!(screen.contains("Tour · Plugin tab"), "{w}x{h}: {screen}");
             // The lit anchor is the `[ ⋯ ]` button, not the first button
             // of the strip and not the whole strip.
+            // (Placed as its node since ST6.1: read through its gesture.)
             let more = app
                 .hits()
-                .regions()
-                .iter()
+                .lowered()
                 .find_map(|(r, t)| {
                     matches!(t, HitTarget::Button(a) if **a == Action::PluginViewActions)
-                        .then_some(*r)
+                        .then_some(r)
                 })
                 .expect("the more button");
             let lit = app
@@ -4169,3 +4169,11 @@ fn a3_text_and_key_value_panes_have_a_bar_that_drags() {
     let (wide, _) = shown(140, 40, details_spec(), m);
     assert_screen!(wide, "a3_plugin_text_panes_bar");
 }
+
+/// ST6.1: the tab on the semantic tree.
+#[path = "tests_st6.rs"]
+mod st6;
+
+/// ST6.4: `Rows` panes (plugin API 1.9).
+#[path = "tests_rows.rs"]
+mod rows;

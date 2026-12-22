@@ -84,7 +84,7 @@ fn wire(app: &App) -> Vec<u8> {
 #[tokio::test]
 async fn the_switch_shows_the_decoded_body_and_the_attempt_keeps_its_bytes() {
     let raw = gz_response();
-    let mut app = lens_at(answered(raw.clone()), 120, 40);
+    let mut app = lens_at(answered(raw.clone()), 160, 45);
     assert!(
         app.screen().contains("raw  decoded  render"),
         "{}",

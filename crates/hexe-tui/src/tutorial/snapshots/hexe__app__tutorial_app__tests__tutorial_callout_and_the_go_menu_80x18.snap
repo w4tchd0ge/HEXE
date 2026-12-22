@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tutorial/app_tests.rs
-assertion_line: 1133
 expression: app.screen()
 ---
- Each name has one bright letter. Press m. [ Show me ]    [ Back ]  [ Skip ]    
+ Each name has one bright letter. Press m. [ Show me ]    [ Back ]  [ Skip ]  0 
  Traffic ▾ a┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓tatic scope 
             ┃  Lenses                      Tools and pages         █            
             ┃▸ Traffic               –     Recast                  █            

@@ -2,7 +2,7 @@
 //! `docs/ux/settings.md` §18.3): how a [`FieldSpec`] and its value read,
 //! are validated and are edited, wherever a form shows one.
 //!
-//! Pure: nothing here does I/O or keeps state. A caller lays the row out
+//! Pure: nothing here does I/O. A caller lays the row out
 //! ([`pieces`] gives the value widget as styled parts with what a click on
 //! each does, [`hint`] the right-edge text), keeps its own selection and
 //! input line, and applies the edits ([`parse_input`], [`step`], the list
@@ -14,10 +14,24 @@
 //! the Transmuter recipe form (the four kinds it could not edit before:
 //! numbers, paths, lists, tables). Plugin Form panes and Ask dialogs
 //! follow (PC4).
+//!
+//! **A path field completes on Tab** (rule 12: behaviour belongs to the
+//! role). [`PathComplete`] is the one Tab completion of a `Field(Path)`:
+//! the caller keeps one beside the field's line, asks through it (the
+//! engine's [`crate::engine::assets::AssetsApi::complete`], off the UI
+//! thread), hands it the answer (a stale one is dropped) and shows its
+//! [`CompletionNote`]. The tree side is
+//! [`crate::ui::roles::field::with_complete`]; the key side is the
+//! dispatcher's [`crate::dispatch::ROLE_KEYS`].
 
+use hexe_core::assets::Completion;
 use hexe_core::field::{FieldKind, FieldSpec, FieldValue};
 
 use crate::config::edit::basic_string;
+use crate::engine::assets::AssetsReply;
+use crate::engine::RequestId;
+use crate::line_input::LineInput;
+use crate::tools::proxy::columns;
 use crate::ui::{ellipsize, width};
 
 /// The mark every plugin-fed row carries.
@@ -554,6 +568,181 @@ pub fn inner_kind(kind: &FieldKind) -> Option<&FieldKind> {
     }
 }
 
+// ---- Tab completion of a `Field(Path)` (rule 12) ---------------------------
+
+/// What the last Tab completion of a path field says under it (L8, K4).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CompletionNote {
+    /// Several names (directories end in `/`), and whether there were more.
+    Names(Vec<String>, bool),
+    /// Nothing starts with what was typed.
+    NoMatch,
+}
+
+impl CompletionNote {
+    /// The note a completion leaves: none for one name, the names for
+    /// several, [`Self::NoMatch`] for none.
+    pub fn of(c: &Completion) -> Option<Self> {
+        match c.matches.len() {
+            0 => Some(Self::NoMatch),
+            1 if !c.more => None,
+            _ => Some(Self::Names(c.matches.clone(), c.more)),
+        }
+    }
+
+    /// The help line: `scan1.xml  scan2.xml  scans/  +3 more` (names
+    /// escaped, as many as fit `width` cells), or `No file or folder
+    /// starts with that`.
+    pub fn line(&self, width: u16) -> String {
+        let Self::Names(names, more) = self else {
+            return "No file or folder starts with that".to_owned();
+        };
+        let width = usize::from(width);
+        let plus = if *more { "+" } else { "" };
+        let tail = |hidden: usize| match (hidden, *more) {
+            (0, false) => String::new(),
+            (0, true) => "  …".to_owned(),
+            (n, _) => format!("  +{n}{plus} more · type to narrow"),
+        };
+        let mut shown: Vec<String> = Vec::new();
+        let mut used = 0;
+        for (i, n) in names.iter().enumerate() {
+            let n = columns::clean(n);
+            let add = columns::cells(&n) + if shown.is_empty() { 0 } else { 2 };
+            let after = columns::cells(&tail(names.len() - i - 1));
+            if !shown.is_empty() && used + add + after > width {
+                break;
+            }
+            used += add;
+            shown.push(n);
+        }
+        let hidden = names.len() - shown.len();
+        format!("{}{}", shown.join("  "), tail(hidden))
+    }
+}
+
+/// The Tab completion of one `Field(Path)` (rule 12): the request in
+/// flight and what the last answer found, for the text it found it for.
+/// The caller keeps one beside the field's [`LineInput`].
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PathComplete {
+    /// The completion in flight.
+    pending: Option<RequestId>,
+    /// What the last answer found and the field text it describes.
+    found: Option<(String, CompletionNote)>,
+    /// The field text the last answer left unchanged: a Tab on it would
+    /// change nothing, so it moves on instead.
+    settled: Option<String>,
+}
+
+impl PathComplete {
+    /// Tab: asks for the completion of `text` through `ask` (the engine's
+    /// completion, off the UI thread). False when there is nothing to ask
+    /// (an empty field, no engine, or the last answer changed nothing for
+    /// this very text: no match, or nothing more to add): Tab then does
+    /// what it does in any other field.
+    pub fn ask(&mut self, text: &str, ask: impl FnOnce(String) -> Option<RequestId>) -> bool {
+        if text.is_empty() || self.settled.as_deref() == Some(text) {
+            return false;
+        }
+        match ask(text.to_owned()) {
+            Some(request) => {
+                self.pending = Some(request);
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// True while `request` is the completion this field waits for.
+    pub fn waits_for(&self, request: RequestId) -> bool {
+        self.pending == Some(request)
+    }
+
+    /// The answer to `request` (asked for `typed`): `line` takes the
+    /// completed text when it still holds `typed` (typing since then
+    /// wins). `None` when the answer is stale or not this field's;
+    /// `Some(changed)` when it was taken.
+    pub fn answer(
+        &mut self,
+        request: RequestId,
+        typed: &str,
+        c: &Completion,
+        line: &mut LineInput,
+    ) -> Option<bool> {
+        if !self.waits_for(request) {
+            return None;
+        }
+        self.pending = None;
+        if line.text() != typed {
+            return None;
+        }
+        let changed = c.text != typed;
+        if changed {
+            line.clear();
+            line.insert(&c.text);
+        }
+        self.found = CompletionNote::of(c).map(|n| (line.text().to_owned(), n));
+        self.settled = (!changed).then(|| line.text().to_owned());
+        Some(changed)
+    }
+
+    /// [`Self::answer`] from the engine's notice; any other answer to the
+    /// request (an error) just ends the wait.
+    pub fn on_notice(
+        &mut self,
+        request: RequestId,
+        result: &Result<AssetsReply, String>,
+        line: &mut LineInput,
+    ) -> Option<bool> {
+        if !self.waits_for(request) {
+            return None;
+        }
+        match result {
+            Ok(AssetsReply::Completed { typed, completion }) => {
+                self.answer(request, typed, completion, line)
+            }
+            _ => {
+                self.pending = None;
+                None
+            }
+        }
+    }
+
+    /// What the last answer found, while the field still holds `text`.
+    pub fn note(&self, text: &str) -> Option<&CompletionNote> {
+        self.found
+            .as_ref()
+            .filter(|(t, _)| t == text)
+            .map(|(_, n)| n)
+    }
+
+    /// A pick of listed name `n`: the path's last component becomes it.
+    /// False when nothing is listed for the field's text.
+    pub fn pick(&mut self, n: usize, line: &mut LineInput) -> bool {
+        let Some(CompletionNote::Names(names, _)) = self.note(line.text()) else {
+            return false;
+        };
+        let Some(name) = names.get(n).cloned() else {
+            return false;
+        };
+        let text = line.text();
+        let head = text.rfind('/').map_or("", |i| text.get(..=i).unwrap_or(""));
+        let picked = format!("{head}{name}");
+        line.clear();
+        line.insert(&picked);
+        self.found = None;
+        true
+    }
+
+    /// The field was edited: the note goes (an answer still on its way is
+    /// dropped by [`Self::answer`], the text no longer matching).
+    pub fn edited(&mut self) {
+        self.found = None;
+        self.settled = None;
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -763,5 +952,68 @@ mod tests {
             Some("a key is 1-64 characters")
         );
         assert_eq!(map_key_error("env", &taken), None);
+    }
+
+    /// Rule 12: the path field's Tab completion asks off the UI thread,
+    /// takes its answer, drops a stale one, and a Tab that would change
+    /// nothing moves on.
+    #[test]
+    fn path_completion_asks_takes_and_drops() {
+        let mut c = PathComplete::default();
+        let mut line = LineInput::new("~/sc");
+        // Nothing to ask for an empty field or without an engine.
+        assert!(!c.ask("", |_| Some(1)));
+        assert!(!c.ask("~/sc", |_| None));
+        assert!(c.ask("~/sc", |t| {
+            assert_eq!(t, "~/sc");
+            Some(7)
+        }));
+        assert!(c.waits_for(7));
+        // Another request's answer is not this field's.
+        let names = Completion {
+            text: "~/scan".into(),
+            matches: vec!["scan1.xml".into(), "scans/".into()],
+            more: false,
+        };
+        assert_eq!(c.answer(8, "~/sc", &names, &mut line), None);
+        assert_eq!(c.answer(7, "~/sc", &names, &mut line), Some(true));
+        assert_eq!(line.text(), "~/scan");
+        assert_eq!(
+            c.note("~/scan"),
+            Some(&CompletionNote::Names(
+                vec!["scan1.xml".into(), "scans/".into()],
+                false
+            ))
+        );
+        // A pick takes a listed name.
+        assert!(c.pick(1, &mut line));
+        assert_eq!(line.text(), "~/scans/");
+        // Typing since the Tab wins: the late answer is dropped.
+        assert!(c.ask("~/scans/", |_| Some(9)));
+        line.insert("x");
+        let one = Completion {
+            text: "~/scans/a.xml".into(),
+            matches: vec!["a.xml".into()],
+            more: false,
+        };
+        assert_eq!(c.answer(9, "~/scans/", &one, &mut line), None);
+        assert_eq!(line.text(), "~/scans/x");
+        assert!(!c.waits_for(9));
+        // No match: said once, the next Tab moves on.
+        assert!(c.ask("~/scans/x", |_| Some(10)));
+        let none = Completion {
+            text: "~/scans/x".into(),
+            ..Completion::default()
+        };
+        assert_eq!(c.answer(10, "~/scans/x", &none, &mut line), Some(false));
+        assert_eq!(c.note("~/scans/x"), Some(&CompletionNote::NoMatch));
+        assert!(!c.ask("~/scans/x", |_| Some(11)));
+        // An edit forgets it.
+        c.edited();
+        assert!(c.note("~/scans/x").is_none());
+        assert!(c.ask("~/scans/x", |_| Some(12)));
+        // An error answer ends the wait.
+        assert_eq!(c.on_notice(12, &Err("gone".into()), &mut line), None);
+        assert!(!c.waits_for(12));
     }
 }

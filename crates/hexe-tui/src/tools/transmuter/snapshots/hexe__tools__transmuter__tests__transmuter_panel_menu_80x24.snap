@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/transmuter/tests.rs
-assertion_line: 874
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
  Transmuter ▾ │ panels  recipe                                                  
 ─ Input · 4 B ──────────────────────────────────────────────────────────────────
  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓h ▾  Smart decode                

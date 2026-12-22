@@ -1,0 +1,33 @@
+Window "HEXE" #root
+  Place(settings) "Settings" ctx=settings #settings
+    Region "Sections" ctx=settings_sections #sections
+      List "Sections" [focusable] ctx=list count=24@0 #list
+        ListItem "Section" = "Proxy" [focusable] #ordinal:0
+        ListItem "Section" = "Scope" [focusable] #ordinal:1
+        ListItem "Section" = "Browser" [focusable] #ordinal:2
+        ListItem "Section" = "Display" [focusable] #ordinal:3
+        ListItem "Section" = "Mouse" [focusable, selected] #ordinal:4
+        ListItem "Section" = "Clipboard" [focusable] #ordinal:5
+        ListItem "Section" = "Render" [focusable] #ordinal:6
+        ListItem "Section" = "Oracle" [focusable] #ordinal:7
+        ListItem "Section" = "Apprentice" [focusable] #ordinal:8
+        ListItem "Section" = "Scanner" [focusable] #ordinal:9
+        ListItem "Section" = "Jobs" [focusable] #ordinal:10
+        ListItem "Section" = "Findings" [focusable] #ordinal:11
+        ListItem "Section" = "Target" [focusable] #ordinal:12
+        ListItem "Section" = "Wordlists" [focusable] #ordinal:13
+        ListItem "Section" = "Startup" [focusable] #ordinal:14
+        ListItem "Section" = "Tutorial" [focusable] #ordinal:15
+        ListItem "Section" = "Logging" [focusable] #ordinal:16
+        ListItem "Section" = "Keymap" [focusable] #ordinal:17
+        ListItem "Section" = "Editors" [focusable] #ordinal:19
+        ListItem "Section" = "Tools" [focusable] #ordinal:20
+        ListItem "Section" = "Actions" [focusable] #ordinal:21
+        ListItem "Section" = "Project" [focusable] #ordinal:22
+        ListItem "Section" = "Files" [focusable] #ordinal:23
+    Region "Settings" = "Mouse · [mouse]" ctx=settings_fields #fields
+      List "Settings" [focusable] ctx=list count=3@0 #list
+        ListItem "Double-click" [focusable, focused, selected] #ordinal:0
+        ListItem "Scroll lines" [focusable] #ordinal:1
+        ListItem "Hover highlight" [focusable] #ordinal:2
+          Button "Toggle" {mouse.settings_toggle "Toggle" primary} #mouse.settings_toggle~2d105ef29a72ac55

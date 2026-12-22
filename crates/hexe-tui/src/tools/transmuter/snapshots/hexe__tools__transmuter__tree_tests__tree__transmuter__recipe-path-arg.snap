@@ -1,0 +1,31 @@
+---
+source: crates/hexe-tui/src/tools/transmuter/tree_tests.rs
+expression: checked(app)
+---
+Window "HEXE" #root
+  Place(transmuter) "Transmuter" = "recipe" ctx=transmuter_recipe #transmuter
+    Region "Operations" = "147 of 147" ctx=transmuter_catalog #catalog
+      TextInput "Search" #search
+      ListBox "Operations" [focusable] count=147@0 #operations
+        ListBoxOption "Operation" = "Find & replace" [selected] #find-replace
+        ListBoxOption "Operation" = "Upper case" #upper-case
+        ListBoxOption "Operation" = "Lower case" #lower-case
+        ListBoxOption "Operation" = "Filter" #filter
+        ListBoxOption "Operation" = "Sort" #sort
+    Region "Recipe" = "1 step" #recipe
+      Group "Steps" ctx=transmuter_steps #steps
+        List "Steps" [focusable] ctx=list count=1@0 #list
+          ListItem "Step 1" = "Path arg fixture" [focusable, selected, expanded] #ordinal:0
+            Button "Move" {mouse.transmuter_recipe "Move" primary} #move
+            CheckBox "On" = "on" {mouse.transmuter_recipe "On" primary} #switch
+            Button "Edit" {mouse.transmuter_recipe "Edit" primary} #edit
+            Button "Problem" {mouse.transmuter_recipe "Problem" primary} #problem
+            Button "Delete" {mouse.transmuter_recipe "Delete" primary} #delete
+      Group "Arguments" = "step 1" [focusable, focused] ctx=transmuter_args #args
+        Field(path) "Output dir" = «» [focusable] {mouse.transmuter_recipe "Edit argument" primary, field.complete "Complete path" secondary} #field-0
+        Field(text) "Name" = «» [focusable, focused] {mouse.transmuter_recipe "Edit argument" primary} #field-1
+    MultilineTextInput "Input" [focusable] ctx=editor #input
+    Document "Output" = "0 B" [focusable, read-only] ctx=editor #output
+      Toolbar "Output actions" #bar
+        Button "Text" [selected] {mouse.transmuter_recipe "Text" primary} #text
+        Button "Hex" {mouse.transmuter_recipe "Hex" primary} #hex

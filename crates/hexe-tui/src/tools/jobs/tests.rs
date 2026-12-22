@@ -17,6 +17,7 @@ use crate::tools::Modal as _;
 
 mod g23;
 mod text;
+mod tree_tests;
 
 /// Records calls; request ids count up from 1.
 struct FakePort {
@@ -28,6 +29,8 @@ struct FakePort {
     presence: RefCell<std::collections::BTreeMap<String, hexe_core::actions::Availability>>,
     /// The tool ids of every probe asked for.
     probed: RefCell<Vec<Vec<String>>>,
+    /// Path completion answers (rule 12); off: nothing can complete.
+    completes: std::cell::Cell<bool>,
 }
 
 #[derive(Debug)]
@@ -48,6 +51,7 @@ impl FakePort {
             cancelled: RefCell::new(Vec::new()),
             presence: RefCell::new(std::collections::BTreeMap::new()),
             probed: RefCell::new(Vec::new()),
+            completes: std::cell::Cell::new(false),
         }
     }
 
@@ -99,6 +103,12 @@ impl JobsPort for FakePort {
 
     fn probe(&self, ids: Vec<String>) {
         self.probed.borrow_mut().push(ids);
+    }
+
+    fn complete_path(&self, typed: String) -> Option<RequestId> {
+        self.completes
+            .get()
+            .then(|| self.call(format!("complete {typed}")))
     }
 }
 
@@ -234,6 +244,62 @@ fn changes_fill_the_table_newest_first_and_select_the_first() {
     assert_eq!(j.rows[1].state, JobState::Done);
     assert_eq!(j.rows.len(), 3);
     assert_eq!(j.held(), ["1 job will stop"]);
+}
+
+/// Roles-tables (docs/design/roles/tables.md §2.1): the table sorts by the
+/// command a header click runs, the same column again reverses, the
+/// selection (by id) survives the re-order, and a new job lands at its
+/// sorted position.
+#[test]
+fn the_table_sorts_by_column_and_keeps_the_selection() {
+    let port = FakePort::new(Arc::new(AlwaysAllow));
+    let mut j = Jobs::default();
+    for (id, state) in [
+        (1, JobState::Queued),
+        (2, JobState::Done),
+        (3, JobState::Running),
+    ] {
+        notice(
+            &mut j,
+            changed(row(id, state, "nmap", "10.0.0.1")),
+            Some(&port),
+        );
+    }
+    let ids = |j: &Jobs| j.rows.iter().map(|r| r.id.0).collect::<Vec<_>>();
+    assert_eq!(ids(&j), [3, 2, 1], "newest first by default");
+
+    j.select(JobId(2), Some(&port));
+    // The default sort is `#` descending, so `#` again reverses it.
+    act(
+        &mut j,
+        Action::Jobs(JobsCmd::SortBy(JobColumn::Id)),
+        Some(&port),
+    );
+    assert_eq!(ids(&j), [1, 2, 3], "the same column reverses");
+    assert_eq!(j.selected, Some(JobId(2)), "the selection survives");
+    act(
+        &mut j,
+        Action::Jobs(JobsCmd::SortBy(JobColumn::Id)),
+        Some(&port),
+    );
+    assert_eq!(ids(&j), [3, 2, 1]);
+
+    // A new column starts ascending: lifecycle rank Queued < Running < Done.
+    act(
+        &mut j,
+        Action::Jobs(JobsCmd::SortBy(JobColumn::Status)),
+        Some(&port),
+    );
+    assert_eq!(ids(&j), [1, 3, 2], "Queued, Running, Done ascending");
+    assert_eq!(j.selected, Some(JobId(2)));
+
+    // A new job lands at its sorted position, not at the top.
+    notice(
+        &mut j,
+        changed(row(4, JobState::Done, "nmap", "10.0.0.4")),
+        Some(&port),
+    );
+    assert_eq!(ids(&j), [1, 3, 2, 4], "inserted at its sorted place");
 }
 
 #[test]
@@ -2460,6 +2526,9 @@ fn browser_plan_raw() -> crate::engine::browser::BrowserPlanView {
             text: String::new(),
             group: None,
         },
+        user_extensions: vec![],
+        user_loaded: 0,
+        waiting: vec![],
     }
 }
 
@@ -3836,4 +3905,186 @@ fn g22_snapshot_subfinder_form() {
         );
         assert_screen!(app, "jobs_form_subfinder");
     }
+}
+
+/// BX-E: a plan with the project's extensions waiting asks about them
+/// first (input grace, Not now the default); Not now goes on to the plan,
+/// whose rows name each extension (escaped), the Hexglass token still
+/// folding only Hexglass's flags.
+#[test]
+fn browser_plan_asks_about_waiting_extensions_first() {
+    use crate::engine::browser::BrowserNotice;
+    use crate::engine::browser_ext::{Allowed, ExtView};
+    use hexe_core::browser::user_ext::{Inspected, ManifestInfo};
+    let mut plan = browser_plan();
+    plan.user_extensions = vec![
+        "json-viewer 1.0 · storage · allowed on this machine".into(),
+        "cookie\u{1b}[2J-editor · not loaded · changed since you allowed it".into(),
+    ];
+    plan.user_loaded = 1;
+    plan.waiting = vec![ExtView {
+        name: "cookie-editor".into(),
+        path: "/home/u/extensions/cookie-editor".into(),
+        on: true,
+        status: Ok(Inspected {
+            manifest: ManifestInfo {
+                name: "Cookie editor".into(),
+                version: "1.4.2".into(),
+                permissions: vec!["cookies".into()],
+            },
+            hash: "ab".repeat(32),
+            files: 3,
+            bytes: 900,
+        }),
+        allowed: Allowed::Changed,
+        fingerprint: "fp".into(),
+    }];
+    let mut app = App::sized(80, 24);
+    app.act(Action::SelectTab(ToolId::Tools.tab()));
+    app.notice(EngineNotice::Browser(BrowserNotice::Planned(Box::new(
+        plan,
+    ))));
+    app.settle();
+    let screen = app.screen();
+    assert!(
+        screen.contains("Allow this project's browser extensions?"),
+        "{screen}"
+    );
+    assert!(screen.contains("cookie-editor"), "{screen}");
+    assert_screen!(app, "browser_extensions_consent");
+    // Keys in the grace do nothing.
+    app.keys("enter");
+    assert!(app
+        .screen()
+        .contains("Allow this project's browser extensions?"));
+    app.tick(700);
+    app.keys("enter");
+    app.settle();
+    let screen = app.screen();
+    assert!(screen.contains("Open HEXE's browser"), "{screen}");
+    assert!(
+        screen.contains("Extension json-viewer 1.0 · storage"),
+        "{screen}"
+    );
+    // Hexglass's flags still fold into their one group.
+    assert!(screen.contains("x flags"), "{screen}");
+    let d = super::browser::plan_dialog(&{
+        let mut p = browser_plan();
+        p.user_extensions = vec!["a\u{1b}b".into()];
+        p
+    });
+    assert!(d.message.iter().all(|m| !m.contains('\u{1b}')));
+}
+
+/// Rule 12: the form's wordlist is a `Field(Path)`, so Tab completes it
+/// (asked off the UI thread through the port, a stale answer dropped,
+/// several names listed); a Tab that would change nothing moves on, and
+/// the tree offers the completion on the field.
+#[test]
+fn tab_completes_the_wordlist_path() {
+    use hexe_core::assets::Completion;
+
+    use crate::engine::assets::AssetsReply;
+
+    let port = FakePort::new(Arc::new(AlwaysAllow));
+    port.completes.set(true);
+    let mut j = Jobs::default();
+    act(&mut j, Action::Jobs(JobsCmd::New), Some(&port));
+    let ffuf = j
+        .form
+        .as_ref()
+        .and_then(|f| f.tools.iter().position(|t| t.id == "ffuf"))
+        .expect("ffuf is a built-in");
+    act(
+        &mut j,
+        Action::Jobs(JobsCmd::FormTool(u8::try_from(ffuf).unwrap_or(0))),
+        Some(&port),
+    );
+    act(&mut j, Action::Jobs(JobsCmd::FormField(2)), Some(&port));
+    type_in(&mut j, "/lists/co");
+    // The dispatcher's Tab on the focused wordlist is the role's action.
+    let tree = super::tree::build(&j, true);
+    let view = crate::dispatch::View::ported(crate::dispatch::LensTree::from_window(
+        tree.spec,
+        tree.resolve,
+    ));
+    assert_eq!(view.key(Action::FocusNext), Action::FieldComplete);
+    act(&mut j, Action::FieldComplete, Some(&port));
+    assert_eq!(
+        port.calls().last().map(String::as_str),
+        Some("complete /lists/co")
+    );
+    let request = u64::try_from(port.calls().len()).unwrap_or(0);
+    let answer = |typed: &str, text: &str, matches: &[&str]| EngineNotice::Assets {
+        request,
+        result: Ok(AssetsReply::Completed {
+            typed: typed.to_owned(),
+            completion: Completion {
+                text: text.to_owned(),
+                matches: matches.iter().map(|m| (*m).to_owned()).collect(),
+                more: false,
+            },
+        }),
+    };
+    notice(
+        &mut j,
+        answer(
+            "/lists/co",
+            "/lists/common",
+            &["common.txt", "common-big.txt"],
+        ),
+        Some(&port),
+    );
+    let f = j.form.as_ref().expect("form");
+    assert_eq!(f.wordlist.text(), "/lists/common");
+    assert_eq!(f.focus, super::form::FormFocus::Wordlist);
+    assert!(f.wordlist_complete.note(f.wordlist.text()).is_some());
+    // Typed meanwhile: the late answer is dropped.
+    act(&mut j, Action::FocusNext, Some(&port));
+    let request = u64::try_from(port.calls().len()).unwrap_or(0);
+    type_in(&mut j, ".");
+    notice(
+        &mut j,
+        EngineNotice::Assets {
+            request,
+            result: Ok(AssetsReply::Completed {
+                typed: "/lists/common".to_owned(),
+                completion: Completion {
+                    text: "/lists/common-big.txt".to_owned(),
+                    matches: vec!["common-big.txt".to_owned()],
+                    more: false,
+                },
+            }),
+        },
+        Some(&port),
+    );
+    assert_eq!(
+        j.form.as_ref().map(|f| f.wordlist.text()),
+        Some("/lists/common.")
+    );
+    // Nothing more to add: said once, the next Tab moves on.
+    act(&mut j, Action::FocusNext, Some(&port));
+    let request = u64::try_from(port.calls().len()).unwrap_or(0);
+    notice(
+        &mut j,
+        EngineNotice::Assets {
+            request,
+            result: Ok(AssetsReply::Completed {
+                typed: "/lists/common.".to_owned(),
+                completion: Completion {
+                    text: "/lists/common.".to_owned(),
+                    ..Completion::default()
+                },
+            }),
+        },
+        Some(&port),
+    );
+    let calls = port.calls().len();
+    act(&mut j, Action::FocusNext, Some(&port));
+    assert_eq!(port.calls().len(), calls, "no second ask");
+    assert_ne!(
+        j.form.as_ref().map(|f| f.focus),
+        Some(super::form::FormFocus::Wordlist),
+        "Tab moved on"
+    );
 }

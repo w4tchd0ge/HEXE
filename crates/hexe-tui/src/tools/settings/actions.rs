@@ -45,6 +45,17 @@ pub enum ButtonId {
     ApprenticeStartTier2,
     /// Apprentice › `[ Stop ]`: runs `apprentice.halt`.
     ApprenticeStop,
+    /// Proxy › `[ Add rule ]`: the match-and-replace form (MR).
+    AddRule,
+    /// Proxy › `[ Pause all ]` / `[ Resume all ]`: every proxy rule (MR).
+    PauseRules,
+    /// Proxy › `[ Allow project rules… ]`: asks to allow the project's
+    /// proxy rules waiting for consent on this machine (MR review).
+    AllowRules,
+    /// Browser › `+ add extension` (BX-E): a name, then the folder.
+    AddExtension,
+    /// Browser › `[ Allow this project's extensions… ]` (BX-E).
+    AllowExtensions,
 }
 
 /// Something the user can do in Settings.

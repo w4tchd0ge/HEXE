@@ -1,0 +1,41 @@
+---
+source: crates/hexe-tui/src/tools/ritual/tree_tests.rs
+expression: checked(&app)
+---
+Window "HEXE" #root
+  Place(ritual) "Ritual" = "Positions" ctx=ritual #ritual
+    TabList "Attacks" count=1@0 #attacks
+      Tab "#1" = «POST /login?q=abc» [selected] {mouse.ritual_tab "Select Ritual tab" primary} #attack-1
+      Button "New attack" {ritual.tab_new "New Ritual tab" primary} #new
+    TabList "Views" #views
+      Tab "Positions" [selected] {ritual.show_positions "Show Ritual positions" primary} #positions
+      Tab "Payloads" {ritual.show_payloads "Show Ritual payloads" primary} #payloads
+      Tab "Options" {ritual.show_options "Show Ritual options" primary} #options
+      Tab "Results" = "3" {ritual.show_results "Show Ritual results" primary} #results
+    Toolbar "Attack" #attack
+      Status "State" = "3/6" #state
+      Button "Pause" {ritual.pause "Pause or resume attack" primary} #pause
+      Button "Cancel" {ritual.cancel "Cancel attack" primary} #cancel
+    Button "Target" = «https://a.test:443» {ritual.edit_target "Edit Ritual target" primary} #target
+    Region "Template" = "Template · 2 ¤" [focusable] #template
+      RequestView(editable) "Template" = «POST /login?q=abc HTTP/1.1 · 141» [focusable, focused] ctx=editor #editor
+        SearchBox "Find" [focusable, collapsed] {find.open "Find in message" primary agent=read, find.next "Find: next match" navigation agent=read, find.prev "Find: previous match" navigation agent=read, find.mode "Find: mode…" secondary, find.case "Find: match case" secondary, find.selection "Find: selection only" secondary, find.replace_field "Find and replace in message" secondary, find.replace "Find: replace match" secondary, find.replace_all "Find: replace all" secondary, find.recipe "Find: pick recipe…" secondary, find.close "Find: close" secondary agent=read} ctx=text_input #find
+        Status "Size" = "141 B" #size
+    Region "Positions" = "Positions · Combinations" [focusable] #positions
+      Toolbar "Position actions" #actions
+        Button "Add point" {ritual.add_point "Add point (selection becomes a position)" primary} #add
+        Button "Clear points" {ritual.clear_points "Clear points (remove every position)" primary} #clear
+        Button "Auto points" {ritual.auto_points "Auto points (mark every parameter)" primary} #auto
+      List "Position list" [focusable] ctx=list count=4@0 #list
+        ListItem "Attack" = "Combinations" [selected] #attack-type
+          Button "Previous" {mouse.ritual_attack_step "Step the attack type" primary} #previous
+          Button "Next" {mouse.ritual_attack_step "Step the attack type" primary} #next
+        ListItem "Encode payloads" = "default" #encode-all
+          Button "Previous" {mouse.ritual_encode_all_step "Step the payload encoding of every point" primary} #previous
+          Button "Next" {mouse.ritual_encode_all_step "Step the payload encoding of every point" primary} #next
+        ListItem "Position 1" = «user» — "body param · URL (form)" #insertion:131-133
+          Button "Previous" {mouse.ritual_encoding_step "Step the point's payload encoding" primary} #previous
+          Button "Next" {mouse.ritual_encoding_step "Step the point's payload encoding" primary} #next
+        ListItem "Position 2" = «pass» — "body param · URL (form)" #insertion:139-141
+          Button "Previous" {mouse.ritual_encoding_step "Step the point's payload encoding" primary} #previous
+          Button "Next" {mouse.ritual_encoding_step "Step the point's payload encoding" primary} #next

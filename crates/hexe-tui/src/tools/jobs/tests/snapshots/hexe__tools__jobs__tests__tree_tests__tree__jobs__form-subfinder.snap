@@ -1,0 +1,85 @@
+---
+source: crates/hexe-tui/src/tools/jobs/tests/tree_tests.rs
+assertion_line: 36
+expression: snapshot(&t)
+---
+Window "HEXE" #root
+  Lens(jobs) "Jobs" #jobs
+    TabPanel "Tools" {jobs.new "Run a tool…" secondary} ctx=jobs #tools
+      Region "Jobs" #table
+        Button "Run a tool" {jobs.new "Run a tool…" primary} #run
+        Table "Jobs" [focusable] ctx=list count=6@0 #rows
+          Row "Columns" #header
+            ColumnHeader "Status" {jobs.sort.status "Sort jobs by Status" primary agent=read} #status
+            ColumnHeader "#" = "descending" [selected] {jobs.sort.id "Sort jobs by #" primary agent=read} #id
+            ColumnHeader "Action" {jobs.sort.action "Sort jobs by Action" primary agent=read} #action
+            ColumnHeader "Target" {jobs.sort.target "Sort jobs by Target" primary agent=read} #target
+            ColumnHeader "UTC" {jobs.sort.started "Sort jobs by UTC" primary agent=read} #started
+            ColumnHeader "Duration" {jobs.sort.duration "Sort jobs by Duration" primary agent=read} #duration
+            ColumnHeader "Exit" {jobs.sort.exit "Sort jobs by Exit" primary agent=read} #exit
+          Row "#6" = «nmap · 192.0.2.7» — "queued" [focusable] #job:6
+            Cell "Status" = "queued" #status
+            Cell "#" = "#6" #id
+            Cell "Action" = «nmap» #action
+            Cell "Target" = «192.0.2.7» #target
+            Cell "UTC" = "—" #started
+            Cell "Duration" = "—" #duration
+            Cell "Exit" = "—" #exit
+          Row "#5" = «nmap · scanme.example» — "interrupted" [focusable] #job:5
+            Cell "Status" = "interrupted" #status
+            Cell "#" = "#5" #id
+            Cell "Action" = «nmap» #action
+            Cell "Target" = «scanme.example» #target
+            Cell "UTC" = "22:18:22" #started
+            Cell "Duration" = "1m 03s" #duration
+            Cell "Exit" = "—" #exit
+          Row "#4" = «nmap · 10.0.0.0/24» — "cancelled" [focusable] #job:4
+            Cell "Status" = "cancelled" #status
+            Cell "#" = "#4" #id
+            Cell "Action" = «nmap» #action
+            Cell "Target" = «10.0.0.0/24» #target
+            Cell "UTC" = "22:17:22" #started
+            Cell "Duration" = "1m 03s" #duration
+            Cell "Exit" = "—" #exit
+          Row "#3" = «subfinder · example.com» — "failed" [focusable] #job:3
+            Cell "Status" = "failed" #status
+            Cell "#" = "#3" #id
+            Cell "Action" = «subfinder» #action
+            Cell "Target" = «example.com» #target
+            Cell "UTC" = "22:16:22" #started
+            Cell "Duration" = "1m 03s" #duration
+            Cell "Exit" = "1" #exit
+          Row "#2" = «ffuf · https://app.test/FUZZ» — "timed out" [focusable] #job:2
+            Cell "Status" = "timed out" #status
+            Cell "#" = "#2" #id
+            Cell "Action" = «ffuf» #action
+            Cell "Target" = «https://app.test/FUZZ» #target
+            Cell "UTC" = "22:15:22" #started
+            Cell "Duration" = "1m 03s" #duration
+            Cell "Exit" = "sig 15" #exit
+          Row "#1" = «nmap · 10.0.0.1» — "done" [focusable, selected] #job:1
+            Cell "Status" = "done" #status
+            Cell "#" = "#1" #id
+            Cell "Action" = «nmap» #action
+            Cell "Target" = «10.0.0.1» #target
+            Cell "UTC" = "22:14:22" #started
+            Cell "Duration" = "1m 03s" #duration
+            Cell "Exit" = "0" #exit
+      Region "Output" [focusable] #lower
+        TabList "View" #view
+          Tab "Output" [selected] {jobs.output "Show job output" primary agent=read} #output
+          Tab "Results" {jobs.results "Show job results" primary agent=read} #results
+        Label "Job" = «#1 nmap · done · 10.0.0.1» #about
+        Code "Command" = «nmap -sV -T4 --top-ports 1000 -oX - 10.0.0.1» #command
+        Log "Output" = «Exited with code 0» count=4@0 #output
+      Dialog "Run a tool" [focused, modal] ctx=text_input #form
+        Field(choice) "Tool" = «subfinder» [focusable, focused, selected] #tool
+          ListBoxOption "Tool" = «nmap» {mouse.jobs_tool "Pick tool" primary} #nmap
+          ListBoxOption "Tool" = «ffuf» {mouse.jobs_tool "Pick tool" primary} #ffuf
+          ListBoxOption "Tool" = «subfinder» [selected] {mouse.jobs_tool "Pick tool" primary} #subfinder
+          ListBoxOption "Tool" = «sslscan» {mouse.jobs_tool "Pick tool" primary} #sslscan
+        Field(text) "Target" = «» [focusable] {mouse.jobs_field "Focus field" primary} #target
+        Field(bool) "All sources" = "on" [focusable] {mouse.jobs_check "Tick checkbox" primary, field.toggle "Toggle" secondary} #sources
+        Toolbar "Buttons" #buttons
+          Button "Review" {nav.confirm "Confirm" primary} #review
+          Button "Cancel" {nav.cancel "Cancel or close" secondary} #cancel

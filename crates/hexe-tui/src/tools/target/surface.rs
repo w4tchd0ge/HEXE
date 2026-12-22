@@ -49,6 +49,7 @@ use hexe_core::scope::{Scope, ScopeStatus, UrlParts};
 use hexe_core::sitemap::{NodeId, NodeStats, Origin, ScopeMark, ScopeView, SiteMap};
 use hexe_core::surface::{self, MethodRow, SevKey, SurfaceExtras, SurfaceTree};
 
+use super::kinds::{Kind, Seen, SeenCount};
 use super::services::text as svc_text;
 use super::tree::TreeFilter;
 use crate::engine::RequestId;
@@ -157,6 +158,19 @@ pub enum RowKind {
         /// The site map node of its first origin, in the map the picture
         /// was built from ([`PathAt`] names the item in any map).
         node: NodeId,
+    },
+    /// A share a tool listed on a service (MAP-SRC): `share` of the
+    /// picture's [`Surface::shares`]. It opens the file browser.
+    Share {
+        /// Host.
+        host: usize,
+        /// Service.
+        svc: usize,
+        /// Its place in the picture's shares.
+        share: usize,
+        /// Its top folder was listed (`•`; else `◌`, or nothing when
+        /// nobody may read it).
+        listed: Option<bool>,
     },
     /// A host group's header (playtest H1).
     Group(HostGroup),
@@ -297,6 +311,8 @@ pub struct Inputs<'a> {
     pub scope: &'a Scope,
     /// The filter and its chips (shared with the Site map).
     pub filter: &'a TreeFilter,
+    /// The listed shares (MAP-SRC), rows under their service.
+    pub shares: &'a [hexe_core::rtree::Root],
 }
 
 /// Fingerprint of what a join was built from (generations, never
@@ -457,6 +473,16 @@ pub struct Built {
     built: bool,
     /// It was the first open's.
     seeded: bool,
+    /// The rows of the top level (hosts and group headers), in order: the
+    /// Map's hosts page lists them.
+    tops: Vec<usize>,
+    /// Services per [`Kind`], over every host (no filter applied).
+    kinds: [u32; Kind::ALL.len()],
+    /// Per host of the join: its visited and found paths (no filter
+    /// applied).
+    seen: Vec<SeenCount>,
+    /// The extras it was built from (a share row's index reads them).
+    extras: Option<Arc<SurfaceExtras>>,
 }
 
 impl SurfaceJob {
@@ -494,6 +520,7 @@ impl SurfaceJob {
             services: &services,
             scope: scope.scope(),
             filter: &filter,
+            shares: extras.as_ref().map_or(&[], |x| x.shares.as_slice()),
         };
         let join = ensure_join(&prev, &inp, source, extras.as_ref(), scope_gen);
         drop(prev);
@@ -524,7 +551,24 @@ impl SurfaceJob {
             .enumerate()
             .filter_map(|(i, r)| r.sev.filter(|s| *s >= Severity::Medium).map(|s| (i, s)))
             .collect();
+        let tops = out
+            .rows
+            .iter()
+            .enumerate()
+            .filter(|(_, r)| r.depth == 0 && r.key.is_some())
+            .map(|(i, _)| i)
+            .collect();
+        let mut kinds = [0u32; Kind::ALL.len()];
+        for s in join.tree.hosts.iter().flat_map(|h| h.services.iter()) {
+            if let Some(n) = kinds.get_mut(Kind::of(s).index()) {
+                *n = n.saturating_add(1);
+            }
+        }
+        let seen = seen_counts(&join.tree, &map, cancel)?;
         Some(Built {
+            tops,
+            kinds,
+            seen,
             join,
             index,
             badges,
@@ -540,8 +584,61 @@ impl SurfaceJob {
             cost: start.elapsed(),
             built: true,
             seeded: extra == Extra::Seed,
+            extras: extras.clone(),
         })
     }
+}
+
+/// Per host of `tree`: the paths a request went to and the paths only
+/// found, over the whole map (no filter). One pass over the map's nodes
+/// (parents precede their children), then one lookup per origin. A found
+/// path is counted as the rows draw it: a chain of folders nothing was
+/// requested in is one row, so only its end (or a fork) counts. A service
+/// whose port carries two origins (`http` and `https`) counts each
+/// origin's paths.
+fn seen_counts(tree: &SurfaceTree, map: &SiteMap, cancel: &BuildCancel) -> Option<Vec<SeenCount>> {
+    let n = map.len();
+    // Per node: the origin node it is under.
+    let mut root: Vec<u32> = vec![0; n];
+    let mut per_root: HashMap<u32, SeenCount> = HashMap::new();
+    for i in 0..n {
+        if i.is_multiple_of(CANCEL_EVERY * 16) && cancel.is_cancelled() {
+            return None;
+        }
+        let Ok(id) = u32::try_from(i) else { break };
+        let Some(node) = map.node(NodeId(id)) else {
+            continue;
+        };
+        let r = match node.parent() {
+            Some(p) => root.get(p.0 as usize).copied().unwrap_or(id),
+            None => id,
+        };
+        if let Some(slot) = root.get_mut(i) {
+            *slot = r;
+        }
+        if node.stats.own > 0 {
+            let c = per_root.entry(r).or_default();
+            c.visited = c.visited.saturating_add(1);
+        } else if node.stats.requests == 0 && !node.is_origin() && node.children().len() != 1 {
+            let c = per_root.entry(r).or_default();
+            c.found = c.found.saturating_add(1);
+        }
+    }
+    Some(
+        tree.hosts
+            .iter()
+            .map(|h| {
+                let mut out = SeenCount::default();
+                for o in h.services.iter().flat_map(|s| s.origins.iter()) {
+                    if let Some(c) = map.locate(o, "").and_then(|id| per_root.get(&id.0)) {
+                        out.visited = out.visited.saturating_add(c.visited);
+                        out.found = out.found.saturating_add(c.found);
+                    }
+                }
+                out
+            })
+            .collect(),
+    )
 }
 
 /// The join for `inp`: `prev` when nothing it was built from changed, new
@@ -824,6 +921,16 @@ pub struct Surface {
     asked: bool,
     /// How long the last build took (the live debounce stretches with it).
     last_cost: Duration,
+    /// The hosts stand on the Map's page of the left bar (MAP-E2): the
+    /// rows pane lists the selected host's rows only ([`Surface::bounds`]).
+    host_only: bool,
+    /// The first top-level row the hosts page shows.
+    tops_offset: usize,
+    /// The wheel moved the hosts page: it stays there until a selection.
+    tops_free: bool,
+    /// The top-level rows the last frame drew on the page, each with its
+    /// key (clicks resolve through them, as [`Surface::drawn`]).
+    tops_drawn: Vec<(usize, Option<SKey>)>,
 }
 
 impl Default for Surface {
@@ -854,6 +961,10 @@ impl Default for Surface {
             card_open: false,
             asked: false,
             last_cost: Duration::ZERO,
+            host_only: false,
+            tops_offset: 0,
+            tops_free: false,
+            tops_drawn: Vec::new(),
         }
     }
 }
@@ -893,6 +1004,15 @@ impl Surface {
         &self.built.join.tree
     }
 
+    /// The listed shares the rows were built from (MAP-SRC): what a
+    /// [`RowKind::Share`] indexes.
+    pub fn shares(&self) -> &[hexe_core::rtree::Root] {
+        self.built
+            .extras
+            .as_ref()
+            .map_or(&[], |x| x.shares.as_slice())
+    }
+
     /// Visible rows.
     pub fn rows(&self) -> &[Row] {
         &self.built.rows
@@ -921,6 +1041,152 @@ impl Surface {
     /// Width of the `Req` column (3, or 4 once a host reaches 1 000).
     pub fn req_width(&self) -> u16 {
         self.built.req_w.max(3)
+    }
+
+    /// The top-level rows (hosts and group headers), in order.
+    pub fn tops(&self) -> &[usize] {
+        &self.built.tops
+    }
+
+    /// Services per kind, over every host (no filter applied).
+    pub fn kind_counts(&self) -> [u32; Kind::ALL.len()] {
+        self.built.kinds
+    }
+
+    /// The visited and found paths of the host row `i` belongs to (no
+    /// filter applied).
+    pub fn seen_counts(&self, i: usize) -> Option<SeenCount> {
+        let top = self.top_of(i)?;
+        match self.built.rows.get(top)?.kind {
+            RowKind::Host(h) => self.built.seen.get(h).copied(),
+            _ => None,
+        }
+    }
+
+    /// The visited and found paths of every host (no filter applied).
+    pub fn seen_total(&self) -> SeenCount {
+        self.built
+            .seen
+            .iter()
+            .fold(SeenCount::default(), |a, c| SeenCount {
+                visited: a.visited.saturating_add(c.visited),
+                found: a.found.saturating_add(c.found),
+            })
+    }
+
+    /// True while the hosts stand on the page and the rows pane lists one
+    /// host.
+    pub fn host_only(&self) -> bool {
+        self.host_only
+    }
+
+    /// Puts the hosts on the page (`on`) or back into the rows; true if
+    /// that changed.
+    pub fn set_host_only(&mut self, on: bool) -> bool {
+        if self.host_only == on {
+            return false;
+        }
+        self.host_only = on;
+        self.clamp();
+        true
+    }
+
+    /// The top-level row at or above row `i`.
+    pub fn top_of(&self, i: usize) -> Option<usize> {
+        let tops = &self.built.tops;
+        let at = tops.partition_point(|t| *t <= i);
+        at.checked_sub(1).and_then(|k| tops.get(k).copied())
+    }
+
+    /// The top-level row the selection belongs to (the shown host).
+    pub fn shown_top(&self) -> Option<usize> {
+        self.sel.and_then(|s| self.top_of(s))
+    }
+
+    /// The rows the rows pane lists, `first..end`: every row, or with the
+    /// hosts on the page the rows below the shown host.
+    pub fn bounds(&self) -> (usize, usize) {
+        let len = self.built.rows.len();
+        if !self.host_only {
+            return (0, len);
+        }
+        let Some(top) = self.shown_top() else {
+            return (0, 0);
+        };
+        let tops = &self.built.tops;
+        let next = tops
+            .get(tops.partition_point(|t| *t <= top))
+            .copied()
+            // The cap rows after the last host are no host's.
+            .unwrap_or_else(|| {
+                let caps = self
+                    .built
+                    .rows
+                    .iter()
+                    .rev()
+                    .take_while(|r| r.depth == 0 && r.key.is_none())
+                    .count();
+                len - caps
+            });
+        (top + 1, next.max(top + 1))
+    }
+
+    /// True when the selection is a top-level row while the hosts stand on
+    /// the page (the keys walk the hosts).
+    pub fn on_page(&self) -> bool {
+        self.host_only
+            && self
+                .sel
+                .and_then(|s| self.built.rows.get(s))
+                .is_some_and(|r| r.depth == 0)
+    }
+
+    /// The first top-level row the hosts page shows, for `rows` of room:
+    /// kept, moved only as far as the shown host needs.
+    pub fn tops_window(&self, rows: usize) -> usize {
+        let tops = &self.built.tops;
+        if rows == 0 || tops.len() <= rows {
+            return 0;
+        }
+        let mut first = self.tops_offset.min(tops.len() - rows);
+        if self.tops_free {
+            return first;
+        }
+        // `tops` ascends: a binary search finds the shown host.
+        if let Some(at) = self.shown_top().and_then(|t| tops.binary_search(&t).ok()) {
+            if at < first {
+                first = at;
+            } else if at >= first + rows {
+                first = at + 1 - rows;
+            }
+        }
+        first
+    }
+
+    /// Remembers the hosts page as the frame drew it: its scroll (the
+    /// frame's [`Self::tops_window`]) and the `rows` top-level rows shown
+    /// (none while the page is not drawn).
+    pub fn note_tops_drawn(&mut self, first: usize, rows: usize) {
+        self.tops_offset = first;
+        self.tops_drawn = self
+            .built
+            .tops
+            .iter()
+            .skip(first)
+            .take(rows)
+            .map(|i| (*i, self.built.rows.get(*i).and_then(|r| r.key.clone())))
+            .collect();
+    }
+
+    /// Scrolls the hosts page by `delta` rows of `rows` shown (the wheel);
+    /// the selection stays.
+    pub fn scroll_tops(&mut self, delta: i32, rows: usize) {
+        let max = self.built.tops.len().saturating_sub(rows.max(1));
+        let next = i64::try_from(self.tops_offset)
+            .unwrap_or(i64::MAX)
+            .saturating_add(i64::from(delta));
+        self.tops_offset = usize::try_from(next.max(0)).unwrap_or(0).min(max);
+        self.tops_free = true;
     }
 
     /// Hosts the filter hides.
@@ -1265,6 +1531,10 @@ impl Surface {
     /// Row `i` of the last frame drawn, in the picture now on screen
     /// (QA-2210: a click never reads a row index of an older picture).
     pub fn drawn_row(&self, i: usize) -> Option<usize> {
+        // A row of the hosts page.
+        if let Some((_, key)) = self.tops_drawn.iter().find(|(at, _)| *at == i) {
+            return key.as_ref().and_then(|k| self.built.index.get(k).copied());
+        }
         let (off, keys) = &self.drawn;
         match i.checked_sub(*off).and_then(|k| keys.get(k)) {
             Some(Some(k)) => self.built.index.get(k).copied(),
@@ -1285,9 +1555,12 @@ impl Surface {
     }
 
     fn clamp(&mut self) {
-        let max = self.built.rows.len().saturating_sub(self.page());
-        self.offset = self.offset.min(max);
-        if let Some(s) = self.sel {
+        let (lo, hi) = self.bounds();
+        let max = hi.saturating_sub(self.page()).max(lo);
+        self.offset = self.offset.clamp(lo, max);
+        // The selection is kept in view while it is one of the listed
+        // rows (a host on the page is not).
+        if let Some(s) = self.sel.filter(|s| (lo..hi).contains(s)) {
             if s < self.offset {
                 self.offset = s;
             } else if s >= self.offset + self.page() {
@@ -1305,12 +1578,19 @@ impl Surface {
         };
         let i = i.min(last);
         self.sel = Some(i);
+        self.tops_free = false;
         self.selected = self.built.rows.get(i).and_then(|r| r.key.clone());
         self.clamp();
     }
 
-    /// Moves by `delta` rows.
+    /// Moves by `delta` rows. With the hosts on the page: from host to
+    /// host while a host is selected, and inside the shown host's rows
+    /// while one of them is.
     pub fn move_by(&mut self, delta: i64) {
+        if self.host_only {
+            self.move_scoped(delta);
+            return;
+        }
         let i = match self.sel {
             Some(s) => {
                 let s = i64::try_from(s).unwrap_or(i64::MAX);
@@ -1322,6 +1602,75 @@ impl Surface {
         self.select(i);
     }
 
+    /// `at + delta` inside `0..len`.
+    fn step(at: usize, delta: i64, len: usize) -> usize {
+        let at = i64::try_from(at).unwrap_or(i64::MAX);
+        let last = i64::try_from(len.saturating_sub(1)).unwrap_or(i64::MAX);
+        usize::try_from(at.saturating_add(delta).clamp(0, last)).unwrap_or(0)
+    }
+
+    /// Inside the shown host's rows (a host selected on the page stays).
+    fn move_scoped(&mut self, delta: i64) {
+        let (lo, hi) = self.bounds();
+        match self.sel {
+            Some(sel) if (lo..hi).contains(&sel) => {
+                self.select(lo + Self::step(sel - lo, delta, hi - lo));
+            }
+            // The host itself is selected (it stands on the page): down
+            // goes into its rows.
+            Some(_) if delta > 0 && hi > lo => {
+                self.select(lo + Self::step(0, delta - 1, hi - lo));
+            }
+            _ => {}
+        }
+    }
+
+    /// Moves by `delta` top-level rows from the shown host (the hosts
+    /// page's keys): selects that host or group header.
+    pub fn move_tops(&mut self, delta: i64) {
+        let tops = &self.built.tops;
+        if tops.is_empty() {
+            return;
+        }
+        let pick = match self.shown_top() {
+            Some(top) => {
+                let at = tops.partition_point(|t| *t < top);
+                tops.get(Self::step(at, delta, tops.len())).copied()
+            }
+            None => tops.first().copied(),
+        };
+        if let Some(i) = pick {
+            self.select(i);
+        }
+    }
+
+    /// Opens the shown host (its rows are what the rows pane lists); true:
+    /// build again.
+    pub fn expand_top(&mut self) -> bool {
+        let Some(row) = self.shown_top().and_then(|i| self.built.rows.get(i)) else {
+            return false;
+        };
+        if !row.has_children || row.expanded {
+            return false;
+        }
+        match row.key.clone() {
+            Some(k) => {
+                self.set_expanded(&k, true);
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// Selects the first (`end` false) or the last row the rows pane
+    /// lists.
+    pub fn select_end(&mut self, end: bool) {
+        let (lo, hi) = self.bounds();
+        if hi > lo {
+            self.select(if end { hi - 1 } else { lo });
+        }
+    }
+
     /// Moves by a page.
     pub fn page_by(&mut self, pages: i64) {
         let page = i64::try_from(self.page()).unwrap_or(1);
@@ -1330,11 +1679,12 @@ impl Surface {
 
     /// Scrolls the viewport (the wheel) without moving the selection.
     pub fn scroll_by(&mut self, delta: i32) {
-        let max = self.built.rows.len().saturating_sub(self.page());
+        let (lo, hi) = self.bounds();
+        let max = hi.saturating_sub(self.page()).max(lo);
         let next = i64::try_from(self.offset)
             .unwrap_or(i64::MAX)
             .saturating_add(i64::from(delta));
-        self.offset = usize::try_from(next.max(0)).unwrap_or(0).min(max);
+        self.offset = usize::try_from(next.max(0)).unwrap_or(0).clamp(lo, max);
     }
 
     /// Scrolls so row `row` sits mid-view, the selection unchanged (a
@@ -1342,8 +1692,9 @@ impl Surface {
     pub fn scroll_to(&mut self, row: u64) {
         let row = usize::try_from(row).unwrap_or(usize::MAX);
         let half = self.page() / 2;
-        let max = self.built.rows.len().saturating_sub(self.page());
-        self.offset = row.saturating_sub(half).min(max);
+        let (lo, hi) = self.bounds();
+        let max = hi.saturating_sub(self.page()).max(lo);
+        self.offset = row.saturating_sub(half).clamp(lo, max);
     }
 
     fn set_expanded(&mut self, key: &SKey, on: bool) {
@@ -1360,7 +1711,11 @@ impl Surface {
             return false;
         }
         if row.expanded {
-            self.move_by(1);
+            // Its first child (with the hosts on the page: from the host
+            // into its rows).
+            if let Some(i) = self.sel {
+                self.select(i + 1);
+            }
             false
         } else if let Some(k) = &row.key {
             self.set_expanded(k, true);
@@ -1595,12 +1950,27 @@ fn svc_total(s: &surface::SurfaceService, map: &SiteMap) -> (u64, [u32; 6]) {
     (n, c)
 }
 
+#[cfg(test)]
+thread_local! {
+    /// Host scope readings ([`host_mark`]) made on this thread (tests:
+    /// QA-2200's budget counts readings instead of timing a rebuild).
+    static SCOPE_READS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// How many host scope readings this thread has made.
+#[cfg(test)]
+pub(super) fn scope_reads() -> usize {
+    SCOPE_READS.with(std::cell::Cell::get)
+}
+
 /// The tools' reading of a host's scope (`map.md` G8, decision 2).
 fn host_mark(
     h: &surface::SurfaceHost,
     asset_at: &HashMap<HostId, usize>,
     inp: &Inputs<'_>,
 ) -> Mark {
+    #[cfg(test)]
+    SCOPE_READS.with(|n| n.set(n.get() + 1));
     let asset = h
         .asset
         .and_then(|id| asset_at.get(&id))
@@ -1646,6 +2016,51 @@ fn clean_segment(s: &str) -> String {
 }
 
 /// A service's label: `443 https`, `53/udp dns`.
+/// The one fact of a scanned service worth a line in the Map (MAP-E2):
+/// what an nmap script said (SMB signing, an open Redis, SMTP `VRFY`), or
+/// the page title a script read. Nothing is requested for it.
+fn svc_fact(a: &Service) -> Option<String> {
+    for sc in &a.scripts {
+        let out = sc.output.to_ascii_lowercase();
+        let fact = match sc.id.as_str() {
+            "smb2-security-mode" | "smb-security-mode" if out.contains("not required") => {
+                "signing not required"
+            }
+            "smb2-security-mode" | "smb-security-mode" => "signing required",
+            "redis-info" if out.contains("no authentication") => "no authentication",
+            "smtp-commands" if out.contains("vrfy") => "VRFY allowed",
+            _ => continue,
+        };
+        return Some(fact.to_owned());
+    }
+    let title = a.scripts.iter().find(|sc| sc.id == "http-title")?;
+    let line = title.output.lines().next().unwrap_or("").trim();
+    if line.is_empty() {
+        return None;
+    }
+    let mut text: String = clean(line).chars().take(40).collect();
+    if line.chars().count() > 40 {
+        text.push('…');
+    }
+    Some(format!("\u{201c}{text}\u{201d}"))
+}
+
+/// A service as the Map names it (MAP-E2): what it is, then its port
+/// (`smb 445`, `http 8080`, `53/udp`); nmap's `microsoft-ds` and
+/// `ms-wbt-server` by the names testers use.
+pub fn svc_title(s: &surface::SurfaceService) -> String {
+    let port = match s.proto {
+        Proto::Tcp => s.port.to_string(),
+        p => format!("{}/{p}", s.port),
+    };
+    match s.name.as_deref() {
+        Some("microsoft-ds") => format!("smb {port}"),
+        Some("ms-wbt-server") => format!("rdp {port}"),
+        Some(n) => format!("{} {port}", clean(n)),
+        None => port,
+    }
+}
+
 fn svc_label(s: &surface::SurfaceService) -> String {
     let port = match s.proto {
         Proto::Tcp => s.port.to_string(),
@@ -1838,7 +2253,7 @@ impl<'a> Builder<'a> {
         let m = self.inp.map;
         let f = self.inp.filter;
         let n = m.len();
-        let chips = f.in_scope || f.hide_404 || f.hide_static;
+        let chips = f.in_scope || f.hide_404 || f.hide_static || f.seen != Seen::All;
         let text = !self.plain_words.is_empty() && self.names.is_empty();
         if !chips && !text {
             return;
@@ -1846,6 +2261,27 @@ impl<'a> Builder<'a> {
         let mut ok = vec![true; n];
         let mut hit = vec![false; n];
         let mut below = vec![false; n];
+        // `found`: a node shows when nothing was requested at or below it,
+        // or when such a node is below it (the way to it stays).
+        let mut found = Vec::new();
+        if f.seen == Seen::Found {
+            found = vec![false; n];
+            for i in (0..n).rev() {
+                let Some(node) = u32::try_from(i).ok().and_then(|i| m.node(NodeId(i))) else {
+                    continue;
+                };
+                let own = node.stats.requests == 0 && !node.is_origin();
+                let lit = own || found.get(i).copied().unwrap_or(false);
+                if let Some(slot) = found.get_mut(i) {
+                    *slot = lit;
+                }
+                if let (true, Some(p)) = (lit, node.parent()) {
+                    if let Some(slot) = found.get_mut(p.0 as usize) {
+                        *slot = true;
+                    }
+                }
+            }
+        }
         for i in 0..n {
             if i.is_multiple_of(CANCEL_EVERY * 16) && self.cancel.is_cancelled() {
                 self.cancelled = true;
@@ -1855,9 +2291,15 @@ impl<'a> Builder<'a> {
                 continue;
             };
             let parent = node.parent().map(|p| p.0 as usize);
+            let seen = match f.seen {
+                Seen::All => true,
+                Seen::Visited => node.stats.requests > 0 || node.is_origin(),
+                Seen::Found => found.get(i).copied().unwrap_or(false),
+            };
             let pass = !(f.in_scope && self.marks && node.scope == ScopeMark::Out)
                 && !(f.hide_404 && node.stats.all_not_found())
-                && !(f.hide_static && node.stats.all_static());
+                && !(f.hide_static && node.stats.all_static())
+                && seen;
             let parent_ok = parent.is_none_or(|p| ok.get(p).copied().unwrap_or(true));
             if let Some(o) = ok.get_mut(i) {
                 *o = pass && parent_ok;
@@ -2033,7 +2475,10 @@ impl<'a> Builder<'a> {
         });
         let texting = self.texting();
         let (kids, auto) = self.kids(h, host_hit);
-        if texting && !host_hit && kids.is_empty() {
+        // The kind checklist: a host none of whose services is of a
+        // checked kind is not listed.
+        let unkinded = self.inp.filter.kinds_off != 0 && kids.is_empty();
+        if (texting && !host_hit && kids.is_empty()) || unkinded {
             self.rows.truncate(at);
             return false;
         }
@@ -2107,6 +2552,9 @@ impl<'a> Builder<'a> {
         let mut auto = false;
         let mut kids: Vec<(usize, bool)> = Vec::new();
         for (si, s) in h.services.iter().enumerate() {
+            if !self.inp.filter.kind_on(Kind::of(s)) {
+                continue;
+            }
             let (show, auto_open) = self.service_shown(h, s, host_hit);
             if show {
                 auto |= auto_open || (texting && !host_hit);
@@ -2170,6 +2618,14 @@ impl<'a> Builder<'a> {
                 Self::flag(&self.below, id, false) || Self::flag(&self.hit, id, false)
             })
         });
+        // MAP-SRC: or a share listed on it is named.
+        let below = below
+            || (self.names.is_empty()
+                && s.asset.is_some_and(|id| {
+                    self.inp.shares.iter().any(|r| {
+                        r.service == id && all_in(&r.name.to_lowercase(), &self.plain_words)
+                    })
+                }));
         (below, below)
     }
 
@@ -2240,7 +2696,7 @@ impl<'a> Builder<'a> {
         let root_stats = merged(inp.map, &roots);
         let root_shown =
             Self::any_flag(&self.chip_ok, &roots, true) && (!self.texting() || svc_hit);
-        let show_root = root_stats.own > 0 && root_shown;
+        let show_root = root_stats.own > 0 && root_shown && inp.filter.seen != Seen::Found;
         let below: Vec<(usize, NodeId)> = roots
             .iter()
             .flat_map(|(oi, r)| {
@@ -2254,8 +2710,26 @@ impl<'a> Builder<'a> {
             .into_iter()
             .filter(|g| self.path_shown(g, svc_hit))
             .collect();
-        let n_kids = groups.len() + usize::from(show_root);
-        let open = self.open(&key, auto_open);
+        // MAP-SRC: the shares a tool listed on it, before its paths.
+        let shares: Vec<usize> = match s.asset {
+            Some(id) if inp.filter.seen != Seen::Visited => inp
+                .shares
+                .iter()
+                .enumerate()
+                .filter(|(_, r)| r.service == id)
+                .filter(|(_, r)| {
+                    svc_hit || {
+                        let name = r.name.to_lowercase();
+                        self.names.is_empty() && self.plain_words.iter().all(|w| name.contains(w))
+                    }
+                })
+                .map(|(i, _)| i)
+                .collect(),
+            _ => Vec::new(),
+        };
+        let n_kids = groups.len() + usize::from(show_root) + shares.len();
+        // A service with shares shows them without a press.
+        let open = self.open(&key, auto_open || !shares.is_empty());
         let expanded = n_kids > 0 && open;
         let mut parts: Vec<String> = Vec::new();
         let product = [s.product.as_deref(), s.version.as_deref()]
@@ -2264,6 +2738,15 @@ impl<'a> Builder<'a> {
             .map(clean)
             .collect::<Vec<_>>()
             .join(" ");
+        // What a script of the scan said about it, first: the one fact
+        // worth a look before opening the service.
+        if let Some(fact) = s
+            .asset
+            .and_then(|id| inp.services.iter().find(|a| a.id == id))
+            .and_then(svc_fact)
+        {
+            parts.push(fact);
+        }
         if !product.is_empty() {
             parts.push(product);
         }
@@ -2272,6 +2755,26 @@ impl<'a> Builder<'a> {
         }
         if s.not_in_last_scan {
             parts.push("not in last scan".to_owned());
+        }
+        if !shares.is_empty() {
+            let readable = shares
+                .iter()
+                .filter_map(|i| inp.shares.get(*i))
+                .filter(|r| r.access.iter().any(|a| a.read))
+                .count();
+            let kind = shares
+                .first()
+                .and_then(|i| inp.shares.get(*i))
+                .map_or(hexe_core::rtree::RootKind::SmbShare, |r| r.kind);
+            parts.push(format!(
+                "{} {} · {readable} readable",
+                shares.len(),
+                if shares.len() == 1 {
+                    kind.noun()
+                } else {
+                    kind.nouns()
+                }
+            ));
         }
         let (own, below_sev) = (
             self.j.tree.own_severity(&sev_key),
@@ -2307,6 +2810,11 @@ impl<'a> Builder<'a> {
             s,
             port: s.port,
         };
+        for i in shares.into_iter().take(MAX_CHILDREN) {
+            let Some(r) = inp.shares.get(i) else { continue };
+            self.rows
+                .push(share_row(hi, si, i, h, s, r, self.marks.then_some(mark)));
+        }
         if show_root {
             self.root_row(&ctx, &roots, &root_stats, mark);
         }
@@ -2403,7 +2911,7 @@ impl<'a> Builder<'a> {
             bar: (own_rows > 0 && own_bar.iter().any(|x| *x > 0)).then_some(own_bar),
             sev: own_sev,
             sev_below: false,
-            mark: (self.marks && mark != parent_mark).then_some(mark),
+            mark: path_mark(self.marks, mark, parent_mark),
             scope: self.marks.then_some(mark),
             muted: self.marks && matches!(mark, Mark::Out | Mark::Excluded),
             unseen: false,
@@ -2677,9 +3185,9 @@ impl<'a> Builder<'a> {
         let at = self.path_at(ctx, &g, path, &stats, unseen);
         let detail = if unseen {
             match &at.found_by {
-                Some((src, Some(st))) => format!("unseen · {src} {st}"),
-                Some((src, None)) => format!("unseen · {src}"),
-                None => "unseen".to_owned(),
+                Some((src, Some(st))) => format!("found by {src} {st}"),
+                Some((src, None)) => format!("found by {src}"),
+                None => "not requested yet".to_owned(),
             }
         } else if stats.all_static() && n_children > 0 {
             format!("{n_children} files")
@@ -2718,7 +3226,7 @@ impl<'a> Builder<'a> {
             bar: (!unseen).then(|| surface::bar_counts(stats.status_counts)),
             sev,
             sev_below,
-            mark: (self.marks && mark != parent_mark).then_some(mark),
+            mark: path_mark(self.marks, mark, parent_mark),
             scope: self.marks.then_some(mark),
             muted: self.marks && matches!(mark, Mark::Out | Mark::Excluded),
             unseen,
@@ -2787,9 +3295,9 @@ impl<'a> Builder<'a> {
                 None
             };
             let detail = match (&at.found_by, unseen) {
-                (Some((src, Some(st))), true) => format!("unseen · {src} {st}"),
-                (Some((src, None)), true) => format!("unseen · {src}"),
-                (None, true) => "unseen".to_owned(),
+                (Some((src, Some(st))), true) => format!("found by {src} {st}"),
+                (Some((src, None)), true) => format!("found by {src}"),
+                (None, true) => "not requested yet".to_owned(),
                 _ => String::new(),
             };
             let sev = (!unseen)
@@ -2856,6 +3364,94 @@ struct PathCtx<'a> {
     h: &'a surface::SurfaceHost,
     s: &'a surface::SurfaceService,
     port: u16,
+}
+
+/// What the accounts that looked may do on a share (`read`,
+/// `read · write`, `no access`); empty when no tool said.
+pub fn share_access(r: &hexe_core::rtree::Root) -> &'static str {
+    if r.access.is_empty() {
+        return "";
+    }
+    let (read, write) = r
+        .access
+        .iter()
+        .fold((false, false), |(a, b), x| (a || x.read, b || x.write));
+    match (read, write) {
+        (true, true) => "read · write",
+        (true, false) => "read",
+        (false, true) => "write",
+        (false, false) => "no access",
+    }
+}
+
+/// The type of a share that is not a disk (`IPC`, `PRINTER`): nothing to
+/// browse there.
+pub fn share_not_disk(r: &hexe_core::rtree::Root) -> Option<&str> {
+    r.share_type
+        .as_deref()
+        .filter(|t| !t.trim().is_empty() && !t.trim().eq_ignore_ascii_case("disk"))
+}
+
+/// A share's row under its service (MAP-SRC): its name, what the account
+/// may do; `write` is the `warn` tail. A share nobody may read is muted;
+/// one nobody listed yet reads as found (`◌`).
+fn share_row(
+    hi: usize,
+    si: usize,
+    share: usize,
+    h: &surface::SurfaceHost,
+    s: &surface::SurfaceService,
+    r: &hexe_core::rtree::Root,
+    scope: Option<Mark>,
+) -> Row {
+    let access = share_access(r);
+    // A pipe or a printer has no folders, whatever the account may do.
+    let other = share_not_disk(r);
+    let (detail, warn) = match (other, access) {
+        (Some(t), _) => (format!("not a disk share · {}", clean(t)), None),
+        (None, "read · write") => ("read".to_owned(), Some("write")),
+        (None, "write") => (String::new(), Some("write")),
+        (None, access) => (access.to_owned(), None),
+    };
+    let readable = other.is_none() && r.access.iter().any(|a| a.read);
+    Row {
+        kind: RowKind::Share {
+            host: hi,
+            svc: si,
+            share,
+            listed: readable.then_some(r.listed),
+        },
+        key: Some(SKey {
+            host: h.key.clone(),
+            port: Some(s.port),
+            path: Some(format!("\\\\{}", r.name)),
+            method: None,
+        }),
+        depth: 2,
+        has_children: false,
+        expanded: false,
+        label: clean(&r.name),
+        detail,
+        warn,
+        req: None,
+        bar: None,
+        sev: None,
+        sev_below: false,
+        mark: None,
+        scope,
+        muted: !readable,
+        unseen: false,
+        host: false,
+        at: None,
+    }
+}
+
+/// A path row's scope mark (MAP-E2 follow-up): its own column stays
+/// empty unless the path is out of or excluded from a scope its parent
+/// is in. `●` and `◐` beside every `•`/`◌` were a second marker column
+/// saying what the host's row already says.
+fn path_mark(marks: bool, mark: Mark, parent: Mark) -> Option<Mark> {
+    (marks && mark != parent && matches!(mark, Mark::Out | Mark::Excluded)).then_some(mark)
 }
 
 fn cap_row(kind: RowKind) -> Row {

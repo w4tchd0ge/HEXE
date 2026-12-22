@@ -39,6 +39,7 @@ fn record(txn: i64, payload: &str) -> HistoryRecord {
         summary,
         request: probe(payload),
         response: Some(response(payload)),
+        request_original: None,
     }
 }
 
@@ -269,4 +270,74 @@ fn the_reflection_context_check_carries_finding_text() {
     assert!(info.description.as_deref().is_some_and(|d| !d.is_empty()));
     assert!(info.remediation.as_deref().is_some_and(|d| !d.is_empty()));
     assert!(info.verify.is_some());
+}
+
+/// Every verb the issue exchange's node offers is one Scanner takes.
+#[test]
+fn the_issue_exchanges_verbs_are_handled() {
+    let mut tool = tool();
+    tool.panes.set_focus(DETAIL);
+    crate::ui::roles::message::tests::verbs_are_handled(&mut tool);
+}
+
+/// The loaded issue's exchange is the message role's node: the view
+/// switch (all an agent may run there), the exchange verbs, each
+/// resolving; a switch item changes the view, never the bytes; the one id
+/// for "this exchange in Traffic" shows the probe's row.
+#[test]
+fn the_issue_exchange_is_the_message_role() {
+    let mut tool = tool();
+    tool.panes.set_focus(DETAIL);
+    let lens = tool.tree();
+    let root = hexe_core::tree::NodeSpec::new(
+        crate::dispatch::root_key(),
+        hexe_core::tree::Role::Window,
+        hexe_core::tree::TreeText::hexe("HEXE"),
+    )
+    .child(lens.spec.clone());
+    let tree = crate::tree::TreeBuilder::new().build(root);
+    assert_eq!(tree.problems(), [], "build problems");
+    insta::assert_snapshot!(
+        "tree__scanner__issue-exchange",
+        crate::tree::snapshot(&tree)
+    );
+    let mut switches = 0;
+    for n in tree.nodes() {
+        for a in &n.actions {
+            let found = lens
+                .resolve
+                .iter()
+                .find(|(id, name, _)| *id == n.id && name.as_str() == a.name.as_str());
+            let Some((_, _, action)) = found else {
+                panic!("{} on {:?} does not resolve", a.name, n.key);
+            };
+            let view = matches!(action, Action::MessageView { .. });
+            switches += usize::from(view);
+            assert_eq!(
+                a.agent != hexe_core::tree::AgentExposure::Never,
+                view || crate::ui::roles::message::find::agent_readable(a.name.as_str()),
+                "{}",
+                a.name
+            );
+        }
+    }
+    assert!(switches >= 2, "the viewer carries a view switch");
+    let mut cx = ToolCx::new(None);
+    let before = tool.evidence.editor().message().as_bytes().to_vec();
+    let hex = Action::MessageView {
+        response: tool.evidence.pane().response(),
+        view: crate::action::ViewCmd::Hex,
+    };
+    assert_eq!(tool.handle(&hex, &mut cx), Handled::Yes);
+    assert_eq!(
+        tool.evidence.pane().view(),
+        crate::tools::peek::MsgView::Hex
+    );
+    assert_eq!(tool.evidence.editor().message().as_bytes(), &before[..]);
+    cx.take_requests();
+    assert_eq!(tool.handle(&Action::ShowInTraffic, &mut cx), Handled::Yes);
+    assert!(cx.take_requests().iter().any(|r| matches!(
+        r,
+        AppRequest::ShowInTraffic { id, .. } if *id == hexe_core::history::HistoryId(21)
+    )));
 }

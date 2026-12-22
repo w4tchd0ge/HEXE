@@ -879,3 +879,19 @@ totals 11,236 passed, 0 failed, 68 ignored
 `capture-ui.sh --check`: 7 captures re-rendered and read (help, go menu,
 Settings; `fca784b33`), then ok
 (`/home/user/.claude/jobs/a839f1fe/tmp/b3-handover-capture.log`).
+
+## Proposals awaiting decision
+
+- **MR · match and replace on the proxy** (user, 2026-12-15):
+  `docs/design/proposals/playtest-MR-match-replace.md`. Proxy rules as pre-send hooks
+  (`tools = ["proxy"]`), run before the intercept hold; history keeps original and sent bytes;
+  phase 1 = request header/body rules in Settings › Proxy, shipped `no-gzip` rule off.
+  Building on the six recommended answers (put to the user 2026-12-15; not changed by them).
+- **BX-E · user extensions in HEXE's browser** (user, 2026-12-15):
+  `docs/design/proposals/playtest-BX-browser-extensions.md`. Option A: user-listed unpacked
+  folders, per project, hash-pinned, refusing permissions that can bypass the proxy; `ext n` chip.
+  **Approved 2026-12-15 (user: "BX yes", all six recommended answers).**
+  **Phase 1 built 2026-12-19** on `playtest/bx-browser-extensions-2` (catalogue + per-project
+  list behind the consent store, manifest check, hash pin and re-ask, copy-into-profile, one flag
+  pair with Hexglass, launch dialog rows, `ext n` chip, Settings › Browser › Extensions editor,
+  T0/T2/T3/T4/T10). Phases 2–3 (`ext:<name>` row tag, landing-page list, `.crx` import) open.

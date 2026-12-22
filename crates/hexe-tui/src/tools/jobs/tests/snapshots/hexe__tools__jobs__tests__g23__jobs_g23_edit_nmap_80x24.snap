@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/jobs/tests/g23.rs
-assertion_line: 212
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
  Jobs ▾ tools  scans                                                     0 jobs 
 ─┏ Edit command · nmap · 10.0.0.5 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓─
  ┃ ── ▾ Detection ─────────────────────────────────────────────────────────── ┃ 

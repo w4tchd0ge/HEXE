@@ -116,6 +116,21 @@ impl ProjectKey {
         self
     }
 
+    /// The project's id.
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+
+    /// The folder's canonical path.
+    pub fn path(&self) -> &str {
+        &self.path
+    }
+
+    /// The folder's identity, when bound ([`Self::with_folder`]).
+    pub fn folder(&self) -> Option<&str> {
+        self.folder.as_deref()
+    }
+
     /// The key of the project in `dir`: its manifest's id, the folder's
     /// canonical path and its identity, as they are now. Blocks.
     pub fn for_dir(dir: &ProjectDir) -> Result<Self, String> {

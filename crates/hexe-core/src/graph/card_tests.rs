@@ -627,6 +627,39 @@ async fn cookie_counts_read_cookie_headers_of_a_bounded_sample() {
     );
 }
 
+/// QA-2271: a cookie the card's own listed rows carry never reads `0+`.
+/// The bounded host sample can miss an old listed row; the count takes the
+/// shown rows (to this host) as its floor.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_listed_rows_cookie_never_reads_zero_plus() {
+    let store = history().await;
+    // One old request to /account carries `sid`; the host's newest
+    // COOKIE_SAMPLE rows (all to /other) do not, so the sample count is 0.
+    store
+        .insert(vec![post("shop.example", "/account", "{}", "sid=1")])
+        .await
+        .unwrap();
+    let many: Vec<NewEntry> = (0..COOKIE_SAMPLE + 5)
+        .map(|_| post("shop.example", "/other", "{}", "theme=light"))
+        .collect();
+    store.insert(many).await.unwrap();
+    let g = Graph::new(&store);
+    let card = g
+        .card(&CardKey::of(NodeId::Endpoint {
+            origin: "https://shop.example".into(),
+            path: "/account".into(),
+        }))
+        .await
+        .unwrap();
+    let cookies = card.section(&SectionKind::Cookies).unwrap();
+    assert!(
+        matches!(&cookies.rows[0], CardRow::Cookie { name, requests, .. }
+            if name == "sid" && *requests == Count::AtLeast(1)),
+        "{:?}",
+        cookies.rows
+    );
+}
+
 /// QA-2258: a param with more distinct values than counted says `N+`.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn many_distinct_values_are_a_lower_bound() {

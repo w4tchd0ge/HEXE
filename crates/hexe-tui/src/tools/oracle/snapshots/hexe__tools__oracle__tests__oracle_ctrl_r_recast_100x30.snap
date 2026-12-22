@@ -2,33 +2,33 @@
 source: crates/hexe-tui/src/tools/oracle/tests.rs
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                
- Recast ▾ 1 Oracle #12  to http://oast.fun:80                                                       
- [ Cast ]  [ GET ▾ ]                                       [ Group… ]  [ Cast Settings ]  [ + New ] 
-━ ▸ Request · 112 B ━━━━━━━━━━━━ brief  raw  hex ━│─ Response ──────────────────────────────────────
-  1 GET /x HTTP/1.1                               │                                                 
-  2 Host: ssrf1.c58bduhe008dovpvhvugmz6kfa5g00001.│                                                 
-    oast.fun                                      │                                                 
-  3 User-Agent: curl/8.5.0                        │                                                 
-  4 Accept: */*                                   │                                                 
-  5                                               │                                                 
-  6                                               │                                                 
-                                                  │                                                 
-                                                  │                                                 
-                                                  │                                                 
-                                                  │                                                 
-                                                  │                 No response yet                 
-                                                  │       Appears after you send the request        
-                                                  │                                                 
-                                                  │                                                 
-                                                  │                                                 
-                                                  │                                                 
-                                                  │                                                 
-                                                  │                                                 
-                                                  │                                                 
-                                                  │                                                 
-                                                  │                                                 
-                                                  │                                                 
-                                                  │                                                 
-                                                  │                                                 
+ intercept off │ held 0            0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                         findings 0 
+ ← Places                        │ Recast ▾ http oast.fun                                           
+                                 │   ▶ Cast ^Space    GET ▾  redirects off  → Ritual  Cast Settings 
+ / search tabs                   │━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━
+ 1 tab · http oast.fun           │  1 GET /x HTTP/1.1                                               
+▸ 1 GET    Oracle #12            │  2 Host: ssrf1.c58bduhe008dovpvhvugmz6kfa5g00001.oast.fun        
+                                 │  3 User-Agent: curl/8.5.0                                        
+                                 │  4 Accept: */*                                                   
+                                 │  5                                                               
+                                 │  6                                                               
+                                 │                                                                  
+                                 │                                                                  
+                                 │                                                                  
+                                 │                                                                  
+                                 │                                                                  
+                                 │ 112 B │ / find                                                   
+                                 │─ Response ───────────────────────────────────────────────────────
+                                 │                                                                  
+                                 │                                                                  
+                                 │                                                                  
+                                 │                                                                  
+                                 │                                                                  
+                                 │                          No response yet                         
+                                 │                Appears after you send the request                
+                                 │                                                                  
+                                 │                                                                  
+                                 │                                                                  
+  Apprentice                   0 │                                                                  
+  ○ off                          │                                                                  
  Recast │ Intercept off   Recast #1 · Send adds a hit from you · ^G go to · ^P palette · M-; menu

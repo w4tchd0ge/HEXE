@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/shell/space_tests.rs
-assertion_line: 131
 expression: a.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
  Traffic ▾ all  proxy  sockets   / filter…   2xx 3xx 4xx 5xx  static scope   20 
    #▼ Method Host             Path                            Status  Size      
    20 GET    www.example.com  /                                  200  1740      

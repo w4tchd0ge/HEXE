@@ -12,6 +12,8 @@ header { font-weight: bold; padding: 2px 0 4px; border-bottom: 1px solid var(--b
 .ok { color: var(--ok); }
 .off { color: var(--warn); }
 .hint { color: var(--text_muted); margin: 4px 0; }
+/* QA-3046: an id rule with `display` would beat the UA's [hidden]; this keeps hidden hidden. */
+[hidden] { display: none !important; }
 #cols { display: grid; grid-template-columns: 30ch 1fr; gap: 0 1ch; }
 #cols > section + section { border-left: 1px solid var(--border); padding-left: 1ch; }
 h2 { font: inherit; color: var(--text_muted); margin: 4px 0 2px; }
@@ -19,7 +21,7 @@ button.row { display: grid; grid-template-columns: 2ch auto 1fr 3ch; align-items
 button.row:hover { background: var(--selection); }
 button.row:focus-visible, button.row.focus { outline: 2px solid var(--accent); outline-offset: -2px; }
 button.row .marker { color: var(--accent); }
-button.row .detail { color: var(--text_muted); padding-left: 1ch; white-space: nowrap; overflow: hidden; }
+button.row .detail { color: var(--text_muted); padding-left: 1ch; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 button.row .detail.zero { color: var(--text_disabled); }
 button.row .letter { text-align: right; color: var(--text_muted); }
 button.row mark, button.row .cell { background: none; color: var(--accent); font-weight: bold; text-decoration: underline; }

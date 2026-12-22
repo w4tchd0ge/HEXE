@@ -135,7 +135,13 @@ fn shell_nodes_leave_focus_chain_and_keys_alone() {
 
 #[test]
 fn shell_actions_resolve_through_the_dispatcher() {
-    let app = recast(160);
+    let mut app = recast(160);
+    // Recast's tab list is its page on the rail (F9); `← Places` puts the
+    // places back.
+    app.act(Action::RecastList(
+        crate::tools::recast::list_actions::ListCmd::Places,
+    ));
+    app.settle();
     let v = window(&app);
     let traffic = node(&v, &["rail", "lenses", "traffic"]);
     assert_eq!(
@@ -196,6 +202,35 @@ fn agents_see_navigation_only() {
         exposure(&crate::shell::lens::Lens::Map.go_action()),
         AgentExposure::Read
     );
+}
+
+/// ST5: how a view shows what it holds is readable (a sort, a message
+/// view switch, the peek); forwarding, dropping, a filter or a highlight
+/// is not.
+#[test]
+fn view_switches_are_read_and_changes_are_never() {
+    use crate::action::{InterceptCmd, ViewCmd};
+    use crate::tools::proxy::actions::{HistoryAction, HistoryColumn};
+    for a in [
+        Action::History(HistoryAction::SortBy(HistoryColumn::Url)),
+        Action::Intercept(InterceptCmd::PaneView {
+            response: true,
+            view: ViewCmd::Hex,
+        }),
+        Action::View(ViewCmd::Brief),
+        Action::View(ViewCmd::Peek),
+        Action::ResponseDecoded(true),
+    ] {
+        assert_eq!(exposure(&a), AgentExposure::Read, "{a:?}");
+    }
+    for a in [
+        Action::History(HistoryAction::HighlightNext),
+        Action::History(HistoryAction::Comment),
+        Action::Intercept(InterceptCmd::ForwardAll),
+        Action::Render(crate::render_view::RenderCmd::ShowRender),
+    ] {
+        assert_eq!(exposure(&a), AgentExposure::Never, "{a:?}");
+    }
 }
 
 #[test]
@@ -274,8 +309,9 @@ fn help_and_palette_group_recast_by_node() {
     assert!(first_request < first_other, "{labels:?}");
     assert!(labels.contains(&"Recast · Request: Reveal insertion points".to_owned()));
 
+    // ST5: Traffic is drawn from the tree too; its groups are its own.
     let app = traffic(120);
     let groups = crate::help::groups(&app.state.help_source());
-    assert!(groups.iter().all(|g| !g.title.contains(" · Request")));
-    assert!(app.state.palette_nodes().is_empty());
+    assert!(groups.iter().all(|g| !g.title.starts_with("Recast ·")));
+    assert!(!app.state.palette_nodes().is_empty());
 }

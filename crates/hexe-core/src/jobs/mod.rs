@@ -112,6 +112,7 @@
 pub(crate) mod blob;
 mod manager;
 mod model;
+mod plugin_tool;
 mod progress;
 pub(crate) mod redact;
 mod scrollback;
@@ -120,12 +121,13 @@ pub use manager::{JobError, JobManager, JobsConfig, EVENT_CAPACITY};
 pub use model::{
     decision_str, inline_redactions, inline_secret_spans, isolates_home, looks_secret,
     parse_decision, redact_bytes, redact_command_line, redact_cut_tail, redact_spec, redact_str,
-    redacted_command, vet, vet_hosts, BoxFuture, JobEvent, JobId, JobImport, JobMeta, JobRecord,
-    JobRecorder, JobRequest, JobScope, JobSecret, JobSession, JobState, JobSummary, LiveRecorder,
-    MapEntry, MapFiled, OutputLine, OutputPage, RecorderFactory, Redaction, ScopeOverride,
-    StoredSpec, Stream, MAX_FILED_ORIGINS, MIN_SCRUB, OUTPUT_FILE, RECORDER, RECORDER_SHOWN,
-    REDACTED, REQUEST_FILE,
+    redacted_command, vet, vet_hosts, BoxFuture, JobCollect, JobEvent, JobId, JobImport, JobMeta,
+    JobRecord, JobRecorder, JobRequest, JobScope, JobSecret, JobSession, JobState, JobSummary,
+    LiveRecorder, MapEntry, MapFiled, OutputLine, OutputPage, RecorderFactory, Redaction,
+    ScopeOverride, StoredSpec, Stream, MAX_FILED_ORIGINS, MIN_SCRUB, OUTPUT_FILE, RECORDER,
+    RECORDER_SHOWN, REDACTED, REQUEST_FILE,
 };
 pub(crate) use model::{from_micros, nse_secret_key, to_micros};
+pub use plugin_tool::{PluginToolError, PluginToolJob, PluginToolOutcome, PluginToolRequest};
 pub use progress::{parse_progress, JobLive, JobProgress, LIVE_INTERVAL, LIVE_MAX_CHARS};
 pub use scrollback::{Scrollback, MAX_SCROLLBACK_BYTES};

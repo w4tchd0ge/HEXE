@@ -53,7 +53,12 @@ mod change;
 pub mod creds;
 pub(crate) mod edit_command;
 pub(crate) mod edit_command_render;
+pub(crate) mod kinds;
+pub(crate) mod nodes;
+#[cfg(test)]
+mod nodes_tests;
 mod origins;
+pub(crate) mod page;
 pub(crate) mod remove;
 pub(crate) mod remove_form;
 mod render;
@@ -61,6 +66,9 @@ pub mod run;
 pub mod scan;
 pub(crate) mod scope;
 pub mod services;
+pub(crate) mod shares;
+mod shares_nodes;
+mod shares_render;
 pub(crate) mod surface;
 mod surface_ops;
 mod surface_render;
@@ -137,6 +145,8 @@ const SLOT_SVC_BODY: usize = 17;
 const SLOT_SURF_ROWS: usize = 19;
 /// Layout slot: the frame was drawn under the lens shell (U8).
 const SLOT_LENS: usize = 20;
+/// MAP-SRC: the file browser's listing rows.
+const SLOT_SHARE_ROWS: usize = 21;
 /// The Map lens's surface panes (U8): the tree, the card slot.
 const SURF_TREE: usize = 0;
 /// See [`SURF_TREE`].
@@ -283,6 +293,32 @@ const SURFACE_PANES: &[PaneSpec] = &[
 /// The surface tree's hints (`map.md` §5): preview, include, exclude, run,
 /// traffic, pivot, filter. The pane's verbs `include` and `run` outrank
 /// `^G go to · F8 mode` (L12, U8 review).
+/// MAP-E2 follow-up (QA-3084): the hosts page's hints while it has the keys.
+const PAGE_HINTS: &[Hint] = &[
+    Hint::new(Action::Confirm, "its rows"),
+    Hint::new(Action::Target(TargetCmd::Include), "include").lead(),
+    Hint::new(Action::Target(TargetCmd::Exclude), "exclude"),
+    Hint::new(Action::Target(TargetCmd::RunAction), "run").lead(),
+    HINT_FILTER,
+];
+
+/// MAP-SRC: the file browser's hints.
+const SHARE_HINTS: &[Hint] = &[
+    Hint::new(Action::Confirm, "open"),
+    Hint::new(Action::Target(TargetCmd::Collapse), "up"),
+    Hint::new(
+        Action::Target(TargetCmd::Share(actions::ShareCmd::Relist)),
+        "re-list",
+    )
+    .lead(),
+    Hint::new(
+        Action::Target(TargetCmd::Share(actions::ShareCmd::Download)),
+        "download",
+    ),
+    Hint::new(Action::Search, "find").lead(),
+    Hint::new(Action::Cancel, "back"),
+];
+
 const SURFACE_TREE_HINTS: &[Hint] = &[
     Hint::new(Action::Confirm, "open"),
     Hint::new(Action::Target(TargetCmd::Include), "include").lead(),
@@ -814,6 +850,9 @@ enum NameChoice {
 #[derive(Debug)]
 pub struct Target {
     view: View,
+    /// MAP-SRC: the file browser of a listed share, while it stands in
+    /// the rows' and the card's place.
+    browser: Option<Box<shares::Browser>>,
     scope_panes: PaneSet,
     services_panes: PaneSet,
     creds_panes: PaneSet,
@@ -846,6 +885,13 @@ pub struct Target {
     /// A pivot's node waiting for the Map's tree to be built (UA2, MENU-01):
     /// selected once the rows land; `true` also opens its Run ▸.
     pending_node: Option<surface_ops::PendingNode>,
+    /// The data under the Map changed since the last rows were asked for
+    /// (QA-EG2-2): the next build sent carries it.
+    rows_changed: bool,
+    /// A build sent after a data change has not landed yet: its landing
+    /// asks the card again (QA-EG2-2). A fold, a filter or a reveal alone
+    /// rebuilds the same data and leaves the card and its cache alone.
+    reask_on_land: bool,
     /// A pivot placed a node since the last frame: the `Run ▸` the `→ run a
     /// tool on …` pivot asks for right after opens the Run list (UA2).
     just_placed: bool,
@@ -924,6 +970,11 @@ pub struct Target {
     /// The path of the import in flight that may ask about origins (L8),
     /// and whether it imports an ffuf report again.
     origins_path: Option<(String, bool)>,
+    /// The controls the last frame drew (ST5: listed by the next frame's
+    /// and the dispatcher's tree, `nodes`).
+    controls: Vec<Action>,
+    /// The Map's hosts page on the left bar (MAP-E2).
+    pub(crate) page: page::Page,
 }
 
 impl Default for Target {
@@ -942,6 +993,8 @@ impl Default for Target {
             card_kicked: None,
             drawn: false,
             pending_node: None,
+            rows_changed: false,
+            reask_on_land: false,
             just_placed: false,
             pivot_missed: false,
             from_browser: None,
@@ -976,6 +1029,9 @@ impl Default for Target {
             urls_area: None,
             origins: None,
             origins_path: None,
+            controls: Vec::new(),
+            page: page::Page::default(),
+            browser: None,
         }
     }
 }
@@ -1052,7 +1108,9 @@ impl Target {
         // ST0.d: on a service row its results and observations too (the
         // `finding` hint and the `Show discovered URLs` row read them; a
         // path row leaves them to its `r` menu, as before).
+        self.share_sync(api);
         if self.surface_on() {
+            self.page_sync(api, None);
             self.surface.want_extras(api);
             self.card_sync(api);
             if self
@@ -1081,7 +1139,17 @@ impl Target {
         cx: &mut ToolCx,
     ) {
         self.on_notice_inner(notice, api, cx);
+        // A decoded body one of the opened exchange's viewers asked for.
+        if let Some(l) = self.card.subject_loaded_mut() {
+            l.request.on_engine(notice);
+            if let Some(p) = l.response.as_mut() {
+                p.on_engine(notice);
+            }
+        }
+        self.share_notice(notice, api, cx);
+        self.share_sync(api);
         if self.surface_on() {
+            self.page_sync(api, None);
             self.card_sync(api);
         }
     }
@@ -1098,6 +1166,25 @@ impl Target {
         }
         if matches!(notice, EngineNotice::ProjectGone(_)) {
             self.project_gone = true;
+        }
+        // QA-EG2-2: the data under the Map changed; the build that reads it
+        // asks the card again when it lands.
+        if matches!(
+            notice,
+            EngineNotice::HistoryAdded { .. }
+                | EngineNotice::HistoryUpdated { .. }
+                | EngineNotice::FindingsChanged(_)
+                | EngineNotice::FindingsResync
+                | EngineNotice::Surface { .. }
+                | EngineNotice::JobImported { .. }
+                | EngineNotice::BrowserCaptured(_)
+                | EngineNotice::Sitemap { .. }
+                | EngineNotice::ScopeChanged
+                | EngineNotice::Assets { .. }
+                | EngineNotice::HistoryChanged { .. }
+                | EngineNotice::Resync(_)
+        ) {
+            self.rows_changed = true;
         }
         // U8: the surface tree's own notices (the Map lens).
         if matches!(
@@ -1228,6 +1315,9 @@ impl Target {
                 self.surface.extras_stale();
                 self.on_job_imported(result, api);
             }
+            // BX6: HEXE's browser captured endpoints (never-requested
+            // paths) and storage: the Map's extras are read again.
+            EngineNotice::BrowserCaptured(_) => self.surface.extras_stale(),
             // EG5: a world read-API answer. Each asker keeps its own request
             // ids and says whether the answer was its: the Map card first,
             // then the Graph view (focus, roots, its facts card).
@@ -1287,13 +1377,8 @@ impl Target {
         }
         // L8: a Tab completion of the import prompt.
         if let Some(Modal::Path(p)) = self.modal.as_mut() {
-            if p.completing == Some(request) {
-                match result {
-                    Ok(AssetsReply::Completed { typed, completion }) => {
-                        p.completed(typed, completion);
-                    }
-                    _ => p.completing = None,
-                }
+            if p.complete.waits_for(request) {
+                p.complete.on_notice(request, result, &mut p.input);
                 return;
             }
         }
@@ -1767,6 +1852,45 @@ impl Target {
     /// **always** asks: the browser is not the operator's hand in HEXE. The
     /// ask is answered at once (on screen, already in, excluded, not a
     /// rule); the operator's decision follows on `ask.decided`.
+    /// BX6 (`credential.offer`, `docs/ux/hexglass.md` §9.5): Target ›
+    /// Credentials with its add form prefilled from the browser's token
+    /// (Token, the label and host offered); the operator saves it or `Esc`
+    /// drops it with the secret. Answers the ask at once.
+    pub fn offer_from_browser(
+        &mut self,
+        ask: &crate::engine::bridge::CredAsk,
+        api: Option<&dyn TargetApi>,
+        cx: &mut ToolCx,
+    ) {
+        use crate::engine::bridge::CredAnswer;
+        if ask.reply.is_closed() {
+            return;
+        }
+        if api.is_none() || self.modal.is_some() {
+            ask.reply.send(CredAnswer::Busy);
+            return;
+        }
+        self.creds_command(TargetCmd::ShowCredentials, api, cx);
+        if self.creds.unavailable() {
+            cx.toast_keys(
+                "From the browser · a token, but no keychain · {target.creds.recheck} checks again",
+                ToastLevel::Warn,
+            );
+            ask.reply.send(CredAnswer::NoKeychain);
+            return;
+        }
+        self.modal = Some(Modal::Cred(Box::new(creds::CredForm::offered(
+            &ask.label,
+            &ask.host,
+            &ask.secret,
+        ))));
+        cx.toast(
+            "From the browser · a token for a credential · save it, or Esc drops it",
+            ToastLevel::Info,
+        );
+        ask.reply.send(CredAnswer::Asking);
+    }
+
     pub fn ask_from_browser(
         &mut self,
         ask: crate::engine::bridge::ScopeAsk,
@@ -2205,7 +2329,7 @@ impl Target {
         };
         p.error = None;
         p.stale = false;
-        p.matches = None;
+        p.complete.edited();
         p.waiting = Some(match p.kind {
             PathKind::ScopeImport => a.import(path),
             PathKind::ScopeExport => a.export(path, a.scope_view().scope().clone()),
@@ -2444,15 +2568,12 @@ impl Target {
                 if p.waiting.is_some() && !matches!(action, Action::Cancel) {
                     return;
                 }
-                // L8: Tab completes the path (off the UI thread).
-                let tab = matches!(action, Action::FocusNext)
-                    || matches!(action, Action::Key(c)
-                        if c.key == crate::keymap::chord::Key::Tab
-                            && c.mods == crate::keymap::Mods::NONE);
-                if tab && p.kind == PathKind::ScanImport {
-                    if let Some(a) = api {
-                        p.completing = Some(a.assets_complete(p.input.text().to_owned()));
-                    }
+                // L8, rule 12: the prompt's field is a `Field(Path)`, so
+                // Tab completes it (off the UI thread); with nothing to
+                // complete it does nothing (the prompt has one field).
+                if crate::dispatch::completes(&crate::ui::roles::field::PATH, action) {
+                    let text = p.input.text().to_owned();
+                    p.complete.ask(&text, |t| api.map(|a| a.assets_complete(t)));
                     return;
                 }
                 match p.input.handle(action) {
@@ -2460,7 +2581,7 @@ impl Target {
                     InputOutcome::Cancel => self.modal = None,
                     InputOutcome::Edited => {
                         p.stale = p.error.is_some();
-                        p.matches = None;
+                        p.complete.edited();
                     }
                     InputOutcome::Ignored => {}
                 }
@@ -2815,6 +2936,14 @@ impl Target {
             | TargetCmd::MapRemoveMatching
             | TargetCmd::MapRestoreRemoved
             | TargetCmd::MapLiftRemoval(_)
+            | TargetCmd::MapPlaces
+            | TargetCmd::MapHosts
+            | TargetCmd::MapKind(_)
+            | TargetCmd::MapSeen(_)
+            | TargetCmd::MapInsertionPoints
+            | TargetCmd::MapSelectRow(_)
+            | TargetCmd::MapHostsScroll(_)
+            | TargetCmd::Share(_)
             | TargetCmd::MapCardRetry => {}
             TargetCmd::MapShowInTraffic => {
                 cx.toast("Show in Traffic is the Map lens's", ToastLevel::Info);
@@ -4368,6 +4497,52 @@ impl ToolView for Target {
         DESCRIPTOR.keymap_context
     }
 
+    fn tree(&self) -> crate::dispatch::LensTree {
+        // ST5: the Map lens (and Target's other views) on the tree.
+        nodes::lens_tree(self)
+    }
+
+    fn side_page(&self) -> Option<crate::shell::bars::SidePage> {
+        // MAP-E2: the hosts stand on the left bar while the Map shows.
+        self.page_offered().then(|| crate::shell::bars::SidePage {
+            entries: page::ENTRIES.to_vec(),
+            width: Some(if self.level == crate::shell::levels::Level::Three {
+                page::WIDTH_WIDE
+            } else {
+                page::WIDTH
+            }),
+        })
+    }
+
+    fn side_entry(
+        &self,
+        id: &str,
+        at: hexe_core::tree::NodeId,
+        resolve: &mut Vec<(hexe_core::tree::NodeId, hexe_core::tree::ActionName, Action)>,
+    ) -> Option<hexe_core::tree::NodeSpec> {
+        page::entry(self, id, at, resolve)
+    }
+
+    fn side_focus(&mut self) -> bool {
+        if self.modal.is_some() || !self.page_offered() {
+            return false;
+        }
+        self.card.exchange = false;
+        self.surface_panes.set_focus(SURF_TREE);
+        self.page.keys = true;
+        true
+    }
+
+    fn side_item<'a>(
+        &'a self,
+        id: &str,
+        node: &'a crate::tree::Node,
+        view: &'a crate::dispatch::View,
+        cx: &'a RenderCx<'a>,
+    ) -> Option<crate::ui::roles::bar::BarItem<'a>> {
+        page::item(self, id, node, view, cx)
+    }
+
     fn panes(&self) -> &PaneSet {
         if self.surface_on() {
             return &self.surface_panes;
@@ -4406,6 +4581,30 @@ impl ToolView for Target {
             return self.surface_chain(pane);
         }
         base_chain(self, pane)
+    }
+
+    fn focused_editor(&self) -> Option<super::FocusedEditor<'_>> {
+        // The opened exchange's focused viewer, or the preview's out of
+        // its glance (copy, Send to Transmuter).
+        let preview =
+            self.surface_panes.focus() == SURF_PREVIEW && self.card.preview_panes().is_some();
+        if !(self.surface_on() && (self.card.exchange || preview)) || self.modal.is_some() {
+            return None;
+        }
+        let l = self
+            .card
+            .subject()
+            .and_then(|id| self.card.loaded_for(id))?;
+        let pane = if self.card.exchange_pane == 0 {
+            Some(&l.request)
+        } else {
+            l.response.as_ref()
+        }?;
+        Some(super::FocusedEditor {
+            editor: pane.editor(),
+            context: crate::config::EditorContext::Other,
+            stem: "map-exchange",
+        })
     }
 
     fn focused_title(&self) -> &'static str {
@@ -4555,6 +4754,38 @@ impl ToolView for Target {
                     return None;
                 }
             }
+            // A message of the opened exchange, or of the preview out of
+            // its glance: the message role's menu (send-to, clipboard,
+            // Show in Traffic, Save to file, the view switch).
+            let shown = if self.card.exchange {
+                self.card.subject().and_then(|id| self.card.loaded_for(id))
+            } else {
+                self.card.preview_panes()
+            };
+            if let Some(l) = shown {
+                let side = match at {
+                    MenuTarget::Pointer(p) => match p.target {
+                        Some(HitTarget::Pane { pane, .. }) if pane == EX_REQUEST => Some(0),
+                        Some(HitTarget::Pane { pane, .. }) if pane == EX_RESPONSE => Some(1),
+                        _ => None,
+                    },
+                    MenuTarget::Keyboard => (self.card.exchange
+                        || self.surface_panes.focus() == SURF_PREVIEW)
+                        .then_some(self.card.exchange_pane),
+                };
+                let pane = match side {
+                    Some(0) => Some(&l.request),
+                    Some(_) => l.response.as_ref(),
+                    None => None,
+                };
+                if let Some(pane) = pane {
+                    return Some(crate::ui::roles::message::menu(
+                        pane,
+                        &l.exchange(),
+                        Vec::new(),
+                    ));
+                }
+            }
             // Playtest I3: a certificate name of the card has its own
             // menu (a right click selected the row first, `point_at`).
             if let Some(m) = self.cert_menu() {
@@ -4673,6 +4904,10 @@ impl ToolView for Target {
         if self.modal.is_some() {
             return;
         }
+        if self.browsing() {
+            self.share_scroll(delta);
+            return;
+        }
         if self.surface_on() {
             // The wheel scrolls the pane under it, never a selection (§11).
             match pane {
@@ -4682,7 +4917,7 @@ impl ToolView for Target {
                     self.card.live.wheel.note(cx.now());
                     self.card.scroll_by(delta);
                 }
-                _ => self.card_preview_wheel(delta),
+                _ => self.card_preview_wheel(pane, delta, cx),
             }
             return;
         }
@@ -4782,7 +5017,21 @@ impl ToolView for Target {
     }
 
     fn on_layout(&mut self, hits: &HitMap, index: TabId) -> bool {
-        self.layout(hits, index)
+        let mut changed = self.layout(hits, index);
+        // ST5: the controls this frame drew become nodes of the next
+        // frame's and the dispatcher's tree (`nodes`).
+        let area = hits.notes_for(index).find_map(|(slot, note)| match note {
+            LayoutNote::Area(r) if slot == SLOT_LENS => Some(r),
+            _ => None,
+        });
+        if let Some(area) = area {
+            let found = nodes::discovered(hits, area);
+            if found != self.controls {
+                self.controls = found;
+                changed = true;
+            }
+        }
+        changed
     }
 
     fn on_engine(&mut self, notice: &EngineNotice, cx: &mut ToolCx) {
@@ -4832,6 +5081,13 @@ impl ToolView for Target {
             self.orchestrate_with((**target).clone(), api, cx);
             return true;
         }
+        // BX6: a token from HEXE's browser: the add form, prefilled.
+        if let AppRequest::CredentialFromBrowser(ask) = request {
+            let handle = api_of(cx);
+            let api = handle.as_ref().map(|h| h as &dyn TargetApi);
+            self.offer_from_browser(ask, api, cx);
+            return true;
+        }
         // BX4: HEXE's browser asks (always a question).
         if let AppRequest::IncludeHostFromBrowser(ask) = request {
             let handle = api_of(cx);
@@ -4858,6 +5114,31 @@ impl ToolView for Target {
         cx: &RenderCx,
     ) {
         hits.note(index, SLOT_LENS, LayoutNote::Area(area));
+        // ST5: the frame's tree (rows of the windows this frame can show,
+        // the controls the last frame drew); every press below is placed
+        // as its node (`nodes::Placer`).
+        let windows = nodes::Windows {
+            map: (self.surface.offset(), usize::from(area.height)),
+            hosts: (self.services.offset(), usize::from(area.height)),
+            urls: self
+                .services
+                .urls
+                .as_ref()
+                .map_or((0, 0), |u| (u.offset(), usize::from(area.height))),
+            shares: self
+                .browser
+                .as_ref()
+                .map_or((0, 0), |b| (b.offset, usize::from(area.height))),
+        };
+        let built = nodes::build(self, &windows, cx.show_focus, &self.controls);
+        let root = hexe_core::tree::NodeSpec::new(
+            crate::dispatch::root_key(),
+            hexe_core::tree::Role::Window,
+            hexe_core::tree::TreeText::hexe("HEXE"),
+        )
+        .child(built.spec.clone());
+        let tree = crate::tools::lens_tree::Nodes::new(root, built.resolve.clone());
+        let hits = &mut nodes::Placer::new(hits, &tree, &built, index);
         // U8: under the lens shell Site map, Services and Graph are the
         // Map's surface view (the tree records `region:map`).
         if surface_render::shown(self, cx) {
@@ -4873,6 +5154,15 @@ impl ToolView for Target {
 }
 
 impl crate::tools::Sources for Target {
+    fn save_source(&self) -> Option<crate::app::save_file::SaveSource> {
+        // The shown exchange's messages as stored (the message role).
+        if !self.surface_on() || !(self.card.exchange || self.card.preview_shown) {
+            return None;
+        }
+        let id = self.card.subject()?;
+        self.card.loaded_for(id)?.exchange().save_source()
+    }
+
     fn finding_source(&self) -> Result<super::findings::source::FindingSource, &'static str> {
         // S5 (UX §15.14 #8): in Services, Create finding from this
         // (`Alt+F`) takes the selected service's newest weak TLS result.
@@ -5009,6 +5299,7 @@ impl crate::tools::TutorialFacts for Target {
                     .at
                     .as_ref()
                     .map_or_else(|| r.label.clone(), |a| a.path.clone()),
+                expanded: r.expanded,
             })
             .collect();
         // EG5b: `entity has tag` reads the card on screen.
@@ -5097,6 +5388,11 @@ impl crate::tools::Lifecycle for Target {
             self.surface.deadline().filter(|_| self.surface_on()),
             self.card_kick.then(Instant::now),
             self.card.live_deadline().filter(|_| self.surface_on()),
+            // MAP-SRC: the spinner of a listing or a download under way.
+            self.browser
+                .as_ref()
+                .filter(|b| b.busy())
+                .map(|_| Instant::now() + std::time::Duration::from_millis(120)),
         ]
         .into_iter()
         .flatten()
@@ -5110,6 +5406,7 @@ impl crate::tools::Lifecycle for Target {
             self.engine_seen = true;
         }
         self.card_kick = false;
+        self.share_tick();
         let held = cx.held();
         let tree_due = self.tree.deadline().is_some_and(|d| d <= now);
         let applied = self.tree.tick_with(now, api);
@@ -5139,7 +5436,15 @@ impl crate::tools::Lifecycle for Target {
         self.tree.request_rebuild(api);
     }
 
+    fn on_hide(&mut self, cx: &mut ToolCx) {
+        // MAP-SRC: leaving the Map ends the leave to list without asking.
+        let api = api_of(cx);
+        self.share_close(api.as_ref().map(|a| a as &dyn TargetApi));
+    }
+
     fn on_show(&mut self, cx: &mut ToolCx) {
+        // MAP-E2: the Map comes back with its hosts page.
+        self.page.places = false;
         let api = api_of(cx);
         let api = api.as_ref().map(|a| a as &dyn TargetApi);
         if !self.tree.loaded() && !self.tree.busy() {
@@ -5198,6 +5503,11 @@ impl crate::tools::LensData for Target {
             }
             self.surface.card_open = false;
             self.surface.peek = false;
+        } else if !self.card_shown() && self.surface_panes.focus() != SURF_TREE {
+            // QA-3007: under 100 cells the card slot is not drawn beside the
+            // tree, so a focus left on it (shrinking the window) ate the
+            // tree's keys until Esc. The tree takes the focus back.
+            self.surface_panes.set_focus(SURF_TREE);
         }
     }
 
@@ -5477,6 +5787,10 @@ impl Target {
         api: Option<&dyn TargetApi>,
         cx: &mut ToolCx,
     ) {
+        // MAP-SRC: `Account…` on a browse confirm.
+        if self.share_dialog_extra(id, api, cx) {
+            return;
+        }
         // H2: `Edit command…` on a "Scan with nmap…" confirm.
         if let Some(ask) = self.scans.answer_extra(id, n) {
             match ask.dialog() {
@@ -5531,6 +5845,9 @@ impl Target {
         api: Option<&dyn TargetApi>,
         cx: &mut ToolCx,
     ) {
+        if self.share_dialog(id, confirmed, api) {
+            return;
+        }
         if self.run.answer(id, confirmed, checked, api, cx) {
             if let Some(f) = self.run.take_follow() {
                 self.info_follow(f, api, cx);
@@ -5678,7 +5995,37 @@ impl Target {
                 self.surface_rebuild(None, None);
             }
         }
+        // MAP-SRC: the rows the file browser's listing drew.
+        if let Some(b) = self.browser.as_mut() {
+            let rows = hits.notes_for(index).find_map(|(slot, note)| match note {
+                LayoutNote::Area(r) if slot == SLOT_SHARE_ROWS => Some(usize::from(r.height)),
+                _ => None,
+            });
+            if let Some(rows) = rows.filter(|r| *r != b.view_rows) {
+                b.view_rows = rows;
+                b.keep_in_view();
+                changed = true;
+            }
+        }
         if self.surface_on() {
+            // MAP-E2: whether the hosts page was drawn on the left bar,
+            // and its host rows (the rows pane lists one host then).
+            let page_rows = hits.notes_for(index).find_map(|(slot, note)| match note {
+                LayoutNote::Area(r) if slot == page::NOTE => Some(r.height),
+                _ => None,
+            });
+            let on_rail = page_rows.is_some() && self.page_offered();
+            self.page.on_rail = on_rail;
+            self.page.rows = page_rows.unwrap_or(0);
+            if self.surface.set_host_only(on_rail) {
+                changed = true;
+                if !on_rail {
+                    self.page.keys = false;
+                }
+            }
+            let first = self.surface.tops_window(usize::from(self.page.rows));
+            self.surface
+                .note_tops_drawn(first, usize::from(self.page.rows));
             self.surface.note_drawn();
             let standing = self.card.standing().cloned();
             if self.card_visible()

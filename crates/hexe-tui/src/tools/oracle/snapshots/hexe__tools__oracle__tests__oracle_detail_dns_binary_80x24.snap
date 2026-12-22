@@ -1,14 +1,13 @@
 ---
 source: crates/hexe-tui/src/tools/oracle/tests.rs
-assertion_line: 1346
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
  Signals ▾ oracle ▾  │ Interactions 4 ▾ · oast.fun ✓ 22:23:32 UTC [ Poll now ]  
  Payload  ssrf1.c58bduhe008dovpvhvugmz6kfa5g00001.oast.fun         [ Copy new ] 
 ━ ▸ Interactions · 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 dns http smtp  payload:all                                                      
-     # UTC      Type Payload   Custom Client IP       Detail                    
+    #▲ UTC      Type Payload   Custom Client IP       Detail                    
     10 22:23:30 DNS  …a5g00001 —      192.0.2.53      NS query                  
 ▸   11 22:23:31 DNS  …a5g00001 ssrf1  192.0.2.53      A query                   
     12 22:23:32 HTTP …a5g00001 ssrf1  203.0.113.7     GET /x HTTP/1.1           
@@ -17,7 +16,7 @@ dns http smtp  payload:all
                                                                                 
                                                                                 
                                                                                 
-─ Interaction #11 ! · DNS ──────────────────────────────────────────────────────
+─ Interaction #11 ! · DNS ─────────────────────────────────────────── raw  hex ─
  from 192.0.2.53:51544 · A (1) · ssrf1 · Copied · 22:23:31 UTC                  
  payload ssrf1.c58bduhe008dovpvhvugmz6kfa5g00001.oast.fun                       
  ; binary DNS query, 23 bytes                                                   
@@ -25,5 +24,5 @@ dns http smtp  payload:all
  00000000  10 92 01 00 00 01 00 00  00 00 00 00 05 73 73 72 |.............ssr|  
  00000010  66 31 00 00 01 00 01                             |f1.....|           
                                                                                 
-                                                                                
+  55 B │ / find                                                                 
  Signals │ Intercept off  M-C copy payload · ^G go to · ^P palette · Space menu

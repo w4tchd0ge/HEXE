@@ -14,6 +14,6 @@ expression: "render_annotated(&mut e, 84, 8)"
     · 2-3 muted | 4-12 control | 14-16 muted | 17-19 muted | 20-22 muted | 23-25 muted | 26-28 muted | 29-31 muted | 32-34 muted | 35-37 muted | 39-41 muted | 42-44 muted | 63-64 control | 64-74 muted | 74-75 control
 
 
-Ln 1, Col 1 · 0/70 B   Binary body · read-only hex view        Binary (image) · CRLF
-    · 0-2 muted | 3-5 muted | 6-9 muted | 10-11 muted | 12-13 muted | 14-18 muted | 19-20 muted | 23-29 warn | 30-34 warn | 35-36 warn | 37-46 warn | 47-50 warn | 51-55 warn | 63-69 muted | 70-77 muted | 78-79 muted | 80-84 muted
+Ln 1, Col 1 · offset 0   Binary body · read-only hex view      Binary (image) · CRLF
+    · 0-2 muted | 3-5 muted | 6-9 muted | 10-11 muted | 12-13 muted | 14-20 muted | 21-22 muted | 25-31 warn | 32-36 warn | 37-38 warn | 39-48 warn | 49-52 warn | 53-57 warn | 63-69 muted | 70-77 muted | 78-79 muted | 80-84 muted
 cursor at (4, 0)

@@ -44,6 +44,8 @@ pub struct Node {
     pub context: Option<ContextName>,
     /// A virtualised list's window.
     pub count: Option<Count>,
+    /// The graph entity it stands for (ST6, §6).
+    pub entity: Option<hexe_core::graph::view::EntityRef>,
     /// Its depth (the root is 0).
     pub depth: u16,
     /// Its index among its siblings.
@@ -65,6 +67,7 @@ impl Node {
             && self.actions == other.actions
             && self.context == other.context
             && self.count == other.count
+            && self.entity == other.entity
     }
 
     /// Number of children.
@@ -118,21 +121,33 @@ impl Tree {
             if &n.key != key {
                 return None;
             }
-            at = self.parent(n);
+            at = self.id_parent(n);
         }
         at.is_none().then_some(node)
     }
 
-    /// The key path of `node`, root first.
+    /// The key path of `node` its id is folded from, root first: a
+    /// `BarSlot` ancestor is left out (§8.2), so `#stats/findings` names
+    /// the Findings entry in whichever slot it sits.
     pub fn path(&self, node: &Node) -> Vec<NodeKey> {
         let mut path = Vec::with_capacity(usize::from(node.depth) + 1);
         let mut at = Some(node);
         while let Some(n) = at {
             path.push(n.key.clone());
-            at = self.parent(n);
+            at = self.id_parent(n);
         }
         path.reverse();
         path
+    }
+
+    /// The nearest ancestor whose key is part of `node`'s id: the parent,
+    /// or past a `BarSlot` parent, the bar.
+    fn id_parent(&self, node: &Node) -> Option<&Node> {
+        let mut at = self.parent(node)?;
+        while transparent(&at.role) {
+            at = self.parent(at)?;
+        }
+        Some(at)
     }
 
     /// The parent of `node`.
@@ -209,7 +224,17 @@ impl TreeBuilder {
                 discard(kids);
                 continue;
             };
-            let (parent_id, depth) = (parent.id, usize::from(parent.depth) + 1);
+            let depth = usize::from(parent.depth) + 1;
+            // A `BarSlot` adds no segment to its children's ids (§8.2): they
+            // fold from the bar's id, so a moved entry keeps its id.
+            let mut base = parent;
+            while transparent(&base.role) {
+                match base.parent.and_then(|g| nodes.get(g as usize)) {
+                    Some(g) => base = g,
+                    None => break,
+                }
+            }
+            let parent_id = base.id;
             if depth > MAX_DEPTH {
                 report(parent_id, SpecIssue::TooDeep);
                 discard(kids);
@@ -270,6 +295,12 @@ impl TreeBuilder {
     }
 }
 
+/// Whether a node with `role` adds no key segment to its children's ids
+/// (a bar's slot, §8.2).
+pub fn transparent(role: &Role) -> bool {
+    matches!(role, Role::BarSlot(_))
+}
+
 /// A node from its spec (children already taken out), texts capped.
 fn node(spec: NodeSpec, id: NodeId, parent: Option<u32>, depth: u16, ordinal: u32) -> Node {
     let cap = |mut t: TreeText| {
@@ -287,6 +318,7 @@ fn node(spec: NodeSpec, id: NodeId, parent: Option<u32>, depth: u16, ordinal: u3
         actions: spec.actions,
         context: spec.context,
         count: spec.count,
+        entity: spec.entity,
         depth,
         ordinal,
         parent,

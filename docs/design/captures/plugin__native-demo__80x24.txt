@@ -1,0 +1,24 @@
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0
+ ◇ Hosts seen    hexe.demo        [ Note this host ] [ Send to Recast ] [ ⋯ ] 2
+━ ▸ Hosts · 2 rows ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+▸ shop.test  2
+  api.shop.test:8443  1
+
+
+
+
+
+─ Host ─────────────────────────────────────────────────────────────────────────
+ host      shop.test
+ requests  2
+ noted     no
+ last      GET / HTTP/1.1
+ target    https://shop.test:443 (guessed from the Host header)
+ what      Every request the proxy records is counted under its Host header.
+           Nothing is sent and nothing is stored: the list lives in memory
+           until the plugin is unloaded.
+
+
+
+
+ ◇ Hosts seen │ Intercept off      F8 mode · ^G go to · ^P palette · Space menu

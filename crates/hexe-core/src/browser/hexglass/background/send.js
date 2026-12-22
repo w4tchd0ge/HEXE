@@ -135,30 +135,69 @@ export function formBody(form, pageUrl) {
  * Reads the form of the focused field, else the page's only form, as the browser
  * would submit it: `{action, method, enctype, fields: [{name, value} | {name, file:
  * {name, type}}]}` (a file's contents are never read), or null. Runs in the page's
- * isolated world through executeScript; `doc` and `FD` are for tests.
+ * isolated world through executeScript; `doc` is for tests.
+ *
+ * It walks the form's controls itself instead of `new FormData(form)`: FormData fires
+ * the page's `formdata` event, which would tell the page HEXE read the form and let
+ * it append entries (QA-2992). The walk follows the HTML entry-list rules for a
+ * submission without a submitter: no buttons, no disabled controls, no nameless
+ * ones, checkboxes and radios only when checked (`on` when they have no value),
+ * every selected option, one entry per chosen file (an empty one when none), and
+ * `_charset_` hidden fields as `UTF-8`.
  */
-export function readForm(doc, FD) {
+export function readForm(doc) {
   const d = doc || document;
-  const Data = FD || FormData;
   const caps = { fields: 256, name: 256, value: 16384 };
   const el = d.activeElement;
   let form = el && el.form ? el.form : null;
   if (!form && d.forms && d.forms.length === 1) form = d.forms[0];
   if (!form) return null;
-  const fields = [];
-  for (const [name, v] of new Data(form)) {
-    if (fields.length >= caps.fields) break;
-    const n = String(name).slice(0, caps.name);
-    if (typeof v === "string") fields.push({ name: n, value: v.slice(0, caps.value) });
-    else fields.push({ name: n, file: { name: String((v && v.name) || "").slice(0, caps.name), type: String((v && v.type) || "").slice(0, 128) } });
-  }
-  // Through HTMLFormElement's own getters: a field named `action`, `method` or
-  // `enctype` shadows the property on the form (DOM clobbering, BX5 review).
+  // Through HTMLFormElement's own getters: a field named `action`, `method`,
+  // `enctype` or `elements` shadows the property on the form (DOM clobbering).
   const proto = typeof HTMLFormElement !== "undefined" ? HTMLFormElement.prototype : null;
   const attr = (k) => {
     const g = proto && Object.getOwnPropertyDescriptor(proto, k);
     return g && typeof g.get === "function" ? g.get.call(form) : form[k];
   };
+  const fields = [];
+  const full = () => fields.length >= caps.fields;
+  const str = (v) => String(v ?? "");
+  const text = (name, value) => {
+    if (!full()) fields.push({ name: str(name).slice(0, caps.name), value: str(value).slice(0, caps.value) });
+  };
+  const file = (name, f) => {
+    if (!full()) fields.push({ name: str(name).slice(0, caps.name), file: { name: str(f && f.name).slice(0, caps.name), type: str(f && f.type).slice(0, 128) } });
+  };
+  const controls = Array.from(attr("elements") || []);
+  for (const c of controls) {
+    if (full()) break;
+    const tag = str(c && c.tagName).toUpperCase();
+    if (tag !== "INPUT" && tag !== "SELECT" && tag !== "TEXTAREA") continue; // buttons, fieldsets, outputs, objects
+    const disabled = typeof c.matches === "function" ? c.matches(":disabled") : !!c.disabled;
+    const name = str(c.name);
+    if (disabled || !name) continue;
+    if (tag === "SELECT") {
+      for (const o of Array.from(c.options || [])) if (o && o.selected && !(typeof o.matches === "function" ? o.matches(":disabled") : o.disabled)) text(name, o.value);
+      continue;
+    }
+    if (tag === "TEXTAREA") {
+      text(name, c.value);
+      continue;
+    }
+    const type = str(c.type).toLowerCase();
+    if (["submit", "image", "reset", "button"].includes(type)) continue;
+    if (type === "checkbox" || type === "radio") {
+      if (c.checked) text(name, c.hasAttribute && !c.hasAttribute("value") ? "on" : c.value);
+    } else if (type === "file") {
+      const files = Array.from(c.files || []);
+      if (files.length === 0) file(name, { name: "", type: "application/octet-stream" });
+      for (const f of files) file(name, f);
+    } else if (type === "hidden" && name.toLowerCase() === "_charset_") {
+      text(name, "UTF-8");
+    } else {
+      text(name, c.value);
+    }
+  }
   return {
     action: String(attr("action") || d.URL || ""),
     method: String(attr("method") || "get"),

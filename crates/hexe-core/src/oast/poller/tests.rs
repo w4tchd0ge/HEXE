@@ -305,6 +305,44 @@ async fn a_changed_outage_reason_is_reported_with_the_same_start() {
     rig.stop().await;
 }
 
+/// QA-3008: shutdown waits for the payload records still being written, so
+/// a payload made just before quitting keeps its note on disk.
+#[tokio::test]
+async fn shutdown_waits_for_payload_records_under_way() {
+    let dir = tempfile::tempdir().unwrap();
+    let backend = MemoryBackend::default();
+    let mut rig = start(&backend, disk_store(dir.path()).await, slow()).await;
+    rig.status().await;
+    let h = rig.handle();
+    // A batch big enough that its write is still under way when shutdown
+    // is asked for, then one noted payload, with no await in between.
+    let batch: Vec<PayloadRecord> = (0..2000)
+        .map(|_| PayloadRecord {
+            payload: h.mint_payload(None, opts()).unwrap(),
+            created: SystemTime::now(),
+            note: None,
+        })
+        .collect();
+    let last = batch.last().unwrap().payload.clone();
+    h.record_payloads(batch);
+    let p = h
+        .generate_payload(None, opts(), Some("just before quit".into()))
+        .unwrap();
+    rig.stop().await;
+    // Read at once, through a fresh open: no wait for a detached write.
+    let store = disk_store(dir.path()).await;
+    let rec = store.payload(p.id().clone()).await.unwrap();
+    assert_eq!(
+        rec.and_then(|r| r.note).as_deref(),
+        Some("just before quit"),
+        "the noted payload is on disk once shutdown returns"
+    );
+    assert!(
+        store.payload(last.id().clone()).await.unwrap().is_some(),
+        "the batch is on disk once shutdown returns"
+    );
+}
+
 #[tokio::test]
 async fn restore_sees_hits_that_arrived_while_offline() {
     let dir = tempfile::tempdir().unwrap();

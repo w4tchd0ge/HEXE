@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/apprentice/tests.rs
-assertion_line: 442
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                ◆ temporary 
+ intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                         findings 0 │ ◆ temporary 
  ◆ temporary     │ inbox  thread  activity  cage  memory                                                                                                        
                  │ your pentest data never leaves this box                                                                                                      
   Traffic      – │ temporary project · handoffs are not kept                                                                                                    
@@ -13,11 +12,17 @@ expression: app.screen()
   Signals      0 │ Nothing reads this project and nothing is sent while it is off.                                                                              
   Jobs         0 │                                                                                                                                              
                  │ Scope                                                                                                                                        
-                 │ no include rules · the Apprentice can reach nothing                                                                                          
-  Bench          │                                                                                                                                              
-  Recast       0 │ Dropped 0                                                                                                                                    
-  Ritual       0 │ Nothing dropped yet. The cage drops any request outside your scope before it leaves this box; at Tier 1 nothing is ever sent.                
-  Scanner      0 │                                                                                                                                              
+  Bench          │ no include rules · the Apprentice can reach nothing                                                                                          
+  Recast       0 │                                                                                                                                              
+  Ritual       0 │ Dropped 0                                                                                                                                    
+  Scanner      0 │ Nothing dropped yet. The cage drops any request outside your scope before it leaves this box; at Tier 1 nothing is ever sent.                
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
                  │                                                                                                                                              
                  │                                                                                                                                              
                  │                                                                                                                                              
@@ -41,10 +46,4 @@ expression: app.screen()
                  │                                                                                                                                              
 ▸ Apprentice   0 │                                                                                                                                              
   ○ off          │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-  Proxy          │                                                                                                                                              
-  ○ 127.0.0.1    │                                                                                                                                              
-    :8080        │                                                                                                                                              
-  Intercept off  │                                                                                                                                              
  Apprentice › Apprentice off │ Intercept off │ ◆ temporary                                M-Right view · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

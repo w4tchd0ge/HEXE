@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/tools/transmuter/tree_tests.rs
+assertion_line: 117
+expression: checked(app)
+---
+Window "HEXE" #root
+  Place(transmuter) "Transmuter" = "recipe" ctx=transmuter_recipe #transmuter
+    Region "Recipe" = "2 steps" #recipe
+      Button "Input" {mouse.transmuter_recipe "Show Input" primary} #show-input
+      Group "Steps" ctx=transmuter_steps #steps
+        List "Steps" [focusable] ctx=list count=2@0 #list
+          ListItem "Step 1" = "Base64 decode" [focusable] #ordinal:0
+            Button "Move" {mouse.transmuter_recipe "Move" primary} #move
+            CheckBox "On" = "on" {mouse.transmuter_recipe "On" primary} #switch
+            Button "Edit" {mouse.transmuter_recipe "Edit" primary} #edit
+            Button "Problem" {mouse.transmuter_recipe "Problem" primary} #problem
+          ListItem "Step 2" = "Find & replace" — «\u{22}\u{22} → » [focusable, selected] #ordinal:1
+            Button "Move" {mouse.transmuter_recipe "Move" primary} #move
+            CheckBox "On" = "on" {mouse.transmuter_recipe "On" primary} #switch
+            Button "Edit" {mouse.transmuter_recipe "Edit" primary} #edit
+            Button "Problem" {mouse.transmuter_recipe "Problem" primary} #problem
+            Button "Delete" {mouse.transmuter_recipe "Delete" primary} #delete
+    MultilineTextInput "Input" = "8 B" [focusable] ctx=editor #input
+      Button "Recipe" {mouse.transmuter_recipe "Show Recipe" primary} #show-recipe
+    Document "Output" = "5 B" [focusable, read-only] ctx=editor #output
+      Toolbar "Output actions" #bar
+        Button "Text" [selected] {mouse.transmuter_recipe "Text" primary} #text
+        Button "Hex" {mouse.transmuter_recipe "Hex" primary} #hex
+    Dialog "Add operation" = "146 of 146" [modal] ctx=transmuter_catalog #catalog
+      TextInput "Search" #search
+      ListBox "Operations" [focusable, focused] count=146@0 #operations
+        ListBoxOption "Operation" = "Find & replace" [selected] #find-replace
+        ListBoxOption "Operation" = "Upper case" #upper-case
+        ListBoxOption "Operation" = "Lower case" #lower-case
+        ListBoxOption "Operation" = "Filter" #filter
+        ListBoxOption "Operation" = "Sort" #sort
+        ListBoxOption "Operation" = "Unique" #unique
+        ListBoxOption "Operation" = "Reverse" #reverse
+        ListBoxOption "Operation" = "Head" #head
+        ListBoxOption "Operation" = "Tail" #tail
+        ListBoxOption "Operation" = "Split" #split
+        ListBoxOption "Operation" = "Remove whitespace" #remove-whitespace
+        ListBoxOption "Operation" = "Remove null bytes" #remove-null-bytes
+        ListBoxOption "Operation" = "Pad lines" #pad-lines

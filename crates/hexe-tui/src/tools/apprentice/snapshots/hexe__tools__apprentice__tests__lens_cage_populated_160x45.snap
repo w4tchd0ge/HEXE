@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/apprentice/tests.rs
-assertion_line: 442
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                ◆ temporary 
+ intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                         findings 0 │ ◆ temporary 
  ◆ temporary     │ inbox  thread  activity  cage  memory                                                                                                  2 new 
                  │ tool results went to your MCP client                                                                                                         
   Traffic      – │ temporary project · handoffs are not kept                                                                                                    
@@ -13,11 +12,11 @@ expression: app.screen()
   Signals      0 │                                                                                                                                              
   Jobs         0 │ Scope                                                                                                                                        
                  │ no include rules · the Apprentice can reach nothing                                                                                          
-                 │                                                                                                                                              
-  Bench          │ Dropped 1 · last 50                                                                                                                          
-  Recast       0 │ 13:57:02  POST https://other.example/  out of scope · send_request                                                                           
-  Ritual       0 │                                                                                                                                              
-  Scanner      0 │ Handoffs not kept                                                                                                                            
+  Bench          │                                                                                                                                              
+  Recast       0 │ Dropped 1 · last 50                                                                                                                          
+  Ritual       0 │ 13:57:02  POST https://other.example/  out of scope · send_request                                                                           
+  Scanner      0 │                                                                                                                                              
+                 │ Handoffs not kept                                                                                                                            
                  │ refused  2 handoffs · the inbox was full of handoffs that need you                                                                           
                  │          13:58:02  #42 Refused                                                                                                               
                  │          13:56:02  #41 Recipe                                                                                                                
@@ -39,12 +38,12 @@ expression: app.screen()
                  │                                                                                                                                              
                  │                                                                                                                                              
                  │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
 ▸ Apprentice   2 │                                                                                                                                              
   ● T1 · local   │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-  Proxy          │                                                                                                                                              
-  ○ 127.0.0.1    │                                                                                                                                              
-    :8080        │                                                                                                                                              
-  Intercept off  │                                                                                                                                              
  Apprentice › Tier 1 read-only · local │ Intercept off │ ◆ temporary         M-Right view · F8 mode · ^Q quit · Sh-F9 halt · ^G go to · ^P palette · Space menu

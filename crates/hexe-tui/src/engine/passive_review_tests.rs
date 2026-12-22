@@ -322,36 +322,48 @@ fn marker_counts(rig: &RealEngine) -> Vec<usize> {
         .collect()
 }
 
-/// Every sweep `Done` that arrives within `window`.
-async fn sweeps_within(rig: &mut RealEngine, window: Duration) -> usize {
-    let until = tokio::time::Instant::now() + window;
-    let mut n = 0;
-    while let Ok(Some(note)) = tokio::time::timeout_at(until, rig.rx.recv()).await {
-        if matches!(
-            note,
-            EngineNotice::PassiveSweep {
-                update: PassiveSweepUpdate::Done { .. },
-                ..
-            }
-        ) {
-            n += 1;
-        }
-    }
-    n
+/// Lower-case hex of `b`, the format the book stores swept digests in
+/// (`IssueBook::set_swept`) and `PassiveSlot::unswept` compares against.
+fn hex_lower(b: &[u8]) -> String {
+    use std::fmt::Write as _;
+    b.iter()
+        .fold(String::with_capacity(b.len() * 2), |mut s, x| {
+            let _ = write!(s, "{x:02x}");
+            s
+        })
 }
 
 /// §19 V2: the book remembers the fingerprint each user passive check was
 /// last swept with; a restart with the same check does not sweep the
 /// history again, and its counts stay put. Then an off→on switch on the
 /// reloaded book counts no row twice.
+///
+/// Every wait here is on an event, not on a fixed window: the start sweep
+/// runs on its own task gated on the stored book's load, so under load it
+/// can finish arbitrarily late, and a sleep-based wait let the insert (or
+/// the restart) race it — the swept digest then reached `issues.jsonl`
+/// after the restarted engine had already read it, and the unchanged check
+/// was re-swept.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_unchanged_user_check_is_not_reswept_at_start_and_counts_survive() {
     let checks = tempfile::tempdir().expect("checks dir");
     std::fs::write(checks.path().join("qa-user-marker.toml"), USER_CHECK).expect("write check");
     let dir = tempfile::tempdir().expect("data dir");
     let mut rig = start(dir, checks.path()).await;
-    // The first start sweeps the (empty) history with the new check.
-    let _ = sweeps_within(&mut rig, Duration::from_millis(500)).await;
+    // The first start sweeps the (empty) history with the new check. Wait
+    // for that sweep's `Done`: when it is seen, `set_swept` has already
+    // run and the book is marked dirty (run_sweep sets the digest before
+    // delivering `Done`), so the runner also already carries the check.
+    rig.wait_for("first start sweep done", |n| {
+        matches!(
+            n,
+            EngineNotice::PassiveSweep {
+                update: PassiveSweepUpdate::Done { .. },
+                ..
+            }
+        )
+    })
+    .await;
     rig.engine
         .handle()
         .history()
@@ -361,21 +373,48 @@ async fn an_unchanged_user_check_is_not_reswept_at_start_and_counts_survive() {
         .expect("insert");
     rig.engine.handle().passive_drain().await;
     assert_eq!(marker_counts(&rig), vec![5], "HARNESS ERROR: live booking");
-    // Let the book be written before the restart.
-    tokio::time::sleep(Duration::from_millis(600)).await;
+    // No sleep before the restart: with the sweep done and the rows
+    // drained, the book is dirty, and shutdown's `scan_tasks.close()`
+    // writes it before `shutdown` returns.
 
     let RealEngine { engine, dir, .. } = rig;
     engine.shutdown(Duration::from_secs(3)).await;
     let mut rig = start(dir, checks.path()).await;
-    let swept = sweeps_within(&mut rig, Duration::from_secs(2)).await;
+    // The load tells the UI the stored passive rows once (QA-2621); that
+    // notice proves `issues.jsonl` was read from disk, so the book below
+    // is the reloaded one, not a live booking.
+    rig.wait_for("stored book loaded", |n| {
+        matches!(
+            n,
+            EngineNotice::PassiveIssue { issue, new: false, .. }
+                if issue.check_id == "qa-user-marker"
+        )
+    })
+    .await;
     assert_eq!(
         marker_counts(&rig),
         vec![5],
         "restart: the reloaded book does not count the same 5 rows (×N after a restart)"
     );
+    // The no-resweep precondition, asserted positively instead of by
+    // counting notices in a time window: the reloaded book carries the
+    // digest the check was last swept with, equal to the check as loaded
+    // now — exactly the comparison `unswept` makes, so no start sweep can
+    // start whenever the loader task runs.
+    let book = rig.engine.handle().scan_issue_book();
+    let expected_hex = {
+        let registry = rig.engine.handle().scanner_registry();
+        let check = registry
+            .all()
+            .iter()
+            .find(|c| c.id() == "qa-user-marker")
+            .expect("user check loaded");
+        hex_lower(&check.source_digest())
+    };
     assert_eq!(
-        swept, 0,
-        "restart: an unchanged user passive check swept the whole history again at start"
+        book.swept_digest("qa-user-marker"),
+        Some(expected_hex.as_str()),
+        "restart: the swept digest did not survive; the start would re-sweep the history"
     );
 
     rig.engine.handle().configure_passive(false, Vec::new());
@@ -390,6 +429,26 @@ async fn an_unchanged_user_check_is_not_reswept_at_start_and_counts_survive() {
         )
     })
     .await;
+    // With the digest in the book the off→on sweep is the only sweep that
+    // can exist, so it is the one `Done` seen; any earlier `Done` in
+    // `seen` means the unchanged check was re-swept at start.
+    let dones = rig
+        .seen
+        .iter()
+        .filter(|n| {
+            matches!(
+                n,
+                EngineNotice::PassiveSweep {
+                    update: PassiveSweepUpdate::Done { .. },
+                    ..
+                }
+            )
+        })
+        .count();
+    assert_eq!(
+        dones, 1,
+        "restart: an unchanged user passive check swept the whole history again at start ({dones} sweep Done notices up to the off→on sweep)"
+    );
     assert_eq!(
         marker_counts(&rig),
         vec![5],

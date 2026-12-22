@@ -93,48 +93,55 @@ fn the_bar_at_200_120_80_and_60_columns() {
             .map(|(_, r)| r.trim_end().to_owned())
             .unwrap_or_default()
     };
+    // F13: left intercept and held, mid the readings, right findings,
+    // project and clock (F12: findings snaps right).
     assert!(
-        r(200).starts_with(" intercept on │ held 3 │ 1.2 Mb/s ▁"),
+        r(200).starts_with(" intercept on │ held 3   "),
         "{}",
         r(200)
     );
-    // The project name and the clock sit flush right, a gap before them.
-    assert!(r(200).contains("│ ram 182 MB "), "{}", r(200));
-    assert!(r(200).ends_with("◆ acme-shop │ 14:00"), "{}", r(200));
-    assert!(!r(200).contains("findings 4 │"), "{}", r(200));
+    assert!(r(200).contains("1.2 Mb/s ▁"), "{}", r(200));
+    assert!(r(200).contains(" │ ram 182 MB "), "{}", r(200));
     assert!(
-        r(120).contains("│ ram 182 MB │ findings 4 · 2 new   "),
+        r(200).ends_with("findings 4 │ ◆ acme-shop │ 14:00"),
+        "{}",
+        r(200)
+    );
+    assert!(
+        r(120).ends_with("findings 4 · 2 new │ ◆ acme-shop │ 14:00"),
         "{}",
         r(120)
     );
-    assert!(r(120).ends_with("◆ acme-shop │ 14:00"), "{}", r(120));
+    assert!(r(120).contains("1.2 Mb/s ▁"), "{}", r(120));
+    assert!(r(120).contains(" │ ram 182 MB "), "{}", r(120));
+    assert!(r(80).ends_with("findings 4 │ ◆ acme-shop"), "{}", r(80));
+    assert!(r(80).contains(" 1.2 Mb/s │ ram 182 MB "), "{}", r(80));
     assert!(
-        r(80).starts_with(" intercept on │ held 3 │ 1.2 Mb/s │ ram 182 MB │ findings 4   "),
+        !r(80).contains('▁') && !r(80).contains("14:00"),
         "{}",
         r(80)
     );
-    assert!(r(80).ends_with("◆ acme-shop"), "{}", r(80));
-    assert_eq!(
-        r(60),
-        " intercept on │ held 3 │ 1.2 Mb/s │ findings 4 · 2 new"
-    );
+    assert!(r(60).starts_with(" intercept on │ held 3 "), "{}", r(60));
+    assert!(r(60).ends_with("findings 4 · 2 new"), "{}", r(60));
+    assert!(r(60).contains(" 1.2 Mb/s "), "{}", r(60));
 }
 
-/// The project name and the clock end one cell before the right edge at
-/// every width that shows them, with the rest still read from the left.
+/// The right slot (findings, the project name, the clock) ends one cell
+/// before the right edge at every width that shows them, with the left
+/// slot still read from the left (F12).
 #[test]
 fn project_and_clock_sit_flush_right() {
     for (w, unseen, tail) in [
-        (200, false, "◆ acme-shop │ 14:00 "),
-        (160, true, "◆ acme-shop │ 14:00 "),
-        (120, true, "◆ acme-shop │ 14:00 "),
-        (80, false, "◆ acme-shop "),
+        (200, false, "findings 4 │ ◆ acme-shop │ 14:00 "),
+        (160, true, "· 2 new │ ◆ acme-shop │ 14:00 "),
+        (120, true, "· 2 new │ ◆ acme-shop │ 14:00 "),
+        (80, false, "findings 4 │ ◆ acme-shop "),
     ] {
         let app = sketch(w, unseen);
         let row = row0(&app);
         assert_eq!(row.chars().count(), usize::from(w), "{row}");
         assert!(row.ends_with(tail), "{w}: {row:?}");
-        assert!(row.starts_with(" intercept on │ held 3 │ "), "{w}: {row:?}");
+        assert!(row.starts_with(" intercept on │ held 3 "), "{w}: {row:?}");
     }
 }
 
@@ -185,10 +192,10 @@ fn segments_drop_in_the_stated_order() {
     app60.state.stats.shown = big.shown.clone();
     app60.state.dirty = true;
     app60.settle();
-    assert_eq!(
-        row0(&app60).trim_end(),
-        " intercept on │ held 123 │ 123.4 Mb/s │ findings 1234 +999"
-    );
+    let row = row0(&app60);
+    assert!(row.starts_with(" intercept on │ held 123 "), "{row:?}");
+    assert!(row.contains(" 123.4 Mb/s "), "{row:?}");
+    assert!(row.trim_end().ends_with("findings 1234 +999"), "{row:?}");
 }
 
 #[test]
@@ -197,8 +204,8 @@ fn plain_glyphs_draw_no_sparklines() {
     app.plain_glyphs();
     let r = row0(&app);
     assert!(
-        r.contains("1.2 Mb/s | ram 182 MB | findings 4   ")
-            && r.trim_end().ends_with("@ acme-shop | 14:00"),
+        r.contains("1.2 Mb/s | ram 182 MB   ")
+            && r.trim_end().ends_with("findings 4 | @ acme-shop | 14:00"),
         "{r}"
     );
 }
@@ -290,10 +297,9 @@ fn the_body_starts_under_the_bar_and_fits_at_60x16() {
     let screen = app.screen();
     let lines: Vec<&str> = screen.lines().collect();
     assert_eq!(lines.len(), 16);
-    assert!(
-        lines[0].starts_with(" intercept off │ held 0 │ 0.0 Mb/s │ findings 0"),
-        "{screen}"
-    );
+    assert!(lines[0].starts_with(" intercept off │ held 0 "), "{screen}");
+    assert!(lines[0].contains(" 0.0 Mb/s "), "{screen}");
+    assert!(lines[0].contains("findings 0"), "{screen}");
     assert!(!screen.contains("too small"), "{screen}");
     assert_screen!(app, "stats_bar_floor");
 }
@@ -409,6 +415,7 @@ fn evidence(id: i64) -> HistoryRecord {
         response: Some(HttpMessage::response(
             b"HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\n<x>".to_vec(),
         )),
+        request_original: None,
     }
 }
 
@@ -694,4 +701,76 @@ fn a_long_findings_menu_has_a_bar_that_drags() {
         crate::shell::findings_menu::View::List,
         "nothing opened"
     );
+}
+
+/// MR: while proxy rules are on the bar says so in `warn` (`M&R n`); a
+/// click opens the rules; the shell tree offers the same action.
+#[test]
+fn the_match_and_replace_chip_shows_while_rules_are_on() {
+    let f = feed();
+    let mut app = bar_app(120, 30, &f);
+    assert!(!row0(&app).contains("M&R"), "{}", row0(&app));
+    app.state.stats.shown.rules = 2;
+    app.state.dirty = true;
+    app.settle();
+    assert!(row0(&app).contains("M&R 2"), "{}", row0(&app));
+    let open = Action::Rules(crate::action::RulesCmd::Open);
+    let (x, y) = app.find(|t| matches!(t, HitTarget::Button(a) if **a == open));
+    assert_eq!(y, 0);
+    let Some(view) = app.state.window_view() else {
+        panic!("a window view")
+    };
+    let offered = view.tree().preorder().any(|n| {
+        n.actions
+            .iter()
+            .any(|a| view.resolve(n.id, a.name.as_str()) == Some(&open))
+    });
+    assert!(offered, "the chip's click is a node action");
+    app.click(x, y);
+    assert_eq!(app.active(), ToolId::Settings);
+}
+
+/// MR review: project rules that are on but wait for consent show in the
+/// chip even when no rule runs, so the tester knows the project wants to
+/// alter traffic.
+#[test]
+fn the_chip_says_when_project_rules_wait_for_consent() {
+    let f = feed();
+    let mut app = bar_app(120, 30, &f);
+    app.state.stats.shown.rules_waiting = 2;
+    app.state.dirty = true;
+    app.settle();
+    assert!(row0(&app).contains("M&R 0 · 2 waiting"), "{}", row0(&app));
+    app.state.stats.shown.rules = 1;
+    app.state.dirty = true;
+    app.settle();
+    assert!(row0(&app).contains("M&R 1 · 2 waiting"), "{}", row0(&app));
+}
+
+/// BX-E: while user extensions are loaded in HEXE's browser the bar says
+/// so in `warn` (`ext n`); a click opens the list under Settings › Browser;
+/// the shell tree offers the same action.
+#[test]
+fn the_extension_chip_shows_while_user_extensions_are_loaded() {
+    let f = feed();
+    let mut app = bar_app(120, 30, &f);
+    assert!(!row0(&app).contains("ext "), "{}", row0(&app));
+    app.state.stats.shown.ext = 2;
+    app.state.dirty = true;
+    app.settle();
+    assert!(row0(&app).contains("ext 2"), "{}", row0(&app));
+    let open = Action::BrowserExt(crate::action::BrowserExtCmd::Open);
+    let (x, y) = app.find(|t| matches!(t, HitTarget::Button(a) if **a == open));
+    assert_eq!(y, 0);
+    let Some(view) = app.state.window_view() else {
+        panic!("a window view")
+    };
+    let offered = view.tree().preorder().any(|n| {
+        n.actions
+            .iter()
+            .any(|a| view.resolve(n.id, a.name.as_str()) == Some(&open))
+    });
+    assert!(offered, "the chip's click is a node action");
+    app.click(x, y);
+    assert_eq!(app.active(), ToolId::Settings);
 }

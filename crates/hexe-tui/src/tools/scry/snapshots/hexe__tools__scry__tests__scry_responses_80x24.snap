@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/scry/tests.rs
-assertion_line: 774
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
  Scry ▾                                                                         
 ━ ▸ Item 1 · #1 ━━━━━━━━━━━━━━━━━━━━━━━━│─ Item 2 · #2 ─────────────────────────
  ▸ #1  30 B  200 OK  Proxy #3 · response│   #1  30 B  200 OK  Proxy #3 · respon…

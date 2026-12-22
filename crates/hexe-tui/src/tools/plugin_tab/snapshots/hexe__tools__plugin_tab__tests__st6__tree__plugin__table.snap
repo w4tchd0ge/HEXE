@@ -1,0 +1,40 @@
+---
+source: crates/hexe-tui/src/tools/plugin_tab/tests_st6.rs
+assertion_line: 17
+expression: "checked(app, id)"
+---
+Window "HEXE" #root
+  Place(plugin) plugin(host-notes)«Host notes» [focusable] ctx=plugin-host-notes-hosts #plugin:host-notes:hosts
+    Label "◇ plugin" = plugin(host-notes)«host-notes» #owner
+    Button "Lens menu" = plugin(host-notes)«Host notes» {shell.lens_menu "Open lens menu" primary agent=read} #chip
+    Split "Panes" #panes
+      Region plugin(host-notes)«Hosts» [focusable] ctx=list #ordinal:0
+        Table "Rows" count=3@0 #rows
+          Row "Header row" #header
+            ColumnHeader plugin(host-notes)«Host» #ordinal:0
+            ColumnHeader plugin(host-notes)«Open ports» #ordinal:1
+            ColumnHeader plugin(host-notes)«Last seen» #ordinal:2
+            ColumnHeader plugin(host-notes)«Owner» #ordinal:3
+            ColumnHeader plugin(host-notes)«Flag» #ordinal:4
+            ColumnHeader plugin(host-notes)«Region» #ordinal:5
+          Row plugin(host-notes)«api.shop.test» [focusable, focused, selected] {nav.confirm "Confirm" primary} #ordinal:0
+            Cell plugin(host-notes)«Host» = plugin(host-notes)«api.shop.test» #ordinal:0
+            Cell plugin(host-notes)«Open ports» = plugin(host-notes)«3» #ordinal:1
+            Cell plugin(host-notes)«Last seen» = plugin(host-notes)«2026-11-27 09:14» #ordinal:2
+            Cell plugin(host-notes)«Owner» = plugin(host-notes)«platform» #ordinal:3
+            Cell plugin(host-notes)«Flag» = plugin(host-notes)«yes» #ordinal:4
+            Cell plugin(host-notes)«Region» = plugin(host-notes)«eu-west» #ordinal:5
+          Row plugin(host-notes)«www.shop.test» [focusable] {nav.confirm "Confirm" primary} #ordinal:1
+            Cell plugin(host-notes)«Host» = plugin(host-notes)«www.shop.test» #ordinal:0
+            Cell plugin(host-notes)«Open ports» = plugin(host-notes)«1» #ordinal:1
+            Cell plugin(host-notes)«Last seen» = plugin(host-notes)«2026-11-27 09:02» #ordinal:2
+            Cell plugin(host-notes)«Owner» = plugin(host-notes)«web» #ordinal:3
+            Cell plugin(host-notes)«Flag» = plugin(host-notes)«» #ordinal:4
+            Cell plugin(host-notes)«Region» = plugin(host-notes)«eu-west» #ordinal:5
+          Row plugin(host-notes)«admin.shop.test» [focusable] {nav.confirm "Confirm" primary} #ordinal:2
+            Cell plugin(host-notes)«Host» = plugin(host-notes)«admin.shop.test» #ordinal:0
+            Cell plugin(host-notes)«Open ports» = plugin(host-notes)«12» #ordinal:1
+            Cell plugin(host-notes)«Last seen» = plugin(host-notes)«2026-11-26 17:40» #ordinal:2
+            Cell plugin(host-notes)«Owner» = plugin(host-notes)«platform and a team name that goes on and on» #ordinal:3
+            Cell plugin(host-notes)«Flag» = plugin(host-notes)«yes» #ordinal:4
+            Cell plugin(host-notes)«Region» = plugin(host-notes)«us-east» #ordinal:5

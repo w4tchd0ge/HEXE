@@ -720,8 +720,7 @@ request │ response by default (the Recast half of E3, `recast.md` §2.1).
 
 The layout's slice of Traffic's tree (`crates/hexe-tui/src/tools/
 traffic_layout.rs`, built every frame by both Traffic views and placed in
-the layout map; the list rows and message panes keep their own drawing
-until Traffic is ported). Format of `semantic-tree.md` §17; pinned by
+the layout map; since ST5 the list and the exchange hang under it, §17). Format of `semantic-tree.md` §17; pinned by
 `tree__traffic__<layout>` snapshots in `tools/proxy/snapshots/`.
 
 ```text
@@ -729,10 +728,10 @@ Window "HEXE"                                                    #root
 └─ Lens(traffic) "Traffic" = "proxy" | "all"   ctx=proxy | logger  #traffic
    └─ Split "Traffic layout" = "auto · side by side" | "auto · peek" | "side by side" | "pair at the bottom"
         {traffic.layout_next, traffic.layout_auto, traffic.layout_side, traffic.layout_bottom}   #layout
-      ├─ List "Traffic list" [focusable, focused?, hidden in an opened exchange] ctx=history   #list
+      ├─ Region "Traffic list" [focusable, hidden in an opened exchange] ctx=history   #list   (ST5: was List; the table under it is the list)
       ├─ Splitter "Divider" = "48%" | "48% · default" | "not drawn" [hidden?]
       │    {mode.resize, layout.pane_grow, layout.pane_shrink}            #divider
-      └─ Region "Exchange" [focusable, focused?, expanded when opened, hidden when nothing shows]
+      └─ Region "Exchange" [focusable, expanded when opened, hidden when nothing shows; ST5: focus is on its message views]
            | "Peek" [read-only] {traffic.peek}                          #exchange
 ```
 
@@ -838,6 +837,104 @@ The filter text is the user's (`Origin::User`); a filter written by a pivot
 carries host and path text from traffic and is escaped as target text. None of
 these actions sends traffic or changes scope.
 
+## 16. A request a proxy rule changed (MR phase 1, user request 2026-12-15)
+
+Spec of the rules: `settings.md` §19; file format: `CONFIG.md` › Match and
+replace. History keeps the request **as sent** as the row's request and the
+bytes the client sent beside it (core `HistoryRecord::request_original`, a
+`rewrites` side table, no schema version bump).
+
+```text
+ ⇄ 11 POST /api/v1/cart                200 …     ← list: `⇄` (warn) in the mark column
+━ ▸ Request · as sent · 270 B ━━━━━━━━━━━━━━ brief  raw  hex ━
+⇄ rewritten by swap-coupon · [ show original ]   ← warn; narrow: `⇄ swap-coupon [ show original ]`
+  1 POST /api/v1/cart HTTP/1.1
+```
+
+- `[ show original ]` (click) or `traffic.show_original` (palette, unbound)
+  swaps the request pane to the client's bytes: `Request · as the client
+  sent it · <size>`, `[ show sent ]`. The size in the title is the shown
+  bytes'. On a row no rule changed: toast `No rule changed this request`.
+- The highlight and comment marks win the mark column; `⇄` shows when
+  neither is set.
+- A held request (Intercept) already shows the rewrite; its title adds
+  `· rule <id> applied` / `· rules a, b applied`.
+- `proxy.rule.test` tests a rule on the selected row's **original** bytes.
+
+### 16.1 Tree schema (rule 10) [MR]
+
+Traffic's message panes keep their own drawing until Traffic is ported;
+when they are, the rewrite line is:
+
+```text
+Region "Exchange"                                          #exchange
+└─ Status "rewritten by <ids>" [warn]                      #exchange/rewritten
+     {traffic.show_original "Show original" | "Show sent"}  agent=never
+```
+
+- **Target-controlled text:** none (rule ids are the user's, escaped).
+- **Actions and exposure:** `traffic.show_original` is a view switch; it is
+  `agent=never` only because the rule surface is (a rule changes what is
+  sent); it sends nothing.
+
+
+## 17. Tree schema [ST5, built]
+
+Traffic › proxy and Traffic › all on the semantic tree (`docs/arch/semantic-tree.md`
+§16 WP-T5, D13; builder `crates/hexe-tui/src/tools/traffic_view.rs` over the
+layout's slice in `traffic_layout.rs` (§14.1), pinned by
+`tree__traffic__proxy_list` in `tools/proxy/snapshots/` and the
+`tree__traffic__<scenario>.txt` captures). The tree drives the drawing (the list
+through the `Table` role, the messages through the rule and message roles), the
+dispatcher's chain, help and palette by node. Keys after `#`, actions in `{}`,
+`«…»` is target-written text (`Origin::Target`). Held (the intercept view) and
+the sockets view have their own schemas (`intercept.md` and `websockets.md`
+"Tree schema", ST5 lane C).
+
+```text
+Window "HEXE"                                                    #root
+└─ Lens(traffic) "Traffic" = "proxy" | "all"   ctx=proxy | logger  #traffic
+   └─ Split "Traffic layout" = …  {traffic.layout_*}                #layout   (§14.1)
+      ├─ Region "Traffic list" [focusable, hidden in an opened exchange] ctx=history   #list
+      │  └─ Table "History" | "Log" count={matched, offset} [focusable, focused while no row is] ctx=list   #table
+      │     ├─ Row "Columns"                                         #header
+      │     │  └─ ColumnHeader "#" | "Tool" | "Method" | "Host" | "Path" | "Status" | "Size" | "Size bar"
+      │     │       | "Type" | "Time" | "Title" | "TLS" | "UTC" | "Comment"
+      │     │       = "ascending" | "descending" (the sorted one) [hidden when the width sheds it]
+      │     │       {history.sort.<column> (agent=read)}           #id | #tool | #method | #host | #path | …
+      │     ├─ Row "#42" — «comment» [selected?, focused while the list has the keys]   #history:42
+      │     │  └─ Cell "<heading>" = «GET» | «/login?next=/» | «app.example.test» | "302" | "481" | "12/32" …   #<column>
+      │     ├─ Row "loading"                                         #ordinal:<row>   (a row not loaded yet)
+      │     └─ TextInput "Filter" | "Comment" [focused] ctx=text_input  #field   (while typed)
+      ├─ Splitter "Divider" …                                        #divider  (§14.1)
+      └─ Region "Exchange" | "Peek" …                                #exchange (§14.1)
+         ├─ RequestView "Request" = «GET /login HTTP/1.1 · 312 B» [focusable, read-only, focused?] ctx=editor   #request
+         │  ├─ TabList "View" → Tab "brief" | "raw" | "hex" [selected] {view.* | intercept.pane_view.* (agent=read)}   #view
+         │  ├─ Status "Rewritten by" = "rule-1" → Button "show original" | "show sent" {rules.show_original}   #rewrite   (MR)
+         │  └─ Status "Derived" = "derived · …"                       #derived  (QA-2748)
+         ├─ ResponseView "Response" = «HTTP/1.1 200 OK · 1.2 KiB» [focusable, read-only, focused?] ctx=editor   #response
+         │  └─ TabList "View" → Tab "raw" | "decoded" | "hex" | "render" {… (agent=read; render never)}   #view
+         └─ (in the peek) Document "Request" | "Response" = «summary» [read-only]   #request | #response
+```
+
+- **Keys:** a row is its history id (`…/traffic/layout/list/table/history:42`),
+  wherever it scrolls; a column is a fixed slot. Only a row not loaded yet uses
+  `Ordinal` (it has no id until its page arrives).
+- **Virtualised:** the table holds the rows drawn (the dispatcher's tree: the
+  table's page) and the `Count` of the whole filtered set; scrolling changes the
+  window, never the ids.
+- **Layout, not meaning:** a column the width sheds stays in the tree, `HIDDEN`;
+  a folded column (one value across the set) is not a column, it is a crumb on
+  the context line.
+- **Chain:** the focus path's contexts are exactly the old pane chain
+  (`text_input` › `list` › `history` › `proxy`|`logger`, `editor` › `proxy`|`logger`),
+  pinned in `tools/proxy/tree_tests.rs` and the Logger's tests.
+- **Target-controlled text:** cells of method, host, path, title and comment, the
+  row's comment, the message summaries (`Origin::Target`, cleaned).
+- **Actions and exposure:** sorting and the view switches are `agent=read` (how a
+  view shows what it holds); the Render view runs a renderer and is `never`; the
+  layout and divider stay `never` (§14.1). Nothing here sends, forwards or drops.
+
 ## Tutorial checklist
 - Main tutorial:  none — the Traffic chapter's steps point at `/api/v1/export`, `/api/v1/cart`, `/api/v1/users/42` and `/search?q=hexe`, none of them hidden. Its "clear the filter" step (`filter shows all`) holds once nothing the user set narrows the list, with the hide list on or off (clicking `clear` turns the list off too; un-clicking `5xx` leaves it on; both complete the step). Chapters and steps **restore with `history.filter.reset`**, not `clear`, so a chapter never starts with the list switched off by an earlier restore: in the example project the list hides one row (`/static/site.css`) and the line reads `19 of 20 flows` unless the user turned the list off. The Look around card says "the requests" instead of a number while rows are hidden (`{n}` is filled only when the list shows every row)
 - First visit:    `traffic-filter` (E9; `when = "traffic-filter"`): the first time Traffic › proxy's filter field opens, one look-only card at the context line: "Words search URL, host and headers. Terms narrow: status:4xx lights its chip; so do host:, -method:GET, since:5m, last:500. {focus.next@global} completes a field name." (Pinned to `global`: unpinned, the list context left `focus.next` without a key and the card fell back to the palette route.) No `covered_by` (no chapter teaches the language). Before E9: none — the main tutorial teaches the list, and the `assets` chip is taught by the live tip below
@@ -848,4 +945,6 @@ these actions sends traffic or changes scope.
 - Last card/help: none new for E9 phase 1 (`filter.builder` is phase 3)
 - Last card/help: traffic.layout_next — switches the Traffic layout (auto, side by side, pair at the bottom); unbound, palette and Settings › Display (E3)
 - Last card/help: history.filter.hide_list — turns Proxy history's hide list off and on (never a hard-coded key; it ships unbound)
+- ST5 (tree port): none new — the port changes no behaviour, so no step, tour, tip or practice task is added; the Traffic chapter's steps (rows, filter chips, the exchange) keep their anchors, now recorded by the Table role and the message rules, and the headless tutorial run (`tutorial::headless_tests`) is the proof
 - Data and test:  E9: `assets/tutorial/tours.toml` (`traffic-filter`), `tips.toml` (`filter-terms`), `TourWhen::TrafficFilter`, `Moment::FilterPlainText`, `tutorial::live_tests::a_plain_text_filter_brings_the_terms_tip`, `the_filter_field_brings_its_tour`; E3: `tips.toml` (`peek-resize`), `Moment::PeekOpened`, `tutorial::live_tests::the_first_peek_brings_the_resize_tip`; `assets/tutorial/tips.toml` (`assets-hidden`), `Moment::AssetsHidden`, `chapters.toml` restores; `tutorial::live_tests::rows_hidden_by_the_list_bring_the_assets_tip`, the every-moment-has-one-tip and fits-one-line tests, and the headless tutorial run (`tutorial::headless_tests`)
+- Live tip (MR):  `rule-rewrote` (`moment = "rule-rewrote"`): the first proxied request a rule changed this session · "A rule rewrote this request · the original: {traffic.show_original}". Look only; data and test: `tips.toml`, `Moment::RuleRewrote`, `tutorial::live_tests::the_first_rewritten_request_brings_the_rule_tip` (see `settings.md` §19 checklist)

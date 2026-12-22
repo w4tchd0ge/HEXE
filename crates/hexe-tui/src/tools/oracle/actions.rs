@@ -5,6 +5,8 @@
 
 use hexe_core::oast::InteractionKind;
 
+use super::render::Col;
+
 /// Something the user can do with Oracle.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum OastCmd {
@@ -39,6 +41,10 @@ pub enum OastCmd {
     SelectNewest,
     /// Edit the selected payload's note (`c` in Payloads).
     PayloadNote,
+    /// Sort the interactions table by this column; again on the same column
+    /// reverses (a header click; roles-tables — click and palette only, no
+    /// chord).
+    SortBy(Col),
     /// The read-only editor fall-through of `InsertPayload`: copy a new
     /// payload and say so (not bindable).
     CopyInstead,
@@ -47,7 +53,7 @@ pub enum OastCmd {
 impl OastCmd {
     /// Every bindable command, in palette order.
     pub fn all() -> Vec<OastCmd> {
-        vec![
+        let mut v = vec![
             Self::CopyPayload,
             Self::CopyPayloadUrl,
             Self::CopyPayloadCustom,
@@ -65,7 +71,9 @@ impl OastCmd {
             Self::ViewNext,
             Self::ViewPrev,
             Self::PayloadNote,
-        ]
+        ];
+        v.extend(Col::SORTABLE.iter().map(|c| Self::SortBy(*c)));
+        v
     }
 
     /// True for the commands that act in the Oracle tool itself (the
@@ -110,6 +118,16 @@ impl OastCmd {
             }
             Self::SelectNewest => ("oast.select_newest", "Select newest interaction"),
             Self::PayloadNote => ("oast.payload_note", "Edit payload note"),
+            Self::SortBy(c) => match c {
+                Col::Seq => ("oast.sort.seq", "Sort interactions by #"),
+                Col::Utc => ("oast.sort.utc", "Sort interactions by UTC"),
+                Col::Type => ("oast.sort.type", "Sort interactions by Type"),
+                Col::Payload => ("oast.sort.payload", "Sort interactions by Payload"),
+                Col::Custom => ("oast.sort.custom", "Sort interactions by Custom data"),
+                Col::Ip => ("oast.sort.ip", "Sort interactions by Client IP"),
+                Col::Detail => ("oast.sort.detail", "Sort interactions by Detail"),
+                Col::Note => ("oast.sort.note", "Sort interactions by Note"),
+            },
             Self::CopyInstead => ("oast.copy_instead", "Copy new Oracle payload"),
         }
     }

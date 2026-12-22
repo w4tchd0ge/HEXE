@@ -2,123 +2,123 @@
 source: crates/hexe-tui/src/tools/target/surface/tests/card.rs
 expression: "a.styled_at(Depth::C16)"
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
-    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-200 text@surface
- ◆               │ surface  scope 3  creds     in scope hide:404 hide:static  3 │ 445 smb on fs01.corp.acme.test                                                                     service · in scope
-    · 0-1 @surface | 1-17 text_muted@surface | 17-18 border | 18-19 @surface | 19-28 text@surface bu | 28-78 text_muted@surface | 78-80 text@surface b | 80-81 border | 82-112 text b | 181-199 text_muted
-                 │   ● in scope · ○ partly                      Req Status Sev. │─ Facts ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
-    · 17-18 border | 21-79 text_muted | 80-82 border | 83-88 text | 89-200 border
-  Traffic      – │ ● ▼ shop.acme.test  192.0.2.10                23 ▄▄▄▄▄▄      │ Product     Windows Server 2016
-    · 2-9 text | 15-16 text_disabled | 17-18 border | 19-22 text_muted | 23-37 text b | 39-49 text_muted | 65-67 text | 68-71 border | 71-72 info | 72-73 warn | 73-74 danger | 80-81 border | 82-89 text_muted | 94-113 text
-  Held         0 │       22 ssh  OpenSSH 9.7p1                                  │ SMB         signing not required · SMBv1 on
-    · 2-6 text | 15-16 text_disabled | 17-18 border | 25-31 text | 33-46 text_muted | 80-81 border | 82-85 text_muted | 94-125 text
-▸ Map          3 │       80 http  nginx · not browsed                           │ Seen        Nov 18 11:06 to Nov 18 11:07 UTC
-    · 0-1 text_muted b | 2-16 text b | 17-18 border | 25-32 text | 34-53 text_muted | 80-81 border | 82-86 text_muted | 94-126 text
-  Findings     – │     ▼ 443 https  nginx 1.24.0                 23 ▄▄▄▄▄▄      │─ Findings 1 ──────────────────────────────────────────────────────────────────────────────────────────────────────────
-    · 2-10 text | 15-16 text_disabled | 17-18 border | 23-24 text_muted | 25-34 text | 36-48 text_muted | 65-67 text | 68-71 border | 71-72 info | 72-73 warn | 73-74 danger | 80-82 border | 83-91 text | 92-93 text_muted | 94-200 border
-  Signals      0 │         /  GET                                 1 ▄▄▄▄▄▄      │▸ HIGH  SMB signing not required  F-3
-    · 2-9 text | 15-16 text_disabled | 17-18 border | 27-28 text | 30-33 text_muted | 66-67 text | 68-81 border | 81-82 text_muted | 83-87 severity.high b | 89-113 text | 115-118 text_muted
-  Jobs         0 │         /account  GET                          2 ▄▄▄▄▄▄      │─ Credentials 1 ───────────────────────────────────────────────────────────────────────────────────────────────────────
-    · 2-6 text | 15-16 text_disabled | 17-18 border | 27-35 text | 37-40 text_muted | 66-67 text | 68-82 border | 83-94 text | 95-96 text_muted | 97-200 border
-                 │         /admin  GET                            1 ▄▄▄▄▄▄      │  lab admin  password · CORP\admin  on host
-    · 17-18 border | 27-33 text | 35-38 text_muted | 66-67 text | 68-74 warn | 80-81 border | 83-92 text | 94-124 text_muted
-                 │       ▼ /api/v1                               12 ▄▄▄▄▄▄      │─ Jobs 1 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
-    · 17-18 border | 25-26 text_muted | 27-67 text | 68-71 border | 71-73 warn | 73-74 danger | 80-82 border | 83-87 text | 88-89 text_muted | 90-200 border
-  Bench          │           cart  POST                           4 ▄▄▄▄▄▄ HIGH │  #9 nxc: smb enumeration  Nov 18 11:36 · done
-    · 2-7 text_muted | 17-18 border | 29-33 text | 35-39 text_muted | 66-67 text | 68-72 border | 72-74 warn | 75-79 severity.high b | 80-81 border | 83-85 text b | 86-106 text | 108-127 text_muted
-  Recast       0 │           debug  unseen · ffuf 403                           │─ Next ──────────────────────────────────────────────────────────────────────────────────────────────────── · r run ▸ ─
-    · 2-8 text | 15-16 text_disabled | 17-18 border | 29-53 text_disabled | 80-82 border | 83-87 text | 88-188 border | 189-198 text_muted | 199-200 border
-  Ritual       0 │           export  GET  ?fmt ?from              1 ▄▄▄▄▄▄ MED  │  nxc: list shares · on 445
-    · 2-8 text | 15-16 text_disabled | 17-18 border | 29-35 text | 37-52 text_muted | 66-67 text | 68-74 danger | 75-78 severity.medium b | 80-81 border | 83-108 text
-  Scanner      0 │           orders  GET                          2 ▄▄▄▄▄▄      │  nxc: spray · on 445  ! intrusive
-    · 2-9 text | 15-16 text_disabled | 17-18 border | 29-35 text | 37-40 text_muted | 66-67 text | 68-81 border | 83-102 text | 104-115 warn
-                 │         ▼ users                                5 ▄▄▄▄▄▄      │
-    · 17-18 border | 27-28 text_muted | 29-67 text | 68-72 border | 72-74 warn | 80-81 border
-                 │             1  GET                             1 ▄▄▄▄▄▄      │
-    · 17-18 border | 31-32 text | 34-37 text_muted | 66-67 text | 68-74 warn | 80-81 border
-                 │           ▶ 42  GET PUT DELETE                 3 ▄▄▄▄▄▄      │
-    · 17-18 border | 29-30 text_muted | 31-33 text | 35-49 text_muted | 66-67 text | 68-81 border
-                 │             9001  GET                          1 ▄▄▄▄▄▄      │
-    · 17-18 border | 31-35 text | 37-40 text_muted | 66-67 text | 68-74 warn | 80-81 border
-                 │         /backup  unseen · ffuf 200                           │
-    · 17-18 border | 27-53 text_disabled | 80-81 border
-                 │         /favicon.ico  GET                      1 ▄▄▄▄▄▄      │
-    · 17-18 border | 27-39 text | 41-44 text_muted | 66-67 text | 68-74 warn | 80-81 border
-                 │         /login  POST                           1 ▄▄▄▄▄▄      │
-    · 17-18 border | 27-33 text | 35-39 text_muted | 66-67 text | 68-74 info | 80-81 border
-                 │         /search  GET  ?page ?q ?sort           3 ▄▄▄▄▄▄      │
-    · 17-18 border | 27-34 text | 36-55 text_muted | 66-67 text | 68-81 border
-                 │       ▶ /static  2 files                       2 ▄▄▄▄▄▄      │
-    · 17-18 border | 25-26 text_muted | 27-34 text | 36-43 text_muted | 66-67 text | 68-81 border
-                 │       8080 http  Jetty 11 · not browsed                      │
-    · 17-18 border | 25-34 text | 36-58 text_muted | 80-81 border
-                 │ ● ▼ fs01.corp.acme.test  192.0.2.20                          │
-    · 17-18 border | 19-22 text_muted | 23-42 text b | 44-54 text_muted | 80-81 border
-                 │▸      445 smb  Windows Server 2016                      HIGH │
-    · 17-18 border | 18-25 text br | 25-75 text r | 75-80 severity.high br | 80-81 border
-                 │       3389 rdp                                               │
-    · 17-18 border | 25-33 text | 80-81 border
-                 │       5985 winrm                                             │
-    · 17-18 border | 25-35 text | 80-81 border
-                 │ × ▶ cdn.acme.test  443 https                  12 ▄▄▄▄▄▄      │
-    · 17-18 border | 19-47 text_muted | 65-67 text | 68-81 border
-                 │                                                              │
-    · 17-81 border
-                 │                                                              │
-    · 17-81 border
-                 │                                                              │
-    · 17-81 border
-                 │                                                              │
-    · 17-81 border
-                 │                                                              │
-    · 17-81 border
-                 │                                                              │
-    · 17-81 border
-                 │                                                              │
-    · 17-81 border
-                 │                                                              │
-    · 17-81 border
-                 │                                                              │
-    · 17-81 border
-                 │                                                              │
-    · 17-81 border
-                 │                                                              │
-    · 17-81 border
-                 │                                                              │
-    · 17-81 border
-                 │                                                              │
-    · 17-81 border
-                 │                                                              │
-    · 17-81 border
-                 │                                                              │
-    · 17-81 border
-                 │                                                              │
-    · 17-81 border
-                 │                                                              │
-    · 17-81 border
-                 │                                                              │
-    · 17-81 border
-                 │                                                              │
-    · 17-81 border
-                 │                                                              │
-    · 17-81 border
-                 │                                                              │
-    · 17-81 border
-  Apprentice   0 │                                                              │
-    · 2-12 text | 15-16 text_disabled | 17-81 border
-  ○ off          │                                                              │
-    · 2-7 text_muted | 17-81 border
-                 │                                                              │
-    · 17-81 border
-                 │                                                              │
-    · 17-81 border
-  Proxy          │                                                              │
-    · 2-7 text_muted | 17-81 border
-  ○ 127.0.0.1    │                                                              │
-    · 2-3 text_muted | 4-13 text | 17-81 border
-    :8080        │                                                              │
-    · 4-9 text | 17-81 border
-  Intercept off  │                                                              │
-    · 2-15 text | 17-81 border
+ intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
+    · 0-1 @surface | 1-15 text_muted@surface u | 15-17 border@surface u | 17-22 text_muted@surface u | 22-89 text@surface u | 89-198 text_muted@surface u | 198-200 text@surface u
+ ← Places            Map hosts │ / filter…                 in scope hide:404 hide:static   3 hosts │ 445 smb on fs01.corp.acme.test                                                  service · in scope
+    · 1-2 accent b | 3-9 text | 21-30 text b | 31-32 border | 32-33 @surface | 33-35 key@surface b | 35-59 text_disabled@surface | 59-91 text_muted@surface | 91-93 text@surface b | 93-99 text_muted@surface | 99-100 border | 101-131 text b | 181-199 text_muted
+                               │ all  • visited 0  ◌ found 0                 ● in scope · ○ partly │ Traffic  × Exclude  Run…
+    · 31-32 border | 33-36 text bu | 38-60 text | 77-98 text_muted | 99-100 border | 101-108 text_disabled | 110-125 text
+ 3 hosts · 2 in scope          │▸    smb 445  Windows Server 2016                             HIGH │─ Facts ────────────────────────────────────────────────────────────────────────────────────────────
+    · 1-21 text_muted | 31-32 border | 32-37 text br | 37-94 text r | 94-99 severity.high br | 99-101 border | 102-107 text | 108-200 border
+                               │     rdp 3389                                                      │ Product     Windows Server 2016
+    · 31-32 border | 37-45 text | 99-100 border | 101-108 text_muted | 113-132 text
+ [x] http(s)                 4 │     winrm 5985                                                    │ SMB         signing not required · SMBv1 on
+    · 1-12 text | 29-30 text_muted | 31-32 border | 37-47 text | 99-100 border | 101-104 text_muted | 113-144 text
+ [x] smb                     1 │                                                                   │ Seen        Nov 18 11:06 to Nov 18 11:07 UTC
+    · 1-8 text | 29-30 text_muted | 31-100 border | 101-105 text_muted | 113-145 text
+ [x] ssh                     1 │                                                                   │─ Findings 1 ───────────────────────────────────────────────────────────────────────────────────────
+    · 1-8 text | 29-30 text_muted | 31-101 border | 102-110 text | 111-112 text_muted | 113-200 border
+ [x] rdp/vnc                 1 │                                                                   │▸ HIGH  SMB signing not required  F-3
+    · 1-12 text | 29-30 text_muted | 31-100 border | 100-101 text_muted | 102-106 severity.high b | 108-132 text | 134-137 text_muted
+ [x] other                   1 │                                                                   │─ Credentials 1 ────────────────────────────────────────────────────────────────────────────────────
+    · 1-10 text | 29-30 text_muted | 31-101 border | 102-113 text | 114-115 text_muted | 116-200 border
+                               │                                                                   │  lab admin  password · CORP\admin  on host
+    · 31-100 border | 102-111 text | 113-143 text_muted
+ ● shop.acme.test           23 │                                                                   │─ Jobs 1 ───────────────────────────────────────────────────────────────────────────────────────────
+    · 1-2 text_muted | 3-17 text | 28-30 text_muted | 31-101 border | 102-106 text | 107-108 text_muted | 109-200 border
+▸● fs01.corp.acme.test         │                                                                   │  #9 nxc: smb enumeration  Nov 18 11:36 · done
+    · 0-2 text_muted | 3-22 text b | 31-100 border | 102-104 text b | 105-125 text | 127-146 text_muted
+ × cdn.acme.test            12 │                                                                   │─ Next ───────────────────────────────────────────────────────────────────────────────── · r run ▸ ─
+    · 1-30 text_muted | 31-101 border | 102-106 text | 107-188 border | 189-198 text_muted | 199-200 border
+                               │                                                                   │  nxc: list shares · on 445
+    · 31-100 border | 102-127 text
+                               │                                                                   │  nxc: spray · on 445  ! intrusive
+    · 31-100 border | 102-121 text | 123-134 warn
+                               │                                                                   │
+    · 31-100 border
+                               │                                                                   │
+    · 31-100 border
+                               │                                                                   │
+    · 31-100 border
+                               │                                                                   │
+    · 31-100 border
+                               │                                                                   │
+    · 31-100 border
+                               │                                                                   │
+    · 31-100 border
+                               │                                                                   │
+    · 31-100 border
+                               │                                                                   │
+    · 31-100 border
+                               │                                                                   │
+    · 31-100 border
+                               │                                                                   │
+    · 31-100 border
+                               │                                                                   │
+    · 31-100 border
+                               │                                                                   │
+    · 31-100 border
+                               │                                                                   │
+    · 31-100 border
+                               │                                                                   │
+    · 31-100 border
+                               │                                                                   │
+    · 31-100 border
+                               │                                                                   │
+    · 31-100 border
+                               │                                                                   │
+    · 31-100 border
+                               │                                                                   │
+    · 31-100 border
+                               │                                                                   │
+    · 31-100 border
+                               │                                                                   │
+    · 31-100 border
+                               │                                                                   │
+    · 31-100 border
+                               │                                                                   │
+    · 31-100 border
+                               │                                                                   │
+    · 31-100 border
+                               │                                                                   │
+    · 31-100 border
+                               │                                                                   │
+    · 31-100 border
+                               │                                                                   │
+    · 31-100 border
+                               │                                                                   │
+    · 31-100 border
+                               │                                                                   │
+    · 31-100 border
+                               │                                                                   │
+    · 31-100 border
+                               │                                                                   │
+    · 31-100 border
+                               │                                                                   │
+    · 31-100 border
+                               │                                                                   │
+    · 31-100 border
+                               │                                                                   │
+    · 31-100 border
+                               │                                                                   │
+    · 31-100 border
+                               │                                                                   │
+    · 31-100 border
+                               │                                                                   │
+    · 31-100 border
+                               │                                                                   │
+    · 31-100 border
+                               │                                                                   │
+    · 31-100 border
+  Scope rules              3 › │                                                                   │
+    · 2-13 text | 27-30 text_muted | 31-100 border
+  Credentials                › │                                                                   │
+    · 2-13 text | 29-30 text_muted | 31-100 border
+                               │                                                                   │
+    · 31-100 border
+  Apprentice                 0 │                                                                   │
+    · 2-12 text | 29-30 text_disabled | 31-100 border
+  ○ off                        │                                                                   │
+    · 2-7 text_muted | 31-100 border
  Map › fs01.corp.acme.test:445 │ Intercept off         Enter open · a include · e exclude · r run · t traffic · . pivot · / filter · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu
     · 0-1 @surface | 1-5 accent@surface b | 5-31 text@surface | 31-55 text_muted@surface | 55-61 key@surface b | 61-66 text@surface | 66-68 border@surface | 68-70 key@surface b | 70-78 text@surface | 78-80 border@surface | 80-82 key@surface b | 82-90 text@surface | 90-92 border@surface | 92-94 key@surface b | 94-98 text@surface | 98-100 border@surface | 100-102 key@surface b | 102-110 text@surface | 110-112 border@surface | 112-114 key@surface b | 114-120 text@surface | 120-122 border@surface | 122-124 key@surface b | 124-131 text@surface | 131-133 border@surface | 133-137 key@surface b | 137-143 text@surface | 143-145 border@surface | 145-148 key@surface b | 148-153 text@surface | 153-155 border@surface | 155-158 key@surface b | 158-163 text@surface | 163-165 border@surface | 165-168 key@surface b | 168-174 text@surface | 174-176 border@surface | 176-179 key@surface b | 179-187 text@surface | 187-189 border@surface | 189-195 key@surface b | 195-200 text@surface

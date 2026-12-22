@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tutorial/live_tests.rs
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
+ intercept off │ held 0   0.0 Mb/s               findings 0 
  T┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0 of 10 done ━┓  
 ─ ┃ Tasks for you in the demo shop. Each ticks itself    ┃──
  T┃ off.                                                 ┃  

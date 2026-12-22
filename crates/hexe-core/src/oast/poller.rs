@@ -32,6 +32,11 @@
 //! never deregisters, so hits keep collecting server-side while hexe is
 //! closed; [`PollerHandle::reset_client`] (the user's explicit "new client")
 //! drains and deregisters the old client.
+//!
+//! Payload records ([`PollerHandle::generate_payload`],
+//! [`PollerHandle::record_payloads`]) are written in the background, and
+//! [`OastPoller::shutdown`] waits for the writes still under way, so a
+//! payload made just before quitting keeps its note (QA-3008).
 
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock};
 use std::time::{Duration, SystemTime};
@@ -159,6 +164,8 @@ struct Shared {
     status: Mutex<Option<BackendStatus>>,
     stats: Mutex<PollerStats>,
     store: OastStore,
+    /// Payload record writes not known to be finished; shutdown awaits them.
+    writes: Mutex<Vec<JoinHandle<()>>>,
 }
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -176,6 +183,29 @@ impl Shared {
     fn set_client(&self, client: Option<Arc<dyn OastClient>>) -> Option<Arc<dyn OastClient>> {
         let mut slot = self.client.write().unwrap_or_else(PoisonError::into_inner);
         std::mem::replace(&mut *slot, client)
+    }
+
+    /// Writes `records` to the store in the background, tracked so that
+    /// shutdown waits for it. Never blocks; a failure is logged.
+    fn record_in_background(&self, records: Vec<PayloadRecord>) {
+        let Ok(rt) = tokio::runtime::Handle::try_current() else {
+            tracing::warn!(target: "hexe::oast", "no runtime; payloads not recorded");
+            return;
+        };
+        let store = self.store.clone();
+        let write = rt.spawn(async move {
+            if let Err(e) = store.record_payloads(records).await {
+                tracing::warn!(target: "hexe::oast", error = %e, "payloads not recorded");
+            }
+        });
+        let mut writes = lock(&self.writes);
+        writes.retain(|w| !w.is_finished());
+        writes.push(write);
+    }
+
+    /// Takes the writes still tracked (for shutdown to await).
+    fn take_writes(&self) -> Vec<JoinHandle<()>> {
+        std::mem::take(&mut *lock(&self.writes))
     }
 }
 
@@ -214,17 +244,7 @@ impl PollerHandle {
             created: SystemTime::now(),
             note,
         };
-        let store = self.shared.store.clone();
-        match tokio::runtime::Handle::try_current() {
-            Ok(rt) => {
-                rt.spawn(async move {
-                    if let Err(e) = store.record_payload(record).await {
-                        tracing::warn!(target: "hexe::oast", error = %e, "payload not recorded");
-                    }
-                });
-            }
-            Err(_) => tracing::warn!(target: "hexe::oast", "no runtime; payload not recorded"),
-        }
+        self.shared.record_in_background(vec![record]);
         Ok(payload)
     }
 
@@ -248,17 +268,7 @@ impl PollerHandle {
         if records.is_empty() {
             return;
         }
-        let store = self.shared.store.clone();
-        match tokio::runtime::Handle::try_current() {
-            Ok(rt) => {
-                rt.spawn(async move {
-                    if let Err(e) = store.record_payloads(records).await {
-                        tracing::warn!(target: "hexe::oast", error = %e, "payloads not recorded");
-                    }
-                });
-            }
-            Err(_) => tracing::warn!(target: "hexe::oast", "no runtime; payloads not recorded"),
-        }
+        self.shared.record_in_background(records);
     }
 
     /// Polls now instead of waiting for the next tick.
@@ -357,6 +367,7 @@ impl OastPoller {
             status: Mutex::new(None),
             stats: Mutex::new(PollerStats::default()),
             store,
+            writes: Mutex::new(Vec::new()),
         });
         let (cmds, rx) = mpsc::unbounded_channel();
         let task = Task {
@@ -382,19 +393,33 @@ impl OastPoller {
     }
 
     /// Stops the task, letting a poll in progress finish (and store its
-    /// batch) within `bound`; aborts it after that. Never deregisters.
-    /// True if it stopped in time.
+    /// batch) and the payload records under way land, within `bound`; the
+    /// task is aborted after that. Never deregisters. True if all of it
+    /// ended in time.
     pub async fn shutdown(self, bound: Duration) -> bool {
+        let deadline = tokio::time::Instant::now() + bound;
         let _ = self.handle.cmds.send(Cmd::Shutdown);
         let mut task = self.task;
-        match tokio::time::timeout(bound, &mut task).await {
+        let stopped = match tokio::time::timeout_at(deadline, &mut task).await {
             Ok(_) => true,
             Err(_) => {
                 task.abort();
                 tracing::warn!(target: "hexe::oast", "oracle poller cut off at shutdown");
                 false
             }
+        };
+        // A record write is one short transaction: it is awaited, not
+        // aborted (an abort would not stop the blocking write anyway).
+        let mut written = true;
+        for write in self.handle.shared.take_writes() {
+            if tokio::time::timeout_at(deadline, write).await.is_err() {
+                written = false;
+            }
         }
+        if !written {
+            tracing::warn!(target: "hexe::oast", "payload records still being written at shutdown");
+        }
+        stopped && written
     }
 }
 

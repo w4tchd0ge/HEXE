@@ -10,7 +10,9 @@
 //! ([`protocol::RequestType::sends_to_target`]).
 
 pub mod auth;
+pub mod capture;
 pub mod gate;
+pub mod observations;
 pub mod protocol;
 pub mod server;
 pub mod template;

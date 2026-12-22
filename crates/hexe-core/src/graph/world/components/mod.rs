@@ -26,9 +26,12 @@ macro_rules! builtin_components {
 
 builtin_components! {
     host, port, endpoint, param, credential, finding, os, service, discovered, seen,
-    provenance, scope, tags, note, truncated, store, canary_hit, tech
+    provenance, scope, tags, note, truncated, store, canary_hit, tech, browser_cookie,
+    client_storage
 }
 
+pub use browser_cookie::BrowserCookie;
+pub use client_storage::{ClientStorage, StorageKey};
 pub use credential::Credential;
 pub use discovered::Discovered;
 pub use endpoint::Endpoint;

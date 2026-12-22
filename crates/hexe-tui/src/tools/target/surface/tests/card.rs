@@ -19,7 +19,8 @@ use hexe_core::history::{HistoryId, HistoryRecord};
 use hexe_core::http::HttpMessage;
 
 use super::super::super::card::{wrap_old, Act, Line};
-use super::super::super::SURF_CARD;
+use super::super::super::{SURF_CARD, SURF_TREE};
+use crate::tools::LensData;
 use crate::tools::ToolView;
 
 fn fid(n: i64) -> FindingId {
@@ -85,7 +86,7 @@ fn traffic(n: usize, path: Option<&str>) -> CardRow {
 }
 
 /// Mock 9's endpoint card: `/api/v1/cart`.
-fn cart_card() -> Card {
+pub(super) fn cart_card() -> Card {
     Card {
         node: NodeId::Endpoint {
             origin: "https://shop.acme.test".into(),
@@ -387,7 +388,7 @@ fn smb_card(t: &Target) -> Card {
     }
 }
 
-fn record(id: i64) -> HistoryRecord {
+pub(super) fn record(id: i64) -> HistoryRecord {
     let body = r#"{"sku":"A-1001","qty":-3,"coupon":"WELCOME10"}"#;
     let request = format!(
         "POST /api/v1/cart HTTP/1.1\r\nHost: shop.acme.test\r\nCookie: sid=c0ffee1234\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}",
@@ -409,6 +410,7 @@ fn record(id: i64) -> HistoryRecord {
         summary,
         request: HttpMessage::request(request.into_bytes()),
         response: Some(HttpMessage::response(response.as_bytes().to_vec())),
+        request_original: None,
     }
 }
 
@@ -493,7 +495,8 @@ fn mock_10_the_host_card_at_120x40() {
     let s = a.screen();
     // L18 and §16 #4: no `in scope` repeated in Facts › Scope.
     assert!(s.contains("rule *.acme.test"), "{s}");
-    assert!(s.contains("needs nmap · not installed"), "{s}");
+    // MAP-E2: the rows of a tool that is not installed are one line.
+    assert!(s.contains("install nmap for 1 more action here"), "{s}");
 }
 
 #[test]
@@ -532,7 +535,157 @@ fn mock_12_the_compact_peek_and_the_whole_card_at_80x24() {
     assert!(target(&a).surface.card_open);
     a.keys("esc");
     a.settle();
-    assert!(a.screen().contains("Host, service, path"), "{}", a.screen());
+    assert!(a.screen().contains("• visited"), "{}", a.screen());
+}
+
+/// QA-3007: shrinking the window with the card focused gives the tree the
+/// keys back — the focus never stays on a pane the narrow layout does not
+/// draw. The opened whole card, which is drawn at 80 cells too, keeps it.
+#[test]
+fn shrinking_moves_the_focus_off_the_hidden_card() {
+    let mut t = mock_target();
+    select(&mut t, "445 smb");
+    // Wide: the card sits beside the tree and holds the focus.
+    t.set_level(crate::shell::levels::Level::Two);
+    t.surface_panes.set_focus(SURF_CARD);
+    // Shrink under 100 cells: the card is no longer drawn beside the
+    // tree, so the tree takes the focus back.
+    t.set_level(crate::shell::levels::Level::One);
+    assert_eq!(t.surface_panes.focus(), SURF_TREE);
+    // The tree has the keys again: Enter opens the whole card.
+    let mut cx = crate::tools::ToolCx::default();
+    t.handle(&Action::Confirm, &mut cx);
+    assert!(t.surface.card_open);
+    assert_eq!(t.surface_panes.focus(), SURF_CARD);
+    // The opened card is drawn at 80 cells: its focus survives a resize.
+    t.set_level(crate::shell::levels::Level::One);
+    assert_eq!(t.surface_panes.focus(), SURF_CARD);
+    // Widening keeps the card's focus and closes the overlay.
+    t.set_level(crate::shell::levels::Level::Two);
+    assert_eq!(t.surface_panes.focus(), SURF_CARD);
+    assert!(!t.surface.card_open);
+}
+
+/// QA-EG2-2, QA-EG2-3, QA-EG5-7: when rows land after a data change, the
+/// card on screen is asked again against them. A re-ask made at the change
+/// notice, before the build landed, baked the previous rows — the card
+/// lagged one change behind (a stale request count, a deleted finding's
+/// severity chip) until the next change. A rebuild with no data change (a
+/// fold, a filter) asks nothing: the card and its cache stay.
+#[test]
+fn a_landed_rebuild_asks_the_card_again() {
+    let mut t = mock_target();
+    select(&mut t, "445 smb");
+    t.level = crate::shell::levels::Level::Two;
+    // The standing node follows the selection, then the first ask (whatever
+    // state the card starts in) and its answer.
+    t.card_sync(None);
+    let _ = t.card_state_mut().want();
+    let card = smb_card(&t);
+    t.card_land_for_test(card);
+    assert!(t.card_state().current());
+    // Answered and current: served without a new ask...
+    assert!(t.card_state_mut().want().is_none(), "current: no ask");
+    // ...a rebuild of the same data (a fold) asks nothing...
+    t.surface_refresh();
+    assert!(
+        t.card_state_mut().want().is_none(),
+        "a rebuild with no data change asks nothing"
+    );
+    // ...but rows landing after a change ask it again.
+    let mut cx = crate::tools::ToolCx::default();
+    t.on_notice(&crate::engine::EngineNotice::FindingsResync, None, &mut cx);
+    let _ = t.card_state_mut().want();
+    let card = smb_card(&t);
+    t.card_land_for_test(card);
+    assert!(t.card_state_mut().want().is_none(), "answered: no ask");
+    t.surface_refresh();
+    assert!(
+        t.card_state_mut().want().is_some(),
+        "the landing asks the card again"
+    );
+    // And once that answer landed, nothing asks again until the next
+    // landing.
+    let card = smb_card(&t);
+    t.card_land_for_test(card);
+    assert!(t.card_state_mut().want().is_none(), "answered: no ask");
+}
+
+/// QA-EG2-3: a finding deleted while its severity chip is on the card.
+/// The change notice re-asks the card at once — before the re-read rows
+/// land, so that answer still bakes the chip. The rows that land after
+/// the re-read must ask it again, or the chip stays until the next change.
+#[test]
+fn a_deleted_findings_chip_asks_the_card_again_after_the_rows_land() {
+    let mut t = mock_target();
+    select(&mut t, "445 smb");
+    t.level = crate::shell::levels::Level::Two;
+    t.card_sync(None);
+    let _ = t.card_state_mut().want();
+    let card = smb_card(&t);
+    t.card_land_for_test(card);
+    assert!(t.card_state_mut().want().is_none(), "current: no ask");
+    // The change notice re-asks the card at once...
+    let mut cx = crate::tools::ToolCx::default();
+    t.on_notice(&crate::engine::EngineNotice::FindingsResync, None, &mut cx);
+    assert!(
+        t.card_state_mut().want().is_some(),
+        "the notice re-asks the card"
+    );
+    // ...and that answer lands still baking the previous rows.
+    let card = smb_card(&t);
+    t.card_land_for_test(card);
+    assert!(t.card_state_mut().want().is_none(), "answered: no ask");
+    // The re-read rows land: the card is asked again against them.
+    t.surface_refresh();
+    assert!(
+        t.card_state_mut().want().is_some(),
+        "the landed rows ask the card again"
+    );
+}
+
+/// QA-EG5-7: a burst of traffic while the host card is on screen. A row
+/// added arms only the debounced rebuild at the notice, so the card is
+/// re-asked when the fresh rows land — without that it kept the previous
+/// count until the next change.
+#[test]
+fn a_traffic_burst_asks_the_card_again_when_the_rows_land() {
+    let mut t = mock_target();
+    select(&mut t, "shop.acme.test");
+    t.level = crate::shell::levels::Level::Two;
+    t.card_sync(None);
+    let _ = t.card_state_mut().want();
+    let card = host_card(&t);
+    t.card_land_for_test(card);
+    assert!(t.card_state_mut().want().is_none(), "current: no ask");
+    // Traffic arrives: the notice alone asks nothing...
+    let mut cx = crate::tools::ToolCx::default();
+    let s = summary(
+        1000,
+        "shop.acme.test",
+        "GET",
+        "/account",
+        200,
+        MimeKind::Html,
+    );
+    t.on_notice(
+        &crate::engine::EngineNotice::HistoryAdded {
+            summary: Box::new(s),
+            total: 100,
+        },
+        None,
+        &mut cx,
+    );
+    assert!(
+        t.card_state_mut().want().is_none(),
+        "the notice alone asks nothing"
+    );
+    // ...and the rows that land ask the card again.
+    t.surface_refresh();
+    assert!(
+        t.card_state_mut().want().is_some(),
+        "the landed rows ask the card again"
+    );
 }
 
 #[test]
@@ -739,7 +892,17 @@ fn a_disabled_row_toasts_its_reason_and_runs_nothing() {
     select(&mut t, "shop.acme.test");
     t.level = crate::shell::levels::Level::Two;
     t.card_sync(None);
-    let c = host_card(&t);
+    // A reason other than a missing tool keeps its row.
+    let mut c = host_card(&t);
+    for s in &mut c.sections {
+        for r in &mut s.rows {
+            if let CardRow::Next(p) = r {
+                if p.disabled.is_some() {
+                    *p = p.clone().disabled("excluded · tools never run");
+                }
+            }
+        }
+    }
     t.card_land_for_test(c);
     t.surface_panes.set_focus(SURF_CARD);
     select_line(&mut t, |l| text_of(l).contains("nmap: service scan"));
@@ -747,7 +910,34 @@ fn a_disabled_row_toasts_its_reason_and_runs_nothing() {
     assert!(orchestrated(&reqs).is_none());
     assert!(reqs
         .iter()
-        .any(|r| matches!(r, AppRequest::Toast(s, _) if s == "Needs nmap · not installed")));
+        .any(|r| matches!(r, AppRequest::Toast(s, _) if s == "Excluded · tools never run")));
+}
+
+/// MAP-E2: the rows of a tool that is not installed are one muted line,
+/// not a row each.
+#[test]
+fn rows_of_a_tool_that_is_not_installed_become_one_line() {
+    let mut t = mock_target();
+    select(&mut t, "shop.acme.test");
+    t.level = crate::shell::levels::Level::Two;
+    t.card_sync(None);
+    let c = host_card(&t);
+    t.card_land_for_test(c);
+    let ls = lines(&t);
+    assert!(
+        !ls.iter().any(|l| text_of(l).contains("nmap: service scan")),
+        "{ls:?}"
+    );
+    let note: Vec<&Line> = ls
+        .iter()
+        .filter(|l| matches!(l, Line::Fact { value, .. } if value.starts_with("install nmap for ")))
+        .collect();
+    assert_eq!(note.len(), 1, "{ls:?}");
+    assert!(
+        matches!(note[0], Line::Fact { value, muted: true, .. } if value.ends_with("here")),
+        "{note:?}"
+    );
+    assert!(!note[0].selectable());
 }
 
 /// QA-2979: a row whose tool is still being looked for says why it waits,
@@ -868,30 +1058,15 @@ fn send_rows_open_a_tab_and_never_send() {
     t.card_sync(None);
     t.card_land_for_test(cart_card());
     t.surface_panes.set_focus(SURF_CARD);
-    // The selected request is #11: the Send row follows it.
-    select_line(&mut t, |l| {
-        matches!(
-            l,
-            Line::Row {
-                act: Act::Request(HistoryId(11)),
-                ..
-            }
-        )
-    });
-    select_line(&mut t, |l| text_of(l).starts_with("recast #"));
-    let reqs = requests(&mut t, &Action::Confirm);
-    let sent = reqs.iter().find_map(|r| match r {
-        AppRequest::Run(a) => match &**a {
-            Action::Pivot(p) => Some((**p).clone()),
-            _ => None,
-        },
-        _ => None,
-    });
-    // The newest is previewed (the last selected request is the Send row's
-    // subject only while a request row is selected).
+    // MAP-E2: the action row has the send verbs; the card's Next rows
+    // that said the same are gone.
+    let texts: Vec<String> = lines(&t).iter().map(text_of).collect();
     assert!(
-        matches!(sent, Some(PivotAction::SendToRecast(_))),
-        "{sent:?}"
+        !texts.iter().any(|l| l.starts_with("recast #")
+            || l.starts_with("ritual on #")
+            || l.starts_with("insertion points")
+            || l.ends_with("in Traffic")),
+        "{texts:?}"
     );
     // `recast.send_to` on the endpoint acts on the loaded preview: a
     // preloaded tab (rule 9), never a cast.
@@ -904,6 +1079,133 @@ fn send_rows_open_a_tab_and_never_send() {
 
 // ---- the opened exchange inside the Map --------------------------------------------
 
+/// R7.1: the preview's `hex` and `decoded` switch the view (before: a
+/// toast, "Enter for hex"), through the message role's panes: a caret, a
+/// selection the clipboard verbs take, the role's nodes in the tree;
+/// `brief` is the glance again, and Enter still opens the exchange.
+#[test]
+fn the_preview_shows_every_view_through_the_message_role() {
+    use crate::action::ViewCmd;
+    use crate::tools::peek::MsgView;
+    use crate::tools::ToolView as _;
+    let mut a = app_on("cart", 160, 45, |_| cart_card());
+    target_mut(&mut a)
+        .surface_panes
+        .set_focus(super::super::super::SURF_PREVIEW);
+    redraw(&mut a);
+    let glance = a.screen();
+    assert!(
+        target(&a).card.preview_panes().is_none(),
+        "the glance first"
+    );
+    assert!(target(&a).focused_editor().is_none());
+    let toasts = a.toasts_shown();
+    a.act(Action::View(ViewCmd::Hex));
+    a.settle();
+    assert_eq!(a.toasts_shown(), toasts, "no dead end: {}", a.screen());
+    let views = |a: &App| {
+        let l = target(a).card.preview_panes().expect("the role's panes");
+        (l.request.view(), l.response.as_ref().map(|p| p.view()))
+    };
+    assert_eq!(views(&a), (MsgView::Hex, Some(MsgView::Hex)));
+    assert_eq!(
+        a.chain().first(),
+        Some(&crate::keymap::Context::Editor),
+        "the panes take the editor's keys"
+    );
+    assert_screen!(a, "map_card_preview_hex");
+    // `decoded` is the response's view; the request stays as it was.
+    a.act(Action::View(ViewCmd::Decoded));
+    a.settle();
+    assert_eq!(views(&a).0, MsgView::Hex);
+    assert!(target(&a)
+        .card
+        .preview_panes()
+        .and_then(|l| l.response.as_ref())
+        .is_some_and(|p| p.decoded()));
+    // Raw: the bytes with a caret; a selection is the focused editor's.
+    a.act(Action::View(ViewCmd::Raw));
+    a.settle();
+    assert_eq!(views(&a), (MsgView::Raw, Some(MsgView::Raw)));
+    a.act(Action::SelectAll);
+    a.settle();
+    let ed = target(&a).focused_editor().expect("the preview's request");
+    assert!(ed.editor.selection().is_some(), "{}", a.screen());
+    {
+        let lens = target(&a).tree();
+        let root = hexe_core::tree::NodeSpec::new(
+            crate::dispatch::root_key(),
+            hexe_core::tree::Role::Window,
+            hexe_core::tree::TreeText::hexe("HEXE"),
+        )
+        .child(lens.spec.clone());
+        let tree = crate::tree::TreeBuilder::new().build(root);
+        assert_eq!(tree.problems(), [], "build problems");
+        insta::assert_snapshot!("tree__map__preview-panes", crate::tree::snapshot(&tree));
+    }
+    // A right click on a previewed message opens the role's menu (the
+    // real-app run found the Map node's menu there), and so does the
+    // menu key.
+    {
+        use crate::menu::MenuTarget;
+        let (x, y) = a.find(|h| {
+            matches!(h, crate::hit::HitTarget::Pane { pane, .. } if *pane == super::super::super::EX_RESPONSE)
+        });
+        let at = crate::action::MouseAt {
+            column: x,
+            row: y,
+            target: Some(crate::hit::HitTarget::Pane {
+                tool: ToolId::Target.tab(),
+                pane: super::super::super::EX_RESPONSE,
+            }),
+            mods: crate::keymap::Mods::NONE,
+        };
+        for target_at in [MenuTarget::Pointer(at), MenuTarget::Keyboard] {
+            let menu = target(&a).context_menu(&target_at).expect("a menu");
+            let text = format!("{menu:?}");
+            assert!(
+                text.contains("ShowInTraffic") && text.contains("Save("),
+                "{text}"
+            );
+            assert!(!text.contains("RemoveFromScope"), "{text}");
+        }
+    }
+    // `brief` is the glance again.
+    a.act(Action::View(ViewCmd::Brief));
+    a.settle();
+    assert!(target(&a).card.preview_panes().is_none());
+    assert!(target(&a).focused_editor().is_none());
+    assert_eq!(a.screen().lines().count(), glance.lines().count());
+    // Enter opens the exchange from either form.
+    a.act(Action::View(ViewCmd::Raw));
+    a.keys("enter");
+    a.settle();
+    assert!(target(&a).card.exchange, "{}", a.screen());
+}
+
+/// Every verb the opened exchange's nodes offer is one the Map takes, and
+/// so are the preview's out of its glance.
+#[test]
+fn the_exchange_and_preview_verbs_are_handled() {
+    let mut a = app_on("cart", 160, 45, |_| cart_card());
+    a.keys("enter");
+    a.settle();
+    a.keys("enter");
+    a.settle();
+    assert!(target(&a).card.exchange);
+    crate::ui::roles::message::tests::verbs_are_handled(target_mut(&mut a));
+    // Back on the card: the preview, shown raw, is the role's two panes.
+    a.keys("esc");
+    a.settle();
+    // MAP-E2: the preview stands over the sections, one stop back.
+    a.keys("shift+tab");
+    a.settle();
+    a.act(Action::View(crate::action::ViewCmd::Raw));
+    a.settle();
+    assert!(target(&a).card.preview_panes().is_some(), "{}", a.screen());
+    crate::ui::roles::message::tests::verbs_are_handled(target_mut(&mut a));
+}
+
 #[test]
 fn enter_on_a_request_opens_the_exchange_in_the_map_and_esc_returns() {
     let mut a = app_on("cart", 160, 45, |_| cart_card());
@@ -914,14 +1216,76 @@ fn enter_on_a_request_opens_the_exchange_in_the_map_and_esc_returns() {
     a.settle();
     let s = a.screen();
     assert!(target(&a).card.exchange, "{s}");
-    assert!(
-        !s.contains("Host, service, path"),
-        "the tree gives way: {s}"
-    );
+    assert!(!s.contains("• visited"), "the tree gives way: {s}");
     assert!(s.contains("Request") && s.contains("Response"), "{s}");
     assert!(s.contains("#23 · recast"), "the exchange header: {s}");
     assert_eq!(a.active(), ToolId::Target, "it does not go to Traffic");
     assert_screen!(a, "map_card_exchange");
+    // Its viewers are the message role's nodes: the view switch (the only
+    // thing an agent may run there) and the exchange verbs, each resolving.
+    {
+        let lens = target(&a).tree();
+        let root = hexe_core::tree::NodeSpec::new(
+            crate::dispatch::root_key(),
+            hexe_core::tree::Role::Window,
+            hexe_core::tree::TreeText::hexe("HEXE"),
+        )
+        .child(lens.spec.clone());
+        let tree = crate::tree::TreeBuilder::new().build(root);
+        assert_eq!(tree.problems(), [], "build problems");
+        insta::assert_snapshot!("tree__map__exchange", crate::tree::snapshot(&tree));
+        let mut switches = 0;
+        for n in tree.nodes() {
+            for act in &n.actions {
+                let found = lens
+                    .resolve
+                    .iter()
+                    .find(|(id, name, _)| *id == n.id && name.as_str() == act.name.as_str());
+                let Some((_, _, action)) = found else {
+                    panic!("{} on {:?} does not resolve", act.name, n.key);
+                };
+                let view = matches!(action, Action::MessageView { .. });
+                switches += usize::from(view);
+                assert_eq!(
+                    act.agent != hexe_core::tree::AgentExposure::Never,
+                    view || crate::ui::roles::message::find::agent_readable(act.name.as_str()),
+                    "{}",
+                    act.name
+                );
+                // Rule 10: no verb that hands the request on is an agent's.
+                let verb = matches!(
+                    action,
+                    Action::SendToRecast
+                        | Action::SendToRitual
+                        | Action::SendToTransmuter
+                        | Action::SendToScry
+                        | Action::ShowInTraffic
+                );
+                assert!(view || !verb || !crate::a11y::allow::agent_may_run(action));
+                assert!(
+                    !view || crate::a11y::allow::agent_may_run(action),
+                    "{action:?}"
+                );
+            }
+        }
+        assert!(switches >= 4, "both viewers carry a view switch");
+    }
+    // A switch item shows that side in hex; the bytes are the record's.
+    a.act(Action::MessageView {
+        response: true,
+        view: crate::action::ViewCmd::Hex,
+    });
+    let t = target(&a);
+    let l = t.card.loaded.as_ref().expect("the loaded record");
+    assert_eq!(
+        l.response.as_ref().map(|p| p.view()),
+        Some(crate::tools::peek::MsgView::Hex)
+    );
+    assert_eq!(l.request.view(), crate::tools::peek::MsgView::Raw);
+    a.act(Action::MessageView {
+        response: true,
+        view: crate::action::ViewCmd::Raw,
+    });
     a.keys("esc");
     a.settle();
     let t = target(&a);
@@ -1398,8 +1762,8 @@ fn the_enter_hint_follows_the_selected_row() {
     focus_card(&mut a);
     let s = verb_on(&mut a, "ffuf: common paths");
     assert!(s.contains("Enter run"), "{s}");
-    let s = verb_on(&mut a, "nmap: service scan");
-    assert!(s.contains("Enter why") && !s.contains("Enter run"), "{s}");
+    // (A tool that is not installed has no row to ask `why` on, MAP-E2;
+    // `a_row_still_checking_says_why…` covers a disabled row.)
     let s = verb_on(&mut a, "443 https");
     assert!(s.contains("Enter open"), "{s}");
     insta::assert_snapshot!("map_card_status_card_focused_160x45", status_line(&a));
@@ -1532,8 +1896,7 @@ fn reveal_button(a: &App, text: &str) -> (u16, u16) {
         .and_then(|y| u16::try_from(y).ok())
         .unwrap_or_else(|| panic!("no {text}: {s}"));
     a.hits()
-        .regions()
-        .iter()
+        .lowered()
         .find(|(r, h)| {
             r.y == y
                 && matches!(h, crate::hit::HitTarget::Button(b)
@@ -1620,7 +1983,8 @@ fn a_findings_row_keeps_its_label_and_cuts_its_title() {
         }
         c
     };
-    let a = app_on("cart", 120, 40, card);
+    // Tall enough for the sections under the preview to list Findings.
+    let a = app_on("cart", 120, 80, card);
     let s = a.screen();
     let row = s
         .lines()
@@ -1713,7 +2077,10 @@ fn snapshots_of_the_card_at_the_check_sizes_and_states() {
     // A disabled row under `none`: its reason is the cue.
     let mut a = app_on("shop.acme.test", 120, 40, host_card);
     let none = a.styled_at(Depth::None);
-    assert!(none.contains("needs nmap · not installed"), "{none}");
+    assert!(
+        none.contains("install nmap for 1 more action here"),
+        "{none}"
+    );
     insta::assert_snapshot!("map_card_host_disabled_120x40_none", none);
     // `N+` counts.
     let capped = |_: &Target| {
@@ -1782,6 +2149,65 @@ fn a_traffic_only_host_lists_its_traffic_services() {
         Some(NodeId::Service { port: 443, .. })
     ));
     assert!(a.screen().contains("not scanned"), "{}", a.screen());
+}
+
+/// QA-2273: a host with an imported service kept only that service on its
+/// card; the traffic-only siblings the tree lists stay listed next to the
+/// scanned ones.
+#[test]
+fn a_scanned_host_keeps_its_traffic_only_services() {
+    let mut t = mock_target();
+    // Traffic to a port the scan did not list: the tree synthesises the
+    // service from it next to the scanned ones.
+    let mut s = summary(999, "shop.acme.test", "GET", "/extra", 200, MimeKind::Html);
+    s.port = 8443;
+    t.tree.on_added_with(&s, Instant::now(), None);
+    t.surface_refresh();
+    select(&mut t, "shop.acme.test");
+    let mut a = lens_app(t, 160, 45);
+    // The engine's answer lists the scanned services only (the asset
+    // store), as the old card builds it.
+    land(&mut a, |_| Card {
+        node: NodeId::Host("shop.acme.test".into()),
+        sections: vec![sec(
+            SectionKind::Services,
+            vec![
+                CardRow::Node {
+                    node: NodeId::Service {
+                        host: "shop.acme.test".into(),
+                        port: 443,
+                    },
+                    label: "443  https".into(),
+                    detail: "nginx".into(),
+                    note: None,
+                },
+                CardRow::Node {
+                    node: NodeId::Service {
+                        host: "shop.acme.test".into(),
+                        port: 22,
+                    },
+                    label: "22  ssh".into(),
+                    detail: "OpenSSH".into(),
+                    note: None,
+                },
+            ],
+            Some(Count::Exact(2)),
+        )],
+    });
+    let l = lines(target(&a));
+    let texts: Vec<String> = l.iter().map(text_of).collect();
+    assert!(texts.iter().any(|t| t.contains("443  https")), "{texts:?}");
+    assert!(
+        texts
+            .iter()
+            .any(|t| t.contains("8443") && t.contains("not scanned")),
+        "the traffic-only sibling stays listed: {texts:?}"
+    );
+    assert!(
+        l.iter()
+            .any(|l| matches!(l, Line::Rule { title: "Services", count: Some(c), .. } if c == "3")),
+        "the count covers the merge: {texts:?}"
+    );
 }
 
 /// QA-2263: whatever the engine answers, the card is never blank.
@@ -1855,11 +2281,11 @@ fn the_traffic_row_counts_like_the_tree() {
             None,
         )],
     });
+    // MAP-E2: the action row's `Traffic` is that row now; the card does
+    // not repeat it, with any count.
     let texts: Vec<String> = lines(target(&a)).iter().map(text_of).collect();
-    assert!(
-        texts.iter().any(|t| t == "these 4 requests in Traffic"),
-        "{texts:?}"
-    );
+    assert!(!texts.iter().any(|t| t.contains("in Traffic")), "{texts:?}");
+    assert!(a.screen().contains("Traffic"), "{}", a.screen());
 }
 
 /// MAP-03 (CONV-05): `Enter` on an import row unfolds its whole command

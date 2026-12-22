@@ -1,6 +1,5 @@
 ---
 source: crates/hexe-tui/src/shell/context_ui_tests.rs
-assertion_line: 158
 expression: out
 ---
 Dashboard:
@@ -35,10 +34,10 @@ Transmuter:
  Transmuter │ Intercept off  1:1   F8 mode · ^G go to · ^P palette · M-; menu   
 120x40:
  Transmuter ▾ │ panels  recipe                                                                                          
- Transmuter › Input │ Intercept off  Ln 1, Col 1 · 0/0 B         F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu   
+ Transmuter › Input │ Intercept off  Ln 1, Col 1 · offset 0      F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu   
 200x60:
  ◆               │ Transmuter ▾ │ panels  recipe                                                                                                                                                        
- Transmuter › Input │ Intercept off  Ln 1, Col 1 · 0/0 B                                                                                         F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu   
+ Transmuter › Input │ Intercept off  Ln 1, Col 1 · offset 0                                                                                      F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu   
 60x16:
  Transmuter ▾ │ panels  recipe                              
  Transmuter │ Intercept off  1:1         F8 mode · ^G go to 

@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/app_entity_edit_tests.rs
-assertion_line: 87
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                            
+ intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
  ◆               │ proxy ▾   / filter…            2xx 3xx 4xx 5xx  static scope │                                                                               
                  │                                                              │─ Request ─────────────────────────────────────────────────────────────────────
 ▸ Traffic      – │                                                              │                                                                               
@@ -13,11 +12,11 @@ expression: app.screen()
   Signals      0 │                                                              │                                                                               
   Jobs         0 │                                                              │                                                                               
                  │                                                              │                                                                               
+  Bench          │                                                              │                                                                               
+  Recast       0 │                                                              │                              No request selected                              
+  Ritual       0 │                                                              │                             Select one in Traffic                             
+  Scanner      0 │                                                              │                         Ctrl+R Recast · Alt+I Ritual                          
                  │                                                              │                                                                               
-  Bench          │                                                              │                              No request selected                              
-  Recast       0 │                                                              │                             Select one in Traffic                             
-  Ritual       0 │                                                              │                         Ctrl+R Recast · Alt+I Ritual                          
-  Scanner      0 │                                                              │                                                                               
                  │                              ┏ Tags · shop.acme.test ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                
                  │                              ┃ ▸ login-flow                                      [ Remove ] ┃                                                
                  │                              ┃   prod                                                       ┃                                                
@@ -39,12 +38,12 @@ expression: app.screen()
                  │                                                              │                             No response selected                              
                  │                                                              │                             Select one in Traffic                             
                  │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
+                 │                                                              │                                                                               
   Apprentice   0 │                                                              │                                                                               
   ○ off          │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-  Proxy          │                                                              │                                                                               
-  ○ 127.0.0.1    │                                                              │                                                                               
-    :8080        │                                                              │                                                                               
-  Intercept off  │                                                              │                                                                               
  Traffic › Tags │ Intercept off                                                                                                Enter add · Tab next · Esc close

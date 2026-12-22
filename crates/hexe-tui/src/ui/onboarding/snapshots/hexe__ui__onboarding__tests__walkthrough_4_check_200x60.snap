@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/ui/onboarding/tests.rs
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                                                                    
+ intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0 
  ◆               │ proxy ▾   / filter…            2xx 3xx 4xx 5xx  static scope │                                                                                                                       
                  │                                                              │─ Request ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 ▸ Traffic      – │                                                              │                                                                                                                       
@@ -12,11 +12,11 @@ expression: app.screen()
   Signals      0 │                                                              │                                                                                                                       
   Jobs         0 │                                                              │                                                                                                                       
                  │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
   Bench          │                                                              │                                                                                                                       
   Recast       0 │                                                              │                                                                                                                       
   Ritual       0 │                                                              │                                                                                                                       
   Scanner      0 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
                  │                                                              │                                                  No request selected                                                  
                  │                                                              │                                                 Select one in Traffic                                                 
                  │                                        ┏ First-run walkthrough · 4 of 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓Alt+I Ritual                                              
@@ -53,12 +53,12 @@ expression: app.screen()
                  │                                                              │                                                                                                                       
                  │                                                              │                                                                                                                       
                  │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
   Apprentice   0 │                                                              │                                                                                                                       
   ○ off          │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-  Proxy          │                                                              │                                                                                                                       
-  ● 127.0.0.1    │                                                              │                                                                                                                       
-    :8080        │                                                              │                                                                                                                       
-  Intercept off  │                                                              │                                                                                                                       
  Traffic › First-run walkthrough │ Intercept off

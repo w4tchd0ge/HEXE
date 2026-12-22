@@ -31,6 +31,6 @@ expression: "render_annotated(&mut e, 72, 16)"
  14
     · 1-3 muted
 
-Ln 1, Col 1 · 0/249 B                           Multipart · ascii · CRLF
-    · 0-2 muted | 3-5 muted | 6-9 muted | 10-11 muted | 12-13 muted | 14-19 muted | 20-21 muted | 48-57 muted | 58-59 muted | 60-65 muted | 66-67 muted | 68-72 muted
+Ln 1, Col 1 · offset 0                          Multipart · ascii · CRLF
+    · 0-2 muted | 3-5 muted | 6-9 muted | 10-11 muted | 12-13 muted | 14-20 muted | 21-22 muted | 48-57 muted | 58-59 muted | 60-65 muted | 66-67 muted | 68-72 muted
 cursor at (4, 0)

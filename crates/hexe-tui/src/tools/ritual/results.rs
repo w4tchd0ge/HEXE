@@ -167,14 +167,8 @@ impl Early {
     }
 }
 
-/// Sort direction.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum SortDir {
-    /// Smallest first.
-    Asc,
-    /// Largest first.
-    Desc,
-}
+/// Sort direction (the one every table shares).
+pub use hexe_core::tree::SortDir;
 
 /// The results of one attack and how they are shown.
 #[derive(Debug, Clone)]

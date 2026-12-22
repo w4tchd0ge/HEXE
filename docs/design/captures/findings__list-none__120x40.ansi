@@ -1,15 +1,15 @@
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    [0m
+[4m intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 [0m
 [1;7m Findings [0m▾                                                                                                  [0m[1m5[0m findings [0m
 ━[0m[1m ▸ Findings[0m · 5[0m[1m [0m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Detail · F-5 · v1 ───────────────────────────────────────[0m
  / filter                                                   │ [0m[7mTitle       [0m[1;7mMissing HSTS header[0m[7m                           [0m
  crit high med low info none                                │ Status       Draft  Confirmed [0m[1m[False positive][0m Fixed      [0m
  draft conf fp fixed retest                                 │ Severity     None  Info [0m[1m[Low][0m Medium  High  Critical      [0m
-   [0m[1m#▼    [0m [0m[1mSev     [0m [0m[1mStatus        [0m [0m[1mTitle               [0m [0m[1mCVSS[0m │ CVSS 4.0    not set · Enter sets one                      [0m
- [0m[7m▸ F-5    Low      False positive Missing HSTS header       [0m│ Asset       shop.test                                     [0m
-   F-4    [0m[1;4mCritical[0m Retest         Default credentials…      │             + add asset                                   [0m
-   F-3    [0m[1;4mCritical[0m Draft          SQL injection in lo…  9.3 │             + add reference                               [0m
-   F-2    [0m[1mMedium  [0m Confirmed      Reflected XSS in se…      │ Tags        none                                          [0m
-   F-1    Info     Draft          Verbose error page …      │ Description empty · Enter writes it                       [0m
+ [0m[1m  #▼     Sev      Status         Title                CVSS [0m│ CVSS 4.0    not set · Enter sets one                      [0m
+ [0m[1;7m▸[0m[7m F-5    [0m[1;7mLow     [0m[7m False positive Missing HSTS header      [0m │ Asset       shop.test                                     [0m
+ [0m[1m [0m F-4    [0m[1mCritical[0m Retest         Default credentials…      │             + add asset                                   [0m
+ [0m[1m [0m F-3    [0m[1mCritical[0m Draft          SQL injection in lo…  9.3 │             + add reference                               [0m
+ [0m[1m [0m F-2    [0m[1mMedium  [0m Confirmed      Reflected XSS in se…      │ Tags        none                                          [0m
+ [0m[1m [0m F-1    [0m[1mInfo    [0m Draft          Verbose error page …      │ Description empty · Enter writes it                       [0m
                                                             │ Risk        empty · Enter writes it                       [0m
                                                             │ Remediation empty · Enter writes it                       [0m
                                                             │                                                           [0m

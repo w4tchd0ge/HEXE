@@ -1,4 +1,4 @@
-# Hexglass: shortcuts and the HEXE menu (BX3), scope and intercept from the browser (BX4), send to HEXE (BX5)
+# Hexglass: shortcuts and the HEXE menu (BX3), scope and intercept from the browser (BX4), send to HEXE (BX5), capture state (BX6), canary sightings and Oracle pairing (BX7)
 
 Owner: ux-engineer. Design: `docs/design/hexglass.md` rev. 3 (§7 is binding, §13 confirmed).
 Mirrors `docs/ux/shell.md` L20 (`shell.go_menu`). Lens shell only (rule 11). Keys are never
@@ -25,6 +25,21 @@ menu's `Send to Recast` / `Send to Ritual` send a link (a GET template) or the f
 clicked field (built as the browser would encode it) or the page; `Show in Traffic` selects
 the page's row. **Nothing is ever sent** (rule 9); the tab says where it came from.
 
+**Scope of BX6** (§9; design capability 3, D4, G4). Live: the Capture state… row `p` with its
+three choices (keys and digests / also values / save as credential), the context menu's
+`Capture state`, `Capture values` and `Save as credential`, the `capture.state` and
+`credential.offer` verbs, the browser-observation store, what lands in the Map (cookies,
+client storage, never-requested endpoints) and the toasts. **A capture is always the user's
+explicit act on an in-scope page; nothing is read or kept on page load.**
+
+**Scope of BX7** (§10; design capabilities 4 and 5, G5, G6). Live: the Watch canaries row `w`
+(per site, **off until the user turns it on**, in scope only), the first content scripts (sink
+hooks in the page's world, a relay in the isolated world; the list of canaries stays in the
+worker), `canary.watchlist`, `canary.sighting`, `event.canary_changed`, the sightings store, the
+`browser DOM` view of Signals › canary with the page link, pairing a canary with an Oracle
+payload (`canary.toml` `oast`), the self-trigger guard and the one finding draft the user makes
+from a paired sighting. **A sighting reports; nothing sends, and no finding is filed on its own.**
+
 ## 1. The popup = the HEXE menu
 
 ### 1.1 Layout (real size)
@@ -41,8 +56,8 @@ borders while it is the only thing focused (always).
 │   Held     2              h  │   Ritual             this page                i  │
 │   Map      this host      m  │   Intercept          on · off forwards 2      n  │
 │   Findings 3              f  │   Add to scope       asks in HEXE             d  │
-│   Signals  1              s  │   Capture state…     not yet · BX6            p  │
-│   Jobs     0              j  │   Watch canaries     not yet · BX7            w  │
+│   Signals  1              s  │   Capture state…     keys and digests         p  │
+│   Jobs     0              j  │   Watch canaries     off                      w  │
 │   Apprentice 2            a  │   Settings                                    e  │
 ├──────────────────────────────┴──────────────────────────────────────────────────┤
 │ Alt+G menu · Alt+T intercept · Alt+R Recast · Alt+A scope        letter · Esc   │
@@ -69,6 +84,10 @@ borders while it is the only thing focused (always).
   is an http(s) page, nothing otherwise (the row still opens the lens, unfiltered). BX5: once
   HEXE found the page's history row (§8.1), Traffic reads `this page`, and Recast and Ritual read
   `this page`, or `1 of N` when N identical requests fall in the window (the closest is used).
+  BX6: Capture reads `keys and digests` (what its first choice sends); nothing is read from
+  the page before the row runs. BX7: Watch reads `off`, `on · this site` or `on · N seen`
+  (§10.1); an in-scope site is on by default while HEXE has an active canary (§10), and
+  turning it back on watches from the next load.
 - **Footer.** Left: the live keys (§3.4). Right: `letter · Esc`. Footer line 2 (only when
   needed, `aria-live`): the result text (§1.4).
 
@@ -131,7 +150,8 @@ traffic`, `link-local address`; a page refused **as out of scope** stays enabled
 the fix) · for Recast and Ritual (BX5, §8.2): `refused · not recorded` (the listener refused the
 page: there is no row) · `out of scope` (excluded, or out of a non-empty scope) · `not recorded
 · reload the page` (HEXE has no row in the window: a cached or restored page made no request) ·
-`out of scope` (Capture, BX6) · `no canaries` (Watch, BX7). **Intercept is HEXE-wide, not a page row** (BX4): it works on `http://hexe/` and
+`out of scope` (Capture, BX6: any page that is not `in scope` by `scope.check`, an empty
+scope included; adding the host is the fix) · `out of scope`, `no canaries` (Watch, BX7, §10.1; a watched site can always be switched off). **Intercept is HEXE-wide, not a page row** (BX4): it works on `http://hexe/` and
 on non-web pages too. Lens rows and Settings are never disabled by the page.
 
 ### 1.6 Look
@@ -165,7 +185,8 @@ letters; they are not runnable in the TUI (§3.3).
 | Recast `r` / Ritual `i` | `recast.open` / `ritual.open` `{history_id, provenance}` | `recast.switch_to` + preloaded tab (`AppRequest::SendFromBrowser`) / Ritual the same | 5 |
 | Intercept `n` | `intercept.set {on: !now}` | `ToggleIntercept` (the `Ctrl+T` path, §5.1) | 4 |
 | Add to scope `d` | the D9 choice, then `scope.add_host {host, subdomains}` | `AppRequest::IncludeHostFromBrowser` (Target's confirm + undo, §5.3) | 4 |
-| Capture `p` / Watch `w` | `capture.state` / canary watch | later | 6 / 7 |
+| Capture `p` | the §9.2 choice, then `capture.state {origin, page_url, values, cookies, storage, endpoints}` or `credential.offer {origin, from, name, value}` | none for a capture (the engine records; the app toasts and the Map reloads); `AppRequest::CredentialFromBrowser` for a credential (Target › Credentials, the add form prefilled, §9.5) | 6 |
+| Watch `w` | the worker's own switch for the site (§10.1): registers or unregisters the content scripts; `canary.watchlist` on turning on | none (nothing in HEXE changes; sightings arrive as `canary.sighting`) | 7 |
 
 ### 1.8 The toolbar badge (BX4, D14)
 
@@ -197,7 +218,7 @@ like `shell.go_menu` rows (go to the lens, keep its tabs, cursor and view), plus
 | held | none | Held (its own empty state when nothing is held) |
 | map | `{host}` | Map, the tree expands to that host entity and selects it (the `graph.pivot` target). A host not in the graph opens Map unmoved and the toast says `not mapped yet`. **A jump never creates an entity** |
 | findings, jobs, apprentice | none | that lens |
-| signals | none (BX7 adds sightings) | Signals |
+| signals | none (BX7: sightings are Signals › canary's `browser DOM` view, §10.6) | Signals |
 | settings | none | Settings |
 
 ### 2.2 The toast
@@ -271,7 +292,8 @@ scope`, and `… › Traffic` … `… › Settings`, category `Proxy` (as the o
 actions), chord shown with the suffix `(in the browser)`. These rows are **not runnable**: Enter
 explains in a toast (`Press {glass.menu} inside HEXE's browser`; with no chord, `Open the menu
 from HEXE's browser toolbar`). Not running a TUI action avoids a second meaning for the same
-name. Agent exposure: `Never` (they only describe keys).
+name. Agent exposure: `Never` (they only describe keys). BX6 adds no row: `HEXE's browser ›
+Capture state…` (`glass.row.capture`) and its letter `p` exist since BX3.
 
 ### 3.4 How a changed key reaches the browser
 
@@ -310,9 +332,15 @@ with the reason in the title, not hidden, so the right-click always explains its
 | `Send to Recast` | page, frame, link, form field (`editable`) | BX5 (§8): a **link** → GET template; a click **in a form field** → that form; else the page's (frame's) own request. Badge `✓` 2 s, `!` when it could not |
 | `Send to Ritual` | the same | the same, into Ritual |
 | `Add host to scope` | page, link (the link's host) | live since BX4: `scope.add_host {host, subdomains: false}`, the exact host (parents and wildcards are the popup's D9 choice); badge `?` for 2 s while HEXE asks, `!` on an error |
+| `Capture state` | page, frame | BX6 (§9): keys and digests of the clicked frame's document; badge `✓` 2 s on `recorded`, `!` on an error (out of scope included) |
+| `Capture values` | page, frame | BX6: the same with the values (the second explicit choice, D4); badge `✓` / `!` |
+| `Save as credential` | page, frame | BX6 (§9.5): the page's best token to HEXE's credential form, which asks; badge `?` 2 s while HEXE asks, `!` when the page has no token or on an error |
 
 On `http://hexe/` or a non-http(s) page the parent shows one disabled child `HEXE's page` /
-`not a web page`. While the bridge is down every child reads `not connected`.
+`not a web page`. While the bridge is down every child reads `not connected`. The three capture
+children follow the active tab's `scope.check` (asked again when the tab, its URL or the scope
+generation changes): anything but `in` disables them as `Capture state · out of scope`. A frame
+of another origin is checked by HEXE when the item runs: `out_of_scope`, badge `!`.
 
 ## 5. Intercept and scope from the browser (BX4)
 
@@ -438,8 +466,9 @@ The worker admits a message only through `background/origin.js`'s `Gate`: the po
 (`call` with one of `hexe.go`, `intercept.set`, `scope.add_host`, `scope.check`), a command and
 a context-menu click. Any runtime message or port from a content script or page that asks for
 anything else, a forged `{type: "intercept.set"}` included, is dropped and counted; the popup's
-footer shows a muted `refused N messages from pages` when N > 0. No content script exists yet
-(BX6/BX7 add them), so today a page's `postMessage` reaches nothing at all.
+footer shows a muted `refused N messages from pages` when N > 0. BX7 adds the first content
+scripts (§10.3), only on sites the user watches: the relay passes `canary.sighting` and nothing
+else; a page that makes it carry another type is dropped and counted.
 
 ## 6. Tree schema (rule 10)
 
@@ -505,6 +534,40 @@ and the kind only). **Agent surface:** `recast.open`, `ritual.open`, `traffic.sh
 nothing. Tree snapshot `tree__recast__from-browser`; cell snapshots `glass_send_recast`
 (80×24, 200×60) and `glass_send_ritual` (80×24).
 
+BX6 (capture state, §9). The Map is not on the tree yet (ST5 ports it), so its additions are
+specified here for that port and covered today by the Map's cell snapshots; the toasts are
+existing `Alert`s and the credential form is Target's existing `Add credential` dialog:
+
+```text
+# The card of a port (a service row selected in the Map), sections as drawn:
+EntityRef(port) «shop.example:443»
+├─ Section "Cookies" N                                     (EntitySectionKind::PortCookies)
+│   └─ ListItem «sid» {map.drill}                          Origin::Target (cookie name)
+│        Value «from the browser · HttpOnly · Secure · ab12cd34» Origin::Hexe
+│        Value «•••• (32)» [masked] {map.reveal_value}     Origin::Target, only after Capture values
+├─ Section "Client storage" N  (new, BX6)                 (EntitySectionKind::ClientStorage)
+│   └─ ListItem «local · token» [disabled=«captured from HEXE's browser»]   Origin::Target (key)
+│        Value «1.2 KiB · JWT · 9f2c11aa»                  Origin::Hexe (size, shape, digest)
+│        Value «•••• (812)» [masked] {map.reveal_value}    Origin::Target, only after Capture values
+└─ …
+# The Map's tree: a path the page named and nobody requested
+TreeItem «/api/orders» [unseen] «found by browser»         Origin::Target (path)
+Alert «From the browser · captured · shop.example · 3 cookies · 4 keys · 12 endpoints»
+Dialog "Add credential" (Target › Credentials)            label, kind Token, hosts prefilled;
+                                                          the secret masked; {dialog.confirm} saves
+```
+
+No new node kind and no `HitTarget` kind: storage rows are card rows (`Line::Row` with a
+`Mask`, the existing reveal), the unseen path is the existing discovered-row machinery with the
+source `browser`. Target-controlled text: cookie names, storage keys, paths, values. **Agent
+surface:** `capture.state` and `credential.offer` are bridge verbs with no `Action` an agent can
+call; an agent reading the world sees cookie and storage **names, sizes, digests and the JWT
+flag**, and a value only where the operator chose `Capture values` (masked in the card as
+traffic cookie values are); nothing in the tree starts a capture, and the credential dialog's
+Save stays out of the agent surface like every dialog that writes a secret. Snapshots:
+`glass_capture_card` (the port card with Cookies and Client storage, 80×24 and 200×60),
+`glass_capture_unseen` (the never-requested path row); no tree snapshot until ST5 ports the Map.
+
 ## 7. Tests
 
 `node --test`: letter-in-name highlight and the key-cell fallback; row state for each §1.5
@@ -539,6 +602,24 @@ window, ≤ 5, refused with `why`, excluded, no browser, bad bodies), `recast.op
 `busy`), `traffic.show`, "every type gets a reply", and that history does not grow; through
 the whole app: the preloaded tab with its line (insta, tree snapshot), Ritual's title,
 Traffic selected, `busy` under a dialog, a late send dropped. Manual: design §12 BX5.
+
+BX6: `node --test` for the capture body builder (cookies with HttpOnly, digests, sizes, the
+JWT flag, the values only with the choice, caps, endpoints from resources, forms and links, no
+fragments, http(s) only), the page reader (self-contained for `executeScript`, a clobbered
+form, a hostile return value reduced to data), the token pick for Save as credential, the
+`recorded` and error texts, the Capture row (`out of scope` reason, detail, the three choices)
+and the context items, and R3-1 (a page cannot pass `capture.state` or `credential.offer`
+through the `Gate`; what the page reader returns can never pick a verb). Rust: the parser of
+the untrusted body (unit cases for every field, a proptest: never a panic, caps hold, no value
+kept without `values`); the store (scope filtering, digests vs values, per-origin replace,
+endpoint union and caps, eviction, persistence across a reopen, a corrupt file set aside); the
+graph feed (`Param(Cookie)` under the port's root endpoint with `Provenance` `browser`, the
+`ClientStorage` component, endpoints `Discovered` by `browser`, idempotent on a re-sync); the
+handler's `capture.state` and `credential.offer` (in scope only, `recorded {…,
+dropped_out_of_scope}`, every bad body, no project, `busy` for the credential, "every type
+gets a reply"); through the whole app: the toast, the Map card's two sections (insta), the
+never-requested path, the prefilled credential form that saves only on confirm, and the world
+after a project reopen. Manual: design §12 BX6.
 
 ## 8. Send to HEXE (BX5)
 
@@ -594,7 +675,7 @@ all three answer `busy` and nothing opens (§2.3); a send that arrives after the
   `http(s)` only (`javascript:`, `mailto:` are not offered: the badge shows `!`).
 - **Form** (`recast.open {form: {action, method, enctype, fields}}`): the extension reads the
   form **of the field the user right-clicked** (else the page's only form) with one
-  `chrome.scripting.executeScript` in that frame, started by the click; `FormData` gives the
+  `chrome.scripting.executeScript` in that frame, started by the click; walking the form's controls (never `FormData`, which fires the page's `formdata` event, QA-2992) gives the
   fields in document order as the browser would submit them (no submitter button). HEXE builds
   (`bridge::template`, WHATWG encoding): **GET** replaces the action's query with the
   urlencoded fields; **POST** `application/x-www-form-urlencoded` (also any unknown enctype),
@@ -631,6 +712,500 @@ make the origin untrue). Ritual's Template pane title names the kind only (§6).
   `tabs` and `<all_urls>` (design §6); BX5 uses them and adds nothing (no `activeTab`, no
   `webRequestBlocking`, no `debugger`). Decision in `docs/design/decisions.md`.
 
+## 9. Capture state (BX6, G4, D4)
+
+**Rule: the user captures, HEXE records, nothing sends.** A capture reads the page only when
+the user picks a capture choice (the popup's `p` row, or a context-menu item), only on an
+in-scope page, and records it in HEXE's browser-observation store. There is no content script
+and no buffer filled on page load: the page is read by a one-shot `executeScript` started by
+that choice (§9.7). Nothing is sent to a target and the scope never changes (`capture.state`
+and `credential.offer` are bridge verbs with `sends_to_target() == false`).
+
+### 9.1 What a capture reads (worker, `background/capture.js`)
+
+| Part | How | Kept by default | With `Capture values` |
+|---|---|---|---|
+| Cookies | `chrome.cookies.getAll({url})` for the captured document's URL (BX2's `cookies` permission: **HttpOnly included**) | name, size, SHA-256 of the value, `HttpOnly`, `Secure` | + the value |
+| `localStorage`, `sessionStorage` | read in the page's frame by the one-shot script; hashed in the worker (WebCrypto, so a plain-http page works too) | per key: the key, the value's size, SHA-256, a JWT-shape flag | + the value |
+| Endpoints | the page's resource timing (`fetch`, `xmlhttprequest`, `beacon` entries), form actions (through `HTMLFormElement`'s getter: a field named `action` cannot clobber it), links (`a`/`area` `href`) and the document's own URL | the URL (no fragment) and how it was named: `fetch`, `xhr`, `form`, `link`, `page` | the same |
+
+Caps (worker and HEXE alike): 64 cookies (name ≤ 256 B, value ≤ 4 KiB), 128 keys per storage
+area (key ≤ 256 B, value ≤ 16 KiB; a longer value is hashed whole and its value left out with
+`value_omitted`), 512 endpoints of ≤ 2 KiB, values ≤ 256 KiB in all. Only http(s) URLs leave
+the page reader.
+
+Hardening (BX6 review, 2026-12-19):
+
+- **Only the checked document is read.** The worker asks `scope.check` on the frame's URL,
+  then reads that frame's document (by `documentId` where the browser has one, else the frame
+  id); **what the reader returns must be on the origin that was checked**, else nothing is
+  sent and the footer says `! the page changed while reading · try again` (`navigated`).
+  The body's `page_url` is the URL actually read, and HEXE checks the scope on it again.
+- **Frame budget.** The serialized body stays under 896 KiB (HEXE takes frames of 1 MiB):
+  endpoints are dropped from the end first, then values (marked `value_omitted`); the footer
+  says how many (` · 40 endpoints left out (size)`, ` · 3 values left out (size)`). A frame over
+  1 MiB is never sent: the worker's bridge refuses it at once with `too_large`
+  (`! too much to capture · try Keys and digests`) instead of waiting for an answer.
+- **Broken strings.** A name, key or URL with a lone UTF-16 surrogate is skipped, a value with
+  one has it replaced by U+FFFD (the size and digest are what TextEncoder gives); both are
+  counted (` · 2 broken strings fixed or skipped`). HEXE's decoder makes such an escape U+FFFD
+  too and, when a frame still does not parse, names its id in the error, so a caller never
+  waits for a timeout.
+- **DOM clobbering.** The reader calls `Document.prototype`'s `forms` getter and
+  `querySelectorAll` on the document, so `<img name="querySelectorAll">` cannot make it throw;
+  the whole read is inside one `try` and returns what it got. The JWT flag is three base64url segments, the first starting `eyJ` (a
+`Bearer ` prefix is skipped); it says "looks like a JWT", nothing more.
+
+### 9.2 The choices (D4)
+
+The `p` row opens a choice in the popup, the same list as Add to scope's (§5.2: digit, `Enter`,
+click, `Esc` back):
+
+```
+┌ HEXE · acme · shop.example · in scope · Intercept off ─────────────────────────┐
+│ Capture state · this page                                                      │
+│ ▸ 1  Keys and digests     cookies, storage keys, endpoints · no values         │
+│   2  Also values          cookie and storage values too · kept in HEXE         │
+│   3  Save as credential…  a token of this page · asks in HEXE                  │
+├────────────────────────────────────────────────────────────────────────────────┤
+│ digit or Enter picks · Esc back                                                │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+- **1 Keys and digests** (focused, the default): `capture.state` with `values: false`.
+- **2 Also values**: the second, separate explicit choice; `values: true`. Its detail says the
+  values are kept in HEXE (in the project, owner-only file).
+- **3 Save as credential…**: §9.5. Nothing is recorded in the store.
+- The context menu's three items are the same three choices, each one click.
+
+Storage **keys, sizes, SHA-256 and the JWT flag are captured by default; values are not.** A
+value reaches the credential store only through Save as credential, which asks in HEXE (D4).
+
+### 9.3 The wire
+
+```
+{ "v": 1, "id": 21, "type": "capture.state",
+  "body": { "origin": "https://shop.example", "page_url": "https://shop.example/cart",
+            "values": false,
+            "cookies": [ {"name": "sid", "size": 32, "sha256": "ab12…", "http_only": true, "secure": true} ],
+            "storage": { "local":   [ {"key": "token", "size": 812, "sha256": "9f2c…", "jwt": true} ],
+                         "session": [] },
+            "endpoints": [ {"url": "https://shop.example/api/orders", "how": "fetch"} ] } }
+→ { "v": 1, "re": 21, "type": "recorded",
+    "body": { "cookies": 1, "storage_keys": 1, "endpoints": 12, "values": false,
+              "dropped_out_of_scope": 2 } }
+```
+
+- `origin`: an absolute http(s) origin (no path, query or fragment), else `bad_body origin`.
+- `page_url`: **required**, the http(s) URL of the document the browser read, on that origin
+  (else `bad_body page_url`). It must be **in scope** (an include rule takes it and no exclude
+  does; an empty scope holds nothing here, unlike Send), else `error out_of_scope` and nothing
+  is recorded. The scope is checked on the page, not the origin's root, so a path include
+  (`https://shop.example/app/`) takes a page under it and a path exclude refuses one, in HEXE
+  as well as in the extension.
+- `cookies` ≤ 64: `name` 1–256 B (a cookie-name token: no `=`, `;`, space or control), `size`,
+  `sha256` (64 lowercase hex), `http_only`, `secure` (booleans, default false); `value` ≤ 4 KiB
+  only with `values: true`: a `value` in a capture without it is `bad_body cookies` (the
+  default never carries values, so a broken or forged worker cannot sneak one in).
+- `storage.local` / `storage.session` ≤ 128 each: `key` 1–256 B, `size`, `sha256`, `jwt`,
+  `value` ≤ 16 KiB only with `values: true`, `value_omitted` (boolean).
+- `endpoints` ≤ 512: `url` absolute http(s) ≤ 2 KiB, `how` one of `fetch`, `xhr`, `form`,
+  `link`, `page`. A URL HEXE cannot file (not http(s), user info, a host name it does not
+  take) is skipped, not refused: a page's oddity does not lose the capture. Each is checked against the scope as the origin is: out of scope it is
+  counted in `dropped_out_of_scope` and **never stored**.
+- Values ≤ 256 KiB in all, else `too_large`. Unknown fields are ignored. The worker keeps the
+  whole frame under 1 MiB (§9.1).
+- `no_project` without a project. Every error is logged HEXE-side; "every type gets a reply"
+  covers both new types. A capture needs no answer from the UI, so it is never `busy`.
+
+### 9.4 What lands where in HEXE (G4)
+
+The **browser-observation store** (`<project>/browser-observations.json`, owner-only, written
+atomically off the UI thread) keeps one entry per origin: the latest capture's cookies and
+storage (a new capture **replaces** them: what the user captured last is what HEXE shows) and
+the union of the endpoints seen on it (≤ 512 per origin), with the capture time, the captured
+page's path and whether values were kept. At most 64 origins; the one captured longest ago goes
+first. **A reopened file is untrusted**: the caps, the values rule (a value only on a row whose
+capture kept values) and the 64-origin cap are applied again and what fails is dropped (counts
+logged, never values). **The Map reads it through the current scope**: an origin's cookies and
+storage while its captured page is in scope, its endpoints that are in scope; the world and the
+Map's extras read it off the UI thread (the UI thread only clones the store's handle). The example
+project's temporary directory takes its captures with it (design D13). The world folds the
+store in like its other sources (`graph::feed::browser`), on every capture and every rebuild:
+
+- **Cookies** → `Param(Cookie)` under the port's root endpoint `(*, "/")`: the **same natural
+  key as traffic**, so a cookie traffic carried and the browser captured is one node. Stamped
+  `Provenance {browser}` (no `Seen`: the browser did not send a request) and a
+  `BrowserCookie` component (size, digest, `HttpOnly`, `Secure`, the value only after Capture
+  values). The port card's **Cookies** section lists it: `sid   in 4 requests · browser ·
+  HttpOnly`, or `sid   from the browser · HttpOnly · Secure · ab12cd34` when only the browser
+  saw it; a captured value is masked (`•••• (32)`) until `{map.reveal_value}`.
+- **Storage** → a `ClientStorage` component on the port entity, drawn as the card's **Client
+  storage** section, one row per key: `local    token     1.2 KiB  JWT  9f2c11aa`, the value
+  masked when kept. Rows are selectable (for the reveal) and run nothing (`Enter` says
+  `captured from HEXE's browser`).
+- **Endpoints** → the Map's discovered machinery with the source `browser` (the extras read the
+  store beside the asset tables; the world gets `Discovered {source: browser}` endpoints): a
+  path the page named that no request reached shows as a **never-requested** row,
+  `unseen · browser`, with `Found by  browser` on its card. Endpoints are filed under `GET` (a
+  capture records no method), like the tools' discovered URLs.
+
+### 9.5 Save as credential (D4)
+
+The worker reads the page as for Capture values, picks **one** token (the first JWT-shaped
+storage value, else a JWT-shaped cookie, else a cookie or key whose name says `token`, `auth`,
+`session`, `sid`, `jwt`, `bearer`, `apikey` or `access` with a value of 8 characters or more)
+and sends `credential.offer {origin, page_url, from: cookie|local|session, name, value}` (the value 1–2048
+characters with no control character: what the form's field holds, so it is never cut; a longer
+token is not offered).
+None found: nothing is sent; the footer (or badge `!`) says `no token on this page`.
+
+HEXE checks the page (`page_url`, required, on the origin) is in scope, then (unless something `Esc` would close is open: `busy`)
+opens **Target › Credentials' Add credential form**, prefilled: Label `<name> · <host>`
+(cleaned, cut), Kind `Token`, Hosts `<host>`, the secret (masked, never shown). The form is the
+question: **nothing is saved until the operator saves it**; `Esc` drops it and the secret with
+it. The reply is `pending_operator {name}` once the form is open; the popup says `Asked in
+HEXE · save it there`. The store and the world never hold a value that came this way.
+
+### 9.6 Toasts and popup answers
+
+| Event | Popup footer / badge | HEXE toast |
+|---|---|---|
+| `recorded` | `Captured · 3 cookies · 4 keys · 12 endpoints` (+ ` · 2 out of scope` when > 0); badge `✓` 2 s; the popup closes after 600 ms | `From the browser · captured · shop.example · 3 cookies · 4 keys · 12 endpoints` (+ ` · 2 out of scope`, + ` · values`) |
+| `recorded`, values | `Captured with values · …` | `… · values` |
+| `pending_operator` (credential) | `Asked in HEXE · save it there`; badge `?` | the form opens; its save toasts `Credential saved · <label>` as ever |
+| no token | `! no token on this page`; badge `!` | — |
+| `out_of_scope` | `! out of scope · add the host first`; badge `!` | — |
+| `busy` (credential only) | `! HEXE is busy · close its dialog first` | — |
+| the page could not be read (a `chrome://` frame, a crashed tab) | `! could not read this page`; badge `!` | — |
+| the frame navigated off the checked origin while it was read | `! the page changed while reading · try again`; badge `!` | — |
+| the body would be over 1 MiB even without endpoints and values | `! too much to capture · try Keys and digests`; badge `!` | — |
+| endpoints, values or broken strings left out | `Captured · … · 40 endpoints left out (size)` (` · 3 values left out (size)`, ` · 2 broken strings fixed or skipped`) | as `recorded` |
+
+The host in the toast is the origin's host, page-reported text: escaped and cut in the middle
+like `From the browser · Map › …` (§2.2).
+
+### 9.7 What a page cannot do (R3-1), and permissions
+
+- `capture.state` and `credential.offer` leave the worker only on the popup's port (a
+  `capture` message naming the choice) or a context-menu click; both are control verbs in
+  `origin.js` and `RequestType::is_control`. A content script or page that sends either (or
+  `capture.buffer` dressed as one) is dropped and counted by the `Gate`.
+- The page reader is a function the **worker** injects after the user's choice; it returns
+  plain data, which the worker reduces to the fields above (strings cut, unknown fields
+  dropped) before it builds the body itself. Whatever the page puts in the DOM can change the
+  data, never which verb is sent or whether one is.
+- `capture.buffer` stays unused; BX7's content scripts (§10.3) relay only `canary.sighting`.
+- **No new permission**: `cookies`, `scripting`, `tabs` and `<all_urls>` are BX2's (design §6);
+  no `activeTab`, no `webRequestBlocking`, no `debugger`. Decision in
+  `docs/design/decisions.md`.
+
+## 10. Watch canaries (BX7, G5, G6)
+
+**Rule: watching is on by default for in-scope sites while HEXE has an active canary**
+(design §6 and §13.1, confirmed by the user 2026-12-13 and again 2026-12-19). When a tab's
+top frame navigates to a site (origin) that is in scope while the project has at least one
+active canary, Hexglass registers its two content scripts for that site's pages. The menu's
+**Watch canaries** row (`w`) turns watching **off** for that site; the choice is kept for the
+browser session, and the row turns it back on. The scripts go when the user turns watching
+off, when the site leaves the scope, when HEXE has no active canary left, and when the browser
+closes (the registration does not outlive the browser session). Nothing is watched out of
+scope or while there is no active canary.
+
+Two edges: a tab already open on a site when the first canary becomes active is watched from
+its next navigation (reload), and the hooks run in the page's own JavaScript world, where the
+page can see them (threat model §10.3). The default is one switch, `WATCH_BY_DEFAULT` in
+`background/watch.js`, applied in one place (`Watch.noticeVisit`); both values are tested.
+
+A sighting **reports, it never sends**: `canary.watchlist` and `canary.sighting` have
+`sends_to_target() == false`; neither changes the scope. **No manifest permission is added**:
+registering and injecting the scripts uses BX2's `scripting` and `<all_urls>`.
+
+### 10.1 The row
+
+`Watch canaries  w` in the "This page" column (§1.1). Its detail:
+
+| State | Detail |
+|---|---|
+| off for this site | `off` |
+| on for this site | `on · this site` |
+| on, sightings this browser session | `on · 2 seen` |
+| on, the site spent its own rate budget, or the worker dropped ids it does not know | `2 seen · 41 dropped` (throttled plus unknown; `on · 41 dropped` before any sighting; counts past 999 read `999+`). The row's tooltip spells it out: `on · 2 seen · 40 throttled · 1 unknown dropped` (QA-3050: the long form was cut at the popup's width) |
+
+Running it toggles watching for the active tab's **site** (its origin, `scheme://host:port`).
+Footer after turning on: `Watching shop.example · reload the page to watch it from its start`
+(a script registered now runs from the next load: injecting into a page that already ran would
+miss what it did at start). After turning off: `Not watching shop.example`. Disabled reasons, in
+§1.5's order after the general ones: `out of scope` (this page's `scope.check` is not `in`, an
+empty scope included; adding the host is the fix) · `no canaries` (`status.canaries` is 0:
+HEXE has no active canary). A site already watched stays switchable **off** whatever the
+reason. Letter `w` from `[browser_menu]` `glass.row.watch` (since BX3). No context-menu item
+and no Chrome command (design §7.1 allows one with no key; not needed: the row is one key away).
+
+### 10.2 What is watched (the sinks)
+
+A minimal set: the places a page turns a string into markup, code or a URL that runs. The
+`where` name is what the sighting says.
+
+| `where` | Hook |
+|---|---|
+| `innerHTML`, `outerHTML` | the setters on `Element.prototype` (and `ShadowRoot.prototype.innerHTML`), wrapped through their property descriptors |
+| `insertAdjacentHTML` | `Element.prototype.insertAdjacentHTML`, the markup argument |
+| `createContextualFragment` | `Range.prototype.createContextualFragment` |
+| `document.write` | `Document.prototype.write` and `writeln`, every argument |
+| `Function` | the `Function` constructor (called or with `new`; `Function.prototype.constructor` points to the wrapper, so `(function(){}).constructor` is wrapped too) |
+| `setTimeout`, `setInterval` | only when the first argument is a string |
+| `setAttribute` | `setAttribute` / `setAttributeNS` when the name is `on*`, `src`, `href`, `srcdoc`, `action`, `formaction` or `xlink:href`; the snippet starts `name="…` |
+| `script.src`, `iframe.src`, `iframe.srcdoc`, `a.href` | those property setters |
+
+A wrapper keeps the original's `name` and `length`, tests its string argument for the public
+prefix `cnry_` with an original `String.prototype.indexOf` captured at start, and otherwise
+calls the original at once with the same `this` and arguments. It never changes an argument or
+a return value; a hook that throws is skipped and the original still runs.
+
+**Left out, and why:** `eval` (a wrapper turns a direct `eval` into an indirect one, which
+changes which variables the page's code sees: the hook would change the page), `location`
+assignment (a page cannot hook it; `webNavigation` sees the tester's own navigations too: all
+noise), `DOMParser.parseFromString` (an inert document: nothing in it runs until it is inserted,
+which a hooked sink sees), the rendered text and attributes (a reflection the server sent is
+already a traffic hit), library helpers such as jQuery's `.html()` (they end in `innerHTML`).
+Follow-ups in the checklist.
+
+### 10.3 Where the scripts run, and what a page can see (threat model)
+
+Three parts, so the list of canaries never reaches a page:
+
+1. **`content/hooks.main.js`, the page's MAIN world**, `document_start`, every frame. The MAIN
+   world is needed: a page's own `el.innerHTML = s` runs in its world, and a wrapper in the
+   extension's isolated world would never see it. It holds **no secret**: only the public
+   `cnry_` prefix. On a match it takes up to 4 **distinct** token-shaped strings (`cnry_` +
+   4–40 base62; a token repeated in the string is taken once, so it cannot crowd out the other
+   canaries in the same markup), up to 240 characters on each side of each, and the stack (`new Error().stack` without its
+   own frame), and fires a DOM event `hexglass:sink` whose detail is one JSON string (≤ 16 KiB).
+2. **`content/relay.js`, the isolated world**, the same frames. It takes only a string detail of
+   ≤ 16 KiB, at most 20 a second per frame (more are dropped), and hands it to the worker with
+   `runtime.sendMessage({type: "canary.sighting", raw})`. It holds no list either and never
+   answers the page.
+3. **The worker** (`background/watch.js`). The `Gate` (R3-1) admits from a content script only
+   `canary.sighting` (and `capture.buffer`, still unused); every other type is dropped and
+   counted. The sender's frame must be on a watched site that is in scope (else dropped and
+   counted). The worker parses the candidates, **matches them against the watchlist, which only
+   the worker holds** (from `canary.watchlist`, refreshed on `event.canary_changed`): a candidate
+   is the id it equals, else the longest listed id it starts with (the MAIN world's pattern is
+   greedy, so `cnry_AbCdEfGhIjProfile` is one candidate; the traffic matcher, a substring
+   search, finds the id in it, and so does the worker). It drops and counts the ids it does
+   not know, takes `url` and `frame_url` from Chrome's `sender` (the
+   tab's and the frame's URL, not the page's words), cuts the snippet to 512 and the stack to
+   2048 characters on character boundaries, makes lone surrogates U+FFFD (BX6), folds repeats
+   (same id, `where`, frame and snippet within 30 s), sends at most **5 sightings a second per
+   frame origin** (each origin its own budget; what one throttles is counted per origin and
+   shown in the Watch row) and 50 a second in all, and keeps each frame far under HEXE's 1 MiB
+   (a sighting is at most about 20 KiB).
+
+**The scripts run on every port of a watched host.** A match pattern has no port, so watching
+`https://shop.example` also puts the hooks into `https://shop.example:8443` pages, which may be
+out of scope. Their reports are dropped (the worker checks the frame's exact origin, scheme,
+host and port, against the watched in-scope sites) and the wrappers change no argument or
+return value, but the page does run wrapped sinks. Checking the exact origin before the hooks
+install is not feasible: at `document_start` the MAIN world has no synchronous way to ask the
+worker, and giving it the list of watched origins would tell every page which sites are
+watched. Accepted, and said here.
+
+What a page can do:
+
+| A page tries to | Result |
+|---|---|
+| see that it is watched (wrapped functions, `toString`, timing) | it can; it learns that HEXE's browser watches, nothing secret. The README says so |
+| read the list of canaries | it cannot: the list is in the worker and in HEXE only, never in a page or a content script |
+| forge a sighting for an id it does not know (fire `hexglass:sink`) | dropped and counted by the worker; HEXE checks again and answers `unknown_id` (counted) |
+| forge a sighting for a token it has (the token is in its own DOM) | possible, with a false `where`, snippet or stack: every sighting is **page-reported** and drawn so; its URLs are Chrome's |
+| hide sightings (catch the event first, undo a wrapper) | possible on a hostile page. A token that crossed the wire is still a traffic hit; a **DOM-only** flow (from the URL fragment, `postMessage`, `localStorage` / `sessionStorage`, `window.name`) never crosses the wire, so a hostile page can hide it completely. Watching finds what an honest page does, not what a page hides |
+| send a control verb through the relay | dropped and counted by the `Gate` (R3-1, tested) |
+| flood | 20 a second per frame (relay), 5 a second per origin and 50 in all (worker), 50 a second (bridge), ≤ 128 rows per origin and ≤ 1024 in all kept (HEXE), one write and one toast a second (HEXE) |
+| starve or evict another site (loop `el.innerHTML = token + Math.random()` with a canary from its own DOM) | prevented (security review 2026-12-19): the worker's rate budget is **per origin**, so the flood throttles only its own sightings; HEXE keeps at most 128 rows per origin and a flooding origin gives up its **own** oldest row, so another site's rows stay. Only past eight origins with rows does a new row take room from the origin holding the most, never from one holding as few as the newcomer. What each origin had throttled (worker) or evicted (HEXE, `SightingStore::evicted`) is counted. Ten or more flooding watched sites together can still fill the 50-a-second backstop |
+| learn whether a token matched | it cannot: nothing goes back to the page |
+
+### 10.4 The wire
+
+```
+{ "v": 1, "id": 31, "type": "canary.watchlist", "body": {} }
+→ { "v": 1, "re": 31, "type": "ok", "body": { "generation": 4, "ids": ["cnry_7fQ2xZabcd"] } }
+{ "v": 1, "id": 32, "type": "canary.sighting",
+  "body": { "id": "cnry_7fQ2xZabcd", "url": "https://shop.example/profile",
+            "frame_url": "https://shop.example/profile", "where": "innerHTML",
+            "snippet": "<div class=\"bio\">cnry_7fQ2xZabcd</div>", "stack": "at render (https://shop.example/app.js:12:5)",
+            "when_ms": 1766142192000 } }
+→ { "v": 1, "re": 32, "type": "recorded", "body": { "sighting": 7, "new": true, "page": 12 } }
+→ { "v": 1, "re": 33, "type": "unknown_id", "body": { "dropped": 3 } }
+{ "v": 1, "type": "event.canary_changed", "body": { "generation": 5 } }
+```
+
+- `canary.watchlist`: the ids of HEXE's **active** canaries (the Canary tab's; a scan's own
+  tracer tokens are not listed), at most 512, and a `generation` that grows whenever that list
+  changes. `status` carries `canary_generation` and `canaries` (how many); the 1 s status tick
+  pushes `event.canary_changed {generation}` when it moved. `no_project` without a project.
+- `canary.sighting`: `id` a `cnry_` token (else `bad_body id`); `url` the page's absolute
+  http(s) URL ≤ 2 KiB (else `bad_body url`); `frame_url` the frame's URL ≤ 2 KiB, http(s),
+  `about:blank` or `about:srcdoc` (else `bad_body frame_url`); `where` one of §10.2's names
+  (else `bad_body where`); `snippet` 1–512 characters; `stack` ≤ 2048 characters; `when_ms` an
+  integer in `0..2^53` (the browser's clock). Over a cap is `bad_body` naming the field (the
+  worker cuts before sending, so a longer one is a broken or forged worker).
+- A well-formed id that is not an active canary: reply **`unknown_id {dropped}`** (not an
+  error: the page did nothing wrong that HEXE must log as one), counted, nothing stored.
+- The page must be **in scope** (strict, as Capture: an empty scope holds nothing): else
+  `out_of_scope`, nothing stored.
+- `recorded {sighting, new, page}`: the row's number, whether it is new (a repeat folds into
+  its row), and the history row of the page (`page`, §10.5) or `null`.
+
+### 10.5 What HEXE keeps (the sightings store, G5)
+
+Until BX7 every canary hit was a traffic transaction. A sighting has none: **the sightings
+store** (`<project>/canary-sightings.json`, owner-only, written atomically off the UI thread;
+the example project's temporary folder takes it with it). Per sighting: the canary, `where`,
+the page URL, the frame URL, the snippet, the stack, the browser's time, HEXE's time, a count
+and the last time (a repeat of the same canary, `where`, page and snippet folds into one row)
+and **the page link**: the history row of the page that carried it (the newest `GET` of exactly
+that URL HEXE's proxy recorded before the sighting), or none. At most 128 rows per origin (the
+frame's `scheme://host:port`; an origin's own oldest goes first) and 1024 in all (when full,
+the oldest row of the origin holding the most goes; §10.3), the rows each origin lost, and the
+number of unknown ids dropped. The file is written at most once a second (a burst of sightings
+is one write of the newest state) and at shutdown. A **reopened file is untrusted**: every cap
+is applied again and what fails is dropped (counts logged). Deleting a canary deletes its
+sightings. Hits stay wire-only (design §13.3): a sighting **links** to the page's row; it never
+becomes a hit.
+
+### 10.6 In Signals › canary
+
+The hit table's source filter (`{canary.hits.source}`, `t`) gains **`browser DOM`** after
+`apprentice`. With it the table lists the selected canary's sightings, newest first:
+
+```
+ Hits · browser DOM ─────────────────────────────────────────────
+  when      where              page                          ×
+▸ 10:03:12  innerHTML          shop.example/profile  page    3
+  10:02:40  setAttribute       shop.example/search            1
+```
+
+`page` shows when the sighting has its page row. The detail pane shows the sighting as text,
+headed `page-reported` (escaped like traffic; the page wrote the snippet and the stack):
+
+```
+DOM sighting · page-reported
+Where    innerHTML
+Page     https://shop.example/profile · page #12
+Frame    https://shop.example/profile
+Seen     2026-12-19 10:03:12 · 3 times
+Snippet  …<div class="bio">cnry_7fQ2xZabcd</div>…
+Stack    at render (https://shop.example/app.js:12:5)
+         at https://shop.example/app.js:40:1
+Oracle   paired with c9tq…xb4 · 1 callback from elsewhere · {findings.create_from} drafts a finding
+```
+
+- **The page link**: `{canary.hit.show_in_traffic}` (the row menu's `Show page in Traffic`, a
+  right-click on the row) selects the page's row in Traffic › all; with no row it toasts
+  `page not recorded`. `{canary.hit.open}` (`Enter`, a click) shows the sighting in the detail.
+- A new sighting toasts `From the browser · canary seen · innerHTML · shop.example` (the host is
+  page-reported: escaped, cut in the middle; a repeat does not toast). A burst is **one toast a
+  second** with its count: `From the browser · 12 canary sightings · latest innerHTML ·
+  shop.example`.
+- The Canary list's `Canaries · N new` title counts unseen sightings too (new since the tab was
+  last shown). The popup's Signals count (`status.menu.counts.signals`) stays the Signals home
+  tab's count (follow-up in the checklist: a lens-wide unseen count).
+
+### 10.7 Pairing with Oracle (G6)
+
+`canary.toml` gets `oast = "<payload id>"` on a canary (the Oracle payload planted with it,
+e.g. `<img src=//<payload>.oast.example>cnry_…`). Action **`canary.pair`** "Pair with Oracle
+payload" (`[canary_list]`, no default chord, §3.11 suggests `o`; the row menu too) opens the
+one-line field `Oracle payload (id or host · empty unpairs)`, prefilled with the current one;
+it takes a payload id or a host or URL that carries one. The canary's row shows `⇄` after its
+label while it is paired.
+
+**Correlation.** For a paired canary C ↔ P, HEXE reads P's callbacks (the Oracle store) and C's
+sightings. A callback is **self-triggered** when HEXE's proxy recorded a request to P's host
+(a host that starts with P's id; any of HEXE's listeners: its browser's or the one the tester's
+own browser uses) in the 5 minutes before the callback arrived: the tester's own load fired it,
+not the target. The detail's `Oracle` line says which:
+
+| State | `Oracle` line | `{findings.create_from}` on a sighting |
+|---|---|---|
+| not paired | `not paired · {canary.pair}` | refused: `not paired · pair it with an Oracle payload` |
+| paired, no callback | `paired with <P> · no callback yet` | refused: `no Oracle callback yet` |
+| only self-triggered callbacks | `paired with <P> · N callbacks · self-triggered (HEXE's own browser loaded it)` | refused: `self-triggered · HEXE's own browser called it` |
+| a callback from elsewhere | `paired with <P> · N callbacks from elsewhere · {findings.create_from} drafts a finding` | **one Draft finding** |
+
+**The finding draft is never filed on its own.** It is the user's `{findings.create_from}` on
+a sighting (or the row menu's `Create finding from this`), the same act as from any tool
+(`docs/ux/findings.md` §7): a **Draft**, severity Info, titled `Canary <label> reached <where>
+and called back`, one asset (the page's host, port, scheme, URL), origin `Oracle · <P>`, and
+three pieces of evidence: the **Exchange** of the page's history row (else the canary's first
+traffic hit; none when HEXE has neither), a **Note** (canary, payload, the sighting's where,
+page, frame, snippet and stack in code blocks, each callback from elsewhere with its kind,
+source and time, and how many were self-triggered), and an **Attachment** `canary-pairing.json`
+(the same, as data). The toast is the usual `Created F-12 · …`.
+
+### 10.8 Tree schema (rule 10)
+
+Signals › canary is on the semantic tree since ST5 lane C part 2 (`tools/canary/tree.rs`,
+schema in `docs/ux/oracle.md` §20); BX7's additions are nodes of that tree (ported
+2026-12-19):
+
+```text
+Region "Hits" «Hits (2) · browser DOM»  ctx canary_hits      #signals/hits
+└─ Table "Hit list"  ctx list  count 2
+   ├─ Row "Columns": ColumnHeader when · where · page · link (drawn blank) · ×
+   └─ Row "sighting 2" [selected]  key sighting-<n>
+      Cell "when" «10:03:12» · Cell "where" «innerHTML»
+      Cell "page" «shop.example/profile» Origin::Target (page-reported) · Cell "link" «page» · Cell "×" «3»
+Region "Hit detail"
+└─ Document "Hit detail" «Sighting» [read-only] desc «sighting 2»   (the text is a paint payload)
+ListItem "cnry_…" «admin-probe» desc «active · paired»               (drawn `⇄`)
+Dialog "Pair with Oracle" [modal] → TextInput «Oracle payload (id or host · empty unpairs)»,
+   Button "Pair" {confirm}, Button "Cancel" {cancel}
+Alert «From the browser · canary seen · innerHTML · shop.example»   (transient, under #status)
+```
+
+The row actions (`{canary.hit.open}`, `{canary.hit.show_in_traffic}`, `{findings.create_from}`)
+and `{canary.pair}` are the Canary contexts' actions, as for every other Canary row since the
+port (palette, help and the row menu list them); no row carries its own. No new node kind and
+no `HitTarget` kind: the table and the detail are the Canary tool's own (rows, the read-only
+viewer). Target-controlled text: the `where`, snippet and stack (the page
+says them), the URLs (Chrome's, but a page chooses its own URL). **Agent surface:**
+`canary.watchlist` and `canary.sighting` are bridge verbs with no `Action` an agent can call;
+an agent reading the tree sees sightings as page-reported text; `canary.pair` writes
+`canary.toml` (agent `confirm`, like `canary.rename`); `findings.create_from` is what it is
+everywhere. Cell snapshots: `canary_sightings` (80×24, 200×60), `canary_pair_field`; tree
+snapshot `tree__signals__canary_dom` (`the_dom_view_is_on_the_tree`).
+
+### 10.9 Tests
+
+`node --test`: the hooks over a fake DOM (each sink in §10.2 reports a `cnry_` string and
+calls the original once with the same `this` and arguments and returns its value; no report
+without the prefix; `name`/`length` kept; `Function` with and without `new`; string vs function
+`setTimeout`; `setAttribute` only for the listed names; a hook that throws still calls the
+original; the detail is one JSON string ≤ 16 KiB), the relay (string only, size, rate), the
+worker's watch logic (Gate: a content script's `intercept.set` / `capture.state` dropped and
+counted, `canary.sighting` admitted; frames off a watched in-scope site dropped; candidates
+matched against the watchlist, unknown dropped and counted; `url`/`frame_url` from `sender`;
+caps on character boundaries and lone surrogates; folding; the 5 a second limit per origin, a
+flooding site never throttling another; a greedy candidate matched to the id it starts with;
+the default switch both ways; registration patterns and the reconcile with the scope, the
+watchlist and the switch), a repeated token taken once in the hooks, the Watch row (detail,
+reasons, footer). Rust: the sighting parser (every field, every cap, a proptest:
+never a panic, caps hold, never a control verb); the store (record, fold, caps, 1024 rows,
+unknown count, persistence across a reopen, a corrupt file set aside, a hand-edited file cut
+back, delete with its canary; a flooding origin never evicting another's rows, the per-origin
+cap, a full store taking room from the largest origin, a reopened file cut back per origin);
+the writer (a burst is one write and one toast with its count, the newest state on disk, a
+shutdown right after sightings keeps them); `canary.toml` with `oast` (round trip, a bad id dropped, an old
+file still reads); pairing (states, self-trigger window edges, the draft's title, asset,
+origin and three pieces of evidence); the handler (`canary.watchlist` ids and generation,
+`event.canary_changed` from the tick, `canary.sighting` recorded / folded / `unknown_id`
+counted / `out_of_scope` / every bad body / no project, the page link, "every type gets a
+reply", no target send); through the whole app: the toast, the `browser DOM` view and its
+detail (insta 80×24 and 200×60), `Show page in Traffic`, the pair field, `{findings.create_from}`
+refused or drafting one finding. Manual: design §12 BX7.
+
 ## Open questions (answered 2026-12-13: the recommendations are taken)
 
 1. **Traffic row label before BX5**: `this host` (truthful) vs the design's `this page`.
@@ -638,12 +1213,12 @@ make the origin untrue). Ritual's Template pane title names the kind only (§6).
 2. **Alt+T/R/A in BX3**: open the popup with the reason (recommended) vs not declare them
    until their phase. Declaring now lets the keymap, help and lint ship once.
 3. **Settings row target**: plain Settings (recommended) vs Settings › Browser.
-4. **Signals count wording**: `unseen` (today's meaning) until BX7 adds sightings.
+4. **Signals count wording**: `unseen` (today's meaning); since BX7 the Canary tab's `N new` counts unseen sightings too (§10.6).
 
 ## Tutorial checklist
 - Main tutorial:  none · the tutorial must work with no browser, and the menu is drawn by the browser, with no anchor the TUI records
 - First visit:    none · the popup is a browser page; its footer lists its own keys
-- Live tip:       the first `From the browser` jump → "HEXE's browser moved you here · it sent nothing · {glass.menu} in the browser lists every jump" (once, `tip.dismiss_forever` applies). BX4 adds none: the scope question explains itself (`HEXE's browser asks to add …`), and the intercept change is the same switch `Ctrl+T`'s tutorial step already teaches, named by its toast
+- Live tip:       the first `From the browser` jump → "HEXE's browser moved you here · it sent nothing · {glass.menu} in the browser lists every jump" (once, `tip.dismiss_forever` applies). BX4 adds none: the scope question explains itself (`HEXE's browser asks to add …`), and the intercept change is the same switch `Ctrl+T`'s tutorial step already teaches, named by its toast. BX6 adds none: the capture toast says `From the browser · captured · …`, and the `browser-jump` tip's "it sent nothing" holds for a capture too (it records, it sends nothing)
 - Practice:       none · a practice task would need a running Chromium (not always installable); the existing practice task "open HEXE's browser and add a refused host" stays the browser's only one
 - Last card/help: glass.menu — opens the HEXE menu inside HEXE's browser (never a hard-coded key; the row reads its chord from the `[browser]` context and shows `in the browser`)
-- Data and test:  the steps are in the tutorial data and the tutorial test passes (the tip's trigger and the last-card row are added in BX3; a headless test fires `AppRequest::GoLens` with a context and expects the tip once). BX4 adds no step, tip, practice task or last-card row (the `glass.menu` row already leads to Intercept and Add to scope), so the tutorial data is unchanged and the tutorial test stays green. BX5 adds none either: Main tutorial `none` (no browser in the tutorial), First visit `none` (the preloaded tab's `From the browser` line and the toast explain it; Recast's own first visit still applies), Live tip `none` (the BX3 `browser-jump` tip already says the browser sends nothing, and the toast says `not sent`), Practice `none` (needs a running Chromium), Last card `none` (the `glass.menu` row leads to Recast and Ritual); the tutorial test stays green
+- Data and test:  the steps are in the tutorial data and the tutorial test passes (the tip's trigger and the last-card row are added in BX3; a headless test fires `AppRequest::GoLens` with a context and expects the tip once). BX4 adds no step, tip, practice task or last-card row (the `glass.menu` row already leads to Intercept and Add to scope), so the tutorial data is unchanged and the tutorial test stays green. BX5 adds none either: Main tutorial `none` (no browser in the tutorial), First visit `none` (the preloaded tab's `From the browser` line and the toast explain it; Recast's own first visit still applies), Live tip `none` (the BX3 `browser-jump` tip already says the browser sends nothing, and the toast says `not sent`), Practice `none` (needs a running Chromium), Last card `none` (the `glass.menu` row leads to Recast and Ritual); the tutorial test stays green. BX6 adds none either: Main tutorial `none` (no browser in the tutorial), First visit `none` (the choice in the popup names what each sends; the credential form is Target's own), Live tip `none` (see above), Practice `none` (needs a running Chromium), Last card `none` (the `glass.menu` row leads to Capture); the tutorial data is unchanged and the tutorial test stays green. BX7 adds none either: Main tutorial `none` (no browser in the tutorial, and a sighting needs a page that runs a hooked sink), First visit `none` (Signals › canary's own first visit stands; the `browser DOM` view is one more entry of the `{canary.hits.source}` cycle and titles itself `Hits · browser DOM`), Live tip `none` (the sighting toast says `From the browser · canary seen · …`; the `Oracle` line in the detail says what `{findings.create_from}` will do or why not), Practice `none` (needs a running Chromium and an Oracle backend), Last card `none` (`canary.pair` is in the palette and the row menu; the `glass.menu` row leads to Watch); the tutorial data is unchanged and the tutorial test stays green

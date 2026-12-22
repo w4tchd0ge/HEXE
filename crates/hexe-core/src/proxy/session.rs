@@ -455,6 +455,7 @@ async fn serve_h1(
             target,
             client_protocol: Protocol::Http1,
             client_tls,
+            rewritten_by: Vec::new(),
         };
         let pending = (!body.complete).then_some(reader);
         let flow = exchange_h1(
@@ -570,7 +571,29 @@ async fn exchange_h1(
         request_truncated: pending.is_some(),
         response_truncated: false,
         listener_port: shared.listener_tag(),
+        request_original: None,
+        rewritten_by: Vec::new(),
     };
+
+    // MR: match and replace, before scope and the intercept hold, so a
+    // held request shows the rewrite; history keeps what the client sent.
+    let (request, rewritten_ctx) = match shared.rewrite(ctx, &request, pending.is_some()) {
+        Some(rw) => {
+            rec.request_original = Some(request);
+            rec.request = rw.request.clone();
+            rec.rewritten_by.clone_from(&rw.rules);
+            let ctx = ExchangeContext {
+                rewritten_by: rw.rules,
+                ..ctx.clone()
+            };
+            (rw.request, Some(ctx))
+        }
+        None => (request, None),
+    };
+    let ctx = rewritten_ctx.as_ref().unwrap_or(ctx);
+    // The client's own framing (before any rewrite) decides whether its
+    // connection can be reused.
+    let received_ambiguous = h1::framing_is_ambiguous(rec.received());
 
     // Hooks only see fully buffered requests.
     let hook_started = Instant::now();
@@ -597,7 +620,7 @@ async fn exchange_h1(
                 let method = rec.request.method().unwrap_or(b"GET").to_vec();
                 let ok = client.write_all(resp.as_bytes()).await.is_ok();
                 let close = !ok
-                    || h1::framing_is_ambiguous(&rec.request)
+                    || received_ambiguous
                     || h1::framing_is_ambiguous(&resp)
                     || !h1::response_body_matches_framing(&resp, &method)
                     || closes_after(&rec.request, &resp, &method);
@@ -613,7 +636,8 @@ async fn exchange_h1(
     let request = strip_ws_deflate(shared, ctx, request);
     // Framing peers may resolve differently (or a hook edit that no longer
     // matches its own head) poisons both connections for later exchanges.
-    let request_ambiguous = h1::framing_is_ambiguous(&rec.request)
+    let request_ambiguous = received_ambiguous
+        || h1::framing_is_ambiguous(&rec.request)
         || h1::framing_is_ambiguous(&request)
         || (pending.is_none() && !h1::request_body_matches_framing(&request));
     rec.request = request.clone();

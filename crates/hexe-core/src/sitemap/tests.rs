@@ -48,6 +48,7 @@ fn row(id: i64, scheme: Scheme, host: &str, port: u16, url: &str) -> HistorySumm
         origin_ref: None,
         session_id: None,
         listener_port: None,
+        rewritten_by: None,
     }
 }
 

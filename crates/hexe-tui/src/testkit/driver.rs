@@ -742,6 +742,7 @@ impl App {
     }
 
     fn draw(&mut self) {
+        self.state.eyecandy_before_draw();
         let mut hits = HitMap::new();
         let state = &self.state;
         if let Err(e) = self.term.draw(|f| hits = ui::render(state, f)) {

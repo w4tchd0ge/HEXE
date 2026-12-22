@@ -1,30 +1,52 @@
 ---
 source: crates/hexe-tui/src/shell/tree_tests.rs
-assertion_line: 61
 expression: snapshot(window(&app).tree())
 ---
 Window "HEXE" #root
-  Opaque "Proxy" [focusable, focused] #tab-1
-  StatsBar "Stats bar" #stats
-    Button "Intercept" = "off" {proxy.intercept_toggle "Toggle intercept" primary} #intercept
-    Button "Held" = "0" {proxy.show_intercept "Go to Proxy intercept" navigation agent=read} #held
-    Button "Findings" = "0" {shell.findings_menu "Open the findings menu" navigation agent=read} #findings
-  Region "Rail" [hidden] #rail
-    Button "Project" {app.project_open "Open project…" primary} #project
-    TabList "Lenses" #lenses
-      Tab "Traffic" [selected] {lens.traffic "Go to Traffic" primary agent=read} #traffic
-      Tab "Held" = "0" {lens.held "Go to Held" primary agent=read} #held
-      Tab "Map" = "0" {lens.map "Go to Map" primary agent=read} #map
-      Tab "Findings" {findings.show "Go to Findings" primary agent=read} #findings
-      Tab "Signals" = "0" {lens.signals "Go to Signals" primary agent=read} #signals
-      Tab "Jobs" = "0" {lens.jobs "Go to Jobs" primary agent=read} #jobs
-      Tab "Apprentice" = "0" {apprentice.show "Go to Apprentice" primary agent=read} #apprentice
-    List "Bench" #bench
-      ListItem "Recast" = "0" {bench.open.1 "Go to bench item 1" primary agent=read} #recast
-      ListItem "Ritual" = "0" {bench.open.2 "Go to bench item 2" primary agent=read} #ritual
-      ListItem "Scanner" = "0" {bench.open.3 "Go to bench item 3" primary agent=read} #scanner
-    Button "Proxy" = "127.0.0.1:8080" {proxy.show_intercept "Go to Proxy intercept" primary agent=read} #proxy
-    Button "Apprentice" {apprentice.toggle "Apprentice window" primary agent=read} #apprentice
+  Lens(traffic) "Traffic" = "proxy" ctx=proxy #traffic
+    Split "Traffic layout" = "auto · side by side" {traffic.layout_next "Traffic layout: next" secondary, traffic.layout_auto "Traffic layout: auto (by width)" secondary, traffic.layout_side "Traffic layout: side by side" secondary, traffic.layout_bottom "Traffic layout: pair at the bottom" secondary} #layout
+      Region "Traffic list" [focusable] ctx=history #list
+        Table "History" [focusable, focused] ctx=list #table
+          Row "Columns" #header
+            ColumnHeader "#" = "descending" {history.sort.id "Sort history by #" primary agent=read} #id
+            ColumnHeader "Method" {history.sort.method "Sort history by Method" primary agent=read} #method
+            ColumnHeader "Host" {history.sort.host "Sort history by Host" primary agent=read} #host
+            ColumnHeader "Path" {history.sort.url "Sort history by URL" primary agent=read} #path
+            ColumnHeader "Status" {history.sort.status "Sort history by Status" primary agent=read} #status
+            ColumnHeader "Size" {history.sort.length "Sort history by Length" primary agent=read} #size
+            ColumnHeader "Size bar" #bar
+            ColumnHeader "Type" {history.sort.mime "Sort history by MIME" primary agent=read} #type
+            ColumnHeader "Time" {history.sort.duration "Sort history by Took" primary agent=read} #time
+      Splitter "Divider" = "default" {mode.resize "Mode: resize panes" secondary, layout.pane_grow "Grow focused pane" secondary, layout.pane_shrink "Shrink focused pane" secondary} #divider
+      Region "Exchange" [focusable] #exchange
+        RequestView "Request" [focusable, read-only] ctx=editor #request
+        ResponseView "Response" [focusable, read-only] ctx=editor #response
+  Bar(top) "Stats bar" #stats
+    BarSlot(start) "Left" #left
+      Button "Intercept" = "off" {proxy.intercept_toggle "Toggle intercept" primary} #intercept
+      Button "Held" = "0" {proxy.show_intercept "Go to Proxy intercept" navigation agent=read} #held
+    BarSlot(mid) "Middle" #mid
+      Label "Traffic" = "0.0 Mb/s" #traffic
+    BarSlot(end) "Right" #right
+      Button "Findings" = "0" {shell.findings_menu "Open the findings menu" navigation agent=read} #findings
+  Bar(left) "Rail" [hidden] #rail
+    BarSlot(start) "Top" #top
+      Button "Project" {app.project_open "Open project…" primary} #project
+      TabList "Lenses" #lenses
+        Tab "Traffic" [selected] {lens.traffic "Go to Traffic" primary agent=read} #traffic
+        Tab "Held" = "0" {lens.held "Go to Held" primary agent=read} #held
+        Tab "Map" = "0" {lens.map "Go to Map" primary agent=read} #map
+        Tab "Findings" {findings.show "Go to Findings" primary agent=read} #findings
+        Tab "Signals" = "0" {lens.signals "Go to Signals" primary agent=read} #signals
+        Tab "Jobs" = "0" {lens.jobs "Go to Jobs" primary agent=read} #jobs
+        Tab "Apprentice" = "0" {apprentice.show "Go to Apprentice" primary agent=read} #apprentice
+      List "Bench" #bench
+        ListItem "Recast" = "0" {bench.open.1 "Go to bench item 1" primary agent=read} #recast
+        ListItem "Ritual" = "0" {bench.open.2 "Go to bench item 2" primary agent=read} #ritual
+        ListItem "Scanner" = "0" {bench.open.3 "Go to bench item 3" primary agent=read} #scanner
+    BarSlot(mid) "Middle" #mid
+    BarSlot(end) "Bottom" #bottom
+      Button "Apprentice" {apprentice.toggle "Apprentice window" primary agent=read} #apprentice
   TabList "Places" [hidden] #places
     Tab "Recast" {recast.switch_to "Go to Recast" primary agent=read} #recast
     Tab "Ritual" {tab.select.4 "Go to Ritual" primary agent=read} #ritual
@@ -95,7 +117,7 @@ Window "HEXE" #root
     MenuItem "projects…" {project.menu "Projects…" primary} #project.menu
     MenuItem "keys" {app.help "Show keyboard shortcuts" primary agent=read} #app.help
     MenuItem "quit" {app.quit "Quit hexe" primary} #app.quit
-    MenuItem "peek" {traffic.peek "Peek / close peek" primary} #traffic.peek
+    MenuItem "peek" {traffic.peek "Peek / close peek" primary agent=read} #traffic.peek
     MenuItem "mark response as A" {scry.anchor "Mark response as A (Scry)" primary} #scry.anchor
     MenuItem "compare with A" {scry.compare "Compare with A (Scry)" primary} #scry.compare
   Status "Status line" #status

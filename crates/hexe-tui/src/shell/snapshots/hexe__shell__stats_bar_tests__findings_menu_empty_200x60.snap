@@ -2,23 +2,23 @@
 source: crates/hexe-tui/src/shell/stats_bar_tests.rs
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                                                              14:00 
- ◆               │ proxy ▾   / filter…            2xx 3xx┏ Findings ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ all  active  passive ┓                                               
-                 │                                       ┃ No findings yet                                                                              ┃───────────────────────────────────────────────
-▸ Traffic      – │                                       ┃                                                                                              ┃                                               
-  Held         0 │                                       ┃ Passive checks read proxied traffic in scope; for an                                         ┃                                               
-  Map          0 │                                       ┃ active scan press F9 on a request, then pick a check.                                        ┃                                               
-  Findings     – │                                       ┃                                                                                              ┃                                               
-  Signals      0 │                                       ┃                                                                                              ┃                                               
-  Jobs         0 │                                       ┃                                                                                              ┃                                               
-                 │                                       ┃                                                                                              ┃                                               
-                 │                                       ┃                                                                                              ┃                                               
-  Bench          │                                       ┃                                                                                              ┃                                               
-  Recast       0 │                                       ┃                                                                                              ┃                                               
-  Ritual       0 │                                       ┃                                                                                              ┃                                               
-  Scanner      0 │                                       ┃                                                                                              ┃                                               
-                 │                                       ┃                                                                                              ┃                                               
-                 │                                       ┗ f filter · Esc close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                               
+ intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                   findings 0 │ 14:00 
+ ◆               │ proxy ▾   / filter…            2xx 3xx 4xx 5xx  static scope │                      ┏ Findings ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ all  active  passive ┓ 
+                 │                                                              │─ Request ────────────┃ No findings yet                                                                              ┃─
+▸ Traffic      – │                                                              │                      ┃                                                                                              ┃ 
+  Held         0 │                                                              │                      ┃ Passive checks read proxied traffic in scope; for an                                         ┃ 
+  Map          0 │                                                              │                      ┃ active scan press F9 on a request, then pick a check.                                        ┃ 
+  Findings     – │                                                              │                      ┃                                                                                              ┃ 
+  Signals      0 │                                                              │                      ┃                                                                                              ┃ 
+  Jobs         0 │                                                              │                      ┃                                                                                              ┃ 
+                 │                                                              │                      ┃                                                                                              ┃ 
+  Bench          │                                                              │                      ┃                                                                                              ┃ 
+  Recast       0 │                                                              │                      ┃                                                                                              ┃ 
+  Ritual       0 │                                                              │                      ┃                                                                                              ┃ 
+  Scanner      0 │                                                              │                      ┃                                                                                              ┃ 
+                 │                                                              │                      ┃                                                                                              ┃ 
+                 │                                                              │                      ┃                                                                                              ┃ 
+                 │                                                              │                      ┗ f filter · Esc close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
                  │                                                              │                                             Ctrl+R Recast · Alt+I Ritual                                              
                  │                                                              │                                                                                                                       
                  │                                                              │                                                                                                                       
@@ -53,12 +53,12 @@ expression: app.screen()
                  │                                                              │                                                                                                                       
                  │                                                              │                                                                                                                       
                  │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
   Apprentice   0 │                                                              │                                                                                                                       
   ○ off          │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-  Proxy          │                                                              │                                                                                                                       
-  ○ 127.0.0.1    │                                                              │                                                                                                                       
-    :8080        │                                                              │                                                                                                                       
-  Intercept off  │                                                              │                                                                                                                       
  Traffic › Findings │ Intercept off

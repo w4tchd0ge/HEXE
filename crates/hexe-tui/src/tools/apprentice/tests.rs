@@ -96,7 +96,7 @@ fn with(mut snap: ApprenticeSnapshot, handoffs: Vec<Handoff>) -> ApprenticeSnaps
 
 /// Mock C's four handoffs: a new recipe asked by the built-in model, a
 /// quarantined note, an accepted note, an imported recipe.
-fn mock_c() -> ApprenticeSnapshot {
+pub(super) fn mock_c() -> ApprenticeSnapshot {
     let mut url2 = handoff(
         4,
         HandoffState::New,
@@ -168,7 +168,7 @@ fn send_payload(url: &str) -> SendPayload {
 }
 
 /// Tier 2 with one pending send beside mock C's handoffs.
-fn pending_state() -> ApprenticeSnapshot {
+pub(super) fn pending_state() -> ApprenticeSnapshot {
     let mut snap = mock_c();
     snap.tier = Tier::Send;
     let mut all: Vec<Handoff> = snap.handoffs.iter().map(|h| (**h).clone()).collect();
@@ -192,7 +192,7 @@ fn activity(kind: &str, detail: &str, is_error: bool, age_ms: u64) -> Activity {
     }
 }
 
-fn busy_state() -> ApprenticeSnapshot {
+pub(super) fn busy_state() -> ApprenticeSnapshot {
     let mut snap = mock_c();
     snap.activity = vec![
         activity(
@@ -237,7 +237,7 @@ fn busy_state() -> ApprenticeSnapshot {
 }
 
 /// The app under the lens shell at `w`×`h` with `snap`, on the lens.
-fn lens_app(w: u16, h: u16, snap: ApprenticeSnapshot) -> App {
+pub(super) fn lens_app(w: u16, h: u16, snap: ApprenticeSnapshot) -> App {
     pin_clock();
     let mut app = App::sized(w, h);
     app.lens();
@@ -253,7 +253,7 @@ fn lens_app(w: u16, h: u16, snap: ApprenticeSnapshot) -> App {
     app
 }
 
-fn lens(app: &App) -> &ApprenticeLens {
+pub(super) fn lens(app: &App) -> &ApprenticeLens {
     app.state
         .tools
         .get(ToolId::Apprentice.index())
@@ -310,20 +310,18 @@ fn mock_c_cell_by_cell() {
     // one row lower here (`top`); the rail's bottom block and the status
     // line keep their rows.
     let top: Vec<&String> = got.iter().skip(1).collect();
-    // The rail (columns 0..17): identical but for the counts this state has.
-    assert_eq!(cells(&got[36], 0, 17), cells(&mock[36], 0, 17), "rail name");
+    // The rail (columns 0..17): identical but for the counts this state has
+    // and the bar slots (F11: the block on the rail's last two rows; F3:
+    // the mock's proxy block under it is gone).
+    assert_eq!(cells(&got[42], 0, 17), cells(&mock[36], 0, 17), "rail name");
     assert_eq!(
-        cells(&got[37], 0, 17),
+        cells(&got[43], 0, 17),
         cells(&mock[37], 0, 17),
         "rail state"
     );
     assert_eq!(cells(top[0], 0, 17), cells(&mock[0], 0, 17), "rail row 0");
-    for y in [40usize, 42, 43] {
-        assert_eq!(
-            cells(&got[y], 0, 17),
-            cells(&mock[y], 0, 17),
-            "rail row {y}"
-        );
+    for y in [36usize, 37, 40, 41] {
+        assert_eq!(cells(&got[y], 0, 17).trim(), "", "rail row {y}");
     }
     // The separators.
     for (y, line) in got.iter().enumerate().take(44).skip(1) {

@@ -1,0 +1,25 @@
+# permissions-policy-missing — an HTML response with no Permissions-Policy
+# header, leaving browser features (camera, microphone, geolocation, …)
+# available to any embedded content on the page. Passive: judges observed,
+# in-scope traffic and sends nothing (roadmap §5 M5; record
+# docs/design/scanner/checks/permissions-policy-missing.md).
+[check]
+id = "permissions-policy-missing"
+name = "Permissions-Policy missing"
+kind = "passive"
+severity = "info"
+tags = ["passive", "headers"]
+description = "An HTML response sets no Permissions-Policy header, so browser features (camera, microphone, geolocation, payment and similar) stay available to any embedded content on the page. A hardening lead, not a direct flaw."
+remediation = "Send Permissions-Policy restricting the features the site does not need, for example Permissions-Policy: camera=(), microphone=(), geolocation=()."
+references = ["CWE-693"]
+
+[check.when]
+media_type = ["text/html", "application/xhtml+xml"]
+
+[check.detect]
+mode = "any"
+  [[check.detect.of]]
+  type = "signature"
+  in = "response"
+  header = "Permissions-Policy"
+  missing = true

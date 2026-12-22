@@ -39,7 +39,8 @@ use std::time::{Duration, Instant};
 
 use hexe_core::http::{HttpMessage, MessageKind};
 use hexe_core::intercept::{
-    InterceptAction, InterceptError, InterceptHandle, InterceptId, InterceptKind, InterceptSummary,
+    forward_length_update, InterceptAction, InterceptError, InterceptHandle, InterceptId,
+    InterceptKind, InterceptSummary, LengthUpdate,
 };
 use hexe_core::net::h1::{self, FrameError, Framing};
 use hexe_core::net::{h2conv, parse_authority, Scheme, Target};
@@ -57,6 +58,8 @@ use crate::tools::{
     AppRequest, Hint, PaneSet, PaneSpec, Split, ToolCx, HINT_INTERCEPT, HINT_TO_RECAST,
 };
 use crate::ui::ellipsize;
+use crate::ui::roles::message::find::Subject as FindSubject;
+use crate::ui::roles::message::Find;
 
 /// Pane indices of the intercept view.
 pub const MESSAGE: usize = 0;
@@ -179,8 +182,13 @@ pub trait InterceptApi {
     fn pending(&self) -> Vec<InterceptSummary>;
     /// The parked message, if still queued.
     fn get(&self, id: InterceptId) -> Option<HttpMessage>;
-    /// Forwards `id`, unmodified (`None`) or as exactly `edited`.
-    fn forward(&self, id: InterceptId, edited: Option<HttpMessage>) -> Result<(), InterceptError>;
+    /// Forwards `id`, unmodified (`None`) or as `edited`, and says how the
+    /// engine updated its `Content-Length`, if it did.
+    fn forward(
+        &self,
+        id: InterceptId,
+        edited: Option<HttpMessage>,
+    ) -> Result<Option<LengthUpdate>, InterceptError>;
     /// Drops `id` (the client connection is closed).
     fn drop(&self, id: InterceptId) -> Result<(), InterceptError>;
     /// Whether WebSocket messages going `dir` are intercepted (B5).
@@ -210,8 +218,12 @@ impl InterceptApi for InterceptHandle {
     fn get(&self, id: InterceptId) -> Option<HttpMessage> {
         InterceptHandle::get(self, id)
     }
-    fn forward(&self, id: InterceptId, edited: Option<HttpMessage>) -> Result<(), InterceptError> {
-        InterceptHandle::forward(self, id, edited)
+    fn forward(
+        &self,
+        id: InterceptId,
+        edited: Option<HttpMessage>,
+    ) -> Result<Option<LengthUpdate>, InterceptError> {
+        InterceptHandle::forward_reporting(self, id, edited)
     }
     fn drop(&self, id: InterceptId) -> Result<(), InterceptError> {
         InterceptHandle::drop(self, id)
@@ -237,10 +249,46 @@ pub struct Loaded {
     /// Fix Content-Length would cure the warning (C5): the border names
     /// its key.
     pub fixable: bool,
+    /// What the engine's `Content-Length` update on forward would change
+    /// in the edit (user request 2026-12-15), whether or not it is on.
+    pub length_update: Option<LengthUpdate>,
     /// Request method, for response framing (`HEAD` has no body).
     method: String,
     /// A WebSocket message: plain bytes, no HTTP framing.
     ws: bool,
+    /// The bottom bar's find state (the message role's; F5).
+    pub find: Find,
+}
+
+impl Loaded {
+    /// The bottom bar's find state and what it acts on: the editor, the
+    /// bytes searched (all of the parked message, also where the editor
+    /// shows a cut of it) and whether a replace is allowed.
+    pub fn find_parts(&mut self) -> (&mut Find, FindSubject<'_>) {
+        let hay = if self.too_large {
+            self.original.raw().clone()
+        } else {
+            self.editor.message().raw().clone()
+        };
+        (
+            &mut self.find,
+            FindSubject {
+                editor: &mut self.editor,
+                hay,
+                editable: !self.too_large,
+            },
+        )
+    }
+
+    /// What the bottom bar says of the message: its size as it stands.
+    pub fn bar_meta(&self) -> crate::ui::roles::message::find::Meta {
+        let size = if self.too_large {
+            self.original.len()
+        } else {
+            self.editor.message().len()
+        };
+        crate::ui::roles::message::find::Meta { size, time: None }
+    }
 }
 
 impl std::fmt::Debug for Loaded {
@@ -283,6 +331,8 @@ impl Loaded {
             too_large,
             warning: None,
             fixable: false,
+            length_update: None,
+            find: Find::default(),
             method: summary.method.clone(),
             ws,
         };
@@ -321,6 +371,11 @@ impl Loaded {
         self.fixable = self.warning.is_some()
             && !self.bodiless_response()
             && self.current().content_length_mismatch().is_some();
+        self.length_update = if self.is_edited() && !self.ws {
+            forward_length_update(self.current(), &self.method)
+        } else {
+            None
+        };
     }
 
     /// A response that never carries a body (HEAD, 1xx, 204, 304): its
@@ -484,6 +539,17 @@ pub fn sent_text(s: &InterceptSummary, sent: &HttpMessage) -> String {
         _ => format!("\"{line}\" to {authority}"),
     };
     fit_toast(&format!("Forwarded edited {what}"))
+}
+
+/// The forward toast, or, when the engine updated the edit's
+/// `Content-Length` on the way out (user request 2026-12-15), what it
+/// changed (`Forwarded edited · Content-Length 5 → 30`): the toast is too
+/// narrow for both, and the length is the news.
+pub fn with_length_note(text: String, update: Option<LengthUpdate>) -> String {
+    match update {
+        Some(u) => fit_toast(&format!("Forwarded edited · {}", u.note())),
+        None => text,
+    }
 }
 
 /// The answer to Forward / Drop where the intercepted message is not shown
@@ -713,6 +779,9 @@ pub struct InterceptView {
     /// Bumped whenever the queue mirror changes. The Forward all button
     /// carries the generation it was drawn at.
     generation: u64,
+    /// `[proxy] intercept_update_content_length`: the engine updates an
+    /// edit's `Content-Length` on forward, so the framing caveat says so.
+    auto_length: bool,
 }
 
 impl Default for InterceptView {
@@ -728,11 +797,35 @@ impl Default for InterceptView {
             ws_to_client: false,
             queue_top: 0,
             queue_rows: 1,
+            auto_length: true,
             restyle_at: None,
             scroll_lines: 3,
             departed: Vec::new(),
             generation: 0,
         }
+    }
+}
+
+/// The Held queue through the shared list navigation (roles-tables
+/// §2.2). The api rides along because selecting a row syncs it, and
+/// tests hand the api in as a parameter, not through cx; Home/End are
+/// the plain edge rows (the default nav_edge).
+struct QueueNav<'a> {
+    view: &'a mut InterceptView,
+    api: Option<&'a dyn InterceptApi>,
+}
+
+impl crate::tools::list_nav::ListNav for QueueNav<'_> {
+    fn nav_len(&self) -> usize {
+        self.view.queue.len()
+    }
+
+    fn nav_selected(&self) -> Option<usize> {
+        self.view.current_index()
+    }
+
+    fn nav_select(&mut self, i: usize, _cx: &mut ToolCx) {
+        self.view.select(i, self.api);
     }
 }
 
@@ -804,6 +897,8 @@ impl InterceptView {
     /// (so `?` and the list keys work over an empty state).
     pub fn pane_chain(&self, pane: usize) -> Vec<Context> {
         let mut chain = match pane {
+            // A find field of the bottom bar has the keys.
+            MESSAGE if self.find_typing() => vec![Context::TextInput],
             MESSAGE if self.current_loaded().is_some() => vec![Context::Editor],
             QUEUE => vec![Context::List],
             _ => Vec::new(),
@@ -840,6 +935,17 @@ impl InterceptView {
         }
     }
 
+    /// Whether an edit's `Content-Length` is updated on forward (the
+    /// config's `[proxy] intercept_update_content_length`).
+    pub fn auto_length(&self) -> bool {
+        self.auto_length
+    }
+
+    /// Mirrors `[proxy] intercept_update_content_length` (config applied).
+    pub fn set_auto_length(&mut self, on: bool) {
+        self.auto_length = on;
+    }
+
     /// Empty-state copy for the message pane in the current state.
     pub fn empty_lines(&self) -> &'static [&'static str] {
         match (self.enabled, self.responses) {
@@ -869,6 +975,17 @@ impl InterceptView {
         cx: &mut ToolCx,
     ) {
         match notice {
+            // What a held message's bottom bar asked for (a find, a replace).
+            EngineNotice::Find { .. } => {
+                for l in self.items.values_mut() {
+                    let before = l.editor.revision();
+                    let (find, mut subject) = l.find_parts();
+                    find.on_engine(notice, &mut subject);
+                    if l.editor.revision() != before {
+                        l.refresh_warning();
+                    }
+                }
+            }
             EngineNotice::InterceptQueued { summary, .. } => {
                 // A notice for an item that already left (Forward all ran
                 // before the notice arrived) must not bring back a row.
@@ -1061,9 +1178,9 @@ impl InterceptView {
             _ => self.left_toast(verb, id),
         };
         match api.forward(id, edits) {
-            Ok(()) => {
+            Ok(update) => {
                 self.remove(id);
-                cx.toast(text, ToastLevel::Info);
+                cx.toast(with_length_note(text, update), ToastLevel::Info);
             }
             Err(InterceptError::EmptyEdit(_)) => cx.toast(EMPTY_EDIT, ToastLevel::Warn),
             Err(_) => {
@@ -1101,7 +1218,7 @@ impl InterceptView {
         let (mut sent, mut emptied) = (0, 0);
         for (id, msg) in edited {
             match api.forward(id, Some(msg)) {
-                Ok(()) => {
+                Ok(_) => {
                     sent += 1;
                     self.remove(id);
                 }
@@ -1377,16 +1494,6 @@ impl InterceptView {
         }
     }
 
-    /// Moves the current item by `d` rows in the queue.
-    fn move_by(&mut self, d: isize, api: Option<&dyn InterceptApi>) {
-        let Some(last) = self.queue.len().checked_sub(1) else {
-            return;
-        };
-        let at = self.current_index().unwrap_or(0);
-        let next = at.saturating_add_signed(d).min(last);
-        self.select(next, api);
-    }
-
     /// Scrolls Pending so the current row is visible.
     fn ensure_visible(&mut self) {
         let rows = self.queue_rows.max(1);
@@ -1416,6 +1523,42 @@ impl InterceptView {
         self.items
             .get_mut(&id)
             .is_some_and(|l| l.editor.point_at(col, row))
+    }
+
+    /// True while a find field of the message's bottom bar has the keys.
+    pub fn find_typing(&self) -> bool {
+        self.panes.focus() == MESSAGE && self.current_loaded().is_some_and(|l| l.find.typing())
+    }
+
+    /// The bottom bar (the message role's find and replace, F5): a press
+    /// on it and a `find.*` command go to the held message and take the
+    /// focus there, and while a field of the bar has the keys so does
+    /// typing. False when the action is not the bar's. A replace is an
+    /// edit of the held message like any other (nothing is forwarded).
+    pub fn find_action(&mut self, action: &Action, cx: &mut ToolCx) -> bool {
+        let mine = match action {
+            Action::PaneFind { .. } | Action::Find(_) | Action::FindPick(_) => true,
+            _ => self.find_typing(),
+        };
+        let Some(l) = self.current.and_then(|id| self.items.get_mut(&id)) else {
+            return false;
+        };
+        if !mine {
+            return false;
+        }
+        let before = l.editor.revision();
+        let (find, mut subject) = l.find_parts();
+        let took = find.handle(action, &mut subject, cx);
+        if l.editor.revision() != before {
+            l.refresh_warning();
+            if l.editor.highlight_pending() {
+                self.restyle_at = Some(cx.now() + RESTYLE_POLL);
+            }
+        }
+        if took && !matches!(action, Action::Click(_)) {
+            self.panes.set_focus(MESSAGE);
+        }
+        took
     }
 
     /// Hands `action` to the current editor; false if it ignored it.
@@ -1450,6 +1593,9 @@ impl InterceptView {
         api: Option<&dyn InterceptApi>,
         cx: &mut ToolCx,
     ) -> bool {
+        if self.find_action(action, cx) {
+            return true;
+        }
         match action {
             Action::Click(at) | Action::DoubleClick(at) | Action::TripleClick(at) => {
                 let double = !matches!(action, Action::Click(_));
@@ -1513,17 +1659,22 @@ impl InterceptView {
         }
         match self.panes.focus() {
             QUEUE => {
-                let page = isize::try_from(self.queue_rows.max(1)).unwrap_or(1);
+                let page = i32::try_from(self.queue_rows.max(1)).unwrap_or(i32::MAX);
                 match action {
-                    Action::ScrollUp => self.move_by(-1, api),
-                    Action::ScrollDown => self.move_by(1, api),
-                    Action::PageUp => self.move_by(-page, api),
-                    Action::PageDown => self.move_by(page, api),
-                    Action::ScrollTop => self.select(0, api),
-                    Action::ScrollBottom => {
-                        if let Some(last) = self.queue.len().checked_sub(1) {
-                            self.select(last, api);
-                        }
+                    Action::ScrollUp
+                    | Action::ScrollDown
+                    | Action::PageUp
+                    | Action::PageDown
+                    | Action::ScrollTop
+                    | Action::ScrollBottom => {
+                        // Home/End/page through the shared list navigation
+                        // (roles-tables §2.2); the sync rides in QueueNav.
+                        return crate::tools::list_nav::handle_list_nav(
+                            &mut QueueNav { view: self, api },
+                            action,
+                            page,
+                            cx,
+                        ) == crate::tools::Handled::Yes;
                     }
                     Action::Confirm if self.current.is_some() => {
                         self.panes.set_focus(MESSAGE);
@@ -1561,7 +1712,15 @@ impl InterceptView {
     pub fn set_editor_view(&mut self, view: EditorView) {
         if let Some(l) = self.current.and_then(|id| self.items.get_mut(&id)) {
             l.editor.set_view(view);
+            // The bar's hits follow whatever changed the bytes since.
+            let (find, mut subject) = l.find_parts();
+            find.sync(&mut subject);
         }
+    }
+
+    /// Pending rows visible in the last frame (the tree's window, ST5).
+    pub fn queue_rows(&self) -> usize {
+        self.queue_rows.max(1)
     }
 
     /// Pending rows visible in the last frame; true if that changed what

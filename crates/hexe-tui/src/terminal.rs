@@ -583,9 +583,27 @@ pub fn install_panic_hook() {
                 tracing::warn!(panic = %info, "contained panic: only that call failed");
                 return;
             }
+            // ST4 (rule 6): molerat's wrapper and AccessKit's Unix adapter
+            // may panic on an unrecoverable D-Bus error on a thread of
+            // theirs. That stops the accessibility export (the UI toasts
+            // it), never the session or the terminal.
+            let file = info.location().map(|l| l.file()).unwrap_or_default();
+            if crate::a11y::is_export_panic(file, std::thread::current().name()) {
+                let payload = info.payload();
+                let message = payload
+                    .downcast_ref::<&str>()
+                    .map(|s| (*s).to_owned())
+                    .or_else(|| payload.downcast_ref::<String>().cloned())
+                    .unwrap_or_else(|| "panic".to_owned());
+                crate::a11y::note_export_panic(&message);
+                tracing::warn!(panic = %info, "accessibility export panic: the export stops");
+                return;
+            }
             on_panic();
             // S6: no credential file outlives a crash.
             hexe_core::creds::wipe_live_files();
+            // Nor the tree watch's socket (rule 6).
+            crate::watch::server::remove_live_socket();
             // Terminal is restored; log the panic and write a crash report.
             let report = crate::logging::record_panic(info);
             previous(info);

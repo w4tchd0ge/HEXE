@@ -153,6 +153,9 @@ impl Target {
         api: Option<&dyn TargetApi>,
         cx: Option<&mut ToolCx>,
     ) {
+        // QA-EG2-2: this build reads the changed data; its landing (or a
+        // later one superseding it) asks the card again.
+        self.reask_on_land |= std::mem::take(&mut self.rows_changed);
         let job = match api {
             Some(a) => match a.surface_rows(job) {
                 Ok(id) => {
@@ -340,6 +343,16 @@ impl Target {
         if let Some(cx) = cx {
             self.place_pending(api, cx);
         }
+        // QA-EG2-2, QA-EG2-3, QA-EG5-7: the card samples this tree when its
+        // answer lands, so a re-ask made at the change notice (before this
+        // build landed) baked the previous rows — the card lagged one change
+        // behind (a stale count, a deleted finding's chip) until the next
+        // change. Asked again against the rows that just landed when they
+        // carry a data change (a fold or a filter does not); what is applied
+        // on screen still waits for the P6 gate.
+        if std::mem::take(&mut self.reask_on_land) {
+            self.card.rows_landed();
+        }
     }
 
     /// Points the Site map and Services selections at the surface row, so
@@ -370,7 +383,10 @@ impl Target {
                 }
                 self.tree.pin(Some(tree_pin));
             }
-            RowKind::Service(hi, si) => {
+            RowKind::Service(hi, si)
+            | RowKind::Share {
+                host: hi, svc: si, ..
+            } => {
                 let svc = tree.hosts.get(hi).and_then(|h| h.services.get(si));
                 let tree_pin = origin_root(svc.and_then(|s| s.origins.first()));
                 match svc.and_then(|s| s.asset) {
@@ -410,7 +426,7 @@ impl Target {
 
     /// True when the card slot is on screen (beside the tree, as the peek or
     /// opened).
-    fn card_shown(&self) -> bool {
+    pub(super) fn card_shown(&self) -> bool {
         self.level.has_exchange() || self.surface.peek || self.surface.card_open
     }
 
@@ -442,6 +458,34 @@ impl Target {
         api: Option<&dyn TargetApi>,
         cx: &mut ToolCx,
     ) -> bool {
+        // MAP-SRC: in the file browser the tree's fold keys walk folders,
+        // and the Map's row verbs have no row to act on.
+        if self.browsing() && !self.keys_on_page() {
+            match cmd {
+                TargetCmd::Expand | TargetCmd::Collapse => {
+                    return self.share_dispatch(&Action::Target(cmd), api, cx);
+                }
+                TargetCmd::Share(c) => {
+                    self.share_command(c, api, cx);
+                    return true;
+                }
+                TargetCmd::MapHosts
+                | TargetCmd::ShowScope
+                | TargetCmd::ShowCredentials
+                | TargetCmd::ShowSiteMap
+                | TargetCmd::ShowServices
+                | TargetCmd::ShowGraph
+                | TargetCmd::MapSelectRow(_)
+                | TargetCmd::MapHostsScroll(_) => {}
+                _ => {
+                    cx.toast("Esc back to the services first", ToastLevel::Info);
+                    return true;
+                }
+            }
+        } else if cmd == TargetCmd::Expand && self.share_row().is_some() {
+            self.share_command(super::actions::ShareCmd::Open, api, cx);
+            return true;
+        }
         match cmd {
             // §1: the old views' actions open `surface` (Show graph focuses
             // the card).
@@ -468,15 +512,51 @@ impl Target {
             TargetCmd::MapRestoreRemoved => self.list_removals(api, cx),
             TargetCmd::MapLiftRemoval(at) => self.lift_removals(at, api, cx),
             TargetCmd::MapCardRetry => self.card_retry(api),
+            TargetCmd::MapPlaces
+            | TargetCmd::MapHosts
+            | TargetCmd::MapKind(_)
+            | TargetCmd::MapSeen(_)
+            | TargetCmd::MapInsertionPoints
+            | TargetCmd::MapHostsScroll(_) => {
+                self.page_command(cmd, api, cx);
+            }
+            TargetCmd::Share(c) => self.share_command(c, api, cx),
+            TargetCmd::MapSelectRow(i) => {
+                self.focus_tree();
+                if let Some(i) = self
+                    .surface
+                    .drawn_row(usize::try_from(i).unwrap_or(usize::MAX))
+                {
+                    self.surface.select(i);
+                    self.page.keys = self.surface.on_page();
+                    if self.page.keys && self.surface.expand_top() {
+                        self.surface_rebuild(api, Some(cx));
+                    }
+                }
+                self.sync_pins();
+            }
+            // MAP-E2: on the page `→` goes into the shown host's rows and
+            // `←` has nothing to fold.
+            TargetCmd::Expand
+            | TargetCmd::ServicesExpand
+            | TargetCmd::Collapse
+            | TargetCmd::ServicesCollapse
+                if self.page_keys(&Action::Target(cmd), api, cx) => {}
             TargetCmd::Expand | TargetCmd::ServicesExpand => {
                 if self.surface.expand() {
                     self.surface_rebuild(api, Some(cx));
                 }
                 self.sync_pins();
             }
+            TargetCmd::Collapse | TargetCmd::ServicesCollapse if self.page_collapse() => {}
             TargetCmd::Collapse | TargetCmd::ServicesCollapse => {
                 if self.surface.collapse() {
                     self.surface_rebuild(api, Some(cx));
+                }
+                // MAP-E2: from a service row it went to its host, on the
+                // page.
+                if self.surface.on_page() {
+                    self.page.keys = true;
                 }
                 self.sync_pins();
             }
@@ -623,6 +703,9 @@ impl Target {
         let scanned = match row.kind {
             RowKind::Host(hi) => tree.hosts.get(hi).is_some_and(|h| h.asset.is_some()),
             RowKind::Service(hi, si)
+            | RowKind::Share {
+                host: hi, svc: si, ..
+            }
             | RowKind::Path {
                 host: hi, svc: si, ..
             } => tree
@@ -720,7 +803,7 @@ impl Target {
                     Some(at.path.as_str()),
                 )
             }),
-            RowKind::Group(_) | RowKind::More(_) | RowKind::Full => None,
+            RowKind::Share { .. } | RowKind::Group(_) | RowKind::More(_) | RowKind::Full => None,
         }?;
         if hosts.is_empty() {
             return None;
@@ -775,6 +858,28 @@ impl Target {
         api: Option<&dyn TargetApi>,
         cx: &mut ToolCx,
     ) -> bool {
+        // MAP-SRC: the file browser stands in the rows' and the card's
+        // place; a press on the hosts page (or its keys) goes on below.
+        if self.browsing() {
+            let click = matches!(
+                action,
+                Action::Click(_) | Action::DoubleClick(_) | Action::TripleClick(_)
+            );
+            if matches!(action, Action::FocusNext | Action::FocusPrev) {
+                self.surface_panes.set_focus(SURF_TREE);
+                if self.surface.host_only() {
+                    self.page.keys = !self.page.keys;
+                }
+                return true;
+            }
+            if (click || !self.keys_on_page()) && self.share_dispatch(action, api, cx) {
+                return true;
+            }
+            if !click && !self.keys_on_page() {
+                // Nothing of the hidden rows answers a key.
+                return false;
+            }
+        }
         if self.filter.is_some() && self.surface_filter_key(action, api, cx) {
             return true;
         }
@@ -786,17 +891,58 @@ impl Target {
                 }
                 return self.surface_click(at, double, api, cx);
             }
+            // A drag in the opened exchange selects in the viewer it began in.
+            Action::Drag { .. } | Action::DragEnd { .. }
+                if self.card.exchange || self.card.preview_panes().is_some() =>
+            {
+                if self.card.exchange {
+                    return self.card_dispatch(action, api, cx);
+                }
+                // A drag that began outside the preview's panes (a
+                // splitter) keeps its own routing.
+                if self.card_dispatch(action, api, cx) {
+                    return true;
+                }
+            }
+            // The preview's switch works from the tree and the card too (a
+            // click on it, a message node's `view.*`).
+            Action::View(_) | Action::MessageView { .. }
+                if self.card.preview_shown && !self.card.exchange =>
+            {
+                return self.card_dispatch(action, api, cx);
+            }
+            // A press on the bottom bar of one of the shown messages.
+            Action::PaneFind { .. }
+                if self.card.exchange || self.card.preview_panes().is_some() =>
+            {
+                if self.card.exchange {
+                    return self.card_dispatch(action, api, cx);
+                }
+                return self.message_dispatch(action, cx);
+            }
             Action::FocusNext | Action::FocusPrev if !self.card.exchange => {
-                // Tab order: tree, card, preview (the preview only while
-                // drawn); `map.md` section 10.
+                // Tab order: tree, preview (only while drawn), card;
+                // `map.md` section 10 and section 31.7.
+                // MAP-E2: the hosts page is the first stop while it is
+                // drawn (page, rows, card, preview).
+                if self.surface.host_only() && self.page_tab(*action == Action::FocusNext) {
+                    return true;
+                }
                 if self.card_shown() {
                     let preview = self.card.preview_shown;
+                    // MAP-E2: from 100 cells the preview stands over the
+                    // sections, so it comes first (reading order).
+                    let first = super::card_render::preview_first(self);
                     let next = match (self.surface_panes.focus(), action) {
+                        (SURF_TREE, Action::FocusNext) if preview && first => SURF_PREVIEW,
                         (SURF_TREE, Action::FocusNext) => SURF_CARD,
-                        (SURF_CARD, Action::FocusNext) if preview => SURF_PREVIEW,
-                        (SURF_CARD, Action::FocusPrev) => SURF_TREE,
+                        (SURF_PREVIEW, Action::FocusNext) if first => SURF_CARD,
+                        (SURF_PREVIEW, Action::FocusPrev) if first => SURF_TREE,
                         (SURF_PREVIEW, Action::FocusPrev) => SURF_CARD,
-                        (SURF_TREE, Action::FocusPrev) if preview => SURF_PREVIEW,
+                        (SURF_CARD, Action::FocusNext) if preview && !first => SURF_PREVIEW,
+                        (SURF_CARD, Action::FocusPrev) if preview && first => SURF_PREVIEW,
+                        (SURF_CARD, Action::FocusPrev) => SURF_TREE,
+                        (SURF_TREE, Action::FocusPrev) if preview && !first => SURF_PREVIEW,
                         (SURF_TREE, Action::FocusPrev) => SURF_CARD,
                         _ => SURF_TREE,
                     };
@@ -809,18 +955,44 @@ impl Target {
         if self.card.exchange || self.surface_panes.focus() != SURF_TREE {
             return self.card_dispatch(action, api, cx);
         }
+        // MAP-E2: the keys walk the hosts while they are on the page.
+        if self.page_keys(action, api, cx) {
+            return true;
+        }
         match action {
             Action::ScrollUp => self.surface.move_by(-1),
             Action::ScrollDown => self.surface.move_by(1),
             Action::PageUp => self.surface.page_by(-1),
             Action::PageDown => self.surface.page_by(1),
-            Action::ScrollTop => self.surface.select(0),
-            Action::ScrollBottom => self.surface.select(usize::MAX),
+            Action::ScrollTop => self.surface.select_end(false),
+            Action::ScrollBottom => self.surface.select_end(true),
             Action::Search => {
                 self.open_filter();
                 self.focus_tree();
             }
-            Action::Confirm => self.open_card(),
+            Action::Confirm => {
+                // QA-2976: Enter on a group header folds or unfolds it, as
+                // its arrow click and its menu row do (playtest H1); a
+                // header is not an entity, so it never opens an empty card.
+                if let Some(i) = self.surface.selected() {
+                    if matches!(
+                        self.surface.selected_row().map(|r| &r.kind),
+                        Some(RowKind::Group(_))
+                    ) {
+                        if self.surface.toggle(i) {
+                            self.surface_rebuild(api, Some(cx));
+                        }
+                        self.sync_pins();
+                        return true;
+                    }
+                }
+                // MAP-SRC: a share opens its file browser.
+                if self.share_row().is_some() {
+                    self.share_command(super::actions::ShareCmd::Open, api, cx);
+                    return true;
+                }
+                self.open_card()
+            }
             Action::Cancel if self.surface.peek => self.surface.peek = false,
             _ => return false,
         }
@@ -880,7 +1052,7 @@ impl Target {
     /// The newest request at or below a path row, over every origin it
     /// stands for (the site map's own figure); a method row's newest with
     /// its method (EG5).
-    fn path_newest(&self, row: &Row) -> Option<hexe_core::history::HistoryId> {
+    pub(super) fn path_newest(&self, row: &Row) -> Option<hexe_core::history::HistoryId> {
         let at = row.at.as_ref()?;
         let map = self.tree.map();
         at.origins
@@ -1058,13 +1230,50 @@ impl Target {
                 else {
                     return true;
                 };
-                if double {
+                // MAP-E2: a host on the page is shown, never folded.
+                let paged_host = self.surface.host_only()
+                    && self
+                        .surface
+                        .rows()
+                        .get(i)
+                        .is_some_and(|r| matches!(r.kind, RowKind::Host(_)));
+                let paged_group = self.surface.host_only()
+                    && self
+                        .surface
+                        .rows()
+                        .get(i)
+                        .is_some_and(|r| matches!(r.kind, RowKind::Group(_)));
+                if paged_group {
+                    // A group header on the page has no arrow of its own:
+                    // a click folds or opens it (a double click once).
+                    self.page.keys = true;
+                    if double {
+                        self.surface.select(i);
+                    } else if self.surface.toggle(i) {
+                        self.surface_rebuild(api, Some(cx));
+                    }
+                } else if paged_host {
+                    // A click shows the host (it opens if it was folded);
+                    // a double click goes into its rows.
+                    self.surface.select(i);
+                    self.page.keys = true;
+                    if self.surface.expand_top() {
+                        self.surface_rebuild(api, Some(cx));
+                    }
+                    if double {
+                        self.page_into_rows();
+                    }
+                } else if double {
                     // U9: a leaf has nothing to toggle; a double click opens
                     // it (the card), as `Enter` does.
                     let leaf = self.surface.rows().get(i).is_some_and(|r| !r.has_children);
                     if leaf {
                         self.surface.select(i);
                         self.sync_pins();
+                        if self.share_row().is_some() {
+                            self.share_command(super::actions::ShareCmd::Open, api, cx);
+                            return true;
+                        }
                         self.open_card();
                         return true;
                     }
@@ -1073,6 +1282,7 @@ impl Target {
                     }
                 } else {
                     self.surface.select(i);
+                    self.page.keys = self.surface.on_page();
                 }
                 self.sync_pins();
                 true
@@ -1175,7 +1385,7 @@ impl Target {
                 }
                 Err(_) => self.surface.on_build_failed(*request),
             },
-            EngineNotice::JobImported { .. } => {
+            EngineNotice::JobImported { .. } | EngineNotice::BrowserCaptured(_) => {
                 self.surface.extras_stale();
                 self.surface.want_extras(api);
                 self.surface_rebuild(api, Some(cx));
@@ -1217,7 +1427,15 @@ impl Target {
     /// The surface's focus chain.
     pub(super) fn surface_chain(&self, pane: usize) -> Vec<Context> {
         match pane {
-            _ if self.card.exchange => {
+            // A find field of the shown message has the keys.
+            _ if (self.card.exchange || pane == SURF_PREVIEW) && self.bar_typing() => {
+                vec![Context::TextInput, Context::Target]
+            }
+            // The preview's panes take the editor's keys as the opened
+            // exchange's do.
+            _ if self.card.exchange
+                || (pane == SURF_PREVIEW && self.card.preview_panes().is_some()) =>
+            {
                 vec![
                     Context::Editor,
                     Context::MapCard,
@@ -1226,7 +1444,7 @@ impl Target {
                 ]
             }
             SURF_CARD | SURF_PREVIEW => vec![Context::MapCard, Context::List, Context::Target],
-            _ if self.filter.is_some() => vec![
+            _ if self.filter.is_some() || self.share_typing() => vec![
                 Context::TextInput,
                 Context::MapTree,
                 Context::List,
@@ -1246,8 +1464,11 @@ impl Target {
 
     /// The surface's status hints (§5).
     pub(super) fn surface_hints(&self) -> &'static [Hint] {
-        if self.filter.is_some() {
+        if self.filter.is_some() || self.share_typing() {
             return super::FIELD_HINTS;
+        }
+        if self.browsing() && !self.keys_on_page() {
+            return super::SHARE_HINTS;
         }
         if self.card.exchange {
             return SURFACE_EXCHANGE_HINTS;
@@ -1257,6 +1478,16 @@ impl Target {
         }
         if self.surface_panes.focus() == SURF_CARD {
             return self.card_hints();
+        }
+        // QA-3084: with the keys on the hosts page the line says what
+        // they do there.
+        if self.keys_on_page()
+            && self
+                .surface
+                .selected_row()
+                .is_none_or(|r| !matches!(r.kind, RowKind::Group(_)))
+        {
+            return super::PAGE_HINTS;
         }
         // ST0 (U6): with no host there is nothing to open or peek; the
         // empty Map offers what fills it (`n scan · i import`).
@@ -1339,7 +1570,10 @@ impl Target {
         };
         match row.kind {
             RowKind::Host(hi) => name(hi).map(NodeId::Host),
-            RowKind::Service(hi, si) => {
+            RowKind::Service(hi, si)
+            | RowKind::Share {
+                host: hi, svc: si, ..
+            } => {
                 let port = tree.hosts.get(hi)?.services.get(si)?.port;
                 Some(NodeId::Service {
                     host: name(hi)?,

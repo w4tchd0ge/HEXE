@@ -1,0 +1,24 @@
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0
+ ◇ Row keys        [ Action 0 ] [ Action 1 ] [ Action 2 ] [ Action 3 ] [ ⋯ ] 18
+━ ▸ Rows · 18 rows ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+▸ a good row
+  no key
+  empty key
+  repeated key
+  control in the key
+  key one byte too long
+  key at the cap
+  a number as the key
+  a map as the key
+  not a ref
+  unknown kind
+  ref too long
+  ref not text
+  a request
+  an endpoint
+  unknown and repeated actions
+  ten actions
+  one
+
+ ! 6 rows without a usable key · 4 bad links · 6 unknown row actions
+ ◇ Row keys │ Intercept off        F8 mode · ^G go to · ^P palette · Space menu

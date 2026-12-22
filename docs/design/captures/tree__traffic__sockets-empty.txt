@@ -1,0 +1,14 @@
+Lens(traffic) "Traffic" = "sockets" ctx=proxy #traffic
+  Region "Messages" ctx=websockets #list
+    Table "WebSockets history" [focusable, focused] ctx=list #table
+      Row "Columns" #header
+        ColumnHeader "#" = "ascending" [selected] {websockets.sort.id "Sort messages by #" primary agent=read} #id
+        ColumnHeader "Conn" {websockets.sort.conn "Sort messages by connection" primary agent=read} #conn
+        ColumnHeader "Dir" {websockets.sort.dir "Sort messages by direction" primary agent=read} #dir
+        ColumnHeader "Type" {websockets.sort.type "Sort messages by type" primary agent=read} #type
+        ColumnHeader "Length" {websockets.sort.length "Sort messages by length" primary agent=read} #length
+        ColumnHeader "UTC" {websockets.sort.time "Sort messages by time" primary agent=read} #time
+        ColumnHeader "Flags" {websockets.sort.flags "Sort messages by flags" primary agent=read} #flags
+        ColumnHeader "URL" {websockets.sort.url "Sort messages by URL" primary agent=read} #url
+  Region "Message" ctx=websocket_message #message
+    Document "Message" [focusable, read-only] ctx=editor #viewer

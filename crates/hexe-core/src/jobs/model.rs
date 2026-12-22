@@ -374,6 +374,32 @@ pub struct JobMeta {
     /// never lands in the user's home (user decision, S7). Always on for
     /// nxc ([`isolates_home`]); this asks for it for any other tool.
     pub private_home: bool,
+    /// A file the tool writes into the job directory that is kept as
+    /// evidence when the run succeeds (`MAP-SRC`: one downloaded file).
+    pub collect: Option<JobCollect>,
+    /// Run in this fresh sub-directory of the job directory instead of
+    /// the job directory itself (one plain name; `MAP-SRC2`): for a tool
+    /// that writes a file under a name the target chose.
+    pub workdir: Option<String>,
+}
+
+/// A file a job leaves in its private directory for hexe to keep: moved
+/// to the project's evidence folder and hashed once the run is done
+/// ([`crate::rtree::evidence::collect`]), reported as a
+/// [`Discovery::Download`](crate::tools::Discovery::Download).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct JobCollect {
+    /// The file's path inside the job directory (hexe chose it, or it is
+    /// in the run's own empty [`JobMeta::workdir`]).
+    pub file: String,
+    /// The project's evidence folder.
+    pub evidence_root: std::path::PathBuf,
+    /// Where it goes under that folder (sanitised components).
+    pub rel: std::path::PathBuf,
+    /// The largest file kept.
+    pub max_bytes: u64,
+    /// What it is; hash, length and final path are filled in.
+    pub what: crate::rtree::Downloaded,
 }
 
 /// Program names that always get a private home (nxc and its aliases):
@@ -419,6 +445,8 @@ impl JobMeta {
             timeout: None,
             inherit_proxy_env: false,
             private_home: false,
+            collect: None,
+            workdir: None,
         }
     }
 }

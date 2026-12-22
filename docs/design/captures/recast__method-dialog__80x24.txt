@@ -1,0 +1,24 @@
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0
+ Recast ▾ 1 POST /api/v1/cart  http 127.0.0.1:9000
+   ▶ Cast ^Space    POST ▾  redirects off  → Ritual     Cast Settings  Tab list
+─ Request ──────────── brief  raw  hex ─│─ Response ────────────────────────────
+  1 POST /api/v1/cart HTTP/1.1          │
+  2 Host: 127.0.0.1:9000                │
+  3 User-Agent: Mozilla/5.0 (X11; Linux │
+    x86_64) Firefox/131.0               │
+  4 Acce┏ Custom method ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+  5 Cook┃                                                              ┃
+  6 Cont┃  POST                                                        ┃
+  7 Cont┃              Enter sets the method · Esc cancels             ┃
+  8     ┃           Only the method changes · nothing is sent          ┃
+  9 {"sk┃                                                              ┃quest
+    LCOM┃                 [ Set method ]   [ Cancel ]                  ┃
+        ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+                                        │
+                                        │
+                                        │
+                                        │
+                                        │
+                                        │
+ 245 B │ / find                         │
+ Recast › Custom method │ Intercept off

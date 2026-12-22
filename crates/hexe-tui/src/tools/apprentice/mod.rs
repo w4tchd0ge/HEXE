@@ -26,6 +26,9 @@ mod model;
 mod render;
 #[cfg(test)]
 mod tests;
+pub(crate) mod tree;
+#[cfg(test)]
+mod tree_tests;
 
 use std::time::{Duration, Instant, SystemTime};
 
@@ -1090,6 +1093,11 @@ impl ToolView for ApprenticeLens {
 
     fn tool_context(&self) -> Option<Context> {
         DESCRIPTOR.keymap_context
+    }
+
+    fn tree(&self) -> crate::dispatch::LensTree {
+        // ST5: the lens is drawn from its tree.
+        tree::lens_tree(self)
     }
 
     fn pane_chain(&self, pane: usize) -> Vec<Context> {

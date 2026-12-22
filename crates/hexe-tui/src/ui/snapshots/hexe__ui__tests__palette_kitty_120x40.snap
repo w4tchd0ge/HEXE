@@ -2,27 +2,27 @@
 source: crates/hexe-tui/src/ui/tests.rs
 expression: screen
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
  Traffic ▾ proxy ▾   /     2xx 3xx 4xx 5xx  static scope │                                                              
                                                          │─ Request ────────────────────────────────────────────────────
                 ┏ Command palette ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                
                 ┃› Type to filter actions                                                              ┃                
-                ┃▸ Proxy: Toggle intercept                                                      Ctrl+T █                
-                ┃  Proxy: Forward intercepted message                                           Ctrl+F │                
-                ┃  Proxy: Drop intercepted message                                              Ctrl+D │                
-                ┃  Proxy: Sort history by next column                                                s │                
-                ┃  Proxy: Reverse history sort order                                           Shift+S │                
-                ┃  Proxy: Highlight history item (next colour)                                       h │                
-                ┃  Proxy: Highlight history item (previous colour)                             Shift+H │                
-                ┃  Proxy: Comment on history item                                                    c │                
-                ┃  Proxy: Delete history item                                                      Del │                
-                ┃  Proxy: Restart proxy                                                                │                
-                ┃  Proxy: Forward all intercepted messages                                             │                
-                ┃  Proxy: Toggle intercepting responses                                                │                
-                ┃  Proxy: Select newest history item                                                   │                
-                ┃  Proxy: Complete the filter's field name                                             │                
-          Point ┃  Proxy: Toggle intercepting WebSocket messages to the server                         │                
-  Get the CA cer┃  Proxy: Toggle intercepting WebSocket messages to the client                         │────────────────
+                ┃▸ Traffic · Traffic list: Open Space menu                                Space  Alt+; █                
+                ┃  Traffic · Traffic list: Peek / close peek                                         v │                
+                ┃  Traffic · Traffic list: Sort history by next column                               s │                
+                ┃  Traffic · Traffic list: Reverse history sort order                          Shift+S │                
+                ┃  Traffic · Traffic list: Highlight history item (next colour)                      h │                
+                ┃  Traffic · Traffic list: Highlight history item (previous colour)            Shift+H │                
+                ┃  Traffic · Traffic list: Comment on history item                                   c │                
+                ┃  Traffic · Traffic list: Delete history item                                     Del │                
+                ┃  Traffic · Traffic list: Clear history filters                                     x │                
+                ┃  Traffic: Forward intercepted message                                     Ctrl+Space │                
+                ┃  Traffic: Fix Content-Length now                                 Ctrl+Shift+K  Alt+K │                
+                ┃  Traffic · Traffic layout: Traffic layout: next                                      │                
+                ┃  Traffic · Traffic layout: Traffic layout: auto (by width)                           │                
+                ┃  Traffic · Traffic layout: Traffic layout: side by side                              │                
+          Point ┃  Traffic · Traffic layout: Traffic layout: pair at the bottom                        │                
+  Get the CA cer┃  Traffic · History: Pivot (next actions)                                           . │────────────────
                 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter run · Esc close ┛                
       Select a row · . pivots to every next action       │                                                              
                                                          │                                                              

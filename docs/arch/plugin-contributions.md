@@ -199,6 +199,8 @@ project_overrides, set_secrets}`.
 
 ### 6.3 View kit v2 (additive)
 
+> **ST6 (2026-12-20):** under D13 view kit v2 is a set of node descriptions; the design note is [`plugin-view-kit-v2.md`](plugin-view-kit-v2.md) (open questions O1–O4). The shapes below are `PC4` / `PC5`'s and become node templates there.
+
 ```rust
 #[non_exhaustive] pub enum PaneKind  { .., Form, Input, Tree, Message }
 #[non_exhaustive] pub enum PaneModel { ..,
@@ -435,7 +437,7 @@ Recommendation (D1): **(b) inside `PC7`, (a) as `PC8`, (c) not now.**
 
 **Fetch contract (b).** A script never waits. Effect `#{ kind: "fetch", id: 7, request: #{ method, url, headers, body } }` from a user-triggered answer, or a request map returned by an `oracle_*` function. Hexe checks the host against the granted `net:` list (exact match, redirects not followed), sends through its own client (never the proxy listener, no cookies, 5 s timeout, 2 MiB answer cap, 60 requests a minute per plugin), and calls `fn on_fetch(id, response)` later, under the normal budget. Fetches are **not** target traffic: a host that is in the project's scope is refused for `net:` (`in scope · use send`), so fetch cannot be used to reach a target around scope, rate limits or the request budget. The same holds for addresses (QA-3014): a name is resolved once, every address it resolves to is checked, and hexe dials the checked address (no second resolution); loopback, link-local, private, shared, unique-local, unspecified, multicast and broadcast addresses are refused unless the grant names that IP literally; in-scope IPs and hexe's own listeners always are. Every fetch is a line in the Extensions activity log.
 
-**Process contract (a), outline.** Newline-delimited JSON-RPC 2.0 (the Apprentice MCP server's framing and 1 MiB line cap, `hexe_core::apprentice::protocol`), hexe is the client. Methods mirror the Rhai functions one to one (`views`, `view`, `on_view_event`, `settings`, `commands`, `run_command`, `oracle_*`, …), so the corpus of Rhai contracts is the protocol's test plan. Per-call timeout, then kill. Details are a design note at the start of `PC8`.
+**Process contract (a), outline.** Newline-delimited JSON-RPC 2.0 (the Apprentice MCP server's framing and 1 MiB line cap, `hexe_core::apprentice::protocol`), hexe is the client. Methods mirror the Rhai functions one to one (`views`, `view`, `on_view_event`, `settings`, `commands`, `run_command`, `oracle_*`, …), so the corpus of Rhai contracts is the protocol's test plan. Per-call timeout, then kill. Details are a design note at the start of `PC8`. That note is [`plugin-process-runtime.md`](plugin-process-runtime.md) (2026-12-15, open questions O1–O7).
 
 ### 6.11 What the view kit shares with the UI overhaul and P0.6 (D6)
 
@@ -449,6 +451,135 @@ Recommendation (D1): **(b) inside `PC7`, (a) as `PC8`, (c) not now.**
 | Style roles, empty states, consequences | WP-18 | independent; additive in the same way (new variants, `view_extras`) |
 
 WP-18 keeps: entity rows, style roles, empty states, consequences, the reference look. WP-18 loses to this plan: the filter field (`PC4`), sub-views (`PC4`), the `VIEW_API_VERSION = 2` bump (D7).
+
+### 6.12 Plugin tools (PC10, added 2026-12-16)
+
+A plugin declares **tools**: pure sandboxed computation the user runs as a job
+(`Permute subdomains`, `Decode this list`). A plugin tool is a job kind that
+calls into the plugin on a worker thread instead of spawning a process. Engine
+surface, Rhai bridge, tests and docs only; the Jobs tab TUI integration is a
+follow-up.
+
+**Six binding decisions** (logged in `docs/design/decisions.md`):
+
+1. **Rhai-native only.** No external binary declaration from plugins, not even
+   behind a capability: a plugin never declares binary + args and never routes
+   arbitrary process execution through consent. External tools remain
+   `config.toml`-only (`[tools.<id>]`). PC7's host-performed fetch is HTTP-only
+   to granted hosts and does not change this trust class; fetch is **not**
+   wired into tools in v1.
+2. **No capability in v1.** The Rhai sandbox is the security boundary, as for
+   Transmuter ops (TX-T10): no process, network or file access; the op, time
+   and memory budgets apply.
+3. **Never auto-runs.** Every tool run is one explicit user action (rule 9).
+4. **Scope cage.** Input `"hosts"` receives only hosts whose `TargetPolicy`
+   decision is `Allowed`. The public registry dispatch requires a policy; a
+   jobs request defaults to `AlwaysConfirm`, never `AlwaysAllow`. A nonempty
+   host set with no allowed host is refused before provider dispatch. Hexe
+   mediates and shapes all input; plugins never read history directly.
+5. **JSON-RPC-mirrorable.** `tools()` and `tool_run(id, input, args)` are pure
+   data-in/data-out (§6.10): each call uses a fresh sandbox and empty scope
+   with no settings, secrets, stores, state, linked views or callbacks. Every
+   value is explicit in `input`/`args`; a hidden function call is an error,
+   never a hidden read or write. No value requires a handle that cannot later
+   be expressed as newline-delimited JSON-RPC params/results.
+6. **Engine-only.** Lines go to job scrollback and findings go to drafts, full
+   stop. Plugin tool output is **not** filed into the Map in v1;
+   `JobImport::Filed`/`MapFiled` is for external tools and out of scope.
+
+**Contract.**
+
+```rust
+pub struct ToolDecl { pub id: String /* [a-z0-9_]{1,32} */, pub title: String /* cleaned ≤32 */,
+                      pub hint: String /* cleaned ≤80 */, pub input: ToolInput, pub args: Vec<FieldSpec> }
+pub enum ToolInput { Hosts, Exchanges, Selection, None }   // "hosts" | "exchanges" | "selection" | "none"
+pub struct ToolInputData { pub hosts: Vec<String>, pub exchanges: Vec<String>, pub selection: Option<String> }
+pub type ToolArgs = HashMap<String, FieldValue>;
+pub struct ToolOutput { pub lines: Vec<String>, pub findings: Vec<PluginFinding> }
+pub trait ToolProvider: Send + Sync {
+    fn tools(&self) -> Vec<ToolDecl>;
+    fn refused_tools(&self) -> Vec<(String, ToolError)> { Vec::new() }
+    fn run(&self, id: &str, input: &ToolInputData, args: &ToolArgs) -> ToolOutput;
+}
+impl Registrar<'_> { pub fn tool(&self, p: Arc<dyn ToolProvider>) -> Result<(), PluginError>; }
+```
+
+- **Rhai**: `fn tools()` returns `[#{ id, title, hint, input, args: [ <field map> ] }]`
+  (field maps through the same `rhai_fields` reader as settings and operation
+  arguments); `fn tool_run(id, input, args)` returns
+  `#{ lines: [ … ], findings: [ … ] }`. The `input` map follows the
+  declaration: `#{ hosts: […] }`, `#{ exchanges: […] }`, `#{ text }` for
+  selection, `#{}` for none. `args` is a map of field values. A script that
+  defines `tools()` but not `tool_run(id, input, args)` fails load with a
+  clear reason; `tools()` failing or returning a non-array fails the load.
+  The whole Rhai-bounded declaration array is processed, so malformed early
+  entries cannot hide a valid tail. An absent optional `title`, `hint` or
+  `input` takes its default; a present non-string value (including a
+  non-string `id`) refuses that entry with `ToolError::BadArg`, while valid
+  siblings stand.
+- **Refused, not faulted**, as every PC surface: a bad id, a duplicate, a cap
+  or a bad argument spec is recorded with its reason; the plugin's other tools
+  and surfaces stand. Each registration generation owns a bounded 64-row
+  refusal log and its overflow accounting. When it fills, one
+  `RefusalOverflow(count)` row accounts for every omitted row in that
+  generation instead of silently dropping them. Live generations keep only
+  their own rows. Direct handle drop destroys exactly that generation;
+  simultaneous handles cannot expose one another's dropped rows. Each host
+  ticket has one shared result payload and a one-shot run claim behind a
+  `Pending → Accepted | Cancelled` cohort. `PluginHost::finish` accepts only
+  when the result ticket, plugin, registry and shared origin match the current
+  pending entry; a mismatched pair is rejected without taking its payload or
+  cancelling its generation. Only acceptance permits loaded-but-disabled
+  suspension, and accepted validity is terminal for stale-result drops. The
+  first pending/owner result cancels only its own cohort on abandonment;
+  duplicate run handles are non-owning on drop. Unload cancels pending tickets
+  before a late run. Cancelled runs skip access creation and tool storage, and
+  cancellation destroys every owned slot, refusal and overflow log. Access
+  ownership is ticketed so an older cancellation cannot erase a newer
+  generation's record; an access preset alone never revives dropped rows.
+  Unload/reload and re-registration start fresh. Script errors, budget
+  overruns and wrong outer result shapes in `tool_run` panic inside
+  containment, producing plugin FAULTED like `run_command`; a fault disables
+  only that plugin.
+- **Hexe mediates all input** (decision 4): the single registry dispatch
+  validates arguments against the declared `FieldSpec`s (`FieldSpec::validate`
+  / `clamp` at registration, the one `parse_json` validator at run; missing
+  non-required arguments are filled with their default), shapes native and
+  Rhai input to the declaration, and cages `hosts` through the required scope
+  policy before anything reaches the provider. Target parsing, normalization
+  and authority checks are shared with other engine tools; invalid targets and
+  `FUZZ` authorities fail closed. Mixed input dispatches only the allowed
+  subset and reports dropped hosts; an all-dropped nonempty set returns
+  `ToolCallError::ScopeDenied` without calling the provider.
+- **Output**: lines are cut to ≤ 4096 lines and ≤ 512 bytes a line (character
+  boundary cuts), then stream through the jobs redaction path into a bounded
+  `Scrollback`; findings become `FindingDraft`s (decision 6: drafts, never
+  stored, never filed into the Map). A non-map result or a present non-array
+  `lines`/`findings` field is a wrong **outer** shape and faults. Inside those
+  arrays the general malformed-element rule applies: non-string lines and
+  finding elements that are not maps with a string `title` are skipped while
+  valid siblings survive. Optional finding fields use the shared Rhai
+  readers' defaults; they do not turn an element-level type error into an
+  outer-shape fault.
+- **Caps**: 8 tools per plugin, 64 in all; title ≤ 32 and hint ≤ 80 characters
+  (cleaned with `clean_text`, cut never refused); id `[a-z0-9_]{1,32}`; the
+  `fold_plugin_id` config-key collision check follows `command.rs`. Title
+  clash handling reserves room for ` · <id>` before cutting the base. If the
+  id is too long for that suffix, a deterministic id/numeric fallback is
+  checked for uniqueness; the final cleaned title is always unique within the
+  plugin and at most 32 characters, or the entry is refused.
+- **Engine caller in PC10**: an explicit engine caller builds
+  `jobs::PluginToolRequest`, supplies mediated input, validated-data `args`
+  and a scope policy, then calls `jobs::PluginToolJob::start` once for the
+  user's action. `PluginToolRequest::new` defaults to `AlwaysConfirm`;
+  `AlwaysAllow` is only an explicit trusted-automation/test choice. The
+  worker calls the same scoped registry dispatch and routes lines/drafts as
+  above. Manifest settings are **not** implicit tool arguments; a tool that
+  needs a value declares it in `ToolDecl.args` and receives it in `args`.
+- **Later**: the Jobs tab rows, an `Action` per run (rule 3), one run per
+  plugin at a time, and the JSON-RPC mirror of `tools` / `tool_run` come with
+  the TUI follow-up and PC8 (§6.10 (a)). No Jobs row or Action is implied by
+  the PC10 engine surface or its examples.
 
 ## 7. Proof
 

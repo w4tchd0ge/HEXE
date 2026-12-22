@@ -6,10 +6,36 @@
 
 use std::sync::{Mutex, PoisonError};
 
+use hexe_core::assets::validate::HttpUrl;
 use hexe_core::assets::AssetStore;
+use hexe_core::bridge::observations::EndpointObs;
 use hexe_core::findings::{FindingPlace, FindingsStore};
+use hexe_core::graph::feed::BROWSER;
 use hexe_core::history::{HistoryId, HistoryStore};
-use hexe_core::surface::{FindingOwner, SurfaceExtras, MAX_DISCOVERED, MAX_OWNERS};
+use hexe_core::sitemap::Origin;
+use hexe_core::surface::{DiscoveredNode, FindingOwner, SurfaceExtras, MAX_DISCOVERED, MAX_OWNERS};
+
+/// The endpoints HEXE's browser captured (BX6), as discovered nodes with
+/// the source `browser`: a path no request reached shows never-requested.
+/// Only those in scope now arrive here; bounded by the store's caps and
+/// [`MAX_DISCOVERED`].
+fn browser_nodes(browser: &[(HttpUrl, Vec<EndpointObs>)], out: &mut SurfaceExtras) {
+    for (url, endpoints) in browser {
+        for e in endpoints {
+            if out.discovered.len() >= MAX_DISCOVERED {
+                out.discovered_capped = true;
+                return;
+            }
+            let path = if e.path == "/" { "" } else { e.path.as_str() };
+            out.discovered.push(DiscoveredNode {
+                origin: Origin::new(url.scheme, &url.host, url.port),
+                path: path.to_owned(),
+                status: None,
+                source: BROWSER.to_owned(),
+            });
+        }
+    }
+}
 
 /// Reads the extras. A store that is missing gives nothing for its part; a
 /// store that fails is the error (the tree shows the traffic part and says
@@ -18,6 +44,7 @@ pub(super) async fn read_surface_extras(
     assets: Option<AssetStore>,
     findings: Option<FindingsStore>,
     history: Option<HistoryStore>,
+    browser: &[(HttpUrl, Vec<EndpointObs>)],
 ) -> Result<SurfaceExtras, String> {
     let mut out = SurfaceExtras::default();
     if let Some(a) = assets {
@@ -27,7 +54,12 @@ pub(super) async fn read_surface_extras(
             .map_err(|e| e.to_string())?;
         out.discovered = nodes;
         out.discovered_capped = more;
+        // MAP-SRC: the listed shares, rows under their service.
+        let mut shares = a.rtree_roots(None).await.map_err(|e| e.to_string())?;
+        shares.truncate(hexe_core::surface::MAX_SHARES);
+        out.shares = shares;
     }
+    browser_nodes(browser, &mut out);
     let Some(f) = findings else {
         return Ok(out);
     };
@@ -183,7 +215,7 @@ mod tests {
             );
         }
         findings.create(f1, evs).await.unwrap();
-        let x = read_surface_extras(None, Some(findings), Some(history))
+        let x = read_surface_extras(None, Some(findings), Some(history), &[])
             .await
             .unwrap();
         assert_eq!(

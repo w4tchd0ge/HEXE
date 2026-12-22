@@ -2,48 +2,48 @@
 source: crates/hexe-tui/src/tools/recast/group_tests.rs
 expression: screen
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                            
- ◆               │ Recast ▾ 1 GET /login  2 GET /account  3 GET /search  4 GET /api/v1/cart  to http://127.0.0.1:9000                                           
-                 │ [ Cast ]  [ Cast group ]  group login flow · 2 of 3 · sequence, one connection ▾  [ GET ▾ ]         [ Group… ]  [ Cast Settings ]  [ + New ] 
-  Traffic      – │━ ▸ Request · 65 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ───────────────────────────────────────────────────────────
-  Held         0 │  1 GET /account HTTP/1.1                                              │                                                                      
-  Map          0 │  2 Host: 127.0.0.1:9000                                               │                                                                      
-  Findings     – │  3 X-Csrf: {{csrf}}                                                   │                                                                      
-  Signals      0 │  4                                                                    │                                                                      
-  Jobs         0 │  5                                                                    │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-  Bench          │                                                                       │                                                                      
-▸ Recast       4 │                                                                       │                                                                      
-  Ritual       0 │                                                                       │                                                                      
-  Scanner      0 │                                                                       │                                                                      
-                 │                                      ┏ Group ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                      
-                 │                                      ┃  Name        login flow                                        ┃                                      
-                 │                                      ┃▸ Mode        at once, single packet ▾    Cookies shared  on    ┃                                      
-                 │                                      ┃              last byte held, then sent together                ┃                                      
-                 │                                      ┃              HTTP/1.1, one connection each                     ┃                                      
-                 │                                      ┃  Items                         Captures                        ┃                                      
-                 │                                      ┃  1 GET /login   in scope                                       ┃                                      
-                 │                                      ┃› 2 GET /account ✗ in scope                                     ┃                                      
-                 │                                      ┃  3 GET /search  in scope                                       ┃esponse yet                           
-                 │                                      ┃  Cookies for GET /account  on (no cookie jar at once)          ┃you send the request                  
-                 │                                      ┃  Sh-Up/Sh-Down reorder · Del removes · [ + Capture ]           ┃                                      
-                 │                                      ┃  ✗ GET /account uses {{csrf}}: not available at once           ┃                                      
-                 │                                      ┃  [ Done ]  [ Cancel ]                                          ┃                                      
-                 │                                      ┃  [ Remove this item ]  [ Delete group ]                        ┃                                      
-                 │                                      ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-  Apprentice   0 │                                                                       │                                                                      
-  ○ off          │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-  Proxy          │                                                                       │                                                                      
-  ○ 127.0.0.1    │                                                                       │                                                                      
-    :8080        │                                                                       │                                                                      
-  Intercept off  │                                                                       │                                                                      
- Recast › Group │ Intercept off  Ln 1, Col 1 · 0/65 B   No body · CRLF
+ intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
+ ← Places                           │ Recast ▾ http 127.0.0.1:9000                                                                                              
+                                    │   ▶ Cast ^Space       [ Cast group ]  group login flow ▾  GET ▾  redirects off  → Ritual     Group…  Cast Settings  + New 
+ / search tabs                      │━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ─────────────────────────────────────────────────
+ 4 tabs · http 127.0.0.1:9000       │  1 GET /account HTTP/1.1                                     │                                                            
+  1 GET    /login                   │  2 Host: 127.0.0.1:9000                                      │                                                            
+▸ 2 GET    /account                 │  3 X-Csrf: {{csrf}}                                          │                                                            
+  3 GET    /search?q=%3Cscript…     │  4                                                           │                                                            
+  4 GET    /api/v1/cart             │  5                                                           │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                            ┏ Group ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                             
+                                    │                            ┃  Name        login flow                                        ┃                             
+                                    │                            ┃▸ Mode        at once, single packet ▾    Cookies shared  on    ┃                             
+                                    │                            ┃              last byte held, then sent together                ┃                             
+                                    │                            ┃              HTTP/1.1, one connection each                     ┃                             
+                                    │                            ┃  Items                         Captures                        ┃                             
+                                    │                            ┃  1 GET /login   in scope                                       ┃                             
+                                    │                            ┃› 2 GET /account ✗ in scope                                     ┃                             
+                                    │                            ┃  3 GET /search  in scope                                       ┃nse yet                      
+                                    │                            ┃  Cookies for GET /account  on (no cookie jar at once)          ┃send the request             
+                                    │                            ┃  Sh-Up/Sh-Down reorder · Del removes · [ + Capture ]           ┃                             
+                                    │                            ┃  ✗ GET /account uses {{csrf}}: not available at once           ┃                             
+                                    │                            ┃  [ Done ]  [ Cancel ]                                          ┃                             
+                                    │                            ┃  [ Remove this item ]  [ Delete group ]                        ┃                             
+                                    │                            ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                             
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+  Apprentice                      0 │                                                              │                                                            
+  ○ off                             │ 65 B │ / find                                                │                                                            
+ Recast › Group │ Intercept off  Ln 1, Col 1 · offset 0   No body · CRLF

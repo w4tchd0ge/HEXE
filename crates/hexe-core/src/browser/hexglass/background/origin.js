@@ -5,9 +5,11 @@
 
 export const CONTROL_TYPES = Object.freeze([
   "scope.add_host", "intercept.set", "hexe.go", "traffic.show", "recast.open", "ritual.open", "capture.state",
+  "credential.offer",
 ]);
 
-/** What a content script may relay. `capture.buffer` stays in the extension until Capture. */
+/** What a content script may relay: data only, never a verb (R3-1). BX6 reads the page
+ * through a one-shot script the worker injects, so `capture.buffer` is still unused. */
 export const CONTENT_SCRIPT_TYPES = Object.freeze(["canary.sighting", "capture.buffer"]);
 
 /**

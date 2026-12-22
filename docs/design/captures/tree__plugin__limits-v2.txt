@@ -1,0 +1,38 @@
+Window "HEXE" #root
+  Place(plugin) plugin(script.limits-v2)«Row keys» [focusable] {a0 plugin(script.limits-v2)«Action 0» secondary, a1 plugin(script.limits-v2)«Action 1» secondary, a2 plugin(script.limits-v2)«Action 2» secondary, a3 plugin(script.limits-v2)«Action 3» secondary, a4 plugin(script.limits-v2)«Action 4» secondary, a5 plugin(script.limits-v2)«Action 5» secondary, a6 plugin(script.limits-v2)«Action 6» secondary, a7 plugin(script.limits-v2)«Action 7» secondary, a8 plugin(script.limits-v2)«Action 8» secondary, a9 plugin(script.limits-v2)«Action 9» secondary, plugin_view.actions "Plugin actions" secondary} ctx=plugin-script-limits-v2-keys #plugin:script.limits-v2:keys
+    Label "◇ plugin" = plugin(script.limits-v2)«script.limits-v2» #owner
+    Button "Lens menu" = plugin(script.limits-v2)«Row keys» {shell.lens_menu "Open lens menu" primary agent=read} #chip
+    Toolbar "Actions" #actions
+      Button plugin(script.limits-v2)«Action 0» {a0 plugin(script.limits-v2)«Action 0» primary} #plugin:script.limits-v2:a0
+      Button plugin(script.limits-v2)«Action 1» {a1 plugin(script.limits-v2)«Action 1» primary} #plugin:script.limits-v2:a1
+      Button plugin(script.limits-v2)«Action 2» {a2 plugin(script.limits-v2)«Action 2» primary} #plugin:script.limits-v2:a2
+      Button plugin(script.limits-v2)«Action 3» {a3 plugin(script.limits-v2)«Action 3» primary} #plugin:script.limits-v2:a3
+      Button plugin(script.limits-v2)«Action 4» {a4 plugin(script.limits-v2)«Action 4» primary} #plugin:script.limits-v2:a4
+      Button plugin(script.limits-v2)«Action 5» {a5 plugin(script.limits-v2)«Action 5» primary} #plugin:script.limits-v2:a5
+      Button plugin(script.limits-v2)«Action 6» {a6 plugin(script.limits-v2)«Action 6» primary} #plugin:script.limits-v2:a6
+      Button plugin(script.limits-v2)«Action 7» {a7 plugin(script.limits-v2)«Action 7» primary} #plugin:script.limits-v2:a7
+      Button plugin(script.limits-v2)«Action 8» {a8 plugin(script.limits-v2)«Action 8» primary} #plugin:script.limits-v2:a8
+      Button plugin(script.limits-v2)«Action 9» {a9 plugin(script.limits-v2)«Action 9» primary} #plugin:script.limits-v2:a9
+      Button "⋯" {plugin_view.actions "Plugin actions" primary} #more
+    Split "Panes" #panes
+      Region plugin(script.limits-v2)«Rows» [focusable] ctx=list #ordinal:0
+        List "Rows" count=18@0 #rows
+          ListItem plugin(script.limits-v2)«a good row» [focusable, focused, selected] {nav.confirm "Confirm" primary, a1 plugin(script.limits-v2)«Action 1» secondary, graph.pivot_open "Pivot (next actions)" navigation agent=read} entity=host:a.example #plugin:script.limits-v2:good
+          ListItem plugin(script.limits-v2)«no key» — "no usable key" [focusable] #ordinal:1
+          ListItem plugin(script.limits-v2)«empty key» — "no usable key" [focusable] #ordinal:2
+          ListItem plugin(script.limits-v2)«repeated key» — "no usable key" [focusable] #ordinal:3
+          ListItem plugin(script.limits-v2)«control in the key» — "no usable key" [focusable] #ordinal:4
+          ListItem plugin(script.limits-v2)«key one byte too long» — "no usable key" [focusable] #ordinal:5
+          ListItem plugin(script.limits-v2)«key at the cap» [focusable] {nav.confirm "Confirm" primary} #plugin:script.limits-v2:kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+          ListItem plugin(script.limits-v2)«a number as the key» [focusable] {nav.confirm "Confirm" primary} #plugin:script.limits-v2:42
+          ListItem plugin(script.limits-v2)«a map as the key» — "no usable key" [focusable] #ordinal:8
+          ListItem plugin(script.limits-v2)«not a ref» [focusable] {nav.confirm "Confirm" primary} #plugin:script.limits-v2:e1
+          ListItem plugin(script.limits-v2)«unknown kind» [focusable] {nav.confirm "Confirm" primary} #plugin:script.limits-v2:e2
+          ListItem plugin(script.limits-v2)«ref too long» [focusable] {nav.confirm "Confirm" primary} #plugin:script.limits-v2:e3
+          ListItem plugin(script.limits-v2)«ref not text» [focusable] {nav.confirm "Confirm" primary} #plugin:script.limits-v2:e4
+          ListItem plugin(script.limits-v2)«a request» [focusable] {nav.confirm "Confirm" primary, graph.pivot_open "Pivot (next actions)" navigation agent=read} entity=request:42 #plugin:script.limits-v2:e5
+          ListItem plugin(script.limits-v2)«an endpoint» [focusable] {nav.confirm "Confirm" primary, graph.pivot_open "Pivot (next actions)" navigation agent=read} entity=endpoint:GET https://a.example/login #plugin:script.limits-v2:e6
+          ListItem plugin(script.limits-v2)«unknown and repeated actions» [focusable] {nav.confirm "Confirm" primary, a1 plugin(script.limits-v2)«Action 1» secondary} #plugin:script.limits-v2:r1
+          ListItem plugin(script.limits-v2)«ten actions» [focusable] {nav.confirm "Confirm" primary, a0 plugin(script.limits-v2)«Action 0» secondary, a1 plugin(script.limits-v2)«Action 1» secondary, a2 plugin(script.limits-v2)«Action 2» secondary, a3 plugin(script.limits-v2)«Action 3» secondary, a4 plugin(script.limits-v2)«Action 4» secondary, a5 plugin(script.limits-v2)«Action 5» secondary, a6 plugin(script.limits-v2)«Action 6» secondary, a7 plugin(script.limits-v2)«Action 7» secondary} #plugin:script.limits-v2:r2
+          ListItem plugin(script.limits-v2)«one» [focusable] {nav.confirm "Confirm" primary} #plugin:script.limits-v2:c1
+        Status "Rows fixed" = "6 rows without a usable key · 4 bad links · 6 unknown row actions" #fixed

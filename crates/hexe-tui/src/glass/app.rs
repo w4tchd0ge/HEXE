@@ -24,11 +24,16 @@
 //!   selects the row in Traffic; `recast.open` / `ritual.open` open a
 //!   preloaded tab that names where it came from and **never sends**
 //!   (rule 9); refused `busy` under the same rule.
+//! - **Capture state** (BX6): a recorded capture is toasted
+//!   ([`AppState::browser_captured`]; the Map reads its extras again on the
+//!   same notice); `credential.offer` opens Target › Credentials' add form
+//!   prefilled ([`AppState::browser_credential`]), refused `busy` under the
+//!   same rule. Nothing is saved until the operator saves the form.
 
 use super::*;
 use crate::engine::bridge::{
-    BridgeMenu, GoAnswer, GoRequest, GoTo, InterceptAnswer, InterceptAsk, ScopeAnswer, ScopeAsk,
-    SendAnswer, SendAsk, SendTool, SendWhat,
+    BridgeMenu, Captured, CredAnswer, CredAsk, GoAnswer, GoRequest, GoTo, InterceptAnswer,
+    InterceptAsk, ScopeAnswer, ScopeAsk, SendAnswer, SendAsk, SendTool, SendWhat,
 };
 use crate::shell::lens::Lens;
 
@@ -238,6 +243,48 @@ impl AppState {
         self.tutorial.user_acted = true;
         self.dirty = true;
         ask.reply.send(SendAnswer::Opened(place));
+    }
+
+    /// A capture HEXE recorded (BX6): the toast says what (the Map follows
+    /// the same notice in Target). Nothing moves.
+    pub(crate) fn browser_captured(&mut self, c: &Captured) {
+        self.toast(
+            crate::glass::capture_toast(&c.host, &c.recorded),
+            ToastLevel::Info,
+        );
+        self.dirty = true;
+    }
+
+    /// New canary sightings from HEXE's browser (BX7): one toast per burst,
+    /// with its count; the sightings themselves are Signals › canary's
+    /// `browser DOM` view.
+    pub(crate) fn canary_sighted(&mut self, s: &crate::engine::bridge::Sighted) {
+        self.toast(
+            crate::glass::sighted_toast(s.sink, &s.host, s.count),
+            ToastLevel::Info,
+        );
+        self.dirty = true;
+    }
+
+    /// `credential.offer` from HEXE's browser (BX6): Target › Credentials
+    /// opens its add form prefilled; the operator saves it, or `Esc`
+    /// drops it with the secret.
+    pub(crate) fn browser_credential(&mut self, ask: &CredAsk) {
+        if ask.reply.is_closed() {
+            tracing::info!("Hexglass: a late credential offer was dropped");
+            return;
+        }
+        if self.browser_go_blocked() {
+            tracing::info!("Hexglass: a credential offer waited on a dialog: busy");
+            ask.reply.send(CredAnswer::Busy);
+            return;
+        }
+        self.run_requests(
+            vec![AppRequest::CredentialFromBrowser(Box::new(ask.clone()))],
+            0,
+        );
+        self.tutorial.user_acted = true;
+        self.dirty = true;
     }
 
     /// Goes to `lens` and toasts the jump.

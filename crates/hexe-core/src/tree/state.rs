@@ -48,6 +48,9 @@ flags! {
     HIDDEN = 9, "hidden";
     /// Traps focus until closed.
     MODAL = 10, "modal";
+    /// Visited: a request was made to it (a Map path in history). A path
+    /// HEXE only heard of (a tool or an import found it) lacks the flag.
+    VISITED = 11, "visited";
 }
 
 impl NodeState {
@@ -129,8 +132,8 @@ mod tests {
         s.remove(NodeState::SELECTED);
         s.insert(NodeState::MODAL);
         assert_eq!(s.words().collect::<Vec<_>>(), ["focusable", "modal"]);
-        assert_eq!(NodeState::NAMED.len(), 11);
-        assert_eq!(NodeState::ALL.bits(), 0x07ff);
+        assert_eq!(NodeState::NAMED.len(), 12);
+        assert_eq!(NodeState::ALL.bits(), 0x0fff);
     }
 
     #[test]

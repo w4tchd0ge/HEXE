@@ -12,6 +12,9 @@ description = "Every built-in passive check: headers, cookies, CORS, disclosure 
 id = "hsts-missing"
 
 [[profile.check]]
+id = "hsts-weak"
+
+[[profile.check]]
 id = "csp-missing"
 
 [[profile.check]]
@@ -24,7 +27,16 @@ id = "framing-missing"
 id = "referrer-policy-missing"
 
 [[profile.check]]
+id = "content-sniffing-allowed"
+
+[[profile.check]]
+id = "permissions-policy-missing"
+
+[[profile.check]]
 id = "http-no-https-redirect"
+
+[[profile.check]]
+id = "mixed-content-observed"
 
 [[profile.check]]
 id = "cookie-flags"
@@ -34,6 +46,9 @@ id = "cookie-domain-broad"
 
 [[profile.check]]
 id = "cookie-prefix-violation"
+
+[[profile.check]]
+id = "cookie-sent-over-http"
 
 [[profile.check]]
 id = "cors-reflected-origin"

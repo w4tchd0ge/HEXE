@@ -150,6 +150,22 @@ impl CredForm {
         f
     }
 
+    /// A new token credential offered by HEXE's browser (BX6,
+    /// `credential.offer`): label, host hint and the secret filled in, the
+    /// Label focused; nothing is saved until the operator saves it.
+    pub fn offered(label: &str, host: &str, secret: &Secret) -> Self {
+        let mut f = Self::with_hosts(host);
+        f.kind = CredKind::Token;
+        if let Some(i) = f.inputs.get_mut(0) {
+            *i = LineInput::new(label);
+        }
+        if let Some(i) = f.inputs.get_mut(5) {
+            i.insert_str(secret.expose());
+        }
+        f.for_host = Some(host.to_owned());
+        f
+    }
+
     /// A form editing `r` (the secret field starts empty: keeps it).
     pub fn edit(r: &CredentialRef) -> Self {
         let d = CredentialDraft::of(r);

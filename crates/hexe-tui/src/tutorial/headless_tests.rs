@@ -1022,6 +1022,9 @@ async fn tours_and_hints_resolve_at(w: u16, h: u16) -> (Vec<String>, Vec<AnchorK
                 app.act(Action::SelectTab(crate::tools::ToolId::Recast.tab()));
                 Action::Insertion(crate::action::InsertionCmd::Toggle)
             }
+            // Its moment (MR `match-replace`): Settings › Proxy with a rule
+            // selected, as the `M&R` chip or the palette leaves it.
+            model::TourWhen::MatchReplace => Action::Rules(crate::action::RulesCmd::Open),
         };
         app.act(go);
         // The Recast and Ritual tours come up with an item in the tool
@@ -1290,7 +1293,7 @@ async fn the_example_projects_unseen_path_is_in_the_map_and_its_task_ticks() {
         .lines()
         .find(|l| l.contains(crate::engine::example::FOUND_PATH))
         .unwrap_or_else(|| panic!("no unseen row:\n{screen}"));
-    assert!(row.contains("unseen"), "{row}");
+    assert!(row.contains("found by"), "{row}");
     // Nobody requested it: no history row names it.
     assert!(
         !app.screen().contains("GET /backup"),
@@ -1947,9 +1950,9 @@ async fn the_map_facts_step_lights_the_cards_facts() {
 async fn the_map_method_step_opens_users_42_into_its_methods() {
     // The host's row counts the whole session (twenty requests).
     let read_all = |app: &App| {
-        app.screen()
-            .lines()
-            .any(|l| l.contains(" 127.0.0.1 ") && l.contains(" 20 \u{2584}"))
+        app.screen().lines().any(|l| {
+            l.contains(" 127.0.0.1 ") && (l.contains(" 20 2·3·4·5") || l.contains(" 20 │"))
+        })
     };
     for (w, h) in [(80, 24), (160, 45)] {
         let (mut app, mut rig) = fixture_with(w, h, None).await;
@@ -2086,13 +2089,24 @@ async fn the_map_method_step_opens_users_42_into_its_methods() {
         app.act(Action::ScrollUp);
         settle(&mut app, &mut rig).await;
         let played = play_step(&mut app, &mut rig, ci, si).await;
-        assert!(played.completed && !played.forced, "{w}x{h}: {played:?}");
+        // The completion reads the expansion, which the tree builds off the
+        // UI thread: waited on (bounded) rather than read once after one
+        // settle (QA-EG5-13).
+        let completed = wait_drawn(&mut app, &mut rig, |a| {
+            a.state
+                .tutorial
+                .runner
+                .as_ref()
+                .is_some_and(|r| r.completed.contains(&(ci, si)))
+        })
+        .await;
+        assert!(completed && !played.forced, "{w}x{h}: {played:?}");
         // The expanded rows are built off the UI thread: under a loaded run
-        // the step can complete (its check reads the expansion) before the
-        // build lands. Waited on what matters: the tree's own rows hold
-        // `42` followed by its three method rows (the build landed), and
-        // the drawn frame shows `42` open with them below it (bounded,
-        // about 30 s of wall time: a loaded full run).
+        // the step can complete before the build lands. Waited on what
+        // matters: the tree's own rows hold `42` followed by its three
+        // method rows (the build landed), and the drawn frame shows `42`
+        // open with them below it (bounded, about 30 s of wall time: a
+        // loaded full run).
         let path = "/api/v1/users/42";
         let built = |app: &App| -> bool {
             let rows = app
@@ -2138,6 +2152,151 @@ async fn the_map_method_step_opens_users_42_into_its_methods() {
         assert!(
             drawn(&screen),
             "{w}x{h}: the frame never showed `42` open over GET, PUT and DELETE within ~30 s\n{screen}"
+        );
+        rig.shutdown(Duration::from_secs(3)).await;
+    }
+}
+
+/// QA-EG5-13 (EG5 §10 item 14): the Map chapter's method step completes on
+/// `42` opening into its methods, not on the bare expand action: opening
+/// another folder first leaves the step on, and `42` then completes it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_map_method_step_ignores_another_folders_expand() {
+    for (w, h) in [(80, 24), (160, 45)] {
+        let (mut app, mut rig) = fixture_with(w, h, None).await;
+        let data = model::builtin().unwrap_or_else(|| panic!("the tutorial data does not load"));
+        let ci = data
+            .chapters
+            .iter()
+            .position(|c| c.id == "map")
+            .expect("the map chapter");
+        let si = data.chapters[ci]
+            .steps
+            .iter()
+            .position(|s| s.words.contains("several methods"))
+            .expect("the method step");
+        // The Map has read the whole session first (its tree is built off
+        // the UI thread), as the method step's own test waits for.
+        app.act(Action::GoLens(crate::shell::lens::Lens::Map));
+        settle(&mut app, &mut rig).await;
+        settle(&mut app, &mut rig).await;
+        app.act(Action::Target(crate::action::TargetCmd::Rebuild));
+        let read_all = |app: &App| {
+            app.screen().lines().any(|l| {
+                l.contains(" 127.0.0.1 ") && (l.contains(" 20 2·3·4·5") || l.contains(" 20 │"))
+            })
+        };
+        assert!(
+            wait_drawn(&mut app, &mut rig, read_all).await,
+            "{w}x{h}: the Map never read the session within ~30 s\n{}",
+            app.screen()
+        );
+        app.act(Action::Tutorial(TutorialCmd::Chapter(ci)));
+        settle(&mut app, &mut rig).await;
+        let on = |app: &App| app.state.tutorial.runner.as_ref().and_then(|r| r.at);
+        for _ in 0..4 * si {
+            match on(&app) {
+                Some(p) if p.chapter == ci && p.step < si => {
+                    play_step(&mut app, &mut rig, ci, p.step).await;
+                    app.tick(500);
+                    settle(&mut app, &mut rig).await;
+                }
+                _ => break,
+            }
+        }
+        assert_eq!(on(&app).map(|p| (p.chapter, p.step)), Some((ci, si)));
+        // A visible row of `path` open, as the step's check reads it.
+        let expanded = |app: &App, path: &str| {
+            app.state
+                .active_tool()
+                .and_then(|t| crate::tools::tutorial_facts_of(t).list.and_then(|l| l.rows))
+                .unwrap_or_default()
+                .iter()
+                .any(|r| r.expanded && r.path == path)
+        };
+        let path = "/api/v1/users/42";
+        // The setup's last move (closing `42`) is a tree build off the UI
+        // thread: waited on until the probe shows `42` closed (bounded).
+        assert!(
+            wait_drawn(&mut app, &mut rig, |a| !expanded(a, path)).await,
+            "{w}x{h}: the setup never closed `42`\n{}",
+            app.screen()
+        );
+        let selected = |app: &App| {
+            app.state
+                .tutorial_probe()
+                .tool
+                .selection
+                .map(|s| s.label)
+                .unwrap_or_default()
+        };
+        // Another folder's expand (the issue's repro): the step stays on —
+        // the bare action no longer completes it.
+        let mut found = false;
+        for _ in 0..60 {
+            if selected(&app).contains("static") {
+                found = true;
+                break;
+            }
+            app.act(Action::ScrollDown);
+            app.state.dirty = true;
+            app.settle();
+        }
+        assert!(found, "{w}x{h}: never selected `/static`\n{}", app.screen());
+        app.act(Action::Target(crate::action::TargetCmd::Expand));
+        let static_open = |app: &App| {
+            app.state
+                .active_tool()
+                .and_then(|t| crate::tools::tutorial_facts_of(t).list.and_then(|l| l.rows))
+                .unwrap_or_default()
+                .iter()
+                .any(|r| r.expanded && r.path.contains("static"))
+        };
+        assert!(
+            wait_drawn(&mut app, &mut rig, static_open).await,
+            "{w}x{h}: `/static` never opened\n{}",
+            app.screen()
+        );
+        assert_eq!(
+            on(&app).map(|p| (p.chapter, p.step)),
+            Some((ci, si)),
+            "{w}x{h}: another folder's expand moved the step on\n{}",
+            app.screen()
+        );
+        assert!(
+            !app.state
+                .tutorial
+                .runner
+                .as_ref()
+                .is_some_and(|r| r.completed.contains(&(ci, si))),
+            "{w}x{h}: the step completed on `/static`\n{}",
+            app.screen()
+        );
+        // Back on `42`: its expand completes the step (the build lands off
+        // the UI thread, so waited on, bounded).
+        let mut back = false;
+        for _ in 0..60 {
+            if selected(&app) == path {
+                back = true;
+                break;
+            }
+            app.act(Action::ScrollUp);
+            app.state.dirty = true;
+            app.settle();
+        }
+        assert!(back, "{w}x{h}: never selected `42` again\n{}", app.screen());
+        app.act(Action::Target(crate::action::TargetCmd::Expand));
+        assert!(
+            wait_drawn(&mut app, &mut rig, |a| {
+                a.state
+                    .tutorial
+                    .runner
+                    .as_ref()
+                    .is_some_and(|r| r.completed.contains(&(ci, si)))
+            })
+            .await,
+            "{w}x{h}: `42`'s expand never completed the step\n{}",
+            app.screen()
         );
         rig.shutdown(Duration::from_secs(3)).await;
     }
@@ -2322,9 +2481,9 @@ async fn the_map_chapter_replays_from_a_focused_card() {
     // The whole session read first (an early picture may hold part of
     // it; `target.rebuild` reads it again), as the method step's test.
     let read_all = |app: &App| {
-        app.screen()
-            .lines()
-            .any(|l| l.contains(" 127.0.0.1 ") && l.contains(" 20 \u{2584}"))
+        app.screen().lines().any(|l| {
+            l.contains(" 127.0.0.1 ") && (l.contains(" 20 2·3·4·5") || l.contains(" 20 │"))
+        })
     };
     settle(&mut app, &mut rig).await;
     app.act(Action::Target(crate::action::TargetCmd::Rebuild));
@@ -2541,7 +2700,8 @@ async fn tagging_a_host_ticks_its_practice_task_by_mouse_and_by_key() {
     app.state.tutorial.quiet_until = None;
     app.act(Action::GoLens(Lens::Map));
     settle(&mut app, &mut rig).await;
-    // The card beside the tree reads the world; its `Tags` row is a button.
+    // The card beside the tree reads the world; with no tag yet the
+    // action row's `Tag…` is the way in (MAP-E2).
     // The demo host has 20 requests and no tags: the tags tip comes.
     let tip = model::tips()
         .iter()
@@ -2552,7 +2712,7 @@ async fn tagging_a_host_ticks_its_practice_task_by_mouse_and_by_key() {
         app.state.dirty = true;
         app.settle();
         tipped |= app.state.tutorial.tip == Some(tip);
-        if tipped && app.screen().contains("  Tags   ") {
+        if tipped && app.screen().contains("Tag…") {
             break;
         }
         settle(&mut app, &mut rig).await;
@@ -2566,7 +2726,7 @@ async fn tagging_a_host_ticks_its_practice_task_by_mouse_and_by_key() {
         Some(Overlay::EntityEdit(d)) => d.loaded && d.waiting.is_none(),
         _ => false,
     };
-    let (x, y) = app.find_text("Tags");
+    let (x, y) = app.find_text("Tag…");
     app.click(x, y);
     for _ in 0..60 {
         if loaded(&app) {

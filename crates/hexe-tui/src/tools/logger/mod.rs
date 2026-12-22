@@ -263,6 +263,9 @@ pub struct Logger {
     load_error: Option<(HistoryId, String)>,
     /// E6: the response viewer's decoded view.
     decoded: super::decoded::DecodedPane,
+    /// The request's and the response's bottom bars (the message role's
+    /// find, F5): kept open from row to row.
+    bars: crate::ui::roles::message::find::Bars,
     pending: Questions<Ask>,
     /// The table's row area in the last frame.
     rows_area: Option<Rect>,
@@ -326,6 +329,7 @@ impl Default for Logger {
             load: None,
             load_error: None,
             decoded: super::decoded::DecodedPane::default(),
+            bars: Default::default(),
             pending: Questions::default(),
             rows_area: None,
             last_seen: None,
@@ -703,6 +707,8 @@ impl Logger {
                     super::peek::apply_view(&mut request, self.traffic.req_view);
                 }
                 let response = rec.response.as_ref().map(viewer);
+                // The bars stay open and search the new exchange.
+                self.bars.reset();
                 self.loaded = Some(Loaded {
                     record: rec.clone(),
                     request,
@@ -1129,7 +1135,59 @@ impl Logger {
         }
     }
 
+    /// The bottom bars of the shown exchange (the message role's find,
+    /// F5): a press on a pane's bar goes to that pane and takes the focus
+    /// there, a `find.*` command goes to the focused message, and while a
+    /// field of its bar has the keys so does typing. False when the action
+    /// is not a bar's.
+    fn find_action(&mut self, action: &Action, cx: &mut ToolCx) -> bool {
+        if self.input.is_some() || self.shown_record().is_none() {
+            return false;
+        }
+        let focused = match self.panes.focus() {
+            REQUEST => Some(false),
+            RESPONSE => Some(true),
+            _ => None,
+        };
+        let Some(response) = self.bars.side(action, focused) else {
+            return false;
+        };
+        // Hits are marked in the bytes: the brief view gives way.
+        if !response && self.traffic.req_view == super::peek::MsgView::Brief {
+            self.set_req_view(super::peek::MsgView::Raw);
+        }
+        let Some(l) = self.loaded.as_mut() else {
+            return false;
+        };
+        let ed = if response {
+            l.response.as_mut()
+        } else {
+            Some(&mut l.request)
+        };
+        let Some(ed) = ed else { return false };
+        let took = self.bars.handle(response, action, ed, cx);
+        if took && matches!(action, Action::PaneFind { .. }) {
+            self.panes
+                .set_focus(if response { RESPONSE } else { REQUEST });
+        }
+        took
+    }
+
+    /// True while a find field of the focused message's bottom bar has
+    /// the keys.
+    fn find_typing(&self, pane: usize) -> bool {
+        self.shown_record().is_some()
+            && match pane {
+                REQUEST => self.bars.typing(false),
+                RESPONSE => self.bars.typing(true),
+                _ => false,
+            }
+    }
+
     fn dispatch(&mut self, action: &Action, api: Option<&dyn HistoryApi>, cx: &mut ToolCx) -> bool {
+        if self.find_action(action, cx) {
+            return true;
+        }
         // Pointer actions first: they carry their own pane.
         match action {
             Action::Click(at) | Action::DoubleClick(at) | Action::TripleClick(at) => {
@@ -1882,6 +1940,48 @@ impl Logger {
     }
 
     /// The lens list's folded columns (U3), from the table's facets.
+    /// What the Traffic tree reads of the log (ST5,
+    /// [`super::traffic_view`]).
+    pub(crate) fn traffic_src(&self, index: TabId) -> super::traffic_view::Src<'_> {
+        super::traffic_view::Src {
+            view: "all",
+            context: Context::Logger,
+            index,
+            label: "Log",
+            set: &lens_list::LOGGER_SET,
+            lens: &self.lens,
+            hidden: &self.hidden,
+            table: &self.table,
+            traffic: &self.traffic,
+            focus: self.panes.focus(),
+            typing: match &self.input {
+                Some(Input::Filter(_)) => Some("Filter"),
+                Some(Input::Comment(..)) => Some("Comment"),
+                None => None,
+            },
+            shown: self.shown_record().map(|l| super::traffic_view::Shown {
+                record: &l.record,
+                request: &l.request,
+                response: l.response.as_ref(),
+                bars: Some(&self.bars),
+                original: false,
+            }),
+            peeked: self.loaded.as_ref().map(|l| super::traffic_view::Shown {
+                record: &l.record,
+                request: &l.request,
+                response: l.response.as_ref(),
+                bars: None,
+                original: false,
+            }),
+            load_error: self.load_error.as_ref().map(|(id, e)| (*id, e.as_str())),
+            decoded: &self.decoded,
+            render: None,
+            pane_switch: false,
+            rewrite: None,
+            enrich: None,
+        }
+    }
+
     pub(crate) fn folds(&self) -> Vec<lens_list::Fold> {
         lens_list::folds(
             &lens_list::LOGGER_SET,
@@ -1997,12 +2097,20 @@ impl ToolView for Logger {
         }
     }
 
+    fn tree(&self) -> crate::dispatch::LensTree {
+        // ST5: drawn from the Traffic tree. The tab id is only the rows'
+        // hit owner, never in the tree.
+        super::traffic_view::lens_tree(&self.traffic_src(TabId(0)))
+    }
+
     fn pane_chain(&self, pane: usize) -> Vec<Context> {
         let mut chain = match pane {
             LOG if self.input.is_some() => {
                 vec![Context::TextInput, Context::List, Context::History]
             }
             LOG => vec![Context::List, Context::History],
+            // A find field of the pane's bottom bar has the keys.
+            REQUEST | RESPONSE if self.find_typing(pane) => vec![Context::TextInput],
             REQUEST | RESPONSE => vec![Context::Editor],
             _ => Vec::new(),
         };
@@ -2245,12 +2353,22 @@ impl ToolView for Logger {
             changed = true;
         }
         self.traffic.preview = preview;
+        // The bottom bars' hits follow the exchange shown.
+        if let Some(l) = self.loaded.as_mut() {
+            changed |= self.bars.sync(&mut l.request, l.response.as_mut());
+        }
         changed |= self.keep_focus_kind();
         changed |= self.sync_numbers();
         changed
     }
 
     fn on_engine(&mut self, notice: &EngineNotice, cx: &mut ToolCx) {
+        // F5: what a bottom bar asked for (a find in a large message).
+        if let (EngineNotice::Find { .. }, Some(l)) = (notice, self.loaded.as_mut()) {
+            self.bars
+                .on_engine(notice, &mut l.request, l.response.as_mut());
+            return;
+        }
         // E6: the decoded view this pane asked for.
         if let EngineNotice::DecodedView { request, view } = notice {
             let ed = self.loaded.as_mut().and_then(|l| l.response.as_mut());

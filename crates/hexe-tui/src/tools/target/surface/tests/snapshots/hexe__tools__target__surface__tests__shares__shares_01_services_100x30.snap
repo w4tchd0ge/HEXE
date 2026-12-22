@@ -1,0 +1,34 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests/shares.rs
+expression: app.screen()
+---
+ intercept off │ held 0            0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                         findings 0 
+ ← Places     Map hosts │ / filter…                         in scope hide:404 hide:static   3 hosts 
+                        │ all  • visited 0  ◌ found 0                         ● in scope · ○ partly 
+ 3 hosts · 2 in scope   │   ▼ smb 445  Windows Server 2016 · 5 shares · 3 readable             HIGH 
+                        │       ADMIN$  no access                                                   
+ [x] http(s)          4 │▸    • Finance$  read                                                      
+ [x] smb              1 │       IPC$  not a disk share · IPC                                        
+ [x] ssh              1 │     • IT  read · write                                                    
+ [x] rdp/vnc          1 │     ◌ Scans  read                                                         
+ [x] other            1 │     rdp 3389                                                              
+                        │     winrm 5985                                                            
+ ● shop.acme.test    23 │                                                                           
+▸● fs01.corp.acme.test  │                                                                           
+ × cdn.acme.test     12 │                                                                           
+                        │─ Finance$ ─────────────────────── share · fs01.corp.acme.test · in scope ─
+                        │  Browse Enter                                                             
+                        │                                                                           
+                        │ Access      READ  as corp\svc_backup                                      
+                        │ Type        DISK                                                          
+                        │ Remark      “Finance department”                                          
+                        │ Listing     in the store · opening it sends nothing                       
+                        │ Not opened  2 folders                                                     
+                        │ Interesting 3 names                                                       
+                        │ Changed     4 entries                                                     
+  Scope rules       3 › │                                                                           
+  Credentials         › │ UNC         \\fs01.corp.acme.test\Finance$                                
+                        │                                                                           
+  Apprentice          0 │                                                                           
+  ○ off                 │                                                                           
+ Map › Finance$ │ Intercept off         Enter open · a include · ^G go to · ^P palette · Space menu

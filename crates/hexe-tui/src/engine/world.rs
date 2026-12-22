@@ -653,6 +653,9 @@ struct Sources {
     findings: Option<FindingsStore>,
     /// The credential references the graph itself reads (never a secret).
     creds: Vec<CredRef>,
+    /// What HEXE's browser captured (BX6) in the current scope, one row per
+    /// origin (≤ 64).
+    browser: Vec<hexe_core::bridge::observations::OriginObs>,
 }
 
 impl Sources {
@@ -663,6 +666,9 @@ impl Sources {
             assets: inner.assets.clone(),
             findings: inner.findings.clone(),
             creds: super::graph::cred_refs(&inner.creds.snapshot().0),
+            // In the scope as it is now (a reopened file or a narrowed
+            // scope shows nothing outside it).
+            browser: inner.observations.in_scope(&inner.scope.get()),
         }
     }
 }
@@ -889,6 +895,8 @@ struct Task {
     asset_syncs: u64,
     findings_dirty: bool,
     creds_dirty: bool,
+    /// The browser-observation store changed (BX6): fold it in again.
+    browser_dirty: bool,
     /// The task's stop flag, for the blocking asset job.
     stop: CancellationToken,
     /// The version of each finding as last synced.
@@ -1014,7 +1022,16 @@ async fn run(
     pivots: Arc<StdMutex<Arc<PivotRegistry>>>,
 ) {
     // Subscribe before the first read, so no change falls between them.
-    let (mut assets_rx, mut findings_rx, creds_changed, deleted, scope, canary, ui) = {
+    let (
+        mut assets_rx,
+        mut findings_rx,
+        creds_changed,
+        browser_changed,
+        deleted,
+        scope,
+        canary,
+        ui,
+    ) = {
         let Some(inner) = engine.upgrade() else {
             return;
         };
@@ -1030,6 +1047,7 @@ async fn run(
             inner.assets.as_ref().map(AssetStore::subscribe),
             inner.findings.as_ref().map(FindingsStore::subscribe),
             inner.creds.changed(),
+            inner.observations.changed(),
             deleted,
             inner.scope.clone(),
             Arc::clone(&inner.canary),
@@ -1126,6 +1144,7 @@ async fn run(
                 Err(RecvError::Closed) => findings_rx = None,
             },
             () = creds_changed.notified() => task.creds_dirty = true,
+            () = browser_changed.notified() => task.browser_dirty = true,
             // The rules are compared at the top of the loop.
             () = scope_wake.notified() => {}
             () = canary_changed.notified() => task.canary_dirty = true,
@@ -1197,6 +1216,7 @@ impl Task {
             asset_syncs: 0,
             findings_dirty: true,
             creds_dirty: true,
+            browser_dirty: true,
             stop: CancellationToken::new(),
             finding_versions: HashMap::new(),
             rebuild_at: None,
@@ -1245,6 +1265,7 @@ impl Task {
             || self.assets_dirty
             || self.findings_dirty
             || self.creds_dirty
+            || self.browser_dirty
             || (self.pass != Pass::Done && history_open)
             || (matches!(self.overlay, OverlayState::Up(_)) && overlay_unread)
     }
@@ -1671,6 +1692,7 @@ impl Task {
             || self.assets_wait.is_due(now)
             || self.findings_dirty
             || self.creds_dirty
+            || self.browser_dirty
             || !self.inbox.is_empty()
             || self.rx.has_pending()
             || self.rebuild_at.is_some_and(|at| at <= now)
@@ -1694,6 +1716,8 @@ impl Task {
         }
         if self.scope_moved() {
             self.sync_scope().await;
+            // What the browser captured is shown only in scope: fold it again.
+            self.browser_dirty = true;
         }
         if self.assets_wait.is_due(now) {
             self.assets_dirty = true;
@@ -1706,6 +1730,9 @@ impl Task {
         }
         if std::mem::take(&mut self.creds_dirty) {
             self.sync_creds(src);
+        }
+        if std::mem::take(&mut self.browser_dirty) {
+            self.sync_browser(src);
         }
         self.drain_inbox();
         if let Some(from) = self.rx.take_pending() {
@@ -1743,6 +1770,7 @@ impl Task {
         self.assets_dirty = true;
         self.findings_dirty = true;
         self.creds_dirty = true;
+        self.browser_dirty = true;
         tracing::debug!("entity graph world reset; rebuilding from the stores");
     }
 
@@ -2072,6 +2100,13 @@ impl Task {
 
     /// Makes the world's credentials the list the graph itself reads (the
     /// last-seen snapshot; never a secret).
+    /// Folds the browser-observation store in (BX6, `feed::browser`):
+    /// bounded by the store's caps, idempotent.
+    fn sync_browser(&mut self, src: &Sources) {
+        self.apply(feed::browser(&src.browser));
+        self.settle();
+    }
+
     fn sync_creds(&mut self, src: &Sources) {
         let creds = &src.creds;
         let commands = self.shared.read(|world, _| feed::credentials(world, creds));

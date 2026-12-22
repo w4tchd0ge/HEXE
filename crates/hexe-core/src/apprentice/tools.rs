@@ -1259,6 +1259,25 @@ pub trait ApprenticeTools: Send + Sync {
         async move { Err(ToolError::Unavailable(TIER2_DISABLED.into())) }
     }
 
+    /// The visible window as a semantic tree, filtered by agent exposure
+    /// (ST4, [`super::ui_tools`]). The default refuses: only a facade with
+    /// a HEXE window attached answers.
+    fn ui_snapshot(
+        &self,
+        _args: super::ui_tools::UiSnapshotArgs,
+    ) -> impl Future<Output = Result<super::ui_tools::UiSnapshot, ToolError>> + Send {
+        async move { Err(ToolError::Unavailable(super::ui_tools::UI_DETACHED.into())) }
+    }
+
+    /// Runs one allowlisted navigation action on a node of the window
+    /// (ST4). The default refuses, like [`Self::ui_snapshot`].
+    fn ui_act(
+        &self,
+        _args: super::ui_tools::UiActArgs,
+    ) -> impl Future<Output = Result<super::ui_tools::UiActOutcome, ToolError>> + Send {
+        async move { Err(ToolError::Unavailable(super::ui_tools::UI_DETACHED.into())) }
+    }
+
     /// **Tier 2.** Mints or polls an out-of-band (OAST) callback, wired to the
     /// project's OAST engine. Minting registers a correlation id with the OAST
     /// server; it does not touch the target. The default refuses — a Tier-1
@@ -1648,6 +1667,15 @@ pub fn cook_recipe(args: CookRecipeArgs) -> Result<RecipeShare, ToolError> {
             });
         };
         let spec = def.meta();
+        // A process step runs a program on the operator's machine: never
+        // the Apprentice's to cook (PT-L3.3, PT-L2.2).
+        if crate::ops::process::is_process_op(spec.id) {
+            return Err(ToolError::BadArgs(format!(
+                "step {}: {} runs a program on this machine; the Apprentice cannot use it",
+                i + 1,
+                spec.id
+            )));
+        }
         let bad = |problem: String| ToolError::BadStep {
             step: i + 1,
             op: spec.id.to_owned(),
@@ -2013,6 +2041,11 @@ fn offers(offer: Offer, t: &ToolDef) -> bool {
         }
         Role::Main | Role::Task | Role::Mcp => {
             in_set(TOOLS)
+                // ST4: the window's tree (read + allowlisted navigation),
+                // at any tier, for an MCP client only: the built-in driver
+                // runs inside HEXE already, and no background or Tier-3
+                // role sees it.
+                || (offer.role == Role::Mcp && in_set(super::ui_tools::UI_TOOLS))
                 || (offer.tier.allows_send() && in_set(TIER2_TOOLS))
                 // T2 Lane B: OAST / canary / scan — an analyst-role Tier-2
                 // opt-in, never offered to a background or Tier-3 role.
@@ -2165,6 +2198,7 @@ fn every_tool() -> impl Iterator<Item = &'static ToolDef> {
         .chain(DECOMPOSE_TOOLS.iter())
         .chain(TIER3_TOOLS.iter())
         .chain(WORKER_SHELL_TOOL_DEFS.iter())
+        .chain(super::ui_tools::UI_TOOLS.iter())
 }
 
 /// The tool whose `name` matches in **any** tier or role, if any (metadata
@@ -2237,6 +2271,25 @@ pub async fn call_tool<T: ApprenticeTools>(
         "get_entity" => match parse(arguments) {
             Ok(a) => run(tools, name, tools.get_entity(a).await, |e| {
                 CallOutput::ok(format!("{} ({})", e.node.label, e.node.kind), to_value(&e))
+            }),
+            Err(e) => refused(tools, name, &e),
+        },
+        "ui_snapshot" => match parse(arguments) {
+            Ok(a) => run(tools, name, tools.ui_snapshot(a).await, |s| {
+                CallOutput::ok(
+                    format!(
+                        "{} node(s){}",
+                        s.nodes,
+                        if s.truncated { ", more shown" } else { "" }
+                    ),
+                    to_value(&s),
+                )
+            }),
+            Err(e) => refused(tools, name, &e),
+        },
+        "ui_act" => match parse(arguments) {
+            Ok(a) => run(tools, name, tools.ui_act(a).await, |o| {
+                CallOutput::ok(format!("ran {} on {}", o.action, o.node), to_value(&o))
             }),
             Err(e) => refused(tools, name, &e),
         },
@@ -3212,10 +3265,13 @@ mod tests {
         for t in ["memory_write", "memory_delete", "task_start"] {
             assert!(!mcp_on.contains(&t), "{t}");
         }
+        // ST4: an MCP client also gets the window's two tools; the
+        // operator's own threads do not.
         assert_eq!(
             names(base(Role::Mcp, MemoryMode::Off, false)).len(),
-            TOOLS.len()
+            TOOLS.len() + super::super::ui_tools::UI_TOOLS.len()
         );
+        assert!(!names(base(Role::Main, MemoryMode::Off, false)).contains(&"ui_act"));
         // QC4: `propose_cast` is a Tier-1 card tool for the operator's
         // threads and MCP clients alike, never target-touching.
         for role in [Role::Main, Role::Task, Role::Mcp] {

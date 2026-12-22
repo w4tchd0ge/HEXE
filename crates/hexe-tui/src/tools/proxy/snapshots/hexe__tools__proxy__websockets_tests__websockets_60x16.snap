@@ -1,11 +1,10 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/websockets_tests.rs
-assertion_line: 335
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
+ intercept off │ held 0   0.0 Mb/s               findings 0 
  Traffic ▾ sockets ▾     both ways all types edited hex  12 
-     # Conn Dir      Type    Length Flags URL               
+    #▲ Conn Dir      Type    Length Flags URL               
  ▸  #5   #3 → server text      25 B E     wss://chat.examp…│
     #6   #3 ← client text      26 B D     wss://chat.examp…│
     #7   #3 → server ping      27 B !     wss://chat.examp…█

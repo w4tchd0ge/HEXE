@@ -14,6 +14,10 @@ use crate::action::Action;
 use crate::engine::ScanVerdictView;
 use crate::hit::{HitMap, HitTarget};
 use crate::theme::{Sev, Theme};
+use crate::tools::lens_tree::{Nodes, Placer};
+use hexe_core::tree::{NodeId, NodeSpec, Role, TreeText};
+
+use super::tree::{Ids, Windows};
 use crate::tools::layout::{LayoutTree, LegacyForm, Node, SplitNode};
 use crate::tools::tab::TabId;
 use crate::tools::{pane_block, Orientation, RenderCx, ToolView};
@@ -68,7 +72,119 @@ pub(super) fn pane_rects(tool: &Scanner, area: Rect, geo: crate::shell::Geometry
     tool.panes().rects_in(area, geo)
 }
 
-/// Draws the whole tool.
+/// The pane's drawn title: its region's value, else its label.
+fn title_of(nodes: &Nodes, pane: usize) -> String {
+    nodes.get(Ids::pane(pane)).map_or_else(String::new, |n| {
+        n.value
+            .as_ref()
+            .map_or_else(|| n.label.text.clone(), |v| v.text.clone())
+    })
+}
+
+/// What the detail pane shows (QA-1150, SC2 §4, Q5).
+pub(super) enum DetailCard<'a> {
+    /// The selected issue's exchange (or the pair diff).
+    Evidence,
+    /// A passive issue's Seen card.
+    Seen(&'a IssueRow),
+    /// The selected task's Ran card.
+    Ran(&'a ScanTask),
+    /// Why the selected task produced no issue: kind, reason.
+    Reason(&'static str, String),
+    /// The empty state.
+    Placeholder,
+}
+
+/// What the detail pane shows now.
+pub(super) fn detail_card(tool: &Scanner) -> DetailCard<'_> {
+    if !pane_empty(tool, DETAIL) {
+        return DetailCard::Evidence;
+    }
+    // SC2 §4: a passive issue's Seen card replaces the Ran card.
+    if tool.panes().focus() != TASKS {
+        if let Some(row) = tool
+            .selected_issue()
+            .filter(|r| super::rows::is_passive(&r.view))
+        {
+            return DetailCard::Seen(row);
+        }
+    }
+    // Q5: a task that kept what it ran shows its Ran card.
+    if let Some(task) = tool.selected_task().filter(|t| t.record.is_some()) {
+        return DetailCard::Ran(task);
+    }
+    // A selected task that produced no issue (out of scope, inconclusive,
+    // cancelled) shows its reason, not the bare placeholder (QA-1150).
+    if let Some((kind, reason)) = tool.selected_task().and_then(task_reason) {
+        return DetailCard::Reason(kind, reason);
+    }
+    DetailCard::Placeholder
+}
+
+/// The rows the tasks pane at `rect` shows: `(first, how many)`.
+pub(super) fn tasks_window(tool: &Scanner, rect: Rect, cx: &RenderCx) -> (usize, usize) {
+    if tool.tasks().is_empty() {
+        return (0, 0);
+    }
+    let inner = pane_block("", false, cx.theme).inner(rect);
+    if inner.height == 0 {
+        return (0, 0);
+    }
+    let rows = usize::from(tasks_body_h(tool, inner, cx));
+    (
+        crate::ui::kit::scrollbar::follow_top(tool.sel_task(), rows),
+        rows,
+    )
+}
+
+/// A task is listening (SC3 §6).
+fn any_listening(tool: &Scanner, cx: &RenderCx) -> bool {
+    tool.tasks()
+        .iter()
+        .any(|t| matches!(task_oob_state(t, cx.now), Some(OobState::Listening(_))))
+}
+
+/// The tasks' body height in `inner` (after the header and, while a task
+/// listens, the listening hint).
+fn tasks_body_h(tool: &Scanner, inner: Rect, cx: &RenderCx) -> u16 {
+    let mut body_h = inner.height.saturating_sub(1);
+    if any_listening(tool, cx) && body_h > 2 {
+        body_h -= 1;
+    }
+    body_h
+}
+
+/// The case where the Issues pane says a reloaded task's rows are in
+/// Traffic: their count.
+pub(super) fn unlisted_case(tool: &Scanner) -> Option<u32> {
+    if !pane_empty(tool, ISSUES) || tool.sweep().is_some() {
+        return None;
+    }
+    tool.selected_task()
+        .map(|t| tool.unlisted_issues(t))
+        .filter(|n| *n > 0)
+}
+
+/// The Issues lines the pane at `rect` shows: `(first, how many)`.
+pub(super) fn issues_window(tool: &Scanner, rect: Rect, cx: &RenderCx) -> (usize, usize) {
+    if unlisted_case(tool).is_some() || tool.line_count() == 0 {
+        return (0, 0);
+    }
+    let inner = pane_block("", false, cx.theme).inner(rect);
+    let sweep = u16::from(tool.sweep().is_some());
+    if inner.height <= sweep {
+        return (0, 0);
+    }
+    let body_h = inner.height - sweep - 1;
+    (
+        crate::ui::kit::scrollbar::follow_top(tool.sel_issue(), usize::from(body_h.max(1))),
+        usize::from(body_h),
+    )
+}
+
+/// Draws the whole tool: the frame's tree ([`super::tree::build`]) with
+/// the windows this frame shows, then every pane, each click region
+/// placed as its node.
 pub(super) fn render(
     tool: &Scanner,
     index: TabId,
@@ -79,64 +195,110 @@ pub(super) fn render(
 ) {
     let geo = cx.theme.shell.geometry();
     let rects = pane_rects(tool, area, geo);
+    let windows = Windows {
+        tasks: rects
+            .get(TASKS)
+            .map_or((0, 0), |r| tasks_window(tool, *r, cx)),
+        issues: rects
+            .get(ISSUES)
+            .map_or((0, 0), |r| issues_window(tool, *r, cx)),
+        issues_width: rects.get(ISSUES).map(|r| r.width),
+    };
+    let built = super::tree::build(tool, &windows, cx.show_focus);
+    let root = NodeSpec::new(
+        crate::dispatch::root_key(),
+        Role::Window,
+        TreeText::hexe("HEXE"),
+    )
+    .child(built.spec);
+    let nodes = Nodes::new(root, built.resolve);
+    let hits = &mut Placer {
+        map: hits,
+        nodes: &nodes,
+    };
     // Pane hits first, then the resize gutter on top of the shared border, so
     // the gutter is grabbable but still below the pane controls drawn next.
     for (pane, rect) in rects.iter().enumerate() {
-        hits.push(*rect, HitTarget::Pane { tool: index, pane });
+        hits.node(
+            *rect,
+            Ids::pane(pane),
+            HitTarget::Pane { tool: index, pane },
+        );
     }
     let fitted = tool.panes().fit(area, geo);
     crate::tools::note_gutters(hits, index, area, &fitted.gutter_rects());
     let focus = tool.panes().focus();
     for (pane, rect) in rects.iter().enumerate() {
         let focused = cx.show_focus && pane == focus;
-        if pane_empty(tool, pane) {
-            // A selected task that produced no issue (out of scope, inconclusive,
-            // cancelled) shows its reason in the detail pane, not the bare
-            // placeholder, so the user can tell why nothing matched (QA-1150).
-            if pane == DETAIL {
-                // SC2 §4: a passive issue's Seen card replaces the Ran card.
-                if focus != TASKS {
-                    if let Some(row) = tool
-                        .selected_issue()
-                        .filter(|r| super::rows::is_passive(&r.view))
-                    {
-                        draw_seen(tool, row, *rect, frame, cx, focused);
-                        continue;
-                    }
-                }
-                // Q5: a task that kept what it ran shows its Ran card.
-                if let Some(task) = tool.selected_task().filter(|t| t.record.is_some()) {
-                    draw_ran(tool, task, *rect, frame, cx, focused);
-                    continue;
-                }
-                if let Some((kind, reason)) = tool.selected_task().and_then(task_reason) {
-                    draw_reason(kind, &reason, *rect, frame, cx, focused);
-                    continue;
-                }
-            }
-            let chain = tool.pane_chain(pane);
-            // A reloaded task with issues has no rows in memory: say where
-            // they are rather than "No issues yet" (issue rows are not kept
-            // across a restart, only the counts).
-            if pane == ISSUES {
-                if let Some(n) = tool.selected_task().map(|t| tool.unlisted_issues(t)) {
-                    if n > 0 && tool.sweep().is_none() {
-                        draw_unlisted(n, &chain, *rect, frame, hits, cx, focused);
-                        continue;
-                    }
-                }
-                // SC2 §5: the Issues pane keeps its title (the source word)
-                // and says what comes next.
-                draw_issues(tool, index, *rect, frame, hits, cx, focused);
-                continue;
-            }
-            crate::tools::render_placeholder_pane(tool.panes(), pane, &chain, *rect, frame, cx);
-            continue;
-        }
+        let title = title_of(&nodes, pane);
         match pane {
-            TASKS => draw_tasks(tool, index, *rect, frame, hits, cx, focused),
-            ISSUES => draw_issues(tool, index, *rect, frame, hits, cx, focused),
-            DETAIL => draw_detail(tool, index, *rect, frame, hits, cx, focused),
+            TASKS if tool.tasks().is_empty() => {
+                let chain = tool.pane_chain(pane);
+                crate::tools::render_placeholder_titled(
+                    tool.panes(),
+                    pane,
+                    &title,
+                    &chain,
+                    *rect,
+                    frame,
+                    cx,
+                );
+            }
+            TASKS => draw_tasks(
+                tool,
+                index,
+                &title,
+                windows.tasks,
+                *rect,
+                frame,
+                hits,
+                cx,
+                focused,
+            ),
+            ISSUES => match unlisted_case(tool) {
+                // A reloaded task with issues has no rows in memory: say
+                // where they are rather than "No issues yet" (issue rows are
+                // not kept across a restart, only the counts).
+                Some(n) => {
+                    let chain = tool.pane_chain(pane);
+                    draw_unlisted(n, &title, &chain, *rect, frame, hits, cx, focused);
+                }
+                // SC2 §5: an empty Issues pane keeps its title (the source
+                // word) and says what comes next.
+                None => draw_issues(
+                    tool,
+                    index,
+                    &title,
+                    windows.issues,
+                    *rect,
+                    frame,
+                    hits,
+                    cx,
+                    focused,
+                ),
+            },
+            DETAIL => match detail_card(tool) {
+                DetailCard::Evidence => {
+                    draw_detail(tool, index, &title, *rect, frame, hits, cx, focused)
+                }
+                DetailCard::Seen(row) => draw_seen(tool, row, &title, *rect, frame, cx, focused),
+                DetailCard::Ran(task) => draw_ran(tool, task, &title, *rect, frame, cx, focused),
+                DetailCard::Reason(kind, reason) => {
+                    draw_reason(kind, &reason, &title, *rect, frame, cx, focused);
+                }
+                DetailCard::Placeholder => {
+                    let chain = tool.pane_chain(pane);
+                    crate::tools::render_placeholder_titled(
+                        tool.panes(),
+                        pane,
+                        &title,
+                        &chain,
+                        *rect,
+                        frame,
+                        cx,
+                    );
+                }
+            },
             _ => {}
         }
     }
@@ -151,19 +313,21 @@ pub(super) fn render(
 /// `1 issue · its rows are in Traffic`, how to open them (the live key of
 /// `scanner.open_traffic`, a click target too) and why, for a task whose
 /// issue rows are not in memory (a task reloaded from the project).
+#[allow(clippy::too_many_arguments)]
 fn draw_unlisted(
     n: u32,
+    title: &str,
     chain: &[crate::keymap::Context],
     rect: Rect,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut Placer<'_>,
     cx: &RenderCx,
     focused: bool,
 ) {
     use ratatui::layout::Alignment;
     use ratatui::style::Modifier;
     let theme = cx.theme;
-    let block = pane_block("Issues", focused, theme);
+    let block = pane_block(title, focused, theme);
     let inner = block.inner(rect);
     frame.render_widget(block, rect);
     let head = unlisted_text(n);
@@ -194,8 +358,9 @@ fn draw_unlisted(
         body,
     );
     if body.height > 1 {
-        hits.push(
+        hits.node(
             Rect::new(body.x, body.y + 1, body.width, 1),
+            Ids::open_traffic(),
             HitTarget::Button(Box::new(crate::action::Action::Scanner(
                 super::ScannerCmd::OpenTraffic,
             ))),
@@ -419,17 +584,8 @@ pub(crate) fn sev_upper(s: Severity) -> &'static str {
     }
 }
 
-fn draw_tasks(
-    tool: &Scanner,
-    index: TabId,
-    rect: Rect,
-    frame: &mut Frame,
-    hits: &mut HitMap,
-    cx: &RenderCx,
-    focused: bool,
-) {
-    use ratatui::style::Modifier;
-    let theme = cx.theme;
+/// The tasks pane's drawn title (`Scan tasks · 1 running · 2 marked`).
+pub(super) fn tasks_title(tool: &Scanner) -> String {
     let running = tool
         .tasks()
         .iter()
@@ -457,16 +613,30 @@ fn draw_tasks(
     if late > 0 {
         title.push_str(&format!(" · {late} late"));
     }
-    let block = pane_block(&title, focused, theme);
+    title
+}
+
+#[allow(clippy::too_many_arguments)]
+fn draw_tasks(
+    tool: &Scanner,
+    index: TabId,
+    title: &str,
+    (first, _): (usize, usize),
+    rect: Rect,
+    frame: &mut Frame,
+    hits: &mut Placer<'_>,
+    cx: &RenderCx,
+    focused: bool,
+) {
+    use ratatui::style::Modifier;
+    let theme = cx.theme;
+    let block = pane_block(title, focused, theme);
     let inner = block.inner(rect);
     frame.render_widget(block, rect);
     if inner.height == 0 {
         return;
     }
-    let listening = tool
-        .tasks()
-        .iter()
-        .any(|t| matches!(task_oob_state(t, cx.now), Some(OobState::Listening(_))));
+    let listening = any_listening(tool, cx);
     // A3: the rows end one cell before the bar while the list scrolls
     // (the header row and the listening hint take a row each).
     let room = inner
@@ -496,10 +666,9 @@ fn draw_tasks(
         Rect::new(inner.x, inner.y, inner.width, 1),
     );
     let body_y = inner.y + 1;
-    let mut body_h = inner.height - 1;
+    let body_h = tasks_body_h(tool, inner, cx);
     // SC3 §6: while a task listens, the last row says for how long (muted).
-    if listening && body_h > 2 {
-        body_h -= 1;
+    if body_h < inner.height - 1 {
         let hint = format!(
             " Out-of-band checks listen for {} after a scan.",
             super::late_words(
@@ -513,9 +682,7 @@ fn draw_tasks(
             Rect::new(inner.x, body_y + body_h, inner.width, 1),
         );
     }
-    // Keep the selected row in view.
-    let rows = usize::from(body_h);
-    let first = crate::ui::kit::scrollbar::follow_top(tool.sel_task(), rows);
+    // Keep the selected row in view (the frame's window, `tasks_window`).
     let row_w = u16::try_from(w).unwrap_or(inner.width);
     for (i, task) in tool.tasks().iter().enumerate().skip(first) {
         let y = body_y + u16::try_from(i - first).unwrap_or(u16::MAX);
@@ -651,8 +818,9 @@ fn draw_tasks(
             frame,
             theme,
         );
-        hits.push(
+        hits.node(
             row,
+            Ids::task(super::tree::task_key(task)),
             HitTarget::Row {
                 tool: index,
                 pane: TASKS,
@@ -678,6 +846,7 @@ fn draw_tasks(
 fn draw_ran(
     tool: &Scanner,
     task: &ScanTask,
+    title: &str,
     rect: Rect,
     frame: &mut Frame,
     cx: &RenderCx,
@@ -687,8 +856,7 @@ fn draw_ran(
     let Some(rec) = &task.record else {
         return;
     };
-    let title = format!("Ran · #{}", rec.number);
-    let block = pane_block(&title, focused, theme);
+    let block = pane_block(title, focused, theme);
     let inner = block.inner(rect);
     frame.render_widget(block, rect);
     let spec = &rec.spec;
@@ -845,19 +1013,16 @@ fn request_line(msg: &hexe_core::http::HttpMessage) -> String {
 /// the expanded row's occurrences under it, the source word in the title
 /// (a click cycles it), the sweep's progress line on top, and the empty
 /// states of §5.
-fn draw_issues(
-    tool: &Scanner,
-    index: TabId,
-    rect: Rect,
-    frame: &mut Frame,
-    hits: &mut HitMap,
-    cx: &RenderCx,
-    focused: bool,
-) {
-    let theme = cx.theme;
+/// The Issues pane's drawn title (`Issues (3 of 5) · 1 marked · <check>`);
+/// the selected check is named only when it fits a pane `width` wide
+/// (`None`: whenever there is one). `Issues` while a reloaded task's rows
+/// are in Traffic.
+pub(super) fn issues_title(tool: &Scanner, width: Option<u16>) -> String {
+    if unlisted_case(tool).is_some() {
+        return "Issues".to_owned();
+    }
     let total = tool.all_rows().len();
     let rows = tool.rows();
-    let lines = tool.lines_of(&rows);
     let mut title = if rows.len() < total {
         format!("Issues ({} of {total})", rows.len())
     } else {
@@ -876,10 +1041,8 @@ fn draw_issues(
     if marked > 0 {
         title.push_str(&format!(" · {marked} marked"));
     }
-    let word = format!("source: {}", tool.source().word());
-    // UX should-fix 1: under the lens the filter is the context line's
-    // chip; the classic title carries it (and keeps it at every width).
     // §4: passive checks off shows in the title (`!`, not colour alone).
+    // (Under the lens the source filter is the context line's chip.)
     if tool.passive_off() {
         title.push_str(" · ! passive off");
     }
@@ -894,25 +1057,38 @@ fn draw_issues(
             } else {
                 o.view.name.clone()
             };
-            let room = rect
-                .width
-                .saturating_sub(crate::ui::width(&title))
-                .saturating_sub(12);
-            if crate::ui::width(&name) <= room {
+            let fits = width.is_none_or(|w| {
+                crate::ui::width(&name)
+                    <= w.saturating_sub(crate::ui::width(&title))
+                        .saturating_sub(12)
+            });
+            if fits {
                 title = format!("{title} · {name}");
             }
         }
     }
-    let block = pane_block(&title, focused, theme);
+    title
+}
+
+#[allow(clippy::too_many_arguments)]
+fn draw_issues(
+    tool: &Scanner,
+    index: TabId,
+    title: &str,
+    (first, _): (usize, usize),
+    rect: Rect,
+    frame: &mut Frame,
+    hits: &mut Placer<'_>,
+    cx: &RenderCx,
+    focused: bool,
+) {
+    let theme = cx.theme;
+    let total = tool.all_rows().len();
+    let rows = tool.rows();
+    let lines = tool.lines_of(&rows);
+    let block = pane_block(title, focused, theme);
     let inner = block.inner(rect);
     frame.render_widget(block, rect);
-    // §3: a click on the source word cycles the filter.
-    if let Some(x) = find_in_row(frame.buffer_mut(), rect, &word) {
-        hits.push(
-            Rect::new(x, rect.y, crate::ui::width(&word), 1),
-            HitTarget::Button(Box::new(Action::Scanner(ScannerCmd::SourceNext))),
-        );
-    }
     if inner.height == 0 {
         return;
     }
@@ -939,8 +1115,9 @@ fn draw_issues(
             .saturating_add(u16::try_from(room).unwrap_or(u16::MAX))
             .saturating_add(3);
         if x < body.right() {
-            hits.push(
+            hits.node(
                 Rect::new(x, body.y, sw_w.min(body.right() - x), 1),
+                Ids::sweep_stop(),
                 HitTarget::Button(Box::new(Action::Scanner(ScannerCmd::PassiveSweepCancel))),
             );
         }
@@ -966,7 +1143,6 @@ fn draw_issues(
     let body_y = body.y + 1;
     let body_h = body.height - 1;
     let sel = tool.sel_issue();
-    let first = crate::ui::kit::scrollbar::follow_top(sel, usize::from(body_h.max(1)));
     for (i, line) in lines.iter().enumerate().skip(first) {
         let y = body_y + u16::try_from(i - first).unwrap_or(u16::MAX);
         if y >= body_y + body_h {
@@ -1003,8 +1179,10 @@ fn draw_issues(
         if selected {
             hits.name(row, crate::tutorial::anchor::Region::SelectedRow);
         }
-        hits.push(
+        let key = super::tree::line_key(tool, &rows, *line);
+        hits.node(
             row,
+            Ids::line(&key),
             HitTarget::Row {
                 tool: index,
                 pane: ISSUES,
@@ -1019,8 +1197,9 @@ fn draw_issues(
             } else {
                 ScannerCmd::IssueExpand
             };
-            hits.push(
+            hits.node(
                 Rect::new(row.x + MARK_W, y, 1, 1),
+                Ids::toggle(&key),
                 HitTarget::Button(Box::new(Action::Scanner(cmd))),
             );
         }
@@ -1055,27 +1234,12 @@ fn draw_issues(
             Paragraph::new(col(&text, usize::from(body.width))).style(theme.muted()),
             row,
         );
-        hits.push(
+        hits.node(
             row,
+            Ids::open_traffic(),
             HitTarget::Button(Box::new(Action::Scanner(ScannerCmd::OpenTraffic))),
         );
     }
-}
-
-/// The first column of `rect`'s top row where `needle` is drawn.
-fn find_in_row(buf: &ratatui::buffer::Buffer, rect: Rect, needle: &str) -> Option<u16> {
-    let mut row = String::new();
-    let mut xs = Vec::new();
-    for x in rect.left()..rect.right() {
-        let sym = buf.cell((x, rect.y)).map_or(" ", |c| c.symbol());
-        for _ in sym.chars() {
-            xs.push(x);
-        }
-        row.push_str(sym);
-    }
-    let at = row.find(needle)?;
-    let chars = row.get(..at)?.chars().count();
-    xs.get(chars).copied()
 }
 
 /// The Issues pane with no line to show (§5): each state says what comes
@@ -1085,7 +1249,7 @@ fn draw_issues_empty(
     total: usize,
     rect: Rect,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut Placer<'_>,
     cx: &RenderCx,
 ) {
     use ratatui::style::Modifier;
@@ -1146,8 +1310,9 @@ fn draw_issues_empty(
     };
     frame.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), at);
     if let (Some(action), true) = (button, at.height > 1) {
-        hits.push(
+        hits.node(
             Rect::new(at.x, at.y + 1, at.width, 1),
+            Ids::show_all(),
             HitTarget::Button(Box::new(action)),
         );
     }
@@ -1158,6 +1323,7 @@ fn draw_issues_empty(
 fn draw_seen(
     tool: &Scanner,
     row: &IssueRow,
+    title: &str,
     rect: Rect,
     frame: &mut Frame,
     cx: &RenderCx,
@@ -1166,11 +1332,7 @@ fn draw_seen(
     let theme = cx.theme;
     let v = &row.view;
     let txn = super::evidence_txn(v);
-    let title = match txn {
-        Some(t) => format!("Seen · #{t}"),
-        None => "Seen".to_owned(),
-    };
-    let block = pane_block(&title, focused, theme);
+    let block = pane_block(title, focused, theme);
     let inner = block.inner(rect);
     frame.render_widget(block, rect);
     let side = match v.primary.as_ref().map(|p| p.side) {
@@ -1657,20 +1819,7 @@ fn issue_line(
         Span::styled(format!(" {}", col(&check, cols.check)), base),
     ];
     if cols.target > 0 {
-        let target = if row.passive {
-            // The host, and the path when the book key has one (QA-2615).
-            let path = crate::engine::passive::passive_context_path(&v.context);
-            tool.passive_target(best.id).map_or_else(String::new, |t| {
-                format!("{} {path}", t.authority()).trim_end().to_owned()
-            })
-        } else {
-            tool.task_of(best)
-                .and_then(|t| t.record.as_ref())
-                .map_or_else(String::new, |r| {
-                    let path = r.spec.base.as_ref().map(request_path).unwrap_or_default();
-                    format!("{} {path}", r.spec.target.authority())
-                })
-        };
+        let target = issue_target(tool, row);
         spans.push(Span::styled(
             format!(" {}", col(&target, cols.target)),
             theme.muted().patch(base),
@@ -1691,20 +1840,30 @@ fn issue_line(
     Line::from(spans)
 }
 
-/// One occurrence under an expanded row (§2.1): `#txn · task #N (or
-/// passive) · conf · payload`.
-fn occurrence_line(
-    tool: &Scanner,
-    row: &super::rows::Row,
-    m: usize,
-    base: Style,
-    cx: &RenderCx,
-    width: usize,
-) -> Line<'static> {
-    let theme = cx.theme;
-    let Some(occ) = row.members.get(m).and_then(|i| tool.issues.get(*i)) else {
-        return Line::default();
+/// Where an Issues row ran or was seen: `host path` (the target's text).
+pub(super) fn issue_target(tool: &Scanner, row: &super::rows::Row) -> String {
+    let Some(best) = tool.issues.get(row.best()) else {
+        return String::new();
     };
+    let v = &best.view;
+    if row.passive {
+        // The host, and the path when the book key has one (QA-2615).
+        let path = crate::engine::passive::passive_context_path(&v.context);
+        tool.passive_target(best.id).map_or_else(String::new, |t| {
+            format!("{} {path}", t.authority()).trim_end().to_owned()
+        })
+    } else {
+        tool.task_of(best)
+            .and_then(|t| t.record.as_ref())
+            .map_or_else(String::new, |r| {
+                let path = r.spec.base.as_ref().map(request_path).unwrap_or_default();
+                format!("{} {path}", r.spec.target.authority())
+            })
+    }
+}
+
+/// An occurrence's words: `#txn · task #N (or passive) · conf · payload`.
+pub(super) fn occurrence_text(tool: &Scanner, occ: &IssueRow) -> String {
     let v = &occ.view;
     let from = if super::rows::is_passive(v) {
         "passive".to_owned()
@@ -1719,11 +1878,28 @@ fn occurrence_line(
     } else {
         v.payload.as_str()
     };
-    let text = format!(
-        "    {} · {from} · {:.2} · {what}",
+    format!(
+        "{} · {from} · {:.2} · {what}",
         txn_text(v),
         v.confidence.clamp(0.0, 1.0)
-    );
+    )
+}
+
+/// One occurrence under an expanded row (§2.1): `#txn · task #N (or
+/// passive) · conf · payload`.
+fn occurrence_line(
+    tool: &Scanner,
+    row: &super::rows::Row,
+    m: usize,
+    base: Style,
+    cx: &RenderCx,
+    width: usize,
+) -> Line<'static> {
+    let theme = cx.theme;
+    let Some(occ) = row.members.get(m).and_then(|i| tool.issues.get(*i)) else {
+        return Line::default();
+    };
+    let text = format!("    {}", occurrence_text(tool, occ));
     Line::from(Span::styled(
         col(&text, width),
         theme.tint(base, theme.accent, false),
@@ -1747,23 +1923,31 @@ fn sev_word(s: Severity) -> &'static str {
     }
 }
 
-fn draw_detail(
-    tool: &Scanner,
-    index: TabId,
-    rect: Rect,
-    frame: &mut Frame,
-    hits: &mut HitMap,
-    cx: &RenderCx,
-    focused: bool,
-) {
-    let theme = cx.theme;
+/// The detail pane's drawn title for `card`: `Ran · #3`, `Seen · #41`,
+/// `Issue detail · <stop> · request`; a strip names the stop shown (SC5:
+/// `b response · hexeFALSE · #44`, `step 2 of 2 · original · …`) and diff
+/// mode says so.
+pub(super) fn detail_title(tool: &Scanner, card: &DetailCard<'_>) -> String {
+    match card {
+        DetailCard::Ran(task) => {
+            return task
+                .number()
+                .map_or_else(|| "Issue detail".to_owned(), |n| format!("Ran · #{n}"));
+        }
+        DetailCard::Seen(row) => {
+            return match super::evidence_txn(&row.view) {
+                Some(t) => format!("Seen · #{t}"),
+                None => "Seen".to_owned(),
+            };
+        }
+        DetailCard::Reason(..) | DetailCard::Placeholder => return "Issue detail".to_owned(),
+        DetailCard::Evidence => {}
+    }
     let side = match tool.view() {
         Side::Request => "request",
         Side::Response => "response",
     };
-    // SC5: a strip names the stop shown (`b response · hexeFALSE · #44`,
-    // `step 2 of 2 · original · …`); diff mode says so.
-    let title = match tool.strip().and_then(|s| s.shown().map(|st| (s, st))) {
+    match tool.strip().and_then(|s| s.shown().map(|st| (s, st))) {
         Some((s, _)) if s.diff.is_some() => "Issue detail · b against a".to_owned(),
         Some((s, st)) => match &s.kind {
             super::strip::StripKind::Pair { a, b } => {
@@ -1780,8 +1964,22 @@ fn draw_detail(
             },
         },
         None => format!("Issue detail · {side}"),
-    };
-    let block = pane_block(&title, focused, theme);
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn draw_detail(
+    tool: &Scanner,
+    index: TabId,
+    title: &str,
+    rect: Rect,
+    frame: &mut Frame,
+    hits: &mut Placer<'_>,
+    cx: &RenderCx,
+    focused: bool,
+) {
+    let theme = cx.theme;
+    let block = pane_block(title, focused, theme);
     let mut inner = block.inner(rect);
     frame.render_widget(block, rect);
     // The selected issue's payload and the check's "verify" line, on the last
@@ -1789,7 +1987,7 @@ fn draw_detail(
     let past = tool.evidence().mark_past_view().map(|at| {
         format!(
             " match at byte {at} is past the {} KiB view",
-            crate::tools::evidence::EvidenceView::VIEW_CAP_KIB
+            crate::ui::roles::message::VIEW_CAP / 1024
         )
     });
     // SC3 §2.3: an out-of-band issue names its interactions and the way to
@@ -1869,8 +2067,35 @@ fn draw_detail(
         }
     }
     let ev = tool.evidence();
-    let view = ev.render(inner, frame.buffer_mut(), theme, focused);
-    hits.note(index, DETAIL, crate::hit::LayoutNote::Editor(view));
+    let nodes = hits.nodes;
+    match nodes.get(Ids::viewer()).filter(|_| ev.record().is_some()) {
+        // The exchange: the message role draws the view switch in the
+        // pane's rule and the bytes with the caret.
+        Some(node) => {
+            use crate::ui::roles::message;
+            message::draw_switch(
+                nodes.tree(),
+                node,
+                &nodes.actions(),
+                rect,
+                frame,
+                hits.map,
+                theme,
+            );
+            if let Some(view) =
+                message::draw_pane(nodes.tree(), node, ev.pane(), inner, frame, hits.map, theme)
+            {
+                hits.note(index, DETAIL, crate::hit::LayoutNote::Editor(view));
+            }
+        }
+        // Still loading: the empty viewer.
+        None => {
+            let view = ev
+                .editor()
+                .render(inner, frame.buffer_mut(), theme, focused);
+            hits.note(index, DETAIL, crate::hit::LayoutNote::Editor(view));
+        }
+    }
     // The evidence highlight, for the tutorial (Q7): the overlay's cells.
     let spans: Vec<hexe_core::http::Span> = ev.editor().overlays().iter().map(|o| o.span).collect();
     if let Some((_, r)) = ev.editor().point_cells(&spans).first() {
@@ -1884,13 +2109,14 @@ fn draw_detail(
 fn draw_reason(
     kind: &str,
     reason: &str,
+    title: &str,
     rect: Rect,
     frame: &mut Frame,
     cx: &RenderCx,
     focused: bool,
 ) {
     let theme = cx.theme;
-    let block = pane_block("Issue detail", focused, theme);
+    let block = pane_block(title, focused, theme);
     let inner = block.inner(rect);
     frame.render_widget(block, rect);
     let lines = vec![
@@ -1927,6 +2153,9 @@ fn col(s: &str, width: usize) -> String {
     }
 }
 
+/// One strip piece: its text, its style and the node + press it places.
+type StripPart = (String, Style, Option<(NodeId, Action)>);
+
 /// The SC5 pair or step strip: one row of click targets over the viewer
 /// (`docs/ux/scanner-params.md` §4–§5). The shown stop is bold, the
 /// others muted; at 80 columns sizes go first, then the status words,
@@ -1935,12 +2164,12 @@ fn draw_strip(
     s: &super::strip::Strip,
     r: Rect,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut Placer<'_>,
     theme: &Theme,
 ) {
     use super::strip::StripKind;
     let wide = r.width >= 100;
-    let mut parts: Vec<(String, Style, Option<Action>)> = Vec::new();
+    let mut parts: Vec<StripPart> = Vec::new();
     for (i, st) in s.stops.iter().enumerate() {
         let shown = i == s.at;
         let style = if shown {
@@ -1948,9 +2177,10 @@ fn draw_strip(
         } else {
             theme.muted()
         };
-        let click = Some(Action::Scanner(ScannerCmd::StripStop(
-            u8::try_from(i).unwrap_or(u8::MAX),
-        )));
+        let click = Some((
+            Ids::stop(i),
+            Action::Scanner(ScannerCmd::StripStop(u8::try_from(i).unwrap_or(u8::MAX))),
+        ));
         let lead = if shown { "▸ " } else { "  " };
         let text = match &s.kind {
             StripKind::Pair { a, b } => {
@@ -2003,7 +2233,7 @@ fn draw_strip(
         parts.push((
             label.to_owned(),
             Style::default().fg(theme.accent),
-            Some(Action::Scanner(ScannerCmd::EvidenceDiff)),
+            Some((Ids::diff(), Action::Scanner(ScannerCmd::EvidenceDiff))),
         ));
     }
     let mut x = r.x;
@@ -2018,8 +2248,8 @@ fn draw_strip(
             Paragraph::new(crate::ui::ellipsize(&text, w)).style(style),
             cell,
         );
-        if let Some(a) = click {
-            hits.push(cell, HitTarget::Button(Box::new(a)));
+        if let Some((id, a)) = click {
+            hits.node(cell, id, HitTarget::Button(Box::new(a)));
         }
         x += w;
     }
@@ -2031,7 +2261,7 @@ fn draw_thread(
     s: &super::strip::Strip,
     r: Rect,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut Placer<'_>,
     theme: &Theme,
 ) {
     let Some(plant) = s.planting() else {
@@ -2053,8 +2283,9 @@ fn draw_thread(
         cell,
     );
     if let Some(i) = s.stops.iter().position(|st| st.txn == plant.txn) {
-        hits.push(
+        hits.node(
             cell,
+            Ids::stop(i),
             HitTarget::Button(Box::new(Action::Scanner(ScannerCmd::StripStop(
                 u8::try_from(i).unwrap_or(u8::MAX),
             )))),
@@ -2066,8 +2297,9 @@ fn draw_thread(
             let cell = Rect::new(r.x + lw, r.y, rw, 1);
             frame.render_widget(Paragraph::new(right).style(theme.muted()), cell);
             if let Some(i) = s.stops.iter().position(|st| st.txn == f.txn) {
-                hits.push(
+                hits.node(
                     cell,
+                    Ids::stop(i),
                     HitTarget::Button(Box::new(Action::Scanner(ScannerCmd::StripStop(
                         u8::try_from(i).unwrap_or(u8::MAX),
                     )))),

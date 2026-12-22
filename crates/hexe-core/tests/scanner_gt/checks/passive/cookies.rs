@@ -1,12 +1,13 @@
 //! Cookies, caching and forms (plan §5): `cookie-flags`,
-//! `cookie-domain-broad`, `cookie-prefix-violation`, `cacheable-sensitive`,
-//! `form-without-csrf-token`.
+//! `cookie-domain-broad`, `cookie-prefix-violation`, `cookie-sent-over-http`
+//! (SR5), `cacheable-sensitive`, `form-without-csrf-token`.
 
 use hexe_core::findings::Severity;
 
 use crate::fixture::{get, grade, Band, Case, Expect};
 use crate::passive::{
-    get_on, html, in_resp, resp, session_value, Ex, PassiveFixture as F, APP_HOST, HARDENED, PAGE,
+    get_on, html, in_req, in_resp, resp, session_value, Ex, PassiveFixture as F, APP_HOST,
+    HARDENED, PAGE,
 };
 
 fn fire(s: Severity, b: Band) -> Expect {
@@ -423,12 +424,134 @@ pub fn form_without_csrf_token() -> Vec<F> {
     ]
 }
 
+/// `cookie-sent-over-http` (native; low · certain; SR5 record
+/// `docs/design/scanner/checks/cookie-sent-over-http.md`: a cookie with a
+/// non-empty value travelling over cleartext HTTP — `Set-Cookie` on the
+/// response or `Cookie` on the request. Deletion cookies (empty value) are
+/// inconclusive; the value is never recorded, only the name.)
+pub fn cookie_sent_over_http() -> Vec<F> {
+    let c = "cookie-sent-over-http";
+    let sid = session_value(5);
+    let secret = session_value(6);
+    let on_http = |cookie: String| Ex::http(get("/login", &[]), sets(&[cookie]));
+    vec![
+        // Matched: Set-Cookie on a cleartext response.
+        F::new(
+            c,
+            "tp",
+            Case::Tp,
+            fire(Severity::Low, Band::Certain),
+            on_http(format!("sessionid={sid}; Path=/")),
+        )
+        .evidence(in_resp("sessionid=")),
+        // Not matched: the same cookie only over HTTPS.
+        F::new(
+            c,
+            "twin",
+            Case::Twin,
+            QUIET,
+            Ex::https(
+                get("/login", &[]),
+                sets(&[format!("sessionid={sid}; Path=/")]),
+            ),
+        ),
+        // No cookie on the cleartext exchange at all.
+        F::new(
+            c,
+            "trap_no_cookie",
+            Case::Trap("no-cookie"),
+            QUIET,
+            Ex::http(get("/login", &[]), html(HARDENED, PAGE)),
+        ),
+        // A deletion cookie is inconclusive, quiet.
+        F::new(
+            c,
+            "trap_deletion",
+            Case::Trap("deletion"),
+            QUIET,
+            on_http("sessionid=; Max-Age=0; Path=/".to_owned()),
+        ),
+        F::new(
+            c,
+            "trap_empty_value",
+            Case::Trap("empty-value"),
+            QUIET,
+            on_http("sessionid=; Path=/".to_owned()),
+        ),
+        // Matched on the request side: a Cookie header over cleartext.
+        F::new(
+            c,
+            "var_request_cookie",
+            Case::Variant("request-cookie"),
+            FIRE,
+            Ex::http(
+                get("/login", &[&format!("Cookie: sessionid={sid}; theme=dark")]),
+                html(HARDENED, PAGE),
+            ),
+        )
+        .evidence(in_req("Cookie: sessionid=")),
+        // Request side, empty value only: inconclusive, quiet.
+        F::new(
+            c,
+            "trap_request_empty",
+            Case::Trap("request-empty"),
+            QUIET,
+            Ex::http(get("/login", &["Cookie: sessionid="]), html(HARDENED, PAGE)),
+        ),
+        // The same request cookie over HTTPS: quiet.
+        F::new(
+            c,
+            "trap_https_request",
+            Case::Trap("https-request"),
+            QUIET,
+            Ex::https(
+                get("/login", &[&format!("Cookie: sessionid={sid}")]),
+                html(HARDENED, PAGE),
+            ),
+        ),
+        // Duplicate Set-Cookie lines, same name: one issue per host+name.
+        F::new(
+            c,
+            "var_duplicate",
+            Case::Variant("duplicate"),
+            FIRE,
+            Ex::http(
+                get("/login", &[]),
+                sets(&[
+                    format!("sessionid={sid}; Path=/"),
+                    format!("sessionid={sid}; Path=/"),
+                ]),
+            ),
+        ),
+        // The Secure flag does not help on the exchange actually observed:
+        // the value crossed the wire in cleartext (a browser then drops the
+        // cookie, but anyone on the path already read it).
+        F::new(
+            c,
+            "var_secure_flag_over_http",
+            Case::Variant("secure-flag-over-http"),
+            fire(Severity::Low, Band::Certain),
+            on_http(format!("sessionid={sid}; Secure; HttpOnly; Path=/")),
+        ),
+        // Redaction: the value never reaches the issue or the book.
+        F::new(
+            c,
+            "var_masked",
+            Case::Variant("masked"),
+            FIRE,
+            on_http(format!("sessionid={secret}; Path=/")),
+        )
+        .masked(secret),
+    ]
+}
+
 /// Every cookie/caching/form fixture.
 pub fn all() -> Vec<F> {
     let mut v = Vec::new();
     v.extend(cookie_flags());
     v.extend(cookie_domain_broad());
     v.extend(cookie_prefix_violation());
+    v.extend(cookie_sent_over_http());
     v.extend(cacheable_sensitive());
     v.extend(form_without_csrf_token());
     v
@@ -447,6 +570,10 @@ crate::passive_tests!(cookie_prefix_violation_tests, "cookie-prefix-violation";
     tp, twin, trap_secure_prefix_valid, var_host_path, var_host_no_secure,
     var_secure_no_secure, var_mixed_case,
     adv_trap_prefix_in_value);
+crate::passive_tests!(cookie_sent_over_http_tests, "cookie-sent-over-http";
+    tp, twin, trap_no_cookie, trap_deletion, trap_empty_value, var_request_cookie,
+    trap_request_empty, trap_https_request, var_duplicate, var_masked,
+    var_secure_flag_over_http);
 crate::passive_tests!(cacheable_sensitive_tests, "cacheable-sensitive";
     tp, twin, trap_no_store, trap_static_asset, var_set_cookie_s_maxage, var_authorization,
     var_expires_future,

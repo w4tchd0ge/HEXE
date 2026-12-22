@@ -43,12 +43,14 @@
 //! Everything here blocks: the binary opens the project before the UI
 //! starts; anything later runs on the blocking pool.
 
+pub mod consent;
 pub mod fsutil;
 pub mod lock;
 pub mod manifest;
 pub mod recast_file;
 pub mod recent;
 pub mod temporary;
+pub mod trust;
 
 use std::fs;
 use std::io;
@@ -88,8 +90,10 @@ const OWN_NAMES: [&str; 10] = [
 /// manifest: never part of an earlier build's manifest-less directory. A
 /// directory holding these and no `project.toml` is what a project left
 /// behind, not a project ([`ProjectError::Leftover`]).
-const LATER_NAMES: [&str; 5] = [
+const LATER_NAMES: [&str; 6] = [
     "apprentice",
+    // What HEXE's browser captured (BX6).
+    "browser-observations.json",
     "credentials.toml",
     "canary.toml",
     "scanner",

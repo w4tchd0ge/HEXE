@@ -1,0 +1,15 @@
+---
+source: crates/hexe-tui/src/tools/extensions/tree_tests.rs
+assertion_line: 121
+expression: checked(&app)
+---
+Window "HEXE" #root
+  Place(extensions) "Extensions" ctx=extensions #extensions
+    Region "Extensions" = "1 loaded" #list
+      List "Plugins" [focusable] ctx=list count=1@0 #plugins
+        ListItem "enabled" = plugin(script.pstorelongnamethatgoesonandonandonforever)«Long» [focusable, selected] #script.pstorelongnamethatgoesonandonandonforever
+    Region "Details" = plugin(script.pstorelongnamethatgoesonandonandonforever)«Long» [focusable, focused] #detail
+      Group "Controls" #controls
+        Button "Settings: ◇ plugin section" {settings.open_plugin "Settings: ◇ plugin section" primary} #ordinal:0
+        Button "Delete project data…" {extensions.delete_store.project "Delete project data…" primary} #ordinal:1
+        Button "Delete user data…" {extensions.delete_store.user "Delete user data…" primary} #ordinal:2

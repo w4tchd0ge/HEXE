@@ -109,6 +109,7 @@ fn summary(
         origin_ref: None,
         session_id: None,
         listener_port: None,
+        rewritten_by: None,
     }
 }
 

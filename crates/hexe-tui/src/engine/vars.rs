@@ -416,15 +416,14 @@ mod tests {
             .project
             .clone()
             .expect("a project file");
-        // Both edits are in the file once the writes have had their turn.
-        let mut text = String::new();
-        for _ in 0..200 {
-            text = std::fs::read_to_string(&path).unwrap_or_default();
-            if text.contains("[target.") {
-                break;
-            }
-            tokio::time::sleep(Duration::from_millis(25)).await;
-        }
+        // Both edits are in the file once both writes have had their turn:
+        // each edit's write task sends its notice after writing. Polling the
+        // file is not enough (QA-3062): the first task writes the whole
+        // store, both edits included, while the second still waits on the
+        // io lock and would rewrite the file over the outside edit below.
+        changed(&mut rig).await;
+        changed(&mut rig).await;
+        let text = std::fs::read_to_string(&path).unwrap_or_default();
         assert!(
             text.contains("base = \"https://staging.example.com\""),
             "{text}"
@@ -436,14 +435,9 @@ mod tests {
         // An edit outside HEXE is picked up by a reload.
         std::fs::write(&path, "[vars]\nbase = \"https://prod.example.com\"\n").expect("edit");
         handle.vars_reload();
-        // Earlier edits queued notices of their own: wait on the store.
-        for _ in 0..200 {
-            if handle.vars().project.target.is_empty() {
-                break;
-            }
-            tokio::time::sleep(Duration::from_millis(25)).await;
-        }
+        // The edits' notices are taken, so the next one is the reload's.
         changed(&mut rig).await;
+        assert_eq!(handle.vars_reloads(), 1, "the notice is the reload's");
         let vars = handle.vars();
         assert_eq!(
             vars.project.vars.get("base").map(String::as_str),
@@ -456,6 +450,64 @@ mod tests {
             .is_err());
         handle.var_remove(VarHome::Project, None, "base");
         assert!(handle.vars().project.vars.is_empty());
+        rig.shutdown(Duration::from_secs(3)).await;
+    }
+
+    /// QA-3062: the wait above holds when the second edit's write is still
+    /// queued after the first has written both edits (the interleaving the
+    /// old file poll lost under load: that write then landed over the
+    /// outside edit and the reload read `staging` back). Forced here by a
+    /// task holding the io lock between the two writes.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn the_reload_reads_the_outside_edit_after_a_queued_write() {
+        let mut rig = RealEngine::start().await;
+        let handle = rig.engine.handle();
+        let api = Target::new(Scheme::Https, "api.example.com", 443);
+        let path = handle
+            .inner
+            .var_paths
+            .project
+            .clone()
+            .expect("a project file");
+        let io = handle.inner.var_io.clone();
+        let held = io.clone().lock_owned().await;
+        handle
+            .var_set(
+                VarHome::Project,
+                None,
+                "base",
+                "https://staging.example.com",
+            )
+            .expect("set");
+        // Let the first write queue, then a blocker behind it, then the
+        // second write behind the blocker (the io lock is fair).
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        let (release, released) = tokio::sync::oneshot::channel::<()>();
+        let blocker = tokio::spawn(async move {
+            let _io = io.lock_owned().await;
+            let _ = released.await;
+        });
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        handle
+            .var_set(VarHome::Project, Some(&api), "token", "abc")
+            .expect("set");
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        drop(held);
+        // The first write lands with both edits; the second still waits.
+        changed(&mut rig).await;
+        let text = std::fs::read_to_string(&path).unwrap_or_default();
+        assert!(text.contains("[target."), "{text}");
+        let _ = release.send(());
+        blocker.await.expect("blocker");
+        changed(&mut rig).await;
+        std::fs::write(&path, "[vars]\nbase = \"https://prod.example.com\"\n").expect("edit");
+        handle.vars_reload();
+        changed(&mut rig).await;
+        assert_eq!(handle.vars_reloads(), 1, "the notice is the reload's");
+        assert_eq!(
+            handle.vars().project.vars.get("base").map(String::as_str),
+            Some("https://prod.example.com")
+        );
         rig.shutdown(Duration::from_secs(3)).await;
     }
 

@@ -2,9 +2,9 @@
 source: crates/hexe-tui/src/ui/menu_icon_tests.rs
 expression: plain
 ---
- inte┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                              
+ inte┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                   findings 0 
  Reca┃▸ ~   Cast request              Ctrl+Space #                              
- [ Ca┃      Change method                 GET  ▸ # [ Cast Settings ]  [ + New ] 
+   ▶ ┃      Change method                 GET  ▸ #      Cast Settings  Tab list 
 ─ Req┃───────────────────────────────────────────#e ────────────────────────────
   1 G┃  >   Send to Recast                Ctrl+R #                              
   2 H┃  >   Send to Ritual                 Alt+I #                              
@@ -24,5 +24,5 @@ expression: plain
      ┃      Convert selection   nothing selected |                              
      ┃      Insert Oracle payload              ▸ |                              
      ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ▾ 9 more ┛                              
-                                        │                                       
+ 37 B │ / find                          │                                       
  Recast │ Intercept off              ✓ Sent to Recast #1 · Alt+Shift+R shows it

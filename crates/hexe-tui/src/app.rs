@@ -102,6 +102,8 @@ use crate::tools::{
 use crate::ui;
 use hexe_core::http::HttpMessage;
 
+/// `find.open` where nothing can be searched (no message, no list filter).
+const NOTHING_TO_SEARCH: &str = "Nothing to search here";
 /// Longest toast text taken from an engine event.
 const MAX_EVENT_CHARS: usize = 160;
 /// Most terminal events applied before a redraw (coalesces bursts without
@@ -193,6 +195,30 @@ pub enum Overlay {
     /// only by a user's enable or review of a plugin that asks
     /// (`consent_app`).
     Consent(Box<crate::consent::ConsentDialog>),
+}
+
+impl Overlay {
+    /// QA-195: not drawn over the "terminal too small" notice — it is
+    /// anchored to a layout that is not there; its state is kept for when
+    /// the terminal grows. A Dialog still shows: it may need an answer (a
+    /// quit confirm).
+    pub fn hidden_when_too_small(&self) -> bool {
+        matches!(
+            self,
+            Overlay::Menu(_)
+                | Overlay::Palette(_)
+                | Overlay::Help(_)
+                | Overlay::Apprentice(_)
+                | Overlay::Quick(_)
+                | Overlay::GoToId(_)
+                | Overlay::Tutorial(_)
+                // QA-1884: "Your terminal" waits behind the too-small
+                // screen (its words are never cut below 60×16).
+                | Overlay::Terminal(_)
+                | Overlay::Colours(_)
+                | Overlay::Findings(_)
+        )
+    }
 }
 
 /// A Cast waiting on its save before it runs (QC2).
@@ -834,8 +860,12 @@ pub struct AppState {
     /// The terminal's size: from the last frame, or a resize since. A
     /// review dialog is confirmable only while it fits (QA-154).
     pub screen: Option<ratatui::layout::Rect>,
+    /// Eye candy (`[ui] eyecandy`): the effects drawn over each frame.
+    pub eyecandy: crate::eyecandy::EyeCandy,
     /// The lens shell's stats bar: its samples and its timer.
     pub stats: crate::shell::stats_bar::StatsBar,
+    /// Where the bars' entries sit (`[ui.bars]`, F13).
+    pub bars: crate::shell::bars::BarLayout,
     /// Where the last frame drew the stats bar's `findings N` (the
     /// findings menu opens under it).
     findings_anchor: Option<ratatui::layout::Rect>,
@@ -897,6 +927,9 @@ pub struct AppState {
     pub scope_write: Option<crate::engine::RequestId>,
     /// Playtest E3: the `[ui] traffic_layout` write in flight.
     pub(crate) traffic_layout_write: Option<crate::engine::RequestId>,
+    /// The `[proxy] intercept_update_content_length` write in flight
+    /// (user request 2026-12-15).
+    pub(crate) intercept_length_write: Option<crate::engine::RequestId>,
     /// Playtest E3: the `[ui] recast_layout` write in flight.
     pub(crate) recast_layout_write: Option<crate::engine::RequestId>,
     /// The config in effect (J5: a reload with the same texts is a no-op,
@@ -975,6 +1008,9 @@ pub struct AppState {
     /// `Reload hooks` in the Hooks menu: the reload count when it was
     /// asked, so the menu re-opens on that reload's notice (P0.3).
     pub(crate) hooks_reopen: Option<u64>,
+    /// The project proxy rules question waits for the engine or for an
+    /// open dialog to close (MR review, [`Self::rules_consent_ask`]).
+    pub(crate) rules_consent_pending: bool,
     /// The pointer cell a revealed insertion point was last made hot from, so
     /// a hover that has not physically moved cannot override Tab selection
     /// (UX 9). Set when the mode opens and on each hover-to-hot.
@@ -1035,6 +1071,12 @@ pub struct AppState {
     /// The lens shell's rail (U5): hidden, focused, bench scroll, where it
     /// was drawn.
     pub rail: crate::shell::rail::RailState,
+    /// The accessibility export (ST4, `[a11y]`): off unless enabled and
+    /// built with the `a11y` feature.
+    pub a11y: crate::a11y::Export,
+    /// The live tree watch (`[ui] tree_watch`, [`crate::watch`]): off
+    /// unless enabled.
+    pub watch: crate::watch::Watch,
     /// The tutorial (Q6): the runner, its mode, progress and the dead-key
     /// counter.
     pub tutorial: tutorial_app::TutorialState,
@@ -1223,7 +1265,9 @@ impl AppState {
             config_file: None,
             should_quit: false,
             screen: None,
+            eyecandy: crate::eyecandy::EyeCandy::default(),
             stats: crate::shell::stats_bar::StatsBar::default(),
+            bars: crate::shell::bars::BarLayout::default(),
             findings_anchor: None,
             dirty: true,
             wheel_only_dirty: false,
@@ -1247,6 +1291,7 @@ impl AppState {
             intrusive_scan: None,
             scope_write: None,
             traffic_layout_write: None,
+            intercept_length_write: None,
             recast_layout_write: None,
             config: None,
             config_broken: Vec::new(),
@@ -1275,6 +1320,7 @@ impl AppState {
             vars_withheld_said: false,
             vars_reopen: None,
             hooks_reopen: None,
+            rules_consent_pending: false,
             insertion_hover: None,
             quick_cast: None,
             cast_pending: None,
@@ -1292,6 +1338,8 @@ impl AppState {
             gutter_drag: None,
             scroll_bars: scroll_bar::ScrollBars::default(),
             mode: None,
+            a11y: crate::a11y::Export::default(),
+            watch: crate::watch::Watch::default(),
             gutters: Vec::new(),
             overlay_rect: None,
             rail: crate::shell::rail::RailState::default(),
@@ -1366,6 +1414,9 @@ impl AppState {
         // `[browser]` (Q10): the next launch reads it; a running browser's
         // block_out_of_scope changes at once.
         if let Some(e) = &self.engine {
+            // `[proxy] intercept_update_content_length` applies at once.
+            e.intercept()
+                .set_update_content_length(config.settings.proxy.intercept_update_content_length);
             e.browser_configure(config.settings.browser.to_core());
             // Playtest B4: `[browser] binary` may have changed what is found.
             // Not under test: the answer depends on the machine, and the
@@ -1375,6 +1426,12 @@ impl AppState {
             // `[transmutations]` (TX-T10): the operator's plugin opt-in.
             e.ops().set_plugins_outside_workbench(
                 config.settings.transmutations.plugin_ops_outside_workbench,
+            );
+            // `[transmutations] process_steps`, `[transmutations.python]`
+            // (PT-L3.3, PT-L2.2).
+            e.set_process_steps(
+                config.settings.transmutations.process_steps,
+                &config.settings.transmutations.python.interpreter,
             );
             // `[scanner] passive` / `trusted_origins` (SC2): a reload applies
             // at once (the start applied them before the observer chain).
@@ -1538,6 +1595,8 @@ impl AppState {
         self.terminal_seen |= config.settings.startup.terminal_seen;
         self.tutorial.mode_set = config.settings.tutorial.mode.is_some();
         self.tutorial_mode(config.settings.tutorial.mode());
+        self.a11y_configure(config.settings.a11y.enabled);
+        self.watch_configure(config.settings.ui.tree_watch);
         self.terminal.terminal = config.settings.ui.terminal();
         self.terminal.multiplexer = config.settings.ui.multiplexer();
         self.theme_inputs.hints = self.terminal.theme_hints();
@@ -1583,6 +1642,13 @@ impl AppState {
         self.theme_inputs.glyphs = config.settings.ui.glyphs();
         self.theme_inputs.dim_unfocused = config.settings.ui.dim_unfocused;
         self.theme_inputs.menu_icons = config.settings.ui.menu_icons;
+        // The loader reported `[ui.bars]`'s problems; read it quietly here.
+        self.bars =
+            crate::shell::bars::BarLayout::from_config(&config.settings.ui.bars, &mut Vec::new());
+        self.eyecandy.configure(
+            config.settings.ui.eyecandy,
+            config.settings.ui.reduced_motion,
+        );
         self.theme_inputs.overrides = config.theme.clone();
         // "Your colours": its live preview (or a choice still being
         // written) stays over what the file says.
@@ -2136,7 +2202,9 @@ impl AppState {
                 view.as_ref().map(|v| v.chain()).unwrap_or_default()
             },
             nodes: match (&view, over_run_panel) {
-                (Some(v), false) => v.node_groups(),
+                (Some(v), false) => {
+                    v.node_groups_marked(crate::tools::plugin_tab::marker(&self.theme))
+                }
                 _ => Vec::new(),
             },
             env: help::Env {
@@ -2158,21 +2226,17 @@ impl AppState {
     }
 
     /// The window's semantic tree as the dispatcher sees it (ST3,
-    /// `semantic-tree.md` §7): the active view's subtree when it is ported
-    /// (Recast), else the `Opaque` shim standing for its own chain (§14).
-    /// Overlays are not in it yet; [`Self::chain`] puts them in front.
+    /// `semantic-tree.md` §7): the active view's subtree (every view has
+    /// one since ST6.2). Overlays are not in it yet; [`Self::chain`] puts
+    /// them in front.
     pub fn ui_view(&self) -> Option<crate::dispatch::View> {
         let tool = self.active_tool()?;
-        Some(match tool.tree() {
-            Some(lens) => crate::dispatch::View::ported(lens),
-            None => crate::dispatch::View::opaque(
-                hexe_core::tree::NodeKey::Slot(std::borrow::Cow::Owned(format!(
-                    "tab-{}",
-                    self.active.slot()
-                ))),
-                tool.title(),
-                tool.focus_chain(),
-            ),
+        let view = crate::dispatch::View::ported(tool.tree());
+        // F9 / §8.2: a view's page on the rail may hold the focus, so its
+        // entries are in the tree keys resolve against.
+        Some(match crate::shell::tree::side_nodes(self) {
+            Some(side) => view.with_shell(side),
+            None => view,
         })
     }
 
@@ -2187,7 +2251,7 @@ impl AppState {
             return Vec::new();
         };
         // A node's own actions are its group's first (the help's rule).
-        let groups = view.node_groups();
+        let groups = view.node_groups_marked(crate::tools::plugin_tab::marker(&self.theme));
         let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
         let own: Vec<Vec<String>> = groups
             .iter()
@@ -2234,8 +2298,7 @@ impl AppState {
     }
 
     /// Focus chain of the active tool, innermost first (ignores overlays):
-    /// the contexts along the tree's focus path (ST3; an unported view's
-    /// own chain through the `Opaque` shim).
+    /// the contexts along the tree's focus path (ST3).
     pub fn tool_chain(&self) -> Vec<Context> {
         self.ui_view().map(|v| v.chain()).unwrap_or_default()
     }
@@ -2584,10 +2647,12 @@ impl AppState {
             .chain(self.scry.as_ref().and_then(|s| s.deadline()))
             .chain(self.apprentice.spin_due)
             .chain(self.apprentice.tier3_tick_due)
+            .chain(self.a11y_due())
             .chain(self.tutorial_deadline())
             .chain(self.plugin_command_deadline())
             .chain(self.stats_due())
             .chain(self.consent_armed_at())
+            .chain(self.eyecandy.deadline())
             .min()
     }
 
@@ -2608,12 +2673,16 @@ impl AppState {
         self.plugin_command_tick(now);
         // PC6: the consent dialog's grant buttons are drawn live at 400 ms.
         self.consent_tick(now);
+        // MR review: a project rules question that came too early.
+        self.rules_consent_tick();
         self.apprentice_spin(now);
         self.apprentice_tier3_tick(now);
+        self.a11y_tick();
         self.stats_tick(now);
         // BX3: the HEXE menu's data, when it changed (once a second).
         self.glass_sync(now);
         self.tutorial_tick(now);
+        self.eyecandy_tick(now);
         let mut ticked = false;
         for i in 0..self.tools.len() {
             let due = self
@@ -2744,6 +2813,10 @@ impl AppState {
     /// if that changed what the tool would draw.
     pub fn drawn(&mut self, hits: &HitMap) {
         self.mark_drawn();
+        // ST4: the accessibility export publishes a changed window tree.
+        self.a11y_drawn();
+        // The tree watch: the frame's tree for its clients, and what changed.
+        self.watch_drawn();
         // C1: the "port in use" dialog waits behind whatever was on screen.
         self.open_port_prompt_if_due();
         // QA-2262: which menu rows this frame showed where.
@@ -2837,9 +2910,10 @@ impl AppState {
                     _ => None,
                 });
         // TV5 (QA-2562): where a plugin tab's `[ ⋯ ]` button is, for the
-        // actions menu it opens.
-        self.plugin_actions_anchor = hits.regions().iter().rev().find_map(|(r, t)| {
-            matches!(t, HitTarget::Button(a) if **a == Action::PluginViewActions).then_some(*r)
+        // actions menu it opens (ST6.1: placed as its node, so read
+        // through the node's gesture).
+        self.plugin_actions_anchor = hits.lowered().rev().find_map(|(r, t)| {
+            matches!(t, HitTarget::Button(a) if **a == Action::PluginViewActions).then_some(r)
         });
         // The frame drew the highlight from its own map; the next motion
         // compares against what it drew.
@@ -2920,6 +2994,12 @@ impl AppState {
         self.tutorial_resume();
     }
 
+    /// True while an action chosen in the palette runs (the tree watch
+    /// names its source).
+    pub(crate) fn in_palette_run(&self) -> bool {
+        self.from_palette
+    }
+
     /// Applies one action. The only way input changes state.
     pub fn apply(&mut self, action: Action) {
         #[cfg(test)]
@@ -2961,7 +3041,12 @@ impl AppState {
         // What the live tips' moments compare (Q8): the action itself.
         let seen = live_app::seen(&action);
         let lens_before = self.insertion.as_ref().and_then(|_| self.lens_shown());
+        // The tree watch sees the action it is about to run (only the
+        // outermost: an action that runs another is one event).
+        self.watch_action(&action);
+        self.watch.depth += 1;
         self.apply_action(action);
+        self.watch.depth = self.watch.depth.saturating_sub(1);
         // QA-2057: another lens of the same tool (Traffic → Held) leaves
         // insertion mode as leaving the tool does; its points belong to the
         // request it was entered on.
@@ -3157,6 +3242,20 @@ impl AppState {
                 self.cancel_cast_ask();
                 return;
             }
+            // MR: the rule commands run in Settings, the sent / original
+            // switch in Traffic, from anywhere.
+            Action::Rules(cmd) => {
+                self.rules_action(*cmd);
+                return;
+            }
+            // BX-E: the extension commands run in Settings, from anywhere.
+            Action::BrowserExt(cmd) => {
+                if self.active != ToolId::Settings.tab() {
+                    self.select_tool(ToolId::Settings.tab());
+                }
+                let _ = self.run_in(ToolId::Settings, &Action::BrowserExt(*cmd));
+                return;
+            }
             _ => {}
         }
         if self.route_mouse(&action) == Handled::Yes {
@@ -3174,6 +3273,14 @@ impl AppState {
             self.toast(BINARY_CUT, ToastLevel::Warn);
             return;
         }
+        // `find.open` starts the search where the focus is (rule 12): the
+        // tree says which node's search that is (a message pane's bottom
+        // bar, a list's filter).
+        let action = if action == Action::Find(crate::action::FindCmd::Open) {
+            self.ui_view().and_then(|v| v.find_open()).unwrap_or(action)
+        } else {
+            action
+        };
         let mut cx =
             ToolCx::at(self.engine.clone(), self.now()).with_plugins(self.plugin_registry.clone());
         let handled = match self.tools.view_mut(self.active) {
@@ -4009,7 +4116,7 @@ impl AppState {
         );
         let entity = self
             .active_tool()
-            .and_then(|t| crate::tools::sources_of(t).graph_node())
+            .and_then(crate::tools::graph_node_of)
             .filter(|_| !on_control);
         if let (Some(engine), Some(entity)) = (self.engine.as_ref(), entity) {
             if engine.graph().available() {
@@ -4075,7 +4182,16 @@ impl AppState {
     /// The cell a context-line menu opens at: under its anchor `slot`, else
     /// under the line's left edge.
     fn context_anchor(&self, slot: usize) -> ratatui::layout::Position {
-        let r = self.context_anchors.get(slot).copied().flatten();
+        // A slot the line does not draw (Recast's switcher while its tab
+        // list is on the left bar) anchors at the chip: under the view's
+        // own line, never at the screen's left edge.
+        let chip = crate::shell::context_line::CHIP_SLOT;
+        let r = self
+            .context_anchors
+            .get(slot)
+            .copied()
+            .flatten()
+            .or_else(|| self.context_anchors.get(chip).copied().flatten());
         let below = self.context_row().saturating_add(1);
         ratatui::layout::Position::new(
             r.map_or(0, |r| r.x),
@@ -4206,6 +4322,7 @@ impl AppState {
             level: crate::shell::levels::Level::of(self.screen.map_or(0, |r| r.width)),
             now: crate::tools::wall_now(),
             scope_enforced: self.manual_enforcement,
+            side_page: self.rail_shown() && self.side_page().is_some(),
         }
     }
 
@@ -6518,7 +6635,13 @@ impl AppState {
 
     /// Selects the tool in slot `i` (ignored if no tab is there) and tells it.
     fn select_tool(&mut self, i: TabId) {
-        if self.tools.get(i).is_none() || i == self.active {
+        if self.tools.get(i).is_none() {
+            return;
+        }
+        if i == self.active {
+            if let Some(t) = self.tools.view_mut(i).and_then(|t| t.lifecycle_mut()) {
+                t.on_reselect();
+            }
             return;
         }
         // QA-2350: leaving the Apprentice lens while a request waits denies
@@ -6581,8 +6704,24 @@ impl AppState {
             // Compare with baseline marks two rows, then asks for this).
             Action::ScryOverlay(cmd) => self.scry_command(cmd),
             Action::Quit => self.overlay = Some(Overlay::Dialog(self.quit_dialog())),
+            // No node offered a search: a list whose tool still takes
+            // `nav.search` itself gets that, else say so.
+            Action::Find(crate::action::FindCmd::Open) => {
+                if self.run_in_active(&Action::Search) != Handled::No {
+                    return;
+                }
+                // No filter either: the first message in view.
+                let any = self.ui_view().and_then(|v| v.find_any());
+                if any.is_none_or(|a| self.run_in_active(&a) == Handled::No) {
+                    self.toast(NOTHING_TO_SEARCH, ToastLevel::Info);
+                }
+            }
+            Action::Find(_) | Action::PaneFind { .. } | Action::FindPick(_) => {
+                self.toast(NOTHING_TO_SEARCH, ToastLevel::Info);
+            }
             Action::ExampleOpen => self.example_open(false),
             Action::ExampleClose => self.example_close(),
+            Action::EyecandyToggle => self.eyecandy_toggle(),
             Action::ProjectNew | Action::ProjectOpen | Action::ProjectRecent => {
                 let mode = match action {
                     Action::ProjectNew => project_picker::Mode::New,
@@ -6727,6 +6866,15 @@ impl AppState {
                 );
                 let text = intercept::elsewhere_text(&action, self.proxy.pending, go.as_deref());
                 self.toast(text, ToastLevel::Info);
+            }
+            // The engine's switch first, then Proxy mirrors it.
+            Action::Intercept(InterceptCmd::ToggleAutoLength) => {
+                if let Some(on) = self.toggle_intercept_length() {
+                    self.run_in(
+                        ToolId::Proxy,
+                        &Action::Intercept(InterceptCmd::SetAutoLength(on)),
+                    );
+                }
             }
             // Queue commands run in Proxy without switching to it, except
             // the ones that show a Proxy view.
@@ -6928,7 +7076,7 @@ impl AppState {
             // TV4: a plugin view's action its own tab did not take: the
             // tab is not the one on screen (a stale key or button) or is
             // gone. hexe never acts on a view the user is not looking at.
-            Action::PluginView { .. } => {}
+            Action::PluginView { .. } | Action::PluginRow { .. } => {}
             // TV5: the plugin lifecycle from anywhere (the palette, a
             // key): on a plugin tab it is about the plugin that owns it.
             Action::Extensions(cmd) => self.extensions_action(cmd),
@@ -6954,6 +7102,11 @@ impl AppState {
             // that did nothing (Q6: three in a row light the help hint).
             Action::Key(_) | Action::Paste(_) | Action::Confirm | Action::Cancel => {
                 self.tutorial.dead = true;
+            }
+            // Rule 12: only a focused path field completes (from the
+            // palette elsewhere there is nothing to complete).
+            Action::FieldComplete => {
+                self.toast("Complete path · works in a path field", ToastLevel::Info);
             }
             Action::FocusNext
             | Action::FocusPrev
@@ -7570,6 +7723,18 @@ impl AppState {
         handled
     }
 
+    /// Runs `action` in the shown tool, then carries out its requests.
+    fn run_in_active(&mut self, action: &Action) -> Handled {
+        let mut cx =
+            ToolCx::at(self.engine.clone(), self.now()).with_plugins(self.plugin_registry.clone());
+        let handled = match self.tools.view_mut(self.active) {
+            Some(t) => t.handle(action, &mut cx),
+            None => Handled::No,
+        };
+        self.run_requests(cx.take_requests(), 0);
+        handled
+    }
+
     /// The toast for a message parked while another tool is shown
     /// (nothing switches tools by itself).
     ///
@@ -8027,6 +8192,8 @@ impl AppState {
     /// Lets tools save what must survive the exit (Recast tabs) before
     /// the engine shuts down.
     pub fn before_exit(&mut self) {
+        // The tree watch's socket goes first: nothing reads a closing HEXE.
+        self.watch.configure(false);
         for i in 0..self.tools.len() {
             let mut cx = ToolCx::new(self.engine.clone());
             if let Some(tool) = self.tools.get_mut(i).and_then(|t| t.lifecycle_mut()) {
@@ -8067,6 +8234,13 @@ impl AppState {
             engine.ops().set_plugins_outside_workbench(
                 c.settings.transmutations.plugin_ops_outside_workbench,
             );
+            engine.set_process_steps(
+                c.settings.transmutations.process_steps,
+                &c.settings.transmutations.python.interpreter,
+            );
+            engine
+                .intercept()
+                .set_update_content_length(c.settings.proxy.intercept_update_content_length);
         }
         self.plugin_registry = Some(engine.plugin_registry());
         engine.set_manual_enforcement(self.manual_enforcement);
@@ -8126,6 +8300,16 @@ impl AppState {
                 self.browser_send(ask);
                 return;
             }
+            // BX6: a token for a credential; a recorded capture is
+            // toasted here and shown to the tools (the Map reloads).
+            EngineNotice::BrowserCredential(ask) => {
+                self.browser_credential(ask);
+                return;
+            }
+            EngineNotice::BrowserCaptured(c) => self.browser_captured(c),
+            // BX7: a new canary sighting is toasted; Signals reads the
+            // store itself.
+            EngineNotice::CanarySighted(s) => self.canary_sighted(s),
             _ => {}
         }
         // Playtest C1: a taken proxy port, and what became of the choice.
@@ -8133,6 +8317,10 @@ impl AppState {
             EngineNotice::ProxyPortInUse { addr, free } => self.port_in_use(*addr, *free),
             EngineNotice::Listener(state) => self.port_listener_changed(state),
             _ => {}
+        }
+        // BX-E: the `ext n` chip follows a launch or a close at once.
+        if matches!(notice, EngineNotice::Browser(_)) {
+            self.rules_chip_follow();
         }
         // Playtest B4: what the look for a browser binary said, for the
         // tutorial's last card and the walkthrough.
@@ -8324,6 +8512,7 @@ impl AppState {
                 self.tutorial_mode_saved(*request, result);
                 self.scope_enforcement_saved(*request, result);
                 self.traffic_layout_saved(*request, result);
+                self.intercept_length_saved(*request, result);
                 self.recast_layout_saved(*request, result);
             }
             // Split pane layout persistence (resizable panes): silent on
@@ -8437,6 +8626,10 @@ impl AppState {
             | EngineNotice::PathStat { .. }
             // E6: the tool that asked takes its decoded view.
             | EngineNotice::DecodedView { .. }
+            // F7: Recast takes its search's hits.
+            | EngineNotice::RecastSearch { .. }
+            // F5: the pane that asked takes its matches.
+            | EngineNotice::Find { .. }
             | EngineNotice::Plugins { .. }
             | EngineNotice::PluginsChanged(_)
             // PC6: Extensions takes the new refusal counts.
@@ -8460,6 +8653,11 @@ impl AppState {
             | EngineNotice::BrowserIntercept(_)
             | EngineNotice::BrowserScope(_)
             | EngineNotice::BrowserSend(_)
+            | EngineNotice::BrowserCaptured(_)
+            | EngineNotice::BrowserCredential(_)
+            // BX7: toasted above; the Canary tool takes its pairing.
+            | EngineNotice::CanarySighted(_)
+            | EngineNotice::CanaryPairing { .. }
             // EG5: the Graph view and the Map card follow the world live
             // through their own `on_engine` (`tools::live`).
             | EngineNotice::GraphChanged { .. }
@@ -8482,6 +8680,9 @@ impl AppState {
                     self.save_completed(*request, typed, completion);
                 }
             }
+            // MAP-SRC: the Map takes its remote-tree replies through the
+            // forward to the tools.
+            EngineNotice::Rtree { .. } => {}
             // TX-T9: a `Transmute with recipe…` bake and the library list
             // (the recipe view takes its own replies through the forward).
             EngineNotice::RecipeBaked { .. } | EngineNotice::MagicSuggested { .. } => {}
@@ -8490,6 +8691,13 @@ impl AppState {
             EngineNotice::VarsChanged => self.vars_changed(),
             // P0.3: a reload asked from the Hooks menu shows it again.
             EngineNotice::HooksChanged => self.hooks_changed(),
+            EngineNotice::ProxyRulesWaiting(_) => self.rules_consent_ask(),
+            // BX-E: Settings › Browser reads them.
+            EngineNotice::BrowserExtensions(_) => {}
+            EngineNotice::BrowserExtensionsFailed(why) => {
+                let why = crate::ui::escape::escaped_text(why);
+                self.toast(crate::ui::ellipsize(&why, 60), ToastLevel::Warn);
+            }
             EngineNotice::HookFlagsDropped(n) => {
                 self.hook_flags_dropped = *n;
                 self.dirty = true;
@@ -8596,7 +8804,20 @@ impl AppState {
                 }
                 // The app hands it to the lens; a tool never asks for it.
                 AppRequest::ApprenticeLens(_) => {}
+                // MR: the rule test, in Settings (`app_rules.rs`).
+                AppRequest::RuleTest(_) => {
+                    self.select_tool(ToolId::Settings.tab());
+                    self.dirty = true;
+                    let mut cx = ToolCx::at(self.engine.clone(), self.now())
+                        .with_plugins(self.plugin_registry.clone());
+                    if let Some(t) = self.tools.builtin_mut(ToolId::Settings) {
+                        t.receive(&request, &mut cx);
+                    }
+                    self.run_requests(cx.take_requests(), depth + 1);
+                }
                 AppRequest::OpenMenu(entries) => self.open_rows_menu(entries),
+                AppRequest::OpenMenuHere(entries) => self.open_menu_here(entries),
+                AppRequest::FindRecipes { current } => self.open_find_recipes(current.as_deref()),
                 AppRequest::ShowPluginView { plugin, view } => {
                     self.show_plugin_view(&plugin, &view);
                 }
@@ -8825,6 +9046,19 @@ impl AppState {
                 // Target's scope path (asks first, undoable); the user stays
                 // where the list was.
                 AppRequest::ScopeEnforcementOff => self.turn_scope_enforcement_off(),
+                // BX6: Target › Credentials, the add form prefilled.
+                AppRequest::CredentialFromBrowser(_) => {
+                    self.select_tool(ToolId::Target.tab());
+                    let mut cx = ToolCx::at(self.engine.clone(), self.now());
+                    let taken = self
+                        .tools
+                        .get_mut(ToolId::Target.index())
+                        .is_some_and(|t| t.receive(&request, &mut cx));
+                    self.run_requests(cx.take_requests(), depth + 1);
+                    if !taken {
+                        self.toast("Credentials: not available", ToastLevel::Info);
+                    }
+                }
                 AppRequest::IncludeHost(_) | AppRequest::IncludeHostFromBrowser(_) => {
                     let mut cx = ToolCx::at(self.engine.clone(), self.now());
                     let taken = self
@@ -9126,6 +9360,14 @@ pub fn process_event<C: Clock>(
     let chain = state.chain();
     let capture = state.capturing_keys();
     let key = matches!(event, Event::Key(_));
+    if state.watch.active() {
+        state.watch.source = Some(match &event {
+            Event::Mouse(m) => {
+                crate::watch::Source::Mouse(crate::watch::node_under(hits, m.column, m.row))
+            }
+            _ => crate::watch::Source::Key,
+        });
+    }
     if let Some(action) = input::translate(event, &state.keymap, &chain, hits, clicks, capture) {
         // ST3: a key's action runs on a node of the focus path.
         let action = if key && !capture {
@@ -9133,8 +9375,20 @@ pub fn process_event<C: Clock>(
         } else {
             action
         };
-        state.apply(action);
+        // QA-2771: while the "terminal too small" notice is up and nothing
+        // is open, a key does not act on what is not drawn (it would open
+        // a modal the renderer hides). Quit, which the notice names, still
+        // works. An overlay already open keeps its keys, so Esc still
+        // closes a menu hidden behind the notice (QA-195).
+        let behind_notice = key
+            && state.screen_too_small()
+            && state.overlay.is_none()
+            && !matches!(action, Action::Quit);
+        if !behind_notice {
+            state.apply(action);
+        }
     }
+    state.watch.source = None;
     if std::mem::take(&mut state.drop_press) {
         clicks.forget_press();
     }
@@ -9381,6 +9635,9 @@ fn oast_options(c: &crate::config::OracleConfig) -> Option<engine::OastOptions> 
                 hexe_core::oast::hexe_oracle::HexeOracleConfig {
                     server_url: c.server_url.clone(),
                     token: c.token.clone(),
+                    // QA-3066: the server's `domain` when its API is
+                    // reached under another name or port.
+                    payload_domain: c.payload_domain.clone(),
                     accept_invalid_certs: c.accept_invalid_certs,
                     ..Default::default()
                 },
@@ -9524,6 +9781,10 @@ pub async fn run(
         None => (None, None),
     };
     let mut state = start_state(&config, &start, terminal::keyboard_enhanced());
+    // Eye candy: a reduced-motion variable keeps it off (read once).
+    state
+        .eyecandy
+        .set_env_reduced(crate::eyecandy::reduced_motion_env());
 
     // The engine starts on its own task (CA generation, binding, opening
     // the database) while the first frame is drawn.
@@ -9694,12 +9955,14 @@ pub(crate) fn draw_settled(
     state: &mut AppState,
     draw: &mut dyn FnMut(&AppState) -> io::Result<HitMap>,
 ) -> io::Result<HitMap> {
+    state.eyecandy_before_draw();
     let mut hits = draw(state)?;
     state.drawn(&hits);
     for _ in 1..SETTLE_PASSES {
         if !state.dirty {
             break;
         }
+        state.eyecandy_before_draw();
         hits = draw(state)?;
         state.drawn(&hits);
     }
@@ -10146,6 +10409,7 @@ async fn event_loop(
     let test_panic = env_on("HEXE_TEST_PANIC");
     let test_task_panic = env_on("HEXE_TEST_TASK_PANIC");
 
+    state.eyecandy_before_draw();
     hits = draw_frame(term, state)?;
     state.drawn(&hits);
     tracing::debug!(
@@ -10439,6 +10703,10 @@ pub(crate) mod entity_edit_app;
 mod findings_app;
 #[path = "glass/app.rs"]
 pub(crate) mod glass_app;
+/// `[proxy] intercept_update_content_length`, app side (user request
+/// 2026-12-15).
+#[path = "app_intercept_length.rs"]
+pub(crate) mod intercept_length_app;
 #[path = "tools/plugin_tab/commands.rs"]
 pub(crate) mod plugin_commands;
 /// Plugin tabs (TV3): the registry follows the engine's set of views.
@@ -10458,6 +10726,9 @@ mod rail_app;
 /// The Recast layout choice, app side (playtest E3).
 #[path = "shell/app_recast_layout.rs"]
 mod recast_layout_app;
+/// Match and replace (MR), app side: where each rule command runs.
+#[path = "app_rules.rs"]
+pub(crate) mod rules_app;
 /// The scan params form's app-side handling (SC5).
 #[path = "app_scan_params.rs"]
 pub(crate) mod scan_params_app;
@@ -11499,11 +11770,11 @@ mod tests {
         let want = entry(&h, 1);
         h.press(row1);
         assert_eq!(sel(&h), 3);
-        // Opened over Proxy: Proxy rows come first, row 1 is Forward.
-        assert_eq!(want, Action::Forward);
+        // Opened over Traffic: its node rows come first (ST5: grouped by
+        // node), row 1 is the list's Peek.
+        assert_eq!(want, Action::View(crate::action::ViewCmd::Peek));
         h.release(row1);
         assert!(h.state.overlay.is_none());
-        assert_eq!(h.toast(), "Nothing intercepted");
     }
 
     /// UX-01-11 regression: with the list scrolled (the selection near the
@@ -12599,8 +12870,53 @@ mod tests {
         let mut h = Harness::new();
         h.state.apply(Action::RestartProxy);
         assert_eq!(h.toast(), "The proxy is still starting");
-        h.ctrl('f');
+        // Forward (Ctrl+F is find since 2026-12-21).
+        h.state.apply(Action::Forward);
         assert_eq!(h.toast(), "Nothing intercepted");
+    }
+
+    /// QA-3066: `[oracle] payload_domain` reaches the hexe-oracle client,
+    /// so payloads are minted under it while the API stays at `server_url`;
+    /// unset, payloads use the server URL's host as before.
+    #[test]
+    fn oast_options_pass_the_payload_domain_to_hexe_oracle() {
+        use crate::config::{OracleBackend, OracleConfig, OracleSel};
+        use hexe_core::oast::hexe_oracle::HexeOracleBackend;
+        let mut c = OracleConfig {
+            backend: OracleSel::Builtin(OracleBackend::HexeOracle),
+            server_url: Some("https://api.hexe-proxy.com:8443".into()),
+            payload_domain: Some("coven.hexe-proxy.com".into()),
+            ..OracleConfig::default()
+        };
+        let backend = |c: &OracleConfig| {
+            let Some(engine::OastOptions {
+                backend: engine::OastBackendChoice::HexeOracle(h),
+                ..
+            }) = oast_options(c)
+            else {
+                panic!("not hexe-oracle");
+            };
+            h
+        };
+        let h = backend(&c);
+        assert_eq!(h.payload_domain.as_deref(), Some("coven.hexe-proxy.com"));
+        let client = HexeOracleBackend::new(h).unwrap();
+        assert_eq!(client.domain().address, "coven.hexe-proxy.com");
+        assert!(client.server_url().contains("api.hexe-proxy.com:8443"));
+        c.payload_domain = None;
+        let client = HexeOracleBackend::new(backend(&c)).unwrap();
+        assert_eq!(client.domain().address, "api.hexe-proxy.com");
+        // interactsh never gets it (the loader warns it is ignored).
+        c.backend = OracleSel::Builtin(OracleBackend::Interactsh);
+        c.payload_domain = Some("coven.hexe-proxy.com".into());
+        let Some(engine::OastOptions {
+            backend: engine::OastBackendChoice::Interactsh(i),
+            ..
+        }) = oast_options(&c)
+        else {
+            panic!("not interactsh");
+        };
+        assert_eq!(i.payload_domain, None);
     }
 
     #[test]
@@ -12702,6 +13018,11 @@ mod tests {
     }];
 
     impl ToolView for Sender {
+        fn tree(&self) -> crate::dispatch::LensTree {
+            // ST6.2: a test probe's tree stands for its pane chain.
+            crate::dispatch::chain_tree("probe", "Probe", &self.focus_chain())
+        }
+
         fn id(&self) -> ToolId {
             ToolId::Logger
         }
@@ -12729,6 +13050,11 @@ mod tests {
     }
 
     impl ToolView for Receiver {
+        fn tree(&self) -> crate::dispatch::LensTree {
+            // ST6.2: a test probe's tree stands for its pane chain.
+            crate::dispatch::chain_tree("probe", "Probe", &self.focus_chain())
+        }
+
         fn id(&self) -> ToolId {
             ToolId::Recast
         }
@@ -13215,6 +13541,11 @@ mod tests {
     }];
 
     impl ToolView for Answers {
+        fn tree(&self) -> crate::dispatch::LensTree {
+            // ST6.2: a test probe's tree stands for its pane chain.
+            crate::dispatch::chain_tree("probe", "Probe", &self.focus_chain())
+        }
+
         fn id(&self) -> ToolId {
             ToolId::Logger
         }
@@ -13684,6 +14015,34 @@ mod tests {
         h.ctrl('q');
         h.draw();
         h.press((1, 1));
+    }
+
+    /// QA-2771: while the "terminal too small" notice is up and nothing is
+    /// open, M-v does not open the views menu behind the notice and M-t
+    /// does nothing. Quit, which the notice names, still asks, and the
+    /// drawn dialog takes its keys.
+    #[test]
+    fn keys_do_not_act_behind_the_too_small_notice() {
+        let mut h = Harness::sized(50, 10);
+        assert!(h.state.screen_too_small(), "the notice is up");
+        let tab = h.state.active;
+        h.key(KeyCode::Char('v'), KeyModifiers::ALT);
+        h.key(KeyCode::Char('t'), KeyModifiers::ALT);
+        assert!(
+            h.state.overlay.is_none(),
+            "a key opened an overlay behind the notice: {:?}",
+            h.state.overlay
+        );
+        assert_eq!(h.state.active, tab, "a key acted behind the notice");
+        // Quit still works: the quit confirm is a dialog, drawn even now.
+        h.ctrl('q');
+        assert!(
+            matches!(h.state.overlay, Some(Overlay::Dialog(_))),
+            "Quit still asks: {:?}",
+            h.state.overlay
+        );
+        h.plain(KeyCode::Esc);
+        assert!(h.state.overlay.is_none(), "the dialog takes its keys");
     }
 
     /// Audit D2: the measured cell wins over `[render] cell_px`, and the

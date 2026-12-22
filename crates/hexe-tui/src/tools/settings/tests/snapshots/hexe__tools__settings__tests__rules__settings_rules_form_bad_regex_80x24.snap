@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/settings/tests/rules.rs
+expression: app.screen()
+---
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
+ Settings ▾ / filter…                                                           
+─ Sections ─────────│━ ▸ Proxy · [proxy] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ ▸┏ Add rule ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓t 
+  ┃                                                                          ┃  
+  ┃   Name           Broken                                                  ┃s 
+  ┃   Action         replace ▾                                               ┃  
+  ┃   In             request ▾                                               ┃  
+  ┃   Match          (                                                       ┃  
+  ┃   Replace with                                                           ┃─ 
+  ┃ ▸ Literal        [ ] off                                                 ┃e…
+  ┃   Fix length     [x] on                                                  ┃ct
+  ┃   Host                                                                   ┃ …
+  ┃   In scope only  [ ] off                                                 ┃in
+  ┃   File           project hooks.toml ▾                                    ┃  
+  ┃                                                                          ┃  
+  ┃ id made from the name · project hooks.toml                               ┃  
+  ┃ `replace.pattern` is not a valid regex: error: unclosed group            ┃  
+  ┃                                                                          ┃  
+  ┃ [ Save ]  [ Test ]  [ Cancel ]                                           ┃  
+  ┃ Tab next field · Space or ←→ change · Enter saves · Esc cancels          ┃──
+ ─┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  
+   Editors          │                                                           
+ Settings › Proxy │ Intercept off

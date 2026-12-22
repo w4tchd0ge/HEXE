@@ -290,6 +290,53 @@ fn the_list_tags_and_the_detail_rows_say_the_exact_words() {
     );
 }
 
+/// QA-2734: one long `net:` host padded every access row past the pane, so
+/// each wrapped onto two lines with the pad's blank line between; the name
+/// column now gives way and only the long row wraps.
+#[test]
+fn one_long_capability_name_wraps_only_its_own_row() {
+    let caps = vec![Capability::Net("a".repeat(64)), Capability::HistoryRead];
+    let row = with(dir("long.net", "ENABLED", caps.clone()), |p| {
+        p.answered = Answered::Current;
+        p.granted = caps;
+        p.loaded_hash = Some(PluginHash([0x9f; 32]));
+    });
+    let app = listed(120, 40, vec![row], 0);
+    let s = app.screen();
+    // The short row keeps its one-line form: name, state word, button.
+    let line = s
+        .lines()
+        .find(|l| l.contains("history.read"))
+        .unwrap_or_else(|| panic!("no history.read row\n{s}"));
+    assert!(
+        line.contains("granted") && line.contains("[ Revoke ]"),
+        "the short row wrapped: {line:?}\n{s}"
+    );
+}
+
+/// QA-2736: a bare script's detail rows as §13.2 names them — `version`
+/// carries `api 1.2` inline, `source` names the script file, and `state`
+/// is a row of its own (it shared `source`'s row).
+#[test]
+fn a_bare_scripts_detail_rows_name_the_script_file() {
+    let app = listed(120, 40, matrix(), 10);
+    let s = app.screen();
+    assert!(s.contains("version  —  api 1.2"), "{s}");
+    let source = s
+        .lines()
+        .find(|l| l.contains("script mine.rhai"))
+        .unwrap_or_else(|| panic!("no source row names the script\n{s}"));
+    assert!(source.contains("Rhai · script mine.rhai"), "{source}");
+    assert!(
+        !source.contains("state"),
+        "state still shares the source row: {source}"
+    );
+    assert!(
+        s.lines().any(|l| l.contains("state    ENABLED")),
+        "no state row of its own\n{s}"
+    );
+}
+
 /// Acceptance 4 and 18: with no colour and plain glyphs every state is
 /// still a word.
 #[test]

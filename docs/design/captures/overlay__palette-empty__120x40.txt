@@ -1,24 +1,24 @@
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
  Traffic ▾ proxy ▾    2xx 3xx 4xx 5xx ● assets  19 of 20 │ #11 · proxy · 13:41:17 UTC             coupon applied twice?
-   #▼ Method Path                           Status  Size │─ Request · 245 B ────────────────────────── brief  raw  hex ─
+   #▼ Method Path                           Status  Size │─ Request ────────────────────────────────── brief  raw  hex ─
    20 GET    /se┏ Command palette ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
    19 GET    /ac┃› Type to filter actions                                                              ┃
-   18 GET    /ap┃▸ Proxy: Toggle intercept                                                      Ctrl+T █) Firefox/131.0
-   17 GET    /fa┃  Proxy: Forward intercepted message                                           Ctrl+F │
-   16 DELETE /ap┃  Proxy: Drop intercepted message                                              Ctrl+D │
-   15 PUT    /ap┃  Proxy: Sort history by next column                                                s │
-   14 GET    /se┃  Proxy: Reverse history sort order                                           Shift+S │
-   13 GET    /ad┃  Proxy: Highlight history item (next colour)                                       h │
- ● 12 GET    /ap┃  Proxy: Highlight history item (previous colour)                             Shift+H │0"}
-▸● 11 POST   /ap┃  Proxy: Comment on history item                                                    c │
-   10 GET    /ap┃  Proxy: Delete history item                                                      Del │
-    9 GET    /ap┃  Proxy: Restart proxy                                                                │
-    8 GET    /ap┃  Proxy: Forward all intercepted messages                                             │
-    7 GET    /ap┃  Proxy: Toggle intercepting responses                                                │
-    6 GET    /se┃  Proxy: Select newest history item                                                   │
-    5 GET    /ac┃  Proxy: Complete the filter's field name                                             │
-    4 POST   /lo┃  Proxy: Toggle intercepting WebSocket messages to the server                         │
-    2 GET    /st┃  Proxy: Toggle intercepting WebSocket messages to the client                         │d  hex  render ─
+   18 GET    /ap┃▸ Traffic · Traffic list: Open Space menu                                Space  Alt+; █) Firefox/131.0
+   17 GET    /fa┃  Traffic · Traffic list: Peek / close peek                                         v │
+   16 DELETE /ap┃  Traffic · Traffic list: Sort history by next column                               s │
+   15 PUT    /ap┃  Traffic · Traffic list: Reverse history sort order                          Shift+S │
+   14 GET    /se┃  Traffic · Traffic list: Highlight history item (next colour)                      h │
+   13 GET    /ad┃  Traffic · Traffic list: Highlight history item (previous colour)            Shift+H │
+ ● 12 GET    /ap┃  Traffic · Traffic list: Comment on history item                                   c │0"}
+▸● 11 POST   /ap┃  Traffic · Traffic list: Delete history item                                     Del │
+   10 GET    /ap┃  Traffic · Traffic list: Clear history filters                                     x │
+    9 GET    /ap┃  Traffic: Forward intercepted message                                     Ctrl+Space │
+    8 GET    /ap┃  Traffic: Fix Content-Length now                         Alt+K  Ctrl+Shift+K (kitty) │
+    7 GET    /ap┃  Traffic · Traffic layout: Traffic layout: next                                      │
+    6 GET    /se┃  Traffic · Traffic layout: Traffic layout: auto (by width)                           │
+    5 GET    /ac┃  Traffic · Traffic layout: Traffic layout: side by side                              │
+    4 POST   /lo┃  Traffic · Traffic layout: Traffic layout: pair at the bottom                        │
+    2 GET    /st┃  Traffic · History: Pivot (next actions)                                           . │d  hex  render ─
     1 GET    /  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter run · Esc close ┛
                                                          │  2 Server: shopd/2.4
                                                          │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
@@ -36,5 +36,5 @@
                                                          │
                                                          │
                                                          │
- assets hides 1: images, media, CSS, fonts, source maps  │
+ assets hides 1: images, media, CSS, fonts, source maps  │ 156 B · 56 ms │ / find
  Traffic › Command palette │ Intercept off                                                        Enter run · Esc close

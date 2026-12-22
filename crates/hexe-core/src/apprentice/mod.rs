@@ -49,6 +49,7 @@ pub mod role;
 pub mod tier;
 pub mod tier3;
 pub mod tools;
+pub mod ui_tools;
 
 pub use cage::{CageDrop, CageVerdict, ScopeCage};
 pub use handoff::{

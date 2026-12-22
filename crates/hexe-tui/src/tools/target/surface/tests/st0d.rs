@@ -35,7 +35,7 @@ fn clipped() -> Target {
 fn header(a: &App) -> String {
     a.screen()
         .lines()
-        .find(|l| l.contains("Req Status"))
+        .find(|l| l.contains("• visited"))
         .unwrap_or_default()
         .to_owned()
 }
@@ -45,13 +45,15 @@ fn the_header_says_the_legend_and_paths_cut() {
     for (w, h) in [(80, 24), (200, 60)] {
         let a = lens_app(clipped(), w, h);
         let line = header(&a);
+        // One column: the legend and the note. Beside the hosts page
+        // (which draws the marks and counts them) the note alone.
         assert!(
-            line.contains("● in scope · ○ partly · Paths cut")
-                || line.contains("● in scope · ○ partly · Long paths cut"),
+            line.contains("● in scope · ○ partly · Long paths cut")
+                || (w >= 100 && line.contains("Paths cut")),
             "{w}x{h}: {line}"
         );
-        // Beside the card the column is narrow: the title gives way.
-        assert_eq!(line.contains("Host, service, path"), w < 100, "{line}");
+        // MAP-E2: the chips stand where the title was.
+        assert!(line.contains("◌ found"), "{line}");
         assert_screen!(a, "map_st0d_paths_cut");
     }
 }
@@ -65,7 +67,7 @@ fn without_a_rule_the_header_says_all_in_scope() {
     let a = lens_app(t, 80, 24);
     let line = header(&a);
     assert!(
-        line.contains("No rules · all in scope · Paths cut"),
+        line.contains("No rules · all in scope · Long paths cut"),
         "{line}"
     );
 }

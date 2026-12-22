@@ -131,6 +131,7 @@ pub(crate) fn row(id: i64) -> HistorySummary {
         origin_ref: None,
         session_id: None,
         listener_port: None,
+        rewritten_by: None,
     }
 }
 
@@ -203,6 +204,7 @@ fn record(s: &HistorySummary) -> HistoryRecord {
         summary: s.clone(),
         request: HttpMessage::request(req.into_bytes()),
         response: Some(HttpMessage::response(resp.as_bytes().to_vec())),
+        request_original: None,
     }
 }
 
@@ -1507,8 +1509,8 @@ fn the_lens_log_has_the_exchange_column_from_100() {
     assert_eq!(sep(&app), [57], "{screen}");
     let first = screen.lines().nth(1).unwrap_or_default().to_owned();
     assert!(first.contains("│ #23 · ritual ·"), "{first}");
-    assert!(screen.contains("─ Request ·"), "{screen}");
-    assert!(screen.contains("─ Response ·"), "{screen}");
+    assert!(screen.contains("─ Request ─"), "{screen}");
+    assert!(screen.contains("─ Response ─"), "{screen}");
     let focus = |app: &App| {
         app.state
             .tools
@@ -1712,4 +1714,47 @@ fn a_mark_for_a_deleted_row_is_dropped() {
     l.mark = Some((HistoryId(2), Side::Request, 0..1));
     act(&mut l, &fake, Action::ScrollUp);
     assert!(l.mark.is_none());
+}
+
+// ---- ST5: drawn from the Traffic tree ---------------------------------------
+
+/// Behaviour unchanged (ST5): in every state the tree's focus path gives
+/// the keymap chain the pane chain gave, and every node action resolves.
+#[test]
+fn the_tree_chain_is_the_pane_chain_and_every_action_resolves() {
+    use crate::dispatch::View as TreeView;
+    let all = rows(30);
+    let fake = Fake::default();
+    let mut l = loaded(&all, &fake);
+    // The window the list would draw (no frame here).
+    l.table.set_view_rows(6, None);
+    l.table.select(2, Some(&fake));
+    let view = |l: &Logger| TreeView::ported(l.tree());
+    let check = |l: &Logger, what: &str| {
+        let v = view(l);
+        assert_eq!(v.chain(), l.focus_chain(), "{what}");
+        assert_eq!(v.tree().problems(), [], "{what}");
+        for node in v.tree().preorder() {
+            for a in &node.actions {
+                assert!(v.resolve(node.id, a.name.as_str()).is_some(), "{what}");
+            }
+        }
+    };
+    check(&l, "log");
+    l.input = Some(Input::Filter(LineInput::with_text("x")));
+    check(&l, "filter typed");
+    l.input = None;
+    l.traffic.exchange = true;
+    for pane in [REQUEST, RESPONSE, LOG] {
+        l.panes.set_focus(pane);
+        check(&l, &format!("exchange, pane {pane}"));
+    }
+    let v = view(&l);
+    let want = l.table.selected_id().map(hexe_core::tree::NodeKey::History);
+    assert!(want.is_some(), "a row is selected");
+    assert!(
+        v.tree().preorder().any(|n| Some(&n.key) == want.as_ref()),
+        "the selected row is a node:\n{}",
+        crate::tree::snapshot(v.tree())
+    );
 }

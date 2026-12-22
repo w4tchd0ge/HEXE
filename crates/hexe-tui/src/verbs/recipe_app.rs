@@ -377,6 +377,64 @@ impl AppState {
         Entry::Submenu(crate::menu::Submenu::new(INSERTION_RECIPE_LABEL, rows).note(shown))
     }
 
+    /// Opens a small menu of `entries` where the user is: under the
+    /// pointer when it is on screen, else at the focused editor's caret.
+    pub(crate) fn open_menu_here(&mut self, entries: Vec<Entry>) {
+        if entries.is_empty() {
+            return;
+        }
+        let mut menu = Menu::new(entries);
+        menu.chain = self.chain();
+        menu.anchor = self
+            .pointer
+            .as_ref()
+            .map(|p| ratatui::layout::Position::new(p.column, p.row))
+            .or_else(|| {
+                self.active_tool()
+                    .and_then(|t| t.focused_editor())
+                    .and_then(|fe| fe.editor.caret_cell())
+            });
+        menu.select_first();
+        self.overlay = Some(Overlay::Menu(menu));
+        self.dirty = true;
+    }
+
+    /// The saved recipes a find bar's recipe replace can run (feedback
+    /// F5b): one row per recipe (`current` checked), a recipe the payload
+    /// profile refuses disabled with the reason. A row is an
+    /// [`Action::FindPick`] the focused pane's bar takes. Runs nothing.
+    pub(crate) fn open_find_recipes(&mut self, current: Option<&str>) {
+        self.refresh_shelf();
+        let pick = |stem: &str| Action::FindPick(crate::action::FindPick::Recipe(stem.to_owned()));
+        let mut rows = Vec::new();
+        if let Some(row) = shelf_row(&self.shelf, pick("")) {
+            rows.push(row);
+        }
+        for r in self.shelf.list.iter().flatten() {
+            let mut item = Item::new(pick(&r.stem))
+                .label(r.recipe.name.clone())
+                .checked(current == Some(r.stem.as_str()));
+            let note = stem_note(r, &steps_note(r.recipe.operations.len()));
+            if !note.is_empty() {
+                item = item.note(note);
+            }
+            if let Some(why) = payload_refusal(&r.recipe) {
+                item = item
+                    .disabled_because(why.clone())
+                    .says(crate::ui::ellipsize(&why, 48));
+            }
+            rows.push(Entry::Item(item));
+        }
+        if rows.is_empty() {
+            rows.push(Entry::Item(
+                Item::new(pick(""))
+                    .label("No saved recipes")
+                    .enabled_if(false, "save one in Transmuter › Recipe"),
+            ));
+        }
+        self.open_menu_here(rows);
+    }
+
     /// Asks the engine for the library list (§14.1); the answer lands in
     /// [`Self::shelf_landed`]. Nothing without an engine.
     pub(crate) fn refresh_shelf(&mut self) {

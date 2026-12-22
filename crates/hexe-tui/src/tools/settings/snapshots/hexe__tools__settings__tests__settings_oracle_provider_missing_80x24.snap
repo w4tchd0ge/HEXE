@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/settings/tests.rs
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
  Settings ▾ / filter…                                                           
 ─ Sections ─────────│━ ▸ Oracle · [oracle] · restart ━━━━━━━━━━━━━━━━━━━━━━━━━━━
    Proxy           █│ Whoever runs the server sees every hit on your            
@@ -10,12 +10,12 @@ expression: app.screen()
    Browser         █│ of their DNS resolvers, and full HTTP requests and SMTP   
    Display         █│ sessions. Test only systems you are authorised to test.   
    Mouse           █│                                                           
-   Clipboard       █│ ▸ Backend       ! ‹ ◇ example.line-oast · unavailable ›   
-   Render          █│   Server URL      unset · no server             https://… 
- ▸ Oracle        •1█│   Token           unset · no token                 v show 
-   Apprentice      █│   Poll interval   5 s                              1–3600 
-   Scanner         █│   Invalid certs   [ ] off                            asks 
-   Jobs            █│                                                           
+   Clipboard       █│ ▸ Backend        ! ‹ ◇ example.line-oast · unavailable ›  
+   Render          █│   Server URL       unset · no server            https://… 
+ ▸ Oracle        •1█│   Payload domain   unset · server URL's host              
+   Apprentice      █│   Token            unset · no token                v show 
+   Scanner         █│   Poll interval    5 s                             1–3600 
+   Jobs            █│   Invalid certs    [ ] off                           asks 
    Findings        █│                                                           
    Target          █│                                                           
    Wordlists       █│                                                           

@@ -68,12 +68,28 @@ pub struct TreeFilter {
     pub hide_404: bool,
     /// Hide items whose every response is a static asset.
     pub hide_static: bool,
+    /// The kinds of service that are unchecked on the hosts page (a
+    /// [`super::kinds::Kind::bit`] each): their services are hidden, and a
+    /// host left with none.
+    pub kinds_off: u8,
+    /// Which paths show: all, the visited ones, the ones only found.
+    pub seen: super::kinds::Seen,
 }
 
 impl TreeFilter {
     /// True when anything narrows the tree.
     pub fn is_active(&self) -> bool {
-        !self.text.trim().is_empty() || self.in_scope || self.hide_404 || self.hide_static
+        !self.text.trim().is_empty()
+            || self.in_scope
+            || self.hide_404
+            || self.hide_static
+            || self.kinds_off != 0
+            || self.seen != super::kinds::Seen::All
+    }
+
+    /// True when services of `kind` show.
+    pub fn kind_on(&self, kind: super::kinds::Kind) -> bool {
+        self.kinds_off & kind.bit() == 0
     }
 
     /// Applies a toggle (`Clear` resets everything, text included).

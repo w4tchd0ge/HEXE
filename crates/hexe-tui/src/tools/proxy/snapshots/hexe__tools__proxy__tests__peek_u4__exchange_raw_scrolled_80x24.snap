@@ -1,11 +1,10 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/peek_tests.rs
-assertion_line: 513
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
  Traffic ▾ ‹ back │ #11 · proxy · 13:46:10 UTC                                  
-━ ▸ Request · 275 B ━━ brief  raw  hex ━│─ Response · 201 ─── raw  hex  render ─
+━ ▸ Request ━━━━━━━━━━ brief  raw  hex ━│─ Response · 201 ─── raw  hex  render ─
   1 POST /api/v1/cart HTTP/1.1          │  8 {"ok": true, "items": 3}          │
   2 Host: 127.0.0.1:9000                │  9 line 0                            │
   3 User-Agent: Mozilla/5.0 (X11; Linux │ 10 line 1                            │
@@ -15,7 +14,7 @@ expression: app.screen()
   6 Cookie: sid=c0ffee1234              │ 14 line 5                            █
   7 Content-Type: application/json      │ 15 line 6                            █
   8 Content-Length: 45                  │ 16 line 7                            █
-  9                                     │ 17 line 8                            █
+  9                                     │ 17 line 8                            │
  10 {"sku":"A-1001","qty":3,"coupon":"WE│ 18 line 9                            │
     LCOME10"}                           │ 19 line 10                           │
                                         │ 20 line 11                           │
@@ -25,5 +24,5 @@ expression: app.screen()
                                         │ 24 line 15                           │
                                         │ 25 line 16                           │
                                         │ 26 line 17                           │
-                                        │ 27 line 18                           │
+ 275 B │ / find                         │ 663 B · 0 ms │ / find                 
  11/20 │ Intercept off  1:1      ^R recast · Esc back · ^P palette · M-; menu

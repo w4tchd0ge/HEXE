@@ -39,7 +39,15 @@ pub struct Limits {
     pub registration_ttl: Duration,
     /// Most interactions one poll returns.
     pub per_poll: usize,
+    /// Most bytes one poll answer may take (estimated JSON size; the first
+    /// interaction is always sent). Kept well under the hexe client's
+    /// 16 MiB response cap, so a few large hits can never wedge a client
+    /// whose every poll would otherwise be refused as too large.
+    pub per_poll_bytes: usize,
 }
+
+/// Default of [`Limits::per_poll_bytes`].
+pub const POLL_BYTES: usize = 8 << 20;
 
 impl Default for Limits {
     fn default() -> Self {
@@ -51,6 +59,7 @@ impl Default for Limits {
             registrations: 10_000,
             registration_ttl: Duration::from_secs(30 * 24 * 3600),
             per_poll: 500,
+            per_poll_bytes: POLL_BYTES,
         }
     }
 }
@@ -85,6 +94,12 @@ pub enum Details {
         /// The transcript (`C: …` / `S: …` lines, escaped).
         transcript: String,
     },
+}
+
+/// An upper bound of a stored interaction's size in a poll answer: base64
+/// grows bytes by 4/3, JSON escaping a transcript by at most 2.
+fn wire_estimate(size: usize) -> usize {
+    size.saturating_mul(2).saturating_add(256)
 }
 
 impl Details {
@@ -200,6 +215,9 @@ pub struct Store {
     limits: Limits,
     file: Option<PathBuf>,
     inner: Mutex<Inner>,
+    /// Held while the registrations file is written: two writers shared one
+    /// temporary file and could interleave into a corrupt file.
+    save_lock: Mutex<()>,
 }
 
 fn now_secs(t: SystemTime) -> u64 {
@@ -249,6 +267,7 @@ impl Store {
             limits,
             file,
             inner: Mutex::new(inner),
+            save_lock: Mutex::new(()),
         })
     }
 
@@ -434,12 +453,16 @@ impl Store {
                 freed.1 += s;
             }
         }
-        let interactions: Vec<Record> = client
-            .items
-            .iter()
-            .take(per_poll)
-            .map(|(r, _)| r.clone())
-            .collect();
+        let mut budget = self.limits.per_poll_bytes;
+        let mut interactions: Vec<Record> = Vec::new();
+        for (r, size) in client.items.iter().take(per_poll) {
+            let cost = wire_estimate(*size);
+            if !interactions.is_empty() && cost > budget {
+                break;
+            }
+            budget = budget.saturating_sub(cost);
+            interactions.push(r.clone());
+        }
         let more = client.items.len() > interactions.len();
         let next = interactions.last().map_or(after, |r| r.seq);
         let dropped = std::mem::take(&mut client.dropped);
@@ -498,6 +521,9 @@ impl Store {
         let Some(path) = &self.file else {
             return;
         };
+        // Taken before the snapshot, so the last writer also wrote the
+        // newest state.
+        let _saving = self.save_lock.lock().unwrap_or_else(|p| p.into_inner());
         let json = {
             let inner = self.lock();
             match serde_json::to_vec(&inner.regs) {
@@ -672,6 +698,56 @@ mod tests {
         assert!(s.stats().1 <= 4);
     }
 
+    // Regression (K3 review): a poll answer had no byte bound, so a few
+    // 1 MiB hits on a (public) payload host made every answer larger than
+    // the client's 16 MiB cap; nothing was ever acknowledged again.
+    #[test]
+    fn a_poll_answer_stays_within_its_byte_budget() {
+        let s = store(Limits {
+            per_poll_bytes: 3 << 20,
+            ..Limits::default()
+        });
+        let k = [6u8; 32];
+        s.register(&k, SystemTime::now());
+        let c = vec![correlate::correlation_id(&k)];
+        let big = |n: u8| Hit {
+            details: Details::Http {
+                tls: false,
+                request: vec![n; 1 << 20],
+                response: Vec::new(),
+            },
+            ..hit(n)
+        };
+        for n in 0..5 {
+            s.record(&c, big(n));
+        }
+        let mut seen = 0;
+        let mut after = 0;
+        for _ in 0..10 {
+            let a = s.poll(&k, after, Some("b00t"), SystemTime::now()).unwrap();
+            let json = serde_json::to_vec(&a).unwrap();
+            assert!(json.len() <= 3 << 20, "{} bytes", json.len());
+            seen += a.interactions.len();
+            after = a.next;
+            if !a.more {
+                break;
+            }
+        }
+        assert_eq!(seen, 5, "every hit is still delivered, a page at a time");
+
+        // A single hit over the budget is still sent on its own.
+        let s = store(Limits {
+            per_poll_bytes: 1024,
+            ..Limits::default()
+        });
+        s.register(&k, SystemTime::now());
+        s.record(&c, big(1));
+        s.record(&c, big(2));
+        let a = s.poll(&k, 0, None, SystemTime::now()).unwrap();
+        assert_eq!(a.interactions.len(), 1);
+        assert!(a.more);
+    }
+
     #[test]
     fn byte_cap_holds() {
         let s = store(Limits {
@@ -705,6 +781,33 @@ mod tests {
         assert_eq!(s.stats().1, 1);
         s.sweep(SystemTime::now() + Duration::from_secs(7200));
         assert!(!s.is_registered(&c[0]));
+    }
+
+    // Regression (K3 review): concurrent saves shared one temporary file
+    // and could leave a corrupt registrations file (lost on restart).
+    #[test]
+    fn concurrent_registrations_all_reach_the_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let s = std::sync::Arc::new(
+            Store::new("a".into(), Limits::default(), Some(dir.path().into())).unwrap(),
+        );
+        let threads: Vec<_> = (0..8u8)
+            .map(|t| {
+                let s = s.clone();
+                std::thread::spawn(move || {
+                    for i in 0..25u8 {
+                        let mut k = [t; 32];
+                        k[1] = i;
+                        s.register(&k, SystemTime::now());
+                    }
+                })
+            })
+            .collect();
+        for t in threads {
+            t.join().unwrap();
+        }
+        let reloaded = Store::new("b".into(), Limits::default(), Some(dir.path().into())).unwrap();
+        assert_eq!(reloaded.stats().0, 200);
     }
 
     #[test]

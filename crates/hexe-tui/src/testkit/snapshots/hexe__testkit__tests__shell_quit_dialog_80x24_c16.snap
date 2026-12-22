@@ -2,8 +2,8 @@
 source: crates/hexe-tui/src/testkit/tests.rs
 expression: "app.styled_at(Depth::C16)"
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
-    · 0-1 @surface | 1-80 border@surface
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0
+    · 0-1 @surface | 1-80 border@surface u
  Traffic ▾ all  proxy  sockets   / filter…        2xx 3xx 4xx 5xx  static scope
     · 0-1 @surface r | 1-9 border@surface br | 9-16 border@surface | 16-23 border@surface bu | 23-33 border@surface | 33-35 border@surface b | 35-80 border@surface
 

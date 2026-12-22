@@ -1,0 +1,12 @@
+Window "HEXE" #root
+  Lens(map) "Map" = "credentials" ctx=target #map
+    Region "Credentials" [focusable] ctx=credentials #credentials
+      List "Credential list" [focusable, focused] ctx=list count=0@0 #list
+    Toolbar "Controls" #controls
+      Button "Add credential…" {target.creds.add "Add credential…" primary} #target.creds.add-03680e36
+      Button "Edit credential…" {target.creds.edit "Edit credential…" primary} #target.creds.edit-d6c33f8f
+      Button "Test credential unlock" {target.creds.test "Test credential unlock" primary} #target.creds.test-9cc0b47f
+      Button "Delete credential…" {target.creds.delete "Delete credential…" primary} #target.creds.delete-2ab8d1ce
+      Button "Show site map" {target.show_site_map "Show site map" primary} #target.show_site_map-b4aaaddf
+      Button "Show scope rules" {target.show_scope "Show scope rules" primary} #target.show_scope-e3c113ea
+      Button "Show credentials" {target.show_credentials "Show credentials" primary} #target.show_credentials-414c59fc

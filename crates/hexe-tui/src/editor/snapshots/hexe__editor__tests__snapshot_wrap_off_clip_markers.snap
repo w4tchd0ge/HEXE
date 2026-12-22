@@ -13,8 +13,8 @@ expression: "format!(\"--- start ---\\n{start}--- scrolled ---\\n{scrolled}\")"
     · 2-3 muted
   5
     · 2-3 muted
-Ln 1, Col 1 · 0/95 B      No body · CRLF
-    · 0-2 muted | 3-5 muted | 6-9 muted | 10-11 muted | 12-13 muted | 14-18 muted | 19-20 muted | 26-28 muted | 29-33 muted | 34-35 muted | 36-40 muted
+Ln 1, Col 1 · offset 0    No body · CRLF
+    · 0-2 muted | 3-5 muted | 6-9 muted | 10-11 muted | 12-13 muted | 14-20 muted | 21-22 muted | 26-28 muted | 29-33 muted | 34-35 muted | 36-40 muted
 cursor at (4, 0)
 --- scrolled ---
   1 ‹arch?q=aaaaaaaaaabbbbbbbbbbcccc日 ›
@@ -27,5 +27,5 @@ cursor at (4, 0)
     · 2-3 muted
   5
     · 2-3 muted
-Ln 1, Col 1 · 0/95 B      No body · CRLF
-    · 0-2 muted | 3-5 muted | 6-9 muted | 10-11 muted | 12-13 muted | 14-18 muted | 19-20 muted | 26-28 muted | 29-33 muted | 34-35 muted | 36-40 muted
+Ln 1, Col 1 · offset 0    No body · CRLF
+    · 0-2 muted | 3-5 muted | 6-9 muted | 10-11 muted | 12-13 muted | 14-20 muted | 21-22 muted | 26-28 muted | 29-33 muted | 34-35 muted | 36-40 muted

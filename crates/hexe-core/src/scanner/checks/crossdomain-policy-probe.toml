@@ -1,0 +1,56 @@
+# crossdomain-policy-probe — a rich-client cross-domain policy file grants
+# every domain (SR2, roadmap §3 WSTG-CONF-08, CWE-942). From any GET row of
+# the host, the two well-known policy paths are requested
+# (`/crossdomain.xml`, `/clientaccesspolicy.xml`).
+#
+# The response must be the policy document itself (its root element) and
+# hold a rule that grants every domain (`domain="*"`, `uri="*"`): a page
+# that quotes a policy as text, a catch-all home page or a login redirect
+# carries neither. Random-name controls add nothing here: a host that
+# serves the same permissive policy for every name serves it at the
+# well-known path too, which is the flaw. One issue per host.
+#
+# Safe: two GETs, no body. Severity low: these files matter to legacy
+# browser plugins; raise it in a copy when such clients are in scope.
+[check]
+id = "crossdomain-policy-probe"
+name = "Cross-domain policy grants every domain"
+kind = "single"
+severity = "low"
+tags = ["surface", "cross-domain-policy", "misconfiguration"]
+class = "active"
+contexts = ["path.full"]
+payloads = ["/crossdomain.xml", "/clientaccesspolicy.xml"]
+dedup = "host"
+description = "A cross-domain policy file served at the host root grants every domain (a wildcard allow rule): a rich client loaded from any site may read this host's responses with the user's cookies."
+verify = "Confirm the policy applies to the host that serves sensitive data, and whether any client that honours it is still in use."
+remediation = "Remove the policy file, or list only the specific trusted domains that need access."
+references = ["CWE-942", "WSTG-CONF-08"]
+
+[check.when]
+method = ["GET"]
+
+[check.detect]
+mode = "all"
+  [[check.detect.of]]
+  type = "signature"
+  body_only = false
+  patterns = ["^HTTP/[0-9.]+ 2[0-9][0-9]"]
+  # The policy document itself, not a page about one.
+  [[check.detect.of]]
+  type = "signature"
+  case_insensitive = true
+  patterns = ['\A\u{FEFF}?\s*(?:<\?xml[^>]{0,200}\?>\s*)?(?:<!(?:--[^>]{0,500}--|DOCTYPE[^>]{0,500})>\s*)*<(?:cross-domain-policy|access-policy)[\s>]']
+  # A rule that grants every domain.
+  [[check.detect.of]]
+  type = "signature"
+  case_insensitive = true
+  patterns = [
+    '<allow-access-from\s[^>]*\bdomain\s*=\s*[\x22\x27]\*[\x22\x27]',
+    '<allow-http-request-headers-from\s[^>]*\bdomain\s*=\s*[\x22\x27]\*[\x22\x27]',
+    '<domain\s[^>]*\buri\s*=\s*[\x22\x27](?:\*|https?://\*)[\x22\x27]',
+  ]
+
+[check.run]
+calibrate = false
+max_requests = 2

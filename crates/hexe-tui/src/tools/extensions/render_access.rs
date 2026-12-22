@@ -295,7 +295,6 @@ fn access_lines(
         .iter()
         .map(|(c, _)| escaped_text(&c.to_string()))
         .collect();
-    let name_w = names.iter().map(|n| width(n)).max().unwrap_or(0);
     // The state words line up as one column as wide as its longest word
     // (the §13.10 mock: `granted  [ Revoke ]` / `refused  [ Grant… ]`).
     let word_w = rows
@@ -304,6 +303,21 @@ fn access_lines(
         .max()
         .unwrap_or(0);
     let wide = cols >= 100;
+    // The names line up too, but QA-2734: one long capability name must not
+    // pad every row past the pane — the pad spilled onto a line of its own
+    // and wrapped them all. The column is as wide as the longest name that
+    // still leaves its row the state word on the same line; a longer name
+    // takes no part in it and only its own row wraps.
+    let gap_w: u16 = if wide { 2 } else { 1 };
+    let fits = cols
+        .saturating_sub(LABEL + 2 + gap_w)
+        .saturating_sub(u16::try_from(word_w).unwrap_or(u16::MAX));
+    let name_w = names
+        .iter()
+        .map(|n| width(n))
+        .filter(|w| *w <= fits)
+        .max()
+        .unwrap_or(0);
     let mut cursor = None;
     for (n, ((cap, st), name)) in rows.iter().zip(&names).enumerate() {
         let word = state_word(*st);

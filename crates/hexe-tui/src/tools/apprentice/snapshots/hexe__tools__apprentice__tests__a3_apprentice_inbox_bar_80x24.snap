@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/apprentice/tests.rs
-assertion_line: 2079
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s │ findings 0                     ◆ temporary 
+ intercept off │ held 0             0.0 Mb/s           findings 0 │ ◆ temporary 
  Apprentice ▾ inbox  thread  activity  cage  memory                             
  tool results go to your MCP client                                             
  temporary project · handoffs are not kept                                      

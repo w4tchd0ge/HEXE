@@ -97,7 +97,7 @@ async fn every_tab_answers_the_lens_questions_as_before_under_the_lens() {
     let want: [&str; 17] = [
         r#"Dashboard count=None goes_to_id=false strip_row=false exchange=false act_rows=None line=lens=None [ Dashboard ▾]"#,
         r#"Proxy count=None goes_to_id=true strip_row=true exchange=true act_rows=None line=lens=Some(Traffic) [ Traffic ▾ all  proxy  sockets   / filter…                 2xx 3xx 4xx 5xx  static scope   20 flows]"#,
-        r#"Recast count=None goes_to_id=false strip_row=true exchange=false act_rows=None line=lens=None [ Recast ▾ 1 POST /api/login  to https://shop.test:443                                attempts 1 200]"#,
+        r#"Recast count=None goes_to_id=false strip_row=true exchange=false act_rows=None line=lens=None [ Recast ▾ shop.test]"#,
         r#"Ritual count=None goes_to_id=false strip_row=true exchange=false act_rows=None line=lens=None [ Ritual ▾ + New tab]"#,
         // ST0.c: the Map's Space-menu tool rows (scan, import, …) answer
         // before a frame too.

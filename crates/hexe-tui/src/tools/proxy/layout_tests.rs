@@ -331,12 +331,13 @@ fn tree_per_layout() {
         let r = p.lens_rects_at(Rect::new(0, 1, w, 22), level);
         let b = tl::build(
             &p.traffic,
-            &r,
+            Some(&r),
             &tl::TreeCx {
                 view: "proxy",
                 context: crate::keymap::Context::Proxy,
                 list_focused: true,
                 exchange_focused: false,
+                level: None,
             },
         );
         let t = TreeBuilder::new().build(b.spec.clone());

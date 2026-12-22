@@ -1,18 +1,16 @@
 ---
 source: crates/hexe-tui/src/tools/oracle/tests.rs
-assertion_line: 1542
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                                                                    
+ intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0 
  ◆               │ oracle  canary  │ Interactions 1  Payloads 0 · oast.fun ✗ unreachable since 22:00:00 UTC [ Retry now ]                                                                               
                  │ Payload  none yet · Alt+C copies a new one                                                                                                                              [ Copy new ] 
   Traffic      – │━ ▸ Interactions · 1 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ! bad x·[2J·evil·e· ━
   Held         0 │dns http smtp  payload:all                                                                                                                                                            
-  Map          0 │     # UTC      Type Payload   Custom        Client IP       Detail                                                                                           Note                    
+  Map          0 │    #▲ UTC      Type Payload   Custom        Client IP       Detail                                                                                           Note                    
   Findings     – │▸    1 22:00:00 SMTP …a5g00001 x·[2J·evil·e· 192.0.2.66      220 x·[2J·evil·e·                                                                                notex·[2J·evil·e·       
 ▸ Signals      0 │                                                                                                                                                                                      
   Jobs         0 │                                                                                                                                                                                      
-                 │                                                                                                                                                                                      
                  │                                                                                                                                                                                      
   Bench          │                                                                                                                                                                                      
   Recast       0 │                                                                                                                                                                                      
@@ -37,7 +35,8 @@ expression: app.screen()
                  │                                                                                                                                                                                      
                  │                                                                                                                                                                                      
                  │                                                                                                                                                                                      
-                 │─ Interaction #1 · SMTP ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                 │                                                                                                                                                                                      
+                 │─ Interaction #1 · SMTP ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── raw  hex ─
                  │ from 192.0.2.66:51544 · x·[2J·evil·e· · notex·[2J·evil·e· · 22:00:00 UTC                                                                                                             
                  │ payload c58bduhe008dovpvhvugmz6kfa5g00001                                                                                                                                            
                  │ 220 x\x1b[2J\u{202e}evil\u{200b}e\u{301}                                                                                                                                             
@@ -54,12 +53,12 @@ expression: app.screen()
                  │                                                                                                                                                                                      
                  │                                                                                                                                                                                      
                  │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
   Apprentice   0 │                                                                                                                                                                                      
-  ○ off          │                                                                                                                                                                                      
-                 │                                                                                                                                                                                      
-                 │                                                                                                                                                                                      
-  Proxy          │                                                                                                                                                                                      
-  ○ 127.0.0.1    │                                                                                                                                                                                      
-    :8080        │                                                                                                                                                                                      
-  Intercept off  │                                                                                                                                                                                      
+  ○ off          │  32 B │ / find                                                                                                                                                                       
  Interactions │ Intercept off · OAST ✗                                                   M-C copy payload · F5 poll · p by payload · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

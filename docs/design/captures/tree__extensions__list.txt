@@ -1,0 +1,5 @@
+Window "HEXE" #root
+  Place(extensions) "Extensions" ctx=extensions #extensions
+    Region "Extensions" #list
+      List "Plugins" [focusable, focused] ctx=list count=0@0 #plugins
+    Region "Details" [focusable] #detail

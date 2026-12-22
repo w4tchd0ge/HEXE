@@ -16,7 +16,7 @@ use super::render::{field, push, DLine, Role};
 use super::urls::{is_new, last_job, UrlRow, UrlTable};
 use super::{text, Services};
 use crate::action::Action;
-use crate::hit::{HitMap, HitTarget, LayoutNote};
+use crate::hit::{HitTarget, LayoutNote};
 use crate::theme::Theme;
 use crate::tools::proxy::columns;
 use crate::tools::proxy::render::{empty_state, padded};
@@ -42,6 +42,7 @@ pub const NEW: &str = "•";
 
 /// One optional column: header, width, sort.
 struct Col {
+    key: &'static str,
     head: &'static str,
     width: usize,
     sort: UrlSort,
@@ -50,26 +51,73 @@ struct Col {
 /// Optional columns, in drop order reversed (Type drops first).
 const COLS: [Col; 4] = [
     Col {
+        key: "size",
         head: "Size",
         width: 9,
         sort: UrlSort::Size,
     },
     Col {
+        key: "words",
         head: "Words",
         width: 7,
         sort: UrlSort::Words,
     },
     Col {
+        key: "lines",
         head: "Lines",
         width: 6,
         sort: UrlSort::Lines,
     },
     Col {
+        key: "type",
         head: "Type",
         width: 10,
         sort: UrlSort::Type,
     },
 ];
+
+/// One column of the header row the tree lists (`nodes.rs`): its key
+/// among the header's children, the drawn label, the sort a press runs
+/// and whether the width sheds the column (it stays in the tree, §18).
+pub(in crate::tools::target) struct TreeCol {
+    pub key: &'static str,
+    pub label: &'static str,
+    pub sort: UrlSort,
+    pub hidden: bool,
+}
+
+/// The header columns in display order, as the tree lists them. `width`
+/// is the last frame's table width (the `urls_area` note); `None` (no
+/// frame has drawn the table yet) sheds nothing. The status and path
+/// columns are always drawn; the optional ones drop from the right.
+pub(in crate::tools::target) fn tree_cols(width: Option<u16>) -> Vec<TreeCol> {
+    let fit = width.map(|w| columns_for(usize::from(w)));
+    let shed = |sort: UrlSort| {
+        fit.as_ref()
+            .is_some_and(|f| !f.iter().any(|c| c.sort == sort))
+    };
+    let mut out = vec![TreeCol {
+        key: "status",
+        label: "St",
+        sort: UrlSort::Status,
+        hidden: false,
+    }];
+    for c in COLS.iter() {
+        out.push(TreeCol {
+            key: c.key,
+            label: c.head,
+            sort: c.sort,
+            hidden: shed(c.sort),
+        });
+    }
+    out.push(TreeCol {
+        key: "path",
+        label: "Path",
+        sort: UrlSort::Path,
+        hidden: false,
+    });
+    out
+}
 
 /// Cells before the status: selection, mark, new.
 const LEAD: usize = 3;
@@ -191,7 +239,7 @@ pub fn render_table(
     rect: Rect,
     focused: bool,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut crate::tools::target::nodes::Placer<'_>,
     cx: &RenderCx,
 ) {
     let theme = cx.theme;
@@ -348,7 +396,7 @@ fn render_stacked_detail(
     s: &Services,
     rect: Rect,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut crate::tools::target::nodes::Placer<'_>,
     theme: &Theme,
 ) {
     let title = super::render::detail_title_urls(s);
@@ -388,7 +436,7 @@ fn render_bar(
     bar: Rect,
     focused: bool,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut crate::tools::target::nodes::Placer<'_>,
     cx: &RenderCx,
     chain: &[crate::keymap::Context],
 ) {
@@ -514,7 +562,7 @@ fn render_header(
     cols: &[&Col],
     r: Rect,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut crate::tools::target::nodes::Placer<'_>,
     theme: &Theme,
 ) {
     let mut x = r.x + u16::try_from(LEAD).unwrap_or(0);

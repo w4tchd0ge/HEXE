@@ -5,8 +5,9 @@
 //! The prompt is the one-line field above the status line
 //! ([`PromptKind::SaveFile`]) holding the working directory and a default
 //! name built from the URL ([`hexe_core::http::save::default_file_name`]:
-//! no separators, no leading dots, bounded). `Tab` completes the path as
-//! in Settings (K4). `Enter` writes on the engine's blocking pool
+//! no separators, no leading dots, bounded). Its field is a `Field(Path)`,
+//! so `Tab` completes it (rule 12: the role's completion, the kit's
+//! [`crate::ui::kit::form::PathComplete`]). `Enter` writes on the engine's blocking pool
 //! ([`crate::engine::EngineHandle::save_part`]); a file that exists is not
 //! replaced until a second `Enter` on the same path. Nothing here touches
 //! the disk on the UI thread.
@@ -68,8 +69,8 @@ pub struct SaveJob {
     name: String,
     /// The write in flight.
     run: Option<RequestId>,
-    /// The completion in flight.
-    complete: Option<RequestId>,
+    /// The path field's Tab completion (the role's, rule 12).
+    complete: crate::ui::kit::form::PathComplete,
     /// The path whose file exists and the next `Enter` replaces.
     confirm: Option<String>,
     /// The path the write in flight was sent for (what an "exists" answer
@@ -288,7 +289,7 @@ impl AppState {
             part: cmd.part,
             name,
             run: None,
-            complete: None,
+            complete: Default::default(),
             confirm: None,
             checked: None,
         });
@@ -353,40 +354,49 @@ impl AppState {
         p.quiet = true;
     }
 
-    /// `Tab` in the save prompt: completes the typed path off the UI
-    /// thread (K4's completion: `~` kept, bounded).
+    /// `Tab` in the save prompt (rule 12: its field is a `Field(Path)`):
+    /// completes the typed path off the UI thread through the kit.
     pub(crate) fn save_complete(&mut self) {
         let Some(Overlay::GoToId(p)) = &self.overlay else {
             return;
         };
         let typed = p.input.text().to_owned();
-        let (Some(engine), Some(job)) = (self.engine.as_ref(), self.save.as_mut()) else {
+        let (engine, Some(job)) = (self.engine.as_ref(), self.save.as_mut()) else {
             return;
         };
-        job.complete = Some(engine.assets().complete(typed));
+        job.complete
+            .ask(&typed, |t| engine.map(|e| e.assets().complete(t)));
     }
 
     /// The completion's answer: the field takes the completed text; several
     /// matches are listed in the note. A stale answer (the field changed
-    /// since) is dropped.
+    /// since) is dropped by the kit.
     pub(crate) fn save_completed(
         &mut self,
         request: RequestId,
         typed: &str,
         completion: &hexe_core::assets::Completion,
     ) {
-        let Some(job) = self.save.as_mut().filter(|j| j.complete == Some(request)) else {
+        let Some(job) = self.save.as_mut().filter(|j| j.complete.waits_for(request)) else {
             return;
         };
-        job.complete = None;
-        let Some(Overlay::GoToId(p)) = &mut self.overlay else {
+        let Some(Overlay::GoToId(p)) = self
+            .overlay
+            .as_mut()
+            .filter(|o| matches!(o, Overlay::GoToId(p) if p.kind == PromptKind::SaveFile))
+        else {
+            // Closed meanwhile: only the wait ends.
+            job.complete
+                .answer(request, typed, completion, &mut LineInput::default());
             return;
         };
-        if p.kind != PromptKind::SaveFile || p.input.text() != typed {
+        let Some(changed) = job
+            .complete
+            .answer(request, typed, completion, &mut p.input)
+        else {
             return;
-        }
-        if completion.text != typed {
-            p.input = LineInput::with_text(&completion.text);
+        };
+        if changed {
             job.confirm = None;
         }
         p.quiet = true;
@@ -570,7 +580,7 @@ mod tests {
             part: SavePart::Body,
             name: "x".to_owned(),
             run: Some(7),
-            complete: None,
+            complete: Default::default(),
             confirm: None,
             checked: Some(checked.to_owned()),
         });

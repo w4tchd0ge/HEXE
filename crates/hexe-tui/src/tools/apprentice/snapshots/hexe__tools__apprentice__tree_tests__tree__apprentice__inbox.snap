@@ -1,0 +1,18 @@
+---
+source: crates/hexe-tui/src/tools/apprentice/tree_tests.rs
+assertion_line: 106
+expression: checked(&app)
+---
+Window "HEXE" #root
+  Lens(apprentice) "Apprentice" = "inbox" ctx=apprentice #apprentice
+    Region "Inbox" = "your pentest data never leaves this box" [focusable] ctx=list #list
+      List "Rows" [focusable] ctx=apprentice_inbox count=5@0 #rows
+        ListItem "Send" = «POST https://shop.example/api/v1/cart» — "pending · needs you" [focusable, focused, selected] #handoff-5
+        ListItem "Recipe" = «url2-base32 · 3 steps» — "new · needs you" #handoff-4
+        ListItem "Note" = «qty accepts negative numbers» — "quarantined · needs you" #handoff-3
+        ListItem "Note" = «stack: nginx 1.24, Python app» — "accepted" #handoff-2
+        ListItem "Recipe" = «html-entity-all · 1 step» — "imported" #handoff-1
+    Region "Handed over" [focusable] ctx=apprentice_inbox #detail
+      Article "Send" = «POST https://shop.example/api/v1/cart» — "needs you" [busy] {mouse.apprentice_card "Focus handoff card" secondary} #card
+        Button "Deny" [selected] {mouse.apprentice_button "Press handoff card button" primary} #deny
+        Button "Approve" {mouse.apprentice_button "Press handoff card button" primary} #approve

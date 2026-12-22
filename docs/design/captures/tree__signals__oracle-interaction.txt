@@ -1,0 +1,67 @@
+Lens(signals) "Signals" = "oracle" ctx=oracle #signals
+  Toolbar "Payload" #bar
+    Label "Payload" = "ssrf1.c58bduhe008dovpvhvugmz6kfa5g00001.oast.fun" #last
+    Button "Copy new" {oast.copy_payload "Copy new Oracle payload" primary} #copy
+  Region "Interactions" = "Interactions · 4" ctx=interactions #interactions
+    Toolbar "Filters" #filters
+      CheckBox "dns" {oast.filter.dns "Toggle Oracle filter: DNS" primary} #dns
+      CheckBox "http" {oast.filter.http "Toggle Oracle filter: HTTP" primary} #http
+      CheckBox "smtp" {oast.filter.smtp "Toggle Oracle filter: SMTP" primary} #smtp
+      Button "payload:all" {oast.show_payloads "Show Oracle payloads" primary} #payload
+    Table "Interaction list" [focusable] ctx=list count=4@0 #table
+      Row "Columns" #header
+        ColumnHeader "#" = "ascending" [selected] {oast.sort.seq "Sort interactions by #" primary agent=read} #seq
+        ColumnHeader "UTC" {oast.sort.utc "Sort interactions by UTC" primary agent=read} #utc
+        ColumnHeader "Type" {oast.sort.type "Sort interactions by Type" primary agent=read} #type
+        ColumnHeader "Payload" {oast.sort.payload "Sort interactions by Payload" primary agent=read} #payload
+        ColumnHeader "Custom" {oast.sort.custom "Sort interactions by Custom data" primary agent=read} #custom
+        ColumnHeader "Client IP" {oast.sort.ip "Sort interactions by Client IP" primary agent=read} #ip
+        ColumnHeader "Detail" {oast.sort.detail "Sort interactions by Detail" primary agent=read} #detail
+        ColumnHeader "Note" #note
+      Row "#10" — "likely a resolver's NS lookup" #interaction-10
+        Cell "#" = "10" #seq
+        Cell "UTC" = "22:23:30" #utc
+        Cell "Type" = "DNS" #type
+        Cell "Payload" = "…a5g00001" #payload
+        Cell "Custom" = "—" #custom
+        Cell "Client IP" = «192.0.2.53» #ip
+        Cell "Detail" = «NS query» #detail
+        Cell "Note" = "Copied" #note
+      Row "#11" #interaction-11
+        Cell "#" = "11" #seq
+        Cell "UTC" = "22:23:31" #utc
+        Cell "Type" = "DNS" #type
+        Cell "Payload" = "…a5g00001" #payload
+        Cell "Custom" = «ssrf1» #custom
+        Cell "Client IP" = «192.0.2.53» #ip
+        Cell "Detail" = «A query» #detail
+        Cell "Note" = "Copied" #note
+      Row "#12" [focusable, focused, selected] #interaction-12
+        Cell "#" = "12" #seq
+        Cell "UTC" = "22:23:32" #utc
+        Cell "Type" = "HTTP" #type
+        Cell "Payload" = "…a5g00001" #payload
+        Cell "Custom" = «ssrf1» #custom
+        Cell "Client IP" = «203.0.113.7» #ip
+        Cell "Detail" = «GET /x HTTP/1.1» #detail
+        Cell "Note" = "Copied" #note
+      Row "#13" #interaction-13
+        Cell "#" = "13" #seq
+        Cell "UTC" = "22:23:40" #utc
+        Cell "Type" = "SMTP" #type
+        Cell "Payload" = "…a5g00002" #payload
+        Cell "Custom" = "—" #custom
+        Cell "Client IP" = «2001:db8:85a3::8a2e:370:7334» #ip
+        Cell "Detail" = «220 oast.fun ESMTP» #detail
+        Cell "Note" = "Recast #3" #note
+  Region "Interaction" = "Interaction #12 · HTTP" #interaction
+    TabList "Part" #parts
+      Tab "Request" [selected] {oast.view_prev "Show interaction request" primary} #request
+      Tab "Response" {oast.view_next "Show interaction response" primary} #response
+    RequestView "Message" = «GET /x HTTP/1.1 · 112» — «from 203.0.113.7 · 22:23:32» [focusable, read-only] {recast.send_to "Send to Recast" secondary, ritual.send_to "Send to Ritual (selection becomes a payload position)" secondary, transmuter.send_to "Send to Transmuter" secondary, scry.send_to "Send to Scry" secondary, save.request "Save request to file…" secondary, leader.open "Open Space menu" secondary} ctx=editor #message
+      TabList "View" #view
+        Tab "brief" {view.brief "View: brief" primary agent=read} #brief
+        Tab "raw" [selected] {view.raw "View: raw" primary agent=read} #raw
+        Tab "hex" {view.hex "View: hex" primary agent=read} #hex
+      SearchBox "Find" [focusable, collapsed] {find.open "Find in message" primary agent=read, find.next "Find: next match" navigation agent=read, find.prev "Find: previous match" navigation agent=read, find.mode "Find: mode…" secondary, find.case "Find: match case" secondary, find.selection "Find: selection only" secondary, find.close "Find: close" secondary agent=read} ctx=text_input #find
+      Status "Size" = "112 B" #size

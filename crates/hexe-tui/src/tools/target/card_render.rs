@@ -12,11 +12,13 @@ use ratatui::widgets::Paragraph;
 use ratatui::Frame;
 
 use super::actions::TargetCmd;
-use super::card::{Act, Line as CLine, Role, Seg, PREVIEW_MIN, SECTIONS_PCT};
+use super::card::{
+    Act, Line as CLine, Role, Seg, PREVIEW_MIN, SECTIONS_MIN, SECTIONS_PCT, SECTIONS_PCT_OPENED,
+};
 use super::surface_render::{card_of, CardView};
 use super::{Target, SLOT_CARD_ROWS, SURF_CARD, SURF_PREVIEW};
-use crate::action::Action;
-use crate::hit::{HitMap, HitTarget, LayoutNote};
+use crate::action::{Action, ViewCmd};
+use crate::hit::{HitTarget, LayoutNote};
 use crate::keymap::Context;
 use crate::theme::Theme;
 use crate::tools::peek::{self, Subject};
@@ -24,6 +26,7 @@ use crate::tools::proxy::columns;
 use crate::tools::proxy::render::empty_state;
 use crate::tools::tab::TabId;
 use crate::tools::RenderCx;
+use crate::ui::roles::message::Pane;
 
 /// The card's fact label column (§7.1).
 const FACT_LABEL: usize = 12;
@@ -117,25 +120,46 @@ pub(super) fn card_chain() -> Vec<Context> {
     ]
 }
 
-/// Where the card column's parts go: its line, the sections, the preview.
+/// Where the card column's parts go (MAP-E2, `map.md` §31.4): its line,
+/// the action row, the request preview, the sections at the bottom.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct CardParts {
     /// The context line (or the opened card's rule).
     pub head: Rect,
+    /// The action row (no rows while the card is drilled in: the verbs
+    /// act on the tree's selected row).
+    pub bar: Rect,
     /// The section lines.
     pub list: Rect,
     /// The request preview, its rule included.
     pub preview: Option<Rect>,
 }
 
-/// The card column's parts in `rect` (§7.5: the preview takes what the
-/// sections leave, at least [`PREVIEW_MIN`] rows, the sections up to
-/// [`SECTIONS_PCT`] % of the body).
+/// True where the request preview stands over the sections (MAP-E2: from
+/// 100 cells; the Tab order follows it).
+pub(super) fn preview_first(t: &Target) -> bool {
+    t.level.has_exchange()
+}
+
+/// The card column's parts in `rect`: the preview takes what the sections
+/// leave, at least [`PREVIEW_MIN`] rows; the sections stand under it, up
+/// to [`SECTIONS_PCT`] % of the body (never under [`SECTIONS_MIN`] rows
+/// while they have that many lines).
 pub fn card_parts(t: &Target, rect: Rect) -> CardParts {
-    let head = Rect { height: 1, ..rect };
+    let head = Rect {
+        height: rect.height.min(1),
+        ..rect
+    };
+    let bar_rows = u16::from(t.card.trail.is_empty() && rect.height > 2);
+    let bar = Rect {
+        y: rect.y.saturating_add(head.height),
+        height: bar_rows,
+        ..rect
+    };
+    let top = head.height + bar_rows;
     let body = Rect {
-        y: rect.y.saturating_add(1),
-        height: rect.height.saturating_sub(1),
+        y: rect.y.saturating_add(top),
+        height: rect.height.saturating_sub(top),
         ..rect
     };
     let lines = t
@@ -144,14 +168,17 @@ pub fn card_parts(t: &Target, rect: Rect) -> CardParts {
         .as_ref()
         .map_or(0, |s| u16::try_from(s.lines.len()).unwrap_or(u16::MAX));
     let want_preview = t.card.subject().is_some() && t.card.shown.is_some();
-    if want_preview {
-        let cap = u16::try_from(u32::from(body.height) * u32::from(SECTIONS_PCT) / 100)
+    // Under 100 cells the card is opened for its facts: the sections come
+    // first there, as before (§7.5), with the larger share.
+    if want_preview && !preview_first(t) {
+        let cap = u16::try_from(u32::from(body.height) * u32::from(SECTIONS_PCT_OPENED) / 100)
             .unwrap_or(body.height);
         let sections = lines.min(cap).max(1);
         let left = body.height.saturating_sub(sections);
         if left >= PREVIEW_MIN {
             return CardParts {
                 head,
+                bar,
                 list: Rect {
                     height: sections,
                     ..body
@@ -163,16 +190,38 @@ pub fn card_parts(t: &Target, rect: Rect) -> CardParts {
                 }),
             };
         }
+    } else if want_preview {
+        let cap = u16::try_from(u32::from(body.height) * u32::from(SECTIONS_PCT) / 100)
+            .unwrap_or(body.height)
+            .max(SECTIONS_MIN);
+        let sections = lines.min(cap).max(1);
+        let left = body.height.saturating_sub(sections);
+        if left >= PREVIEW_MIN {
+            return CardParts {
+                head,
+                bar,
+                preview: Some(Rect {
+                    height: left,
+                    ..body
+                }),
+                list: Rect {
+                    y: body.y + left,
+                    height: sections,
+                    ..body
+                },
+            };
+        }
     }
     CardParts {
         head,
+        bar,
         list: body,
         preview: None,
     }
 }
 
 /// Draws the card column in `rect` (`opened`: over the whole body under
-/// 100 cells, its line a rule).
+/// 100 cells or under the rows, its line a rule).
 #[allow(clippy::too_many_arguments)] // one card, its host's state
 pub(super) fn render_card(
     t: &Target,
@@ -180,7 +229,7 @@ pub(super) fn render_card(
     rect: Rect,
     opened: bool,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut crate::tools::target::nodes::Placer<'_>,
     cx: &RenderCx,
 ) {
     if rect.area() == 0 {
@@ -207,11 +256,22 @@ pub(super) fn render_card(
     };
     let p = card_parts(t, rect);
     draw_head(t, index, &view, p.head, opened, frame, hits, theme);
+    hits.actions_bar(p.bar, frame, cx);
     hits.note(index, SLOT_CARD_ROWS, LayoutNote::Area(p.list));
-    draw_lines(t, index, p.list, focused, frame, hits, cx);
+    // MAP-SRC: a share's card is its facts from the store (what its
+    // service's card says stands on the service row).
+    if t.share_row().is_some() && t.card.trail.is_empty() {
+        let body = match p.preview {
+            Some(pr) => p.list.union(pr),
+            None => p.list,
+        };
+        super::shares_render::facts(&view.facts, body, frame, theme);
+        return;
+    }
     if let Some(pr) = p.preview {
         draw_preview(t, index, pr, frame, hits, cx);
     }
+    draw_lines(t, index, p.list, focused, frame, hits, cx);
 }
 
 /// The card's header: the breadcrumb trail while drilled in (`‹ a › b ›
@@ -225,7 +285,7 @@ fn draw_head(
     rect: Rect,
     rule: bool,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut crate::tools::target::nodes::Placer<'_>,
     theme: &Theme,
 ) {
     let w = usize::from(rect.width);
@@ -453,7 +513,7 @@ fn draw_lines(
     area: Rect,
     focused: bool,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut crate::tools::target::nodes::Placer<'_>,
     cx: &RenderCx,
 ) {
     let theme = cx.theme;
@@ -746,7 +806,13 @@ fn reveal_note(revealed: bool, cx: &RenderCx, chain: &[Context]) -> String {
 /// the next step (`{nav.confirm}` or a click tries again; the whole area
 /// is the click's target), then the raw reason, escaped and cut to
 /// [`super::card::ERROR_CHARS`].
-fn draw_error(why: &str, area: Rect, frame: &mut Frame, hits: &mut HitMap, cx: &RenderCx) {
+fn draw_error(
+    why: &str,
+    area: Rect,
+    frame: &mut Frame,
+    hits: &mut crate::tools::target::nodes::Placer<'_>,
+    cx: &RenderCx,
+) {
     let key = cx
         .labels
         .primary_compact(&Action::Confirm, &card_chain())
@@ -881,7 +947,12 @@ fn draw_row(
     };
     let w = usize::from(r.width);
     let note_w = note.map_or(0, |n| columns::cells(n) + 2);
-    let room = w.saturating_sub(2 + note_w);
+    // QA-EG5-15: the note's two extra cells trail it, so on their own they
+    // leave no gap before the note when the content fills the row; the room
+    // gives up two more so a gap always shows (the content cuts with `…`
+    // first).
+    let gap = if note.is_some() { 2 } else { 0 };
+    let room = w.saturating_sub(2 + note_w + gap);
     let mut spans = vec![if selected {
         Span::styled("▸ ", marker)
     } else if m.new {
@@ -965,6 +1036,10 @@ fn draw_row(
     frame.render_widget(Paragraph::new(Line::from(spans)), r);
 }
 
+/// Cells of the preview from which its rule lists every view (`brief raw
+/// decoded hex`); under it `brief raw`, so the response's meta stays.
+const PREVIEW_SWITCH_MIN: u16 = 72;
+
 /// The request preview under the sections (§7.5): Traffic's peek
 /// component, read-only; its rule is the exchange header (L18).
 fn draw_preview(
@@ -972,7 +1047,7 @@ fn draw_preview(
     index: TabId,
     rect: Rect,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut crate::tools::target::nodes::Placer<'_>,
     cx: &RenderCx,
 ) {
     let theme = cx.theme;
@@ -991,6 +1066,29 @@ fn draw_preview(
         .or(t.card.loaded.as_ref());
     let mut peek = t.card.peek.clone();
     peek.focused = focused;
+    // One switch for both messages: the role's views, `brief` the glance.
+    let glance = peek.view == peek::PeekView::Brief;
+    let live = subject.and_then(|id| t.card.loaded_for(id));
+    let raw = |p: &Pane| !p.brief() && !p.decoded() && p.view() != peek::MsgView::Hex;
+    let request = live.map(|l| &l.request);
+    let response = live.and_then(|l| l.response.as_ref());
+    if live.is_some() {
+        let hex = request.is_some_and(|p| p.view() == peek::MsgView::Hex);
+        let decoded = response.is_some_and(Pane::decoded);
+        peek.switch = vec![
+            (ViewCmd::Brief, glance || request.is_some_and(Pane::brief)),
+            (ViewCmd::Raw, !glance && request.is_none_or(raw) && !decoded),
+        ];
+        // A narrow card keeps the response's size and time on the rule:
+        // the further views are listed once one of them shows (their keys
+        // and the role's nodes work all the same).
+        if rect.width >= PREVIEW_SWITCH_MIN || (!glance && (hex || decoded)) {
+            if response.is_some() {
+                peek.switch.push((ViewCmd::Decoded, !glance && decoded));
+            }
+            peek.switch.push((ViewCmd::Hex, !glance && hex));
+        }
+    }
     let empty: Vec<String> = match (subject, &t.card.load_error) {
         (Some(id), Some((e, why))) if *e == id => {
             vec![format!("Cannot show #{}", id.0), columns::clean(why)]
@@ -998,13 +1096,17 @@ fn draw_preview(
         (Some(id), _) => vec![format!("Loading #{}…", id.0)],
         (None, _) => vec!["No request here".to_owned()],
     };
+    if let Some(l) = t.card.preview_panes() {
+        draw_preview_panes(&peek, l, index, rect, frame, hits, cx);
+        return;
+    }
     let fold = hexe_core::http::brief::FoldList::default();
     peek::render(
         &peek,
         shown.map(|l| Subject {
             summary: &l.record.summary,
-            request: &l.request,
-            response: l.response.as_ref(),
+            request: l.request.editor(),
+            response: l.response.as_ref().map(Pane::editor),
             now: cx.now,
         }),
         &empty,
@@ -1017,6 +1119,71 @@ fn draw_preview(
     );
 }
 
+/// The preview out of its glance: the peek's rule and parts, each message
+/// drawn by the message role (its caret and selection, every view).
+fn draw_preview_panes(
+    peek: &peek::Peek,
+    l: &super::card::Loaded,
+    index: TabId,
+    rect: Rect,
+    frame: &mut Frame,
+    hits: &mut crate::tools::target::nodes::Placer<'_>,
+    cx: &RenderCx,
+) {
+    let theme = cx.theme;
+    if rect.height < 2 || rect.width < 8 {
+        return;
+    }
+    let content = Rect {
+        y: rect.y + 1,
+        height: rect.height - 1,
+        ..rect
+    };
+    let parts = peek::parts(content, [usize::MAX / 4; 2]);
+    let pad = |r: Rect| Rect {
+        x: r.x.saturating_add(1),
+        width: r
+            .width
+            .saturating_sub(if peek::side_by_side(content.width) {
+                1
+            } else {
+                2
+            }),
+        ..r
+    };
+    let response = l.response.as_ref();
+    let line1_shown = response.is_none_or(|r| r.editor().at_top()) && parts.response.height > 0;
+    peek::draw_rule(
+        peek,
+        Subject {
+            summary: &l.record.summary,
+            request: l.request.editor(),
+            response: response.map(Pane::editor),
+            now: cx.now,
+        },
+        line1_shown,
+        rect,
+        frame,
+        hits,
+        theme,
+    );
+    for (pane, part, p) in [
+        (super::EX_REQUEST, parts.request, Some(&l.request)),
+        (super::EX_RESPONSE, parts.response, response),
+    ] {
+        hits.push(part, HitTarget::Pane { tool: index, pane });
+        match p {
+            Some(p) => {
+                if let Some(v) = hits.message_body(pane, p, pad(part), frame, theme) {
+                    hits.note(index, pane, LayoutNote::Editor(v));
+                }
+            }
+            None => peek::no_response(&l.record.summary, pad(part), frame, theme),
+        }
+    }
+    peek::draw_dividers(&parts, frame, theme);
+}
+
 /// The compact peek under the tree (§9, mock 12): the card's line as its
 /// rule, then each section as a 9-cell label column with its first entry,
 /// `Next` flowed on one line (`! intrusive` kept).
@@ -1025,7 +1192,7 @@ pub(super) fn render_compact(
     index: TabId,
     rect: Rect,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut crate::tools::target::nodes::Placer<'_>,
     cx: &RenderCx,
 ) {
     let theme = cx.theme;
@@ -1225,7 +1392,7 @@ pub(super) fn render_exchange(
     index: TabId,
     area: Rect,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut crate::tools::target::nodes::Placer<'_>,
     cx: &RenderCx,
 ) {
     let theme = cx.theme;
@@ -1294,18 +1461,16 @@ pub(super) fn render_exchange(
         );
         let rec = &l.record;
         let titles = if k == 0 {
-            peek::rule_titles("Request", None, Some(rec.request.len() as u64), None)
+            // The bottom bar says the size (F5: one owner).
+            peek::rule_titles("Request", None, None, None)
         } else {
             let status = ed
+                .map(Pane::editor)
                 .filter(|e| !e.at_top())
                 .and_then(|e| peek::status_of(&rec.summary, Some(e)));
             match rec.response.as_ref() {
-                Some(m) => peek::rule_titles(
-                    "Response",
-                    status,
-                    Some(m.len() as u64),
-                    peek::response_took(&rec.summary, true),
-                ),
+                // The bottom bar says the size and time (F5: one owner).
+                Some(_) => peek::rule_titles("Response", status, None, None),
                 None => vec!["Response".to_owned()],
             }
         };
@@ -1317,17 +1482,17 @@ pub(super) fn render_exchange(
             ..inner
         };
         match ed {
+            // The message role draws it: the view switch in the rule, the
+            // bytes with the caret.
             Some(ed) => {
-                let v = ed.render(content, frame.buffer_mut(), theme, focused);
-                hits.note(
-                    index,
-                    if k == 0 {
-                        super::EX_REQUEST
-                    } else {
-                        super::EX_RESPONSE
-                    },
-                    LayoutNote::Editor(v),
-                );
+                let pane = if k == 0 {
+                    super::EX_REQUEST
+                } else {
+                    super::EX_RESPONSE
+                };
+                if let Some(v) = hits.message(pane, ed, rect, content, frame, theme) {
+                    hits.note(index, pane, LayoutNote::Editor(v));
+                }
             }
             None => empty_state(
                 &["Only the request was recorded".to_owned()],
@@ -1336,5 +1501,68 @@ pub(super) fn render_exchange(
                 theme,
             ),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ratatui::backend::TestBackend;
+    use ratatui::Terminal;
+
+    /// QA-EG5-15: when the content fills the row, a gap still shows before
+    /// the note — the note's own cells trail it, so the room gives up two
+    /// more and the content cuts with `…` first; the note never butts
+    /// against the text (`…on this hostclick reveals`).
+    #[test]
+    fn a_full_row_keeps_a_gap_before_its_note() {
+        let theme = Theme::default();
+        let draw = |w: u16, content: &str, note: Option<&str>| -> String {
+            let mut term = Terminal::new(TestBackend::new(w, 1)).expect("terminal");
+            term.draw(|f| {
+                draw_row(
+                    &[Seg {
+                        text: content.to_owned(),
+                        role: Role::Text,
+                        flex: false,
+                    }],
+                    note,
+                    Marker {
+                        selected: false,
+                        new: false,
+                    },
+                    false,
+                    false,
+                    f.area(),
+                    f,
+                    &theme,
+                );
+            })
+            .expect("draw");
+            let buf = term.backend().buffer();
+            (0..w).map(|x| buf[(x, 0)].symbol()).collect()
+        };
+        // The content exactly fills the room the note leaves: before the
+        // fix the note butted against it with no gap.
+        let line = draw(
+            40,
+            "sid ••• (10) in 17 requests on this host",
+            Some("click reveals"),
+        );
+        assert!(
+            line.contains("  click reveals"),
+            "no gap before the note: {line:?}"
+        );
+        assert!(
+            !line.contains("hostclick"),
+            "the note butts the text: {line:?}"
+        );
+        // A short row keeps its note right-aligned as before.
+        let short = draw(40, "sid ••• (10)", Some("click reveals"));
+        assert!(short.ends_with("click reveals  "), "{short:?}");
+        // No note: the content keeps the whole row (38 cells after the
+        // marker) as before.
+        let plain = draw(40, "sid ••• (10) in 17 requests on this ho", None);
+        assert!(plain.ends_with("on this ho"), "{plain:?}");
     }
 }

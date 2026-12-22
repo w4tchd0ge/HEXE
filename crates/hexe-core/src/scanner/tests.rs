@@ -832,3 +832,49 @@ fn builtin_checks_compile() {
         Check::from_toml(src.as_bytes(), &NoFileResolver).unwrap_or_else(|e| panic!("{name}: {e}"));
     }
 }
+
+/// SR2: `control = "sibling"` loads, needs calibration, and the active
+/// `dedup = "host"` key loads while other dedup values are refused.
+#[test]
+fn sibling_control_and_host_dedup_load() {
+    use super::ControlKind;
+    let c = check_with("", "type = \"diff\"", "control = \"sibling\"").unwrap();
+    assert_eq!(c.run_config().control, ControlKind::Sibling);
+    assert!(!c.dedup_host());
+    let err = check_with(
+        "",
+        "type = \"diff\"",
+        "control = \"sibling\"\ncalibrate = false",
+    )
+    .unwrap_err();
+    assert!(matches!(err, CheckLoadError::Invalid { .. }), "{err:?}");
+
+    let h = check_with("dedup = \"host\"", "type = \"reflect\"", "").unwrap();
+    assert!(h.dedup_host());
+    for bad in ["dedup = \"path\"", "dedup = \"nope\""] {
+        let err = check_with(bad, "type = \"reflect\"", "").unwrap_err();
+        assert!(
+            matches!(err, CheckLoadError::Invalid { .. }),
+            "{bad}: {err:?}"
+        );
+    }
+}
+
+/// SR2: `when.path` / `when.path_not` compile; a bad regex is a load error.
+#[test]
+fn when_path_loads_and_bad_regexes_are_refused() {
+    let ok = check_with(
+        "[check.when]\npath = '\\.[a-z]+\\z'\npath_not = '/api/'",
+        "type = \"reflect\"",
+        "",
+    );
+    assert!(ok.is_ok(), "{ok:?}");
+    for bad in ["path = '('", "path_not = '['"] {
+        let err =
+            check_with(&format!("[check.when]\n{bad}"), "type = \"reflect\"", "").unwrap_err();
+        assert!(
+            matches!(err, CheckLoadError::Invalid { .. }),
+            "{bad}: {err:?}"
+        );
+    }
+}

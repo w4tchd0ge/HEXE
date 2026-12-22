@@ -1371,6 +1371,58 @@ fn sanitize_masks_escapes_and_caps() {
     assert!(!is_event_stream(None));
 }
 
+/// QA-1684: `run`'s stop lines escape the same hidden characters as the
+/// shared model (`http::display::is_hidden_char`, the one `render::text`'s
+/// styled view uses) — the old local list missed these.
+#[test]
+fn qa1684_sanitize_escapes_the_shared_models_hidden_characters() {
+    for c in [
+        '\u{2028}',
+        '\u{2029}',
+        '\u{00ad}',
+        '\u{180e}',
+        '\u{fff9}',
+        '\u{fffb}',
+        '\u{e0001}',
+        '\u{e007f}',
+    ] {
+        let s = sanitize(&format!("a{c}b"), &[]);
+        assert_eq!(
+            s,
+            format!("a\\u{{{:x}}}b", u32::from(c)),
+            "U+{:04X} is escaped",
+            u32::from(c)
+        );
+    }
+    // What the old list already escaped still is.
+    for c in [
+        '\u{061c}', '\u{200b}', '\u{202e}', '\u{2060}', '\u{feff}', '\n',
+    ] {
+        let s = sanitize(&format!("a{c}b"), &[]);
+        assert!(
+            s.contains("\\u{"),
+            "U+{:04X} is still escaped: {s:?}",
+            u32::from(c)
+        );
+    }
+    // Ordinary text is untouched.
+    assert_eq!(sanitize("plain text 123", &[]), "plain text 123");
+}
+
+proptest::proptest! {
+    /// QA-1684: whatever an endpoint sends, a sanitized stop line holds no
+    /// character the shared model hides, stays within its cap and never
+    /// panics.
+    #[test]
+    fn sanitize_leaves_no_hidden_character(text in "\\PC*|[\\u{0}-\\u{ffff}\\u{e0000}-\\u{e007f}]{0,300}") {
+        let s = sanitize(&text, &["k".into()]);
+        proptest::prop_assert!(!s.chars().any(crate::http::display::is_hidden_char), "{s:?}");
+        // Each kept character is at most one `\u{..}` escape (10 chars),
+        // plus the trailing `…`.
+        proptest::prop_assert!(s.chars().count() <= MAX_ERROR_SHOWN * 10 + 1);
+    }
+}
+
 #[test]
 fn the_answer_future_is_send_so_the_engine_can_spawn_it() {
     fn assert_send<F: std::future::Future + Send>(_: F) {}

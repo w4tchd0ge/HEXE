@@ -1,0 +1,21 @@
+Place(scry) "Scry" ctx=scry #scry
+  Region "Item 1" #list-1
+    List "Items" [focusable, focused] ctx=list count=0@0 #items
+  Region "Item 2" #list-2
+    List "Items" [focusable] ctx=list count=0@0 #items
+  Toolbar "Compare" #bar
+    Group "Compare" #compare
+      Label "Compare:" #label
+      Button "Words" {scry.words "Compare words" primary} #words
+      Button "Bytes" {scry.bytes "Compare bytes" primary} #bytes
+    Group "View" #view
+      Label "Text" [selected] #text
+      Button "Hex" {scry.view_cycle "Switch text and hex view" primary} #hex
+    Group "Legend" #legend
+      Label "Modified" #modified
+      Label "Removed" #removed
+      Label "Added" #added
+  Region "Item 1 diff" #diff-1
+    Document "Diff" [focusable, read-only] ctx=editor #viewer
+  Region "Item 2 diff" #diff-2
+    Document "Diff" [focusable, read-only] ctx=editor #viewer

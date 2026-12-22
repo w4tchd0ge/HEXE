@@ -31,15 +31,30 @@
 //! `[layout.plugin-<plugin>-<view>.main]` and `….stacked`, a `tree` each,
 //! through the app's ordinary layout paths ([`crate::tools::Resizable::layout_views`]).
 //!
+//! A `Rows` pane (plugin API 1.9, ST6.4) draws as a list or a table, but
+//! its rows have the plugin's keys: the selection stays on its key when a
+//! new model moves the row, the plugin hears `RowSelect`, `RowActivate`
+//! and `RowInvoke` with the key, and a row's actions are its node's, its
+//! context menu's and the palette's ([`Action::PluginRow`]). A row with an
+//! entity pivots through HEXE's general pivot step; the plugin hears
+//! nothing of it.
+//!
+//! The tab is on the semantic tree (ST6.1, [`tree`]): the dispatcher reads
+//! its `Place(plugin)` subtree ([`ToolView::tree`]) and every press the
+//! frame draws is placed as its node; the screen is drawn as before.
+//!
 //! `handle` and `render` do no I/O: queueing an event or asking for the
 //! model ([`ViewsApi::model`](crate::engine::plugin_views::ViewsApi::model))
 //! returns at once, and nothing here ever calls plugin code.
 
 mod render;
 pub(crate) mod text;
+pub(crate) mod tree;
 
 #[cfg(test)]
-mod corpus_pins;
+pub(crate) mod corpus_pins;
+#[cfg(test)]
+mod corpus_tree_pins;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
@@ -52,8 +67,8 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use hexe_core::plugin::view::{
-    ActionDecl, PaneModel, SplitAxis, ViewEvent, ViewModel, ViewSpec, MAX_LABEL_CHARS, MAX_PANES,
-    MAX_PANE_TITLE_CHARS, MAX_TITLE_CHARS,
+    ActionDecl, PaneModel, RowsPane, SplitAxis, ViewEvent, ViewModel, ViewSpec, MAX_LABEL_CHARS,
+    MAX_PANES, MAX_PANE_TITLE_CHARS, MAX_TITLE_CHARS,
 };
 use ratatui::layout::Rect;
 use ratatui::Frame;
@@ -129,6 +144,17 @@ pub(crate) fn marker_for(plain: bool) -> &'static str {
     } else {
         MARKER
     }
+}
+
+/// The title of a help or palette group over a plugin's view (ST6.1):
+/// `◇ <plugin> · <Title>`, as the help's plugin section heads it. The
+/// marker and the id lead, so the plugin's title never reads as a HEXE
+/// group of its own.
+pub(crate) fn group_title(marker: &str, plugin: &str, title: &str) -> String {
+    format!(
+        "{marker} {} · {title}",
+        crate::ui::ellipsize(&clean_title(plugin, 64), PLUGIN_CELLS)
+    )
 }
 
 /// What a plugin itself says (a `Notify`, a finding's title), as a
@@ -636,6 +662,120 @@ impl PluginTab {
         attributed(marker_for(self.plain), &self.plugin, Some(label), &text)
     }
 
+    /// Pane `pane` as a `Rows` pane, if it is one.
+    pub(crate) fn rows_pane(&self, pane: usize) -> Option<&RowsPane> {
+        match self.pane(pane)? {
+            PaneModel::Rows(r) => Some(r),
+            _ => None,
+        }
+    }
+
+    /// The key of row `n` of a `Rows` pane, when it has a usable one.
+    pub(crate) fn row_key(&self, pane: usize, n: usize) -> Option<&str> {
+        let row = self.rows_pane(pane)?.rows.get(n)?;
+        row.is_keyed().then_some(row.key.as_str())
+    }
+
+    /// The view actions row `n` of a `Rows` pane offers, in the row's
+    /// order, as the chrome shows them (a blocked one keeps its reason).
+    /// None for a row without a key: the plugin could not be told which.
+    pub(crate) fn row_actions(&self, pane: usize, n: usize) -> Vec<ShownAction> {
+        let Some(row) = self.rows_pane(pane).and_then(|r| r.rows.get(n)) else {
+            return Vec::new();
+        };
+        if !row.is_keyed() {
+            return Vec::new();
+        }
+        let shown = self.actions();
+        row.actions
+            .iter()
+            .filter_map(|id| shown.iter().find(|a| a.id == id.as_str()).cloned())
+            .collect()
+    }
+
+    /// The action of this tab that runs the view action `id` on the row
+    /// keyed `key` of pane `pane`.
+    pub(crate) fn row_action(&self, pane: usize, key: &str, id: &str) -> Option<Action> {
+        self.id.map(|tab| Action::PluginRow {
+            tab,
+            pane,
+            key: key.to_owned(),
+            action: id.to_owned(),
+        })
+    }
+
+    /// The selected row's actions with what runs each (the row menu and
+    /// the palette): the focused pane's, when it is a `Rows` pane.
+    pub(crate) fn selected_row_actions(&self) -> Vec<(Action, ShownAction)> {
+        let pane = self.panes.focus();
+        let n = self.selected(pane);
+        let Some(key) = self.row_key(pane, n) else {
+            return Vec::new();
+        };
+        self.row_actions(pane, n)
+            .into_iter()
+            .filter_map(|a| Some((self.row_action(pane, key, &a.id)?, a)))
+            .collect()
+    }
+
+    /// Runs the view action `id` on the row keyed `key` of pane `pane`: a
+    /// `RowInvoke` event, unless the row is gone, does not offer it, or it
+    /// cannot run now, which a toast says.
+    fn run_row(&mut self, pane: usize, key: &str, id: &str, cx: &mut ToolCx) -> Handled {
+        if self.waiting && self.fault.is_none() {
+            self.say(None, "not answering", cx);
+            return Handled::Yes;
+        }
+        let Some(n) = self.rows_pane(pane).and_then(|r| r.position(key)) else {
+            self.say(None, "· that row is gone", cx);
+            return Handled::Yes;
+        };
+        match self.row_actions(pane, n).into_iter().find(|a| a.id == id) {
+            None => self.say(
+                Some(&crate::ui::escape::escaped_text(id)),
+                "· not offered on this row",
+                cx,
+            ),
+            Some(ShownAction {
+                label,
+                blocked: Some(reason),
+                ..
+            }) => cx.toast(self.unavailable(&label, &reason), ToastLevel::Info),
+            Some(a) => self.tell(
+                ViewEvent::RowInvoke {
+                    pane,
+                    key: key.to_owned(),
+                    action: hexe_core::plugin::view::ActionId(a.id),
+                },
+                cx,
+            ),
+        }
+        Handled::Yes
+    }
+
+    /// The selected row's actions as menu rows, under a heading that says
+    /// whose they are and that they act on the row.
+    fn row_entries(&self) -> Vec<Entry> {
+        let actions = self.selected_row_actions();
+        if actions.is_empty() {
+            return Vec::new();
+        }
+        let mut entries = vec![Entry::Header(format!(
+            "{} {} · row",
+            marker_for(self.plain),
+            self.plugin_short()
+        ))];
+        for (action, a) in actions {
+            let mut item = Item::new(action).label(crate::ui::ellipsize(&a.label, 40));
+            if let Some(reason) = a.blocked {
+                let says = self.unavailable(&a.label, &reason);
+                item = item.disabled_because(reason).says(says);
+            }
+            entries.push(item.into());
+        }
+        entries
+    }
+
     /// Runs the plugin's action `id`: an `Invoke` event, unless the view
     /// has no such action now or it cannot run, which a toast says.
     fn invoke(&mut self, id: &str, cx: &mut ToolCx) -> Handled {
@@ -682,6 +822,13 @@ impl PluginTab {
             return Handled::Yes;
         }
         let row = self.selected(pane);
+        if self.rows_pane(pane).is_some() {
+            // A row without a key cannot be named to the plugin.
+            if let Some(key) = self.row_key(pane, row).map(str::to_owned) {
+                self.tell(ViewEvent::RowActivate { pane, key }, cx);
+            }
+            return Handled::Yes;
+        }
         self.tell(ViewEvent::Activate { pane, row }, cx);
         Handled::Yes
     }
@@ -775,6 +922,10 @@ impl PluginTab {
                 let cells: Vec<String> = r.iter().map(row).collect();
                 (cells.join("  "), "row text")
             }),
+            PaneModel::Rows(r) => r.rows.get(self.selected(pane)).map(|r| {
+                let cells: Vec<String> = r.cells.iter().map(row).collect();
+                (cells.join("  "), "row text")
+            }),
             PaneModel::Text { lines, .. } if !lines.is_empty() => {
                 let all: Vec<String> = lines.iter().map(line).collect();
                 Some((all.join("\n"), "pane text"))
@@ -802,7 +953,9 @@ impl PluginTab {
     fn copy_what(&self) -> Option<&'static str> {
         let pane = self.panes.focus();
         match self.pane(pane)? {
-            p @ (PaneModel::List { .. } | PaneModel::Table { .. }) if !p.is_empty() => {
+            p @ (PaneModel::List { .. } | PaneModel::Table { .. } | PaneModel::Rows(_))
+                if !p.is_empty() =>
+            {
                 Some("row text")
             }
             p @ (PaneModel::Text { .. } | PaneModel::KeyValue { .. }) if !p.is_empty() => {
@@ -901,13 +1054,26 @@ impl PluginTab {
         }
     }
 
-    /// Takes a new model: the selection stays on its row index, clamped.
+    /// Takes a new model: the selection stays on its row index, clamped;
+    /// in a `Rows` pane on its row's key while the new model has it.
     fn set_model(&mut self, model: Arc<ViewModel>) {
         // An older model than the one shown is a late answer: skip it.
         if self.model.as_ref().is_some_and(|m| m.rev > model.rev) {
             return;
         }
+        let keys: Vec<Option<String>> = (0..self.pane_count())
+            .map(|i| self.row_key(i, self.selected(i)).map(str::to_owned))
+            .collect();
         self.model = Some(model);
+        for (i, key) in keys.into_iter().enumerate() {
+            let at = key.and_then(|k| self.rows_pane(i).and_then(|r| r.position(&k)));
+            if let (Some(at), Some(st)) = (at, self.state.get_mut(i)) {
+                if st.sel != at {
+                    st.sel = at;
+                    st.follow = true;
+                }
+            }
+        }
         self.waiting = false;
         self.waiting_since = None;
         self.waiting_long = false;
@@ -941,7 +1107,7 @@ impl PluginTab {
     fn selectable(&self, pane: usize) -> bool {
         matches!(
             self.pane(pane),
-            Some(PaneModel::List { .. } | PaneModel::Table { .. })
+            Some(PaneModel::List { .. } | PaneModel::Table { .. } | PaneModel::Rows(_))
         )
     }
 
@@ -1052,7 +1218,14 @@ impl PluginTab {
             st.follow = true;
         }
         if let Some(row) = moved {
-            self.tell(ViewEvent::Select { pane, row }, cx);
+            if self.rows_pane(pane).is_some() {
+                // A `Rows` pane names the row by its key (none: untold).
+                if let Some(key) = self.row_key(pane, row).map(str::to_owned) {
+                    self.tell(ViewEvent::RowSelect { pane, key }, cx);
+                }
+            } else {
+                self.tell(ViewEvent::Select { pane, row }, cx);
+            }
         }
     }
 
@@ -1158,6 +1331,11 @@ impl ToolView for PluginTab {
     crate::tools::lens_data_self!();
     crate::tools::lifecycle_self!();
 
+    fn tree(&self) -> crate::dispatch::LensTree {
+        // ST6.1: the tab is on the semantic tree (`tree.rs`).
+        tree::lens_tree(self)
+    }
+
     fn pane_chain(&self, pane: usize) -> Vec<Context> {
         // The pane's keys first, then the view's own table: a plugin's key
         // never takes one the pane has.
@@ -1186,9 +1364,11 @@ impl ToolView for PluginTab {
         if self.fault.is_some() || self.model.is_none() {
             return None;
         }
-        // The plugin's actions lead, under a heading that says whose they
-        // are; hexe's own rows follow.
-        let mut entries = self.action_entries();
+        // The selected row's actions lead, then the view's, each under a
+        // heading that says whose they are; hexe's own rows follow (the
+        // app puts a row's pivots first, from its entity).
+        let mut entries = self.row_entries();
+        entries.extend(self.action_entries());
         if let Some(what) = self.copy_what() {
             entries.push(Entry::Separator);
             entries.push(
@@ -1281,6 +1461,12 @@ impl ToolView for PluginTab {
             // Only this tab's own actions: an action naming another tab
             // (a stale key, a stale button) is not this view's to run.
             Action::PluginView { tab, action } if Some(*tab) == self.id => self.invoke(action, cx),
+            Action::PluginRow {
+                tab,
+                pane,
+                key,
+                action,
+            } if Some(*tab) == self.id => self.run_row(*pane, key, action, cx),
             Action::PluginViewActions => self.open_actions_menu(cx),
             Action::PluginViewReload => self.reload(cx),
             Action::Copy => self.copy(cx),

@@ -539,6 +539,16 @@ pub const KNOWN_CHAINS: &[&[Context]] = &[
     &[Context::TextInput, Context::List],
     &[Context::Editor],
     &[Context::TextInput],
+    // A message pane's bottom bar (F5): its find or replace field has the
+    // keys, in whichever tool shows the message.
+    &[Context::TextInput, Context::Editor, Context::Recast],
+    &[Context::TextInput, Context::Proxy],
+    &[Context::TextInput, Context::WsMessage, Context::Proxy],
+    &[Context::TextInput, Context::Logger],
+    &[Context::TextInput, Context::Oracle],
+    &[Context::TextInput, Context::Canary],
+    &[Context::TextInput, Context::Findings],
+    &[Context::TextInput, Context::Scanner],
     &[Context::Palette],
     &[Context::Menu],
     &[Context::Oracle],
@@ -1551,10 +1561,18 @@ mod tests {
             (Context::Recast, "alt+.", Action::RecastTabNext),
             (Context::Recast, "alt+,", Action::RecastTabPrev),
             // Global (intercept spec section 7): Ctrl+T acts anywhere,
-            // Ctrl+F / Ctrl+D act in Proxy and say where to go elsewhere.
+            // Ctrl+D acts in Proxy and says where to go elsewhere.
             (Context::Global, "ctrl+t", Action::ToggleIntercept),
-            (Context::Global, "ctrl+f", Action::Forward),
             (Context::Global, "ctrl+d", Action::Drop),
+            // User decision 2026-12-21: Ctrl+F is Find everywhere, and
+            // Forward is the cast chord, in Proxy.
+            (
+                Context::Global,
+                "ctrl+f",
+                Action::Find(crate::action::FindCmd::Open),
+            ),
+            (Context::Proxy, "ctrl+space", Action::Forward),
+            (Context::Recast, "ctrl+space", Action::CastRequest),
             (Context::List, "/", Action::Search),
             (Context::Proxy, "ctrl+q", Action::Quit),
             (
@@ -1590,17 +1608,30 @@ mod tests {
         for (ctx, c, want) in cases {
             assert_eq!(km.lookup(&[*ctx], &chord(c)), Some(want), "[{ctx}] {c}");
         }
-        // The intercept keys reach every tool, typing panes included (QA-21).
+        // The intercept keys reach every tool, typing panes included
+        // (QA-21), and so does Find (user decision 2026-12-21): no context
+        // shadows Ctrl+F, and it no longer forwards anywhere.
         for chain in KNOWN_CHAINS {
             if chain.contains(&Context::Palette) {
                 continue;
             }
             for (c, want) in [
                 ("ctrl+t", Action::ToggleIntercept),
-                ("ctrl+f", Action::Forward),
+                ("ctrl+f", Action::Find(crate::action::FindCmd::Open)),
                 ("ctrl+d", Action::Drop),
             ] {
                 assert_eq!(km.lookup(chain, &chord(c)), Some(&want), "{chain:?} {c}");
+            }
+            // Forward is the cast chord wherever Proxy has the keys (the
+            // held queue, its message, Traffic, sockets); Recast keeps it
+            // for Cast; no other tool forwards on it.
+            let space = km.lookup(chain, &chord("ctrl+space"));
+            if chain.contains(&Context::Proxy) {
+                assert_eq!(space, Some(&Action::Forward), "{chain:?}");
+            } else if chain.contains(&Context::Recast) {
+                assert_eq!(space, Some(&Action::CastRequest), "{chain:?}");
+            } else {
+                assert_ne!(space, Some(&Action::Forward), "{chain:?}");
             }
         }
         // Bare `q` must not quit anywhere, except as the Space menu's
@@ -2313,15 +2344,22 @@ mod tests {
         assert!(bad.is_empty(), "{bad:#?}");
     }
 
-    /// The guard above would catch the old binding.
+    /// The guard above would catch a chord that collapses into Forward
+    /// (`ctrl+space` in Proxy since 2026-12-21); `ctrl+shift+f`, the old
+    /// offender, now only reaches Find.
     #[test]
-    fn the_guard_catches_ctrl_shift_f() {
+    fn the_guard_catches_a_collapse_into_forward() {
         let km = defaults();
         let csf = chord("ctrl+shift+f");
         let legacy = legacy_collapse(&csf).unwrap_or(csf);
         assert_eq!(legacy, chord("ctrl+f"));
         assert_eq!(
             km.lookup(&[Context::Editor, Context::Proxy], &legacy)
+                .map(Action::id),
+            Some("find.open")
+        );
+        assert_eq!(
+            km.lookup(&[Context::Editor, Context::Proxy], &chord("ctrl+space"))
                 .map(Action::id),
             Some("proxy.forward")
         );

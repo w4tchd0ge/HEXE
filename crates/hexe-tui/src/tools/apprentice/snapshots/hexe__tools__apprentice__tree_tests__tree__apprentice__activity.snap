@@ -1,0 +1,14 @@
+---
+source: crates/hexe-tui/src/tools/apprentice/tree_tests.rs
+assertion_line: 142
+expression: checked(&app)
+---
+Window "HEXE" #root
+  Lens(apprentice) "Apprentice" = "activity" ctx=apprentice #apprentice
+    Region "Activity" = "tool results went to your MCP client" [focusable] ctx=list #list
+      List "Rows" [focusable, focused] ctx=apprentice_inbox count=4@0 #rows
+        ListItem "cook_recipe" = «3 steps in, 1 recipe out» — "13:58:02 · ok" #ordinal:0
+        ListItem "query_history" = «14 rows» — "13:44:02 · ok" #ordinal:1
+        ListItem "connected" = «MCP client» — "13:40:02" #ordinal:2
+        ListItem "listening" = «127.0.0.1:8072 · Tier 1 read-only» — "13:39:02" #ordinal:3
+        TextInput "Filter" = "" [focusable] #filter

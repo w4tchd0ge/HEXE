@@ -43,6 +43,7 @@ mod check;
 mod dedup;
 pub mod derive;
 mod error;
+pub mod gate;
 mod issue_query;
 pub mod late;
 pub mod loader;
@@ -77,10 +78,11 @@ pub use check::{
     STORED_INPUT_TRACER_CHECK,
 };
 pub use dedup::{
-    path_template, BookEntry, IssueBook, IssueCounts, IssueKey, IssueKeyBase, Recorded,
+    path_template, BookEntry, IssueBook, IssueCounts, IssueKey, IssueKeyBase, Recorded, HOST_PATH,
     MAX_BOOK_ENTRIES, MAX_BOOK_FILE, PASSIVE_POINT,
 };
 pub use error::{CheckLoadError, ScanError};
+pub use gate::{BudgetAccount, ScanGate};
 pub use issue_query::{EvidenceMark, IssueQuery, IssueSource, IssueSummary};
 pub use late::{LateWatch, MAX_LISTEN};
 pub use loader::{
@@ -93,7 +95,8 @@ pub use params::{
     MAX_PARAMS, MAX_PARAM_BYTES,
 };
 pub use passive::{
-    BookListener, PassiveExchange, PassiveRunner, PluginHitListener, SweepReport, MAX_PASSIVE_BODY,
+    BookListener, PairContext, PassiveExchange, PassiveRunner, PluginHitListener, Referrer,
+    SweepReport, MAX_PASSIVE_BODY,
 };
 pub use profile::{
     load_builtin_profiles, load_intrusive_builtin_profiles, offered_builtin_profiles,

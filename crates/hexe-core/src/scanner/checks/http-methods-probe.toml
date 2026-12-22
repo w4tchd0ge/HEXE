@@ -1,0 +1,49 @@
+# http-methods-probe — a read-only resource advertises dangerous methods
+# (SR2, roadmap §3 WSTG-CONF-06, CWE-749). A GET row for a resource that is
+# not an API route is asked once with `OPTIONS`; a 2xx whose `Allow` (or
+# `Public`) header offers TRACE/TRACK, PUT, DELETE or a WebDAV write method
+# is a lead.
+#
+# Safe by construction: the only probe is `OPTIONS`, so the methods are read
+# from what the server says, never tried. That makes the issue tentative:
+# confirming a method means sending it, which this check never does. A
+# refusal that lists methods (405), CORS method lists, a redirect to a login
+# page or a body that mentions methods are not an advertisement and stay
+# quiet; API routes (where PUT and DELETE are expected) are left alone.
+[check]
+id = "http-methods-probe"
+name = "Dangerous HTTP methods advertised"
+kind = "single"
+severity = "low"
+tags = ["surface", "http-methods", "misconfiguration"]
+class = "active"
+contexts = ["method"]
+payloads = ["OPTIONS"]
+description = "An OPTIONS request to a resource that should be read-only answered 2xx with an Allow header offering TRACE, PUT, DELETE or a WebDAV write method: the server says it accepts methods the resource does not need."
+verify = "Confirm by hand, within your authorization and on a disposable path, whether a listed method is really honoured (TRACE echoing the request, PUT creating a file); OPTIONS only reports what the server claims."
+remediation = "Allow only the methods each resource needs (usually GET, HEAD and OPTIONS for static content); disable TRACE/TRACK and WebDAV where they are not used."
+references = ["CWE-749", "WSTG-CONF-06"]
+
+[check.when]
+method = ["GET", "HEAD"]
+# API routes take write methods by design.
+path_not = '(?i)/(?:api|rest|graphql|v[0-9]+)(?:/|\z)'
+
+[check.detect]
+mode = "all"
+  [[check.detect.of]]
+  type = "signature"
+  body_only = false
+  max_confidence = 0.5
+  patterns = ["^HTTP/[0-9.]+ 2[0-9][0-9]"]
+  # The resource's own method list, in the head only.
+  [[check.detect.of]]
+  type = "signature"
+  body_only = false
+  case_insensitive = true
+  max_confidence = 0.5
+  patterns = ['\A(?:[^\r\n]+\r?\n)*?(?:allow|public)[ \t]*:[^\r\n]*\b(?:trace|track|put|delete|propfind|proppatch|mkcol|copy|move|lock|unlock)\b']
+
+[check.run]
+calibrate = false
+max_requests = 1

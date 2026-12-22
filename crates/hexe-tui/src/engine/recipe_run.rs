@@ -93,12 +93,24 @@ impl EngineHandle {
     /// [`EngineNotice::RecipeBaked`] tagged with the returned id. Never
     /// blocks the caller. A cancelled bake still answers (its status says
     /// `cancelled`).
-    pub fn recipe_run(&self, job: RecipeJob) -> RequestId {
+    pub fn recipe_run(&self, mut job: RecipeJob) -> RequestId {
+        // Only `recipe_bake` may run a process step.
+        job.limits.process = None;
+        self.recipe_run_after(std::future::ready(job))
+    }
+
+    /// [`Self::recipe_run`] of the job `job` resolves to (the bake's permit
+    /// is looked up first, off the caller's thread).
+    pub(super) fn recipe_run_after(
+        &self,
+        job: impl std::future::Future<Output = RecipeJob> + Send + 'static,
+    ) -> RequestId {
         let id = self.next_request();
         let inner = self.inner.clone();
         let cancel = Arc::new(AtomicBool::new(false));
         inner.bakes.insert(id, cancel.clone());
         tokio::spawn(async move {
+            let job = job.await;
             let result = tokio::task::spawn_blocking(move || job.run(cancel))
                 .await
                 .map(Box::new)

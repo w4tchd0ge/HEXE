@@ -2,9 +2,9 @@
 source: crates/hexe-tui/src/menu/tests.rs
 expression: app.screen()
 ---
- int┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓▁▁▁▁▁▁ │ findings 0            
+ int┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓▁▁▁▁▁▁▁▁▁▁▁         findings 0 
  Rec┃  ↻   Cast request              Ctrl+Space █                               
- [ C┃      Change method                 GET  ▸ █  [ Cast Settings ]  [ + New ] 
+   ▶┃      Change method                 GET  ▸ █l      Cast Settings  Tab list 
 ─ Re┃───────────────────────────────────────────█se ────────────────────────────
   1 ┃  ↦   Send to Recast                Ctrl+R █                               
   2 ┃  ↦   Send to Ritual                 Alt+I █                               
@@ -24,5 +24,5 @@ expression: app.screen()
     ┃      Convert selection   nothing selected │                               
     ┃      Insert Oracle payload              ▸ │                               
     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ▾ 9 more ┛                               
-                                        │                                       
+ 54 B │ / find                          │                                       
  Recast │ Intercept off              ✓ Sent to Recast #1 · Alt+Shift+R shows it

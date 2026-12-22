@@ -416,6 +416,15 @@ pub struct Editor {
     /// placeholders): kept apart so a tool replacing its overlays (the
     /// insertion reveal) never erases them. Sorted by start; display only.
     marks: Vec<Overlay>,
+    /// Find hits (the message role's bottom bar, F5): sorted, none
+    /// overlapping, drawn over the overlays as search hits; a layer of its
+    /// own so neither the host's marks nor its overlays are replaced.
+    hits: Vec<Span>,
+    /// The current hit (an index into `hits`), drawn stronger.
+    hit_at: Option<usize>,
+    /// Bumped by every change of the bytes (an edit, undo, a new message):
+    /// what a find compares to know its hits are of other bytes.
+    revision: u64,
     /// Rows reserved under the text and above the status row for a host's
     /// strip (SC4 insertion Structural strip); zero by default.
     footer_rows: u16,
@@ -529,6 +538,9 @@ impl Editor {
             body_start: 0,
             line_marks: None,
             marks: Vec::new(),
+            hits: Vec::new(),
+            hit_at: None,
+            revision: 0,
             footer_rows: 0,
         };
         ed.refresh();
@@ -560,6 +572,9 @@ impl Editor {
         self.expand_stack.clear();
         self.overlays.clear();
         self.marks.clear();
+        self.hits.clear();
+        self.hit_at = None;
+        self.revision = self.revision.wrapping_add(1);
         self.cache.clear();
         self.drag = None;
         self.refresh();
@@ -669,6 +684,31 @@ impl Editor {
             })
             .collect();
         self.marks.sort_by_key(|o| (o.span.start, o.span.end));
+    }
+
+    /// Sets the find hits (see the `hits` field) and the current one:
+    /// `hits` sorted and not overlapping, as a find returns them; spans
+    /// past the buffer are dropped. Read-time only (rule 2). They follow
+    /// edits until they are set again.
+    pub fn set_hits(&mut self, hits: &[Span], current: Option<usize>) {
+        let len = self.msg.len();
+        self.hits = hits
+            .iter()
+            .copied()
+            .take_while(|s| s.end <= len)
+            .filter(|s| !s.is_empty())
+            .collect();
+        self.hit_at = current.filter(|i| *i < self.hits.len());
+    }
+
+    /// The find hits and the current one.
+    pub fn hits(&self) -> (&[Span], Option<usize>) {
+        (&self.hits, self.hit_at)
+    }
+
+    /// A counter every change of the bytes bumps.
+    pub fn revision(&self) -> u64 {
+        self.revision
     }
 
     /// The host's marks.
@@ -1421,6 +1461,14 @@ impl Editor {
             o.span = shift_span(o.span, old, new_len);
             !o.span.is_empty()
         });
+        // Find hits follow the edit until the find runs again; the current
+        // one is that find's to name.
+        self.hits.retain_mut(|h| {
+            *h = shift_span(*h, old, new_len);
+            !h.is_empty()
+        });
+        self.hit_at = None;
+        self.revision = self.revision.wrapping_add(1);
         let len = self.msg.len();
         self.anchor = self.anchor.map(|a| a.min(len));
         self.cursor = self.cursor.min(len);

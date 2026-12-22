@@ -48,10 +48,17 @@
 #   (kitty), alt+shift+i / alt+shift+h fallback (global, so the "Request
 #   intercepted" toast can name a key from any tool). No-ALT remap 2026-11-10.
 # - Toggle intercept: ctrl+t is global; its state shows in every tool.
-# - Forward / Drop intercepted message: ctrl+f / ctrl+d are bound globally
-#   but act only in Proxy's Intercept view. Elsewhere (other tools, Proxy's
-#   HTTP history) they never touch a message you cannot see: a toast says
-#   where to go. Ctrl+F is therefore not editor find (alt+f in editors).
+# - Find: ctrl+f starts the search wherever you are (user decision
+#   2026-12-21): a message pane opens its bottom bar (find, and replace where
+#   the message can be edited), a list or table its filter; with nothing to
+#   search a toast says so.
+# - Forward intercepted message: ctrl+space in [proxy], the chord that casts
+#   in Recast (user decision 2026-12-21). It acts only in Proxy's Intercept
+#   view; in Proxy's HTTP history it never touches a message you cannot see:
+#   a toast says where to go. Input methods often take ctrl+space: add an
+#   alternate here if yours does.
+# - Drop intercepted message: ctrl+d is bound globally but acts only in
+#   Proxy's Intercept view (elsewhere a toast says where to go).
 # - Oracle (docs/ux/oracle.md section 10): ctrl+shift+y (yank; alt+c fallback)
 #   copies a new payload from anywhere; in an editor it inserts one at the
 #   caret instead (a read-only editor copies). ctrl+shift+c is the terminal's
@@ -129,6 +136,8 @@
 # WebSocket interception is off by default and switched per direction.
 "proxy.intercept_ws_to_server" = []
 "proxy.intercept_ws_to_client" = []
+# Settings › Proxy › Update length on forward, from the palette.
+"proxy.intercept_update_content_length" = []
 "ritual.send_to" = ["ctrl+i", "alt+i"]
 # Send to Transmuter: the editor selection, or the whole message. No-ALT remap:
 # ctrl+shift+t (Transmuter) primary (kitty — not ctrl+shift+d, which arrives as
@@ -146,6 +155,10 @@
 # selected row's request (no default key). Menus and palette only.
 "scry.send_to" = []
 "scry.send_response_to" = []
+# Show in Traffic: the exchange a message viewer holds (a finding's evidence,
+# a scan issue, a canary hit, a Map request), as its row in Traffic. No
+# default key (keybindings.md section 3.11); menus and the palette.
+"exchange.show_in_traffic" = []
 # Quick Cast (QC1, the P0.1 selection verb scan.quick_cast): select bytes in
 # any request editor (or leave a caret) and pick a saved Cast, e.g. every byte
 # %00–%ff (it runs at once as a new Ritual tab), or a check for the selection's
@@ -188,14 +201,19 @@
 "oast.new_client" = []
 "oast.status" = []
 "proxy.intercept_toggle" = "ctrl+t"
-"proxy.forward" = "ctrl+f"
+# Forward is in [proxy] (ctrl+space); from another tool the palette runs it.
+"proxy.forward" = []
 "proxy.drop" = "ctrl+d"
+# Find (docs/ux/message-views.md section 5): opens the search of whatever
+# has the focus. The other find commands are keys of the open bar (Enter /
+# Shift+Enter next / previous, Tab to the replace field, Esc closes), its
+# buttons and the palette.
+"find.open" = "ctrl+f"
 # Findings (docs/ux/findings.md section 8): create a finding from the
 # selected request in any tool (an editor selection becomes its first
 # highlight); it never switches tools. No-ALT remap: ctrl+shift+b primary
 # (alt+f fallback). ctrl+shift+f is NOT used because without the kitty protocol
-# it arrives as ctrl+f = Forward, which forwards the held message in Proxy >
-# Intercept (QA review V2/V3); the natural finding letter is therefore avoided
+# it arrives as ctrl+f = Find; the natural finding letter is therefore avoided
 # and ctrl+shift+b (free, collapsing to an unbound ctrl+b) is used. Add as
 # evidence is menu and palette only. Go to Findings: the letter f in the
 # navigation menu (ctrl+g); alt+shift+f until the lens shell is the default.
@@ -296,10 +314,13 @@
 "scry.clear_anchor" = []
 
 [proxy]
-# Intercept keys are in [global] (see the note above).
+# Forward the held message: the cast chord, in Proxy (see the note above).
+# Toggle intercept and Drop are in [global].
+"proxy.forward" = "ctrl+space"
 # Fix Content-Length (C5): rewrites the intercepted message's Content-Length
-# to its body length, as one undo step you see before forwarding. Never
-# applied on its own; the border warning names this key. Not in [editor]:
+# to its body length, as one undo step you see before forwarding. With
+# [proxy] intercept_update_content_length on (the default) forward updates it
+# anyway and the border says so; off, the border warning names this key. Not in [editor]:
 # it would shadow Ritual's cancel chord in the template editor. No-ALT remap:
 # ctrl+shift+k primary, alt+k fallback.
 "editor.fix_content_length" = ["ctrl+shift+k", "alt+k"]

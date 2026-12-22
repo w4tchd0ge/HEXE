@@ -1,12 +1,11 @@
 ---
 source: crates/hexe-tui/src/tools/jobs/tests/text.rs
-assertion_line: 674
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
  Jobs ▾ tools  scans                                                      1 job 
 ─ Jobs ────────────────────────────────────────────────────────── + Run a tool ─
-   Status        #   Action           Target            UTC      Duration Exit  
+   Status        #▼  Action           Target            UTC      Duration Exit  
  ▸ ✓ done        #9  ffuf             https://app.test… 22:22:22 1m 03s   0     
                                                                                 
                                                                                 

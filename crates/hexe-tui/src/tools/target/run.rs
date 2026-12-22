@@ -1865,8 +1865,10 @@ impl RunConfirm {
         let command = p.display_command_with_output(&shown_output(&self.job_root));
         let mut after = Vec::new();
         // The definition's note first (review should-fix 4); config text,
-        // so escaped like every other value.
-        if let Some(note) = p.note() {
+        // so escaped like every other value. QA-2997: not for an edited
+        // command — the note describes the definition's own args, not the
+        // command shown, so an edited confirm leaves it out.
+        if let Some(note) = p.note().filter(|_| !p.edited()) {
             after.push(escaped_text(note));
         }
         // L11b UX §15.33 #1: when live recording is ticked, an honest line
@@ -2416,6 +2418,11 @@ args = [\"smb\", \"{ip}\"]
     }];
 
     impl ToolView for Recorder {
+        fn tree(&self) -> crate::dispatch::LensTree {
+            // ST6.2: a test probe's tree stands for its pane chain.
+            crate::dispatch::chain_tree("probe", "Probe", &self.focus_chain())
+        }
+
         fn id(&self) -> ToolId {
             ToolId::Logger
         }

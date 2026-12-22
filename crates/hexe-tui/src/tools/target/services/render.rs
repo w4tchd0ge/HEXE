@@ -13,7 +13,7 @@ use ratatui::Frame;
 
 use super::{text, Group, Key, Services};
 use crate::action::Action;
-use crate::hit::{HitMap, HitTarget, LayoutNote};
+use crate::hit::{HitTarget, LayoutNote};
 use crate::theme::Theme;
 use crate::tools::proxy::columns;
 use crate::tools::proxy::render::{empty_state, padded};
@@ -137,7 +137,7 @@ pub fn render(
     body: Rect,
     rects: &[Rect],
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut crate::tools::target::nodes::Placer<'_>,
     cx: &RenderCx,
 ) {
     // L6, UA2: the URL table takes the tree's place at every width. The
@@ -212,7 +212,7 @@ fn render_tree(
     index: TabId,
     rect: Rect,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut crate::tools::target::nodes::Placer<'_>,
     cx: &RenderCx,
 ) {
     let theme = cx.theme;
@@ -369,7 +369,7 @@ fn empty_with_button(
     chain: &[crate::keymap::Context],
     inner: Rect,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut crate::tools::target::nodes::Placer<'_>,
     cx: &RenderCx,
 ) {
     let theme = cx.theme;
@@ -461,7 +461,7 @@ pub(super) fn push(spans: &mut Vec<Span<'static>>, room: &mut usize, text: &str,
 }
 
 /// One tree row.
-fn row_line(
+pub(in crate::tools::target) fn row_line(
     s: &Services,
     row: super::Row,
     selected: bool,
@@ -724,7 +724,7 @@ fn render_filter_bar(
     t: &Target,
     bar: Rect,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut crate::tools::target::nodes::Placer<'_>,
     cx: &RenderCx,
     chain: &[crate::keymap::Context],
 ) {
@@ -1879,7 +1879,7 @@ fn render_detail(
     index: TabId,
     rect: Rect,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut crate::tools::target::nodes::Placer<'_>,
     cx: &RenderCx,
 ) {
     let theme = cx.theme;
@@ -1919,7 +1919,7 @@ pub(super) fn draw_lines(
     offset: usize,
     content: Rect,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut crate::tools::target::nodes::Placer<'_>,
     theme: &Theme,
 ) {
     for (k, l) in lines

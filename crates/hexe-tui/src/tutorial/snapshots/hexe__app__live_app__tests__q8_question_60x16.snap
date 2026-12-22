@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tutorial/live_tests.rs
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
+ intercept off │ held 0   0.0 Mb/s               findings 0 
  T┏ Welcome to HEXE ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓s 
   ┃ How much help do you want? You can change this in    ┃  
   ┃ Settings.                                            ┃  

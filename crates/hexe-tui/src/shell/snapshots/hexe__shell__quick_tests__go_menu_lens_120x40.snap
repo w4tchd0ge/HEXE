@@ -1,11 +1,10 @@
 ---
 source: crates/hexe-tui/src/shell/quick_tests.rs
-assertion_line: 91
 expression: a.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
  Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx scope   20 flows │ #19 · proxy · 11-14 22:13 UTC                                
-   #▼ Method Host             Path          Status  Size │─ Request · 101 B ────────────────────────── brief  raw  hex ─
+   #▼ Method Host             Path          Status  Size │─ Request ────────────────────────────────── brief  raw  hex ─
    20 GET    www.example.com  /                200  1740 │  1 GET /search?q=hexe HTTP/1.1                               
 ▸  19 GET    www.example.com  /search?q=hexe   200  1703 │  2 Host: www.example.com                                     
    18 GET    api.example.com  /static/app.js   500  1666 │  3 User-Agent: hexe-test                                     
@@ -41,5 +40,5 @@ expression: a.screen()
                                                          │                                                              
                                                          │                                                              
                                                          │                                                              
-                                                         │                                                              
+                                                         │ 101 B · 49 ms │ / find                                       
  Traffic › Go to │ Intercept off                                                       letter go · Enter go · Esc close

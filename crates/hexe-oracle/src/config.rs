@@ -28,6 +28,11 @@ use serde::Deserialize;
 use crate::dns::{labels_of, Zone};
 use crate::store::Limits;
 
+/// Largest `max_http_request_bytes` / `max_smtp_bytes`: one recorded
+/// interaction, as JSON, must stay under the hexe client's 16 MiB response
+/// cap.
+pub const MAX_RECORD_BYTES: usize = 4 << 20;
+
 /// A configuration problem.
 #[derive(Debug, thiserror::Error)]
 pub enum ConfigError {
@@ -131,6 +136,11 @@ pub struct LimitsSection {
     pub hits_per_sec_per_ip: f64,
     /// Burst of recorded hits per source address.
     pub hit_burst_per_ip: f64,
+    /// Full DNS answers over UDP per second per source address; over it a
+    /// source gets truncated empty answers (every other query) or nothing.
+    pub dns_per_sec_per_ip: f64,
+    /// Burst of full DNS answers over UDP per source address.
+    pub dns_burst_per_ip: f64,
     /// API calls per second per source address.
     pub api_per_sec_per_ip: f64,
     /// Burst of API calls per source address.
@@ -161,6 +171,8 @@ impl Default for LimitsSection {
             registration_ttl_secs: l.registration_ttl.as_secs(),
             hits_per_sec_per_ip: 20.0,
             hit_burst_per_ip: 200.0,
+            dns_per_sec_per_ip: 100.0,
+            dns_burst_per_ip: 200.0,
             api_per_sec_per_ip: 5.0,
             api_burst_per_ip: 30.0,
             max_connections: 512,
@@ -347,6 +359,12 @@ impl Config {
         {
             return Err(invalid("[limits] counts must be at least 1".into()));
         }
+        if l.max_http_request_bytes > MAX_RECORD_BYTES || l.max_smtp_bytes > MAX_RECORD_BYTES {
+            return Err(invalid(format!(
+                "[limits] max_http_request_bytes and max_smtp_bytes are at most {MAX_RECORD_BYTES} \
+                 (one interaction must fit a poll answer)"
+            )));
+        }
         let store = Limits {
             retention: Duration::from_secs(l.retention_secs.max(60)),
             per_client: l.max_interactions_per_client,
@@ -355,6 +373,7 @@ impl Config {
             registrations: l.max_registrations,
             registration_ttl: Duration::from_secs(l.registration_ttl_secs.max(3600)),
             per_poll: 500,
+            per_poll_bytes: crate::store::POLL_BYTES,
         };
         let serial = u32::try_from(
             std::time::SystemTime::now()
@@ -424,6 +443,11 @@ mod tests {
             .unwrap_err()
             .to_string();
         assert!(e.contains("inside"), "{e}");
+        let e = parse("domain = \"a.b\"\n[limits]\nmax_http_request_bytes = 16777216\n")
+            .unwrap_err()
+            .to_string();
+        assert!(e.contains("at most"), "{e}");
+        assert!(parse("domain = \"a.b\"\n[limits]\nmax_smtp_bytes = 4194305\n").is_err());
     }
 
     #[test]

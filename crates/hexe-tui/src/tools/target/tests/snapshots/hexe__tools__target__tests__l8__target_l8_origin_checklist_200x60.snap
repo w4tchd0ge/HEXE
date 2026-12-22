@@ -2,63 +2,63 @@
 source: crates/hexe-tui/src/tools/target/tests/l8.rs
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                                                                    
- ◆               │ surface  scope  creds   / filter…   hide:404 hide:static   3 │ www.example                                                                                       host · not in scope 
-                 │   No rules · all in scope                    Req Status Sev. │                                                                                                                       
-  Traffic      – │   ▼ Open Ports Identified  2 hosts                           │                                                                                                                       
-  Held         0 │▸  ▶ www.example  192.0.2.10  22 ssh · 443 h…                 │                                                                                                                       
-▸ Map          3 │   ▶ 192.0.2.20  25 smtp · 53/udp domain                      │                                                                                                                       
-  Findings     – │   ▶ No Open Ports Identified  1 host                         │                                                                                                                       
-  Signals      0 │                                                              │                                                                                                                       
-  Jobs         0 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-  Bench          │                                                              │                                                                                                                       
-  Recast       0 │                                                              │                                                                                                                       
-  Ritual       0 │                                                              │                                                                                                                       
-  Scanner      0 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                 ┏ Add which origins as services? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                 
-                 │                                                 ┃                                                                                  ┃                                                 
-                 │                                                 ┃    [ ] 12 URLs  https://app.test:443                                             ┃                                                 
-                 │                                                 ┃  ▸ [x]  3 URLs  http://192.0.2.77:8080  · out of scope                           ┃                                                 
-                 │                                                 ┃    [x]  1 URL   http://[2001:db8::7]:80  · out of scope                          ┃                                                 
-                 │                                                 ┃                                                                                  ┃                                                 
-                 │                                                 ┃  Checked ones get a host and service (ffuf import); the rest are skipped         ┃                                                 
-                 │                                                 ┃  ! Marked origins are not in scope · adding them changes no scope                ┃                                                 
-                 │                                                 ┃  Space toggles · A all · Enter adds 2 · Esc skips all                            ┃                                                 
-                 │                                                 ┃                                                                                  ┃                                                 
-                 │                                                 ┃                             [ Add 2 ]   [ Skip all ]                             ┃                                                 
-                 │                                                 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                                 
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-  Apprentice   0 │                                                              │                                                                                                                       
-  ○ off          │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-  Proxy          │                                                              │                                                                                                                       
-  ○ 127.0.0.1    │                                                              │                                                                                                                       
-    :8080        │                                                              │                                                                                                                       
-  Intercept off  │                                                              │                                                                                                                       
+ intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0 
+ ← Places            Map hosts │ / filter…                          hide:404 hide:static   3 hosts │ www.example                                                                    host · not in scope 
+                               │ all  • visited 0  ◌ found 0               No rules · all in scope │ Traffic  ● Include  Run…                                                                           
+ 3 hosts                       │   → or a click opens this host                                    │                                                                                                    
+                               │                                                                   │                                                                                                    
+ [x] http(s)                 1 │                                                                   │                                                                                                    
+ [x] ssh                     1 │                                                                   │                                                                                                    
+ [x] mail                    1 │                                                                   │                                                                                                    
+ [x] other                   2 │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+ ▼ Open Ports Identified     2 │                                                                   │                                                                                                    
+▸  www.example                 │                                                                   │                                                                                                    
+   192.0.2.20                  │                                                                   │                                                                                                    
+ ▶ No Open Ports Identified  1 │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                          ┏ Add which origins as services? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                          
+                               │                                          ┃                                                                                  ┃                                          
+                               │                                          ┃    [ ] 12 URLs  https://app.test:443                                             ┃                                          
+                               │                                          ┃  ▸ [x]  3 URLs  http://192.0.2.77:8080  · out of scope                           ┃                                          
+                               │                                          ┃    [x]  1 URL   http://[2001:db8::7]:80  · out of scope                          ┃                                          
+                               │                                          ┃                                                                                  ┃                                          
+                               │                                          ┃  Checked ones get a host and service (ffuf import); the rest are skipped         ┃                                          
+                               │                                          ┃  ! Marked origins are not in scope · adding them changes no scope                ┃                                          
+                               │                                          ┃  Space toggles · A all · Enter adds 2 · Esc skips all                            ┃                                          
+                               │                                          ┃                                                                                  ┃                                          
+                               │                                          ┃                             [ Add 2 ]   [ Skip all ]                             ┃                                          
+                               │                                          ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                          
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+  Scope rules                › │                                                                   │                                                                                                    
+  Credentials                › │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+  Apprentice                 0 │                                                                   │                                                                                                    
+  ○ off                        │                                                                   │                                                                                                    
  Map › ⏎ add · Space toggle · A all · Esc skip all

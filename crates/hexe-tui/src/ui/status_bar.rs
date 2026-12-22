@@ -567,7 +567,7 @@ pub fn hints(state: &AppState) -> Vec<ShownHint> {
                 .collect()
         }
     };
-    // QA-2750: while a request is held, its way on (`^F forward · ^D drop`)
+    // QA-2750: while a request is held, its way on (`^Space forward · ^D drop`)
     // holds its room ahead of `F8 mode` and the pane's other hints.
     let held = state.proxy.pending > 0;
     let holds = |h: &Hint| held && matches!(h.action, Action::Forward | Action::Drop);
@@ -854,6 +854,13 @@ fn middle(state: &AppState, form: Form) -> (Vec<Span<'static>>, Option<(u16, u16
     if let Some(ws) = ws {
         spans.push(Span::styled(SEP, muted));
         spans.push(Span::styled(ws, if p.intercept { on } else { muted }));
+    }
+    // The tree watch (`[ui] tree_watch`): a local session can read the
+    // screen, so it says so at every width while the socket is open.
+    if state.watch.active() {
+        spans.push(Span::styled(SEP, muted));
+        let text = if wide { "Tree watch on" } else { "Watched" };
+        spans.push(Span::styled(text, Style::default().fg(theme.warn)));
     }
     let mut pending = None;
     if p.pending > 0 {
@@ -2649,7 +2656,7 @@ fn toast_cluster(
     }
 }
 
-/// QA-2750: while a request is held its way on (`^F forward · ^D drop`)
+/// QA-2750: while a request is held its way on (`^Space forward · ^D drop`)
 /// is pinned: where the fixed cluster leaves the left segment, the held
 /// count and those two hints too little room, the cluster drops `Space
 /// menu`, then `^P palette` (both are in the Go to and palette menus);
@@ -2693,7 +2700,7 @@ fn held_cluster(
         if body >= need {
             return Some(cluster);
         }
-        // QA-2761: below 64 cells `^F fwd · ^D drop` outrank `^G go to`
+        // QA-2761: below 64 cells `^Space fwd · ^D drop` outrank `^G go to`
         // (in the Go to menu, the palette and help): the cluster is empty.
         if cluster.len() <= 1 {
             if room < CLUSTER_FULL_ROOM && room.saturating_sub(1) >= need {
@@ -2719,7 +2726,7 @@ fn held_cluster(
 }
 
 /// QA-2761 (U8): below [`CLUSTER_FULL_ROOM`] columns a held request's
-/// way on reads `^F fwd · ^D drop` so both keys fit beside `^G go to`.
+/// way on reads `^Space fwd · ^D drop` so both keys fit beside `^G go to`.
 fn held_short_forms(hints: &mut [ShownHint], room: u16) {
     if room >= CLUSTER_FULL_ROOM {
         return;
@@ -3251,6 +3258,12 @@ fn render_body(
             hits.push(rect, HitTarget::Button(Box::new(link)));
         }
         frame.render_widget(Paragraph::new(Span::styled(text, style)).style(bar), rect);
+        // Where the toast is, for its eye-candy effects.
+        hits.note(
+            crate::ui::SCREEN_NOTE,
+            crate::eyecandy::TOAST_SLOT,
+            crate::hit::LayoutNote::Area(rect),
+        );
         return (false, 0);
     }
     let (key_style, verb_style) = if modal {

@@ -141,10 +141,15 @@ messages`.
 | Action | Key | Context | Notes |
 |---|---|---|---|
 | Toggle intercept | `Ctrl+T` | **global** (was `[proxy]`) | A visible state toggle. Its state is in the status bar in every tool, it never acts on a hidden message, and it is the conventional key. Turning it off forwards held messages, edited ones with their edits (as built). |
-| Forward intercepted message | `Ctrl+F` | **global binding, acts only in Proxy** | Outside Proxy the app answers with a toast instead of acting (§9). |
-| Drop intercepted message | `Ctrl+D` | same as Forward | |
+| Forward intercepted message | `Ctrl+Space` (user decision 2026-12-21; was `Ctrl+F`, now Find) | **`[proxy]`, acts only in Proxy › Intercept** | The chord that casts in Recast. In HTTP history the app answers with a toast instead of acting (§9); from another tool Forward is in the palette and toasts the same. |
+| Drop intercepted message | `Ctrl+D` | **global binding, acts only in Proxy** | Outside Proxy the app answers with a toast instead of acting (§9). |
 | Go to Proxy intercept / HTTP history | `Alt+Shift+I` / `Alt+Shift+H` | global | §2 |
 | Forward all, Toggle intercepting responses | (palette, toolbar) | | No default key. |
+
+> **2026-12-21 (user decision):** Forward is `Ctrl+Space` in `[proxy]`
+> and `Ctrl+F` is Find everywhere (`message-views.md` §3). What follows
+> still holds for the scoped effect and for `Ctrl+D`; read `Ctrl+F` below
+> as "Forward's chord".
 
 **Decision 1: global binding, scoped effect.** Ctrl+F and Ctrl+D must
 never forward or drop a message the user cannot see. That rules out the
@@ -175,26 +180,26 @@ this; `Ctrl+Shift+F` is never bound because it collapses to Ctrl+F,
 
 | Pane, state | Hints, highest priority first |
 |---|---|
-| Intercept, message loaded | `^F forward` · `^D drop` · `^R Recast` · `^T intercept` (`M-Up expand` first while a selection exists, `editor.md` §9 #8) |
+| Intercept, message loaded | `^Space forward` · `^D drop` · `^R Recast` · `^T intercept` (`M-Up expand` first while a selection exists, `editor.md` §9 #8) |
 | Intercept, nothing pending | `^T intercept` |
-| Pending, items | `^F forward` · `^D drop` · `Enter edit` · `^T intercept` |
+| Pending, items | `^Space forward` · `^D drop` · `Enter edit` · `^T intercept` |
 | Pending, empty | `^T intercept` |
 
-As built the list is static, so `^F forward · ^D drop` show while nothing
+As built the list is static, so `^Space forward · ^D drop` show while nothing
 is pending, and they are dead (`intercept_off_80x24`). Hints follow state
 via `ToolView::hints()`.
 
-As built at sign-off, 80×24 with `1 pending` shows `^F forward ·
+As built at sign-off, 80×24 with `1 pending` shows `^Space forward ·
 ^P palette`. Rule 4 (2 blank cells) costs `^D drop` there. HTTP history
 at 120 columns loses `^T intercept` and `h highlight` the same way.
 **Decided: keep rule 4, and widen rule 5** (`shell.md` §4, folded into
 A6): the left segment shrinks to `Proxy` before *any* tool hint is
 dropped, not only the first. The focused pane already names itself in
 its thick title, so `› Intercept` is the cheapest thing on the row. With
-that, 80×24 shows `^F forward · ^D drop`. Until then the toolbar's
+that, 80×24 shows `^Space forward · ^D drop`. Until then the toolbar's
 `[ Drop ]` and the palette cover Drop, so this is not a blocker.
 
-Before the fix round, at 80×24 with `3 pending`, only `^F forward` fit.
+Before the fix round, at 80×24 with `3 pending`, only `^Space forward` fit.
 At 60×16, no tool hint fits at all, and the pinned palette hint touches the
 count with a single space (`1 pending ^Sh-P palette`). Two shell rules fix
 this (`shell.md` §4, rules 4 and 5): at least 2 cells before the first
@@ -262,7 +267,7 @@ Fix now:
 7. State-dependent hints per §8 (no `^F`/`^D` when nothing is pending).
    Status bar rules 4 and 5 of `shell.md` §4 (≥ 2-cell gap; shrink
    `Tool › Pane` to `Tool` before dropping the first tool hint). Add a
-   60×16 snapshot with 1 pending that shows `^F forward`.
+   60×16 snapshot with 1 pending that shows `^Space forward`.
 8. Toasts per §9: coalesce intercept toasts (count, no timer restart),
    name the path in Forwarded/Dropped, and use the shorter
    context-menu and response copy. Every toast ≤ 44 cells with kitty
@@ -322,7 +327,7 @@ Implementer deviations, decided:
 
 Fold into later items (in addition to §12 #10–#13, which stay open):
 1. **A6**: `shell.md` §4 rule 5 as widened. Snapshot: intercept at 80×24
-   with 1 pending shows `^F forward · ^D drop`.
+   with 1 pending shows `^Space forward · ^D drop`.
 2. **B3+**: the info line narrows by dropping `· <time>`, then `from
    <client>`, before it cuts the URL. At 60×16 it reads `→ POST
    http://example… · from 127.0.0.1:50001 · 22:13:21`, so the URL, the
@@ -358,3 +363,95 @@ Spec in `websockets.md` §4. The decisions that touch this view:
   The WS part is `text_muted` while the master switch is off. It is the
   only always-visible sign that WebSocket interception is armed and that
   in-scope handshakes lose their compression offer.
+
+
+## 15. Content-Length updated on forward (user request 2026-12-15)
+
+"When holding a request and modifying it, the content length should be
+automatically updated." Built in the engine
+(`hexe_core::intercept::update_forward_length`, the rewrite Recast and
+Ritual use on cast), so the TUI, the palette and any other driver of the
+queue get the same result.
+
+- **When:** forwarding an *edited* held request or response (Forward,
+  Forward all, intercept off with edits) while `[proxy]
+  intercept_update_content_length` is on (the default). An unedited
+  forward is byte-identical; WebSocket messages have no length.
+- **What:** `Content-Length` becomes the edited body's length in bytes
+  (an empty body: `0`; CRLF typed in the body counts two bytes; non-UTF-8
+  bytes count as bytes). Repeated `Content-Length` headers become one.
+- **Left as written:** no `Content-Length` header (none is added, so a
+  GET stays bare; a body typed without one keeps the framing warning);
+  a `Transfer-Encoding` in any spelling (chunked framing, chunk sizes
+  included, is relayed as typed); a response to HEAD or with status 1xx,
+  204 or 304 (its length describes the representation). HTTP/2 messages
+  are updated when they carry the header, never given one.
+- **Held rule:** while it is on and the edit's length is one it fixes,
+  the framing warning is replaced by a note in `info` colour, no `!`:
+  `Content-Length 12 → 16 on forward`. Off, the C5 warning and its fix key
+  come back (`! Content-Length 12 ≠ body 16 · M-K fixes · connection will
+  close`).
+- **Toast:** `Forwarded edited · Content-Length 12 → 16` (Info; the length
+  is the news, the request line does not fit beside it in 44 cells).
+- **Switch:** Settings › Proxy › *Update length on forward*
+  (keyboard and mouse, saved, applies at once) and the palette row *Toggle
+  updating Content-Length on forward* (`proxy.intercept_update_content_length`,
+  unbound, `keybindings.md` §3.11), which flips the engine at once and
+  saves the setting; off for request-smuggling tests.
+
+**Tree schema.** Held's own schema is "Tree schema" at the end of this
+file (ST5). No new node for this switch: the switch is a Settings row
+(a `setting` node of the Settings tree, `Bool`, action `toggle`), the
+palette action has no node of its own, and the rule's note is part of the
+message pane's status text (target-controlled: no, it is HEXE's number).
+
+**Tutorial checklist.** Steps: none (Forward already taught; the note
+explains itself). First-visit tour: none. Tip: none. Practice task: none.
+Last-card row: none.
+
+## Tree schema [ST5, built]
+
+Held on the semantic tree (`docs/arch/semantic-tree.md` §16 WP-T5, D13; builder
+`crates/hexe-tui/src/tools/proxy/intercept_render.rs`, pinned by
+`tree__held__two_held` in `tools/proxy/snapshots/` and the
+`tree__held__<scenario>.txt` captures). The tree drives the drawing (the bar
+from the `Toolbar` node's buttons, the message through the rule and the message
+role, the Pending rows from the `List` node's items), the dispatcher's chain,
+help and palette by node. Keys after `#`, actions in `{}`, `«…»` is
+target-written text (`Origin::Target`). Nothing here is offered to agents.
+
+```text
+Window "HEXE"                                                              #root
+└─ Lens(held) "Held" = "on" | "off"  ctx=proxy                              #held
+   ├─ Toolbar "Held actions"                                                #bar
+   │  ├─ Button "Forward" [disabled with nothing held] {proxy.forward primary}          #forward
+   │  ├─ Button "Drop" [disabled with nothing held] {proxy.drop}                         #drop
+   │  ├─ Button "Forward all" [disabled while off and empty] {proxy.forward_all}         #forward-all
+   │  ├─ Button "Intercept is on" | "Intercept is off" {proxy.intercept_toggle}           #switch
+   │  └─ Button "Responses on" | "Responses off" {proxy.intercept_responses}              #responses
+   ├─ RequestView{editable} | ResponseView "Intercept · request 1 of 3 · edited · …"
+   │     = «GET /login HTTP/1.1 · 312 B» — "! Content-Length 12 ≠ body 15 · …"
+   │     [focusable, focused?, read-only when too large] ctx=editor (once loaded)       #message
+   │  └─ Label "Held message" = «→ GET http://app.test/login · from 127.0.0.1:5 · 12:01:33»   #info
+   └─ List "Pending" count={held, first shown} [focusable, focused while no row is] ctx=list   #pending
+      └─ ListItem "1" = «→ GET http://app.test/login 12:01:33» — "edited"
+            [selected = the message shown, focused while the list has the keys]        #intercept:<id>
+```
+
+- **Keys:** a Pending row is its intercept id, wherever it scrolls; the list
+  holds the rows drawn (the dispatcher's tree: the last frame's rows) and the
+  `Count` of the whole queue.
+- **Mouse:** the buttons' gestures are the targets they were drawn for
+  (release-fired, carrying the item id, the queue generation or the state they
+  set: a release after the queue moved on hits nothing), a layout hint like the
+  bar's colours (Forward accent, Drop danger, the switch warn while on). The bar
+  keeps its own look (one cell between buttons, coloured verbs) until the
+  redesign; the Toolbar role's look (two cells, the default button) would change
+  the screen.
+- **Chain (pinned):** message `editor` (once loaded) → `proxy`; Pending `list`
+  → `proxy`, exactly the pane chain.
+
+**Tutorial checklist (ST5 port).** Steps: none new (the Held steps of the
+Traffic chapter still pass the headless run). First-visit tour: none. Tip:
+none. Practice task: none. Last-card row: none.
+

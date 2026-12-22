@@ -1,5 +1,6 @@
 //! `hexe` binary entry point.
 
+mod a11y;
 mod action;
 mod app;
 mod apprentice;
@@ -14,6 +15,7 @@ mod editor;
 mod engine;
 mod entity_edit;
 mod external_editor;
+mod eyecandy;
 mod glass;
 mod help;
 mod hit;
@@ -43,6 +45,7 @@ mod tree;
 mod tutorial;
 mod ui;
 mod verbs;
+mod watch;
 
 #[cfg(test)]
 mod testkit;
@@ -100,6 +103,15 @@ fn main() -> anyhow::Result<ExitCode> {
         // thread exists (it pins the environment), on its own runtime.
         Ok(Invocation::DocsShots(shots)) => {
             return Ok(docs_shots::run(&shots));
+        }
+        // `hexe ui …`: a client of another HEXE's tree watch; no terminal
+        // setup, no logging.
+        #[cfg(target_os = "linux")]
+        Ok(Invocation::Ui(ui)) => return Ok(watch::client::run(&ui)),
+        #[cfg(not(target_os = "linux"))]
+        Ok(Invocation::Ui(_)) => {
+            eprintln!("hexe ui: the tree watch needs Linux");
+            return Ok(ExitCode::FAILURE);
         }
         Ok(Invocation::Run(opts)) => (opts, None),
         // Read the config first (`[launch] terminal`), then open the window.

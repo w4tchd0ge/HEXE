@@ -2,10 +2,10 @@
 source: crates/hexe-tui/src/tools/recast/method_tests.rs
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
- Recast ▾ 1 POST /login  to https://shop.test:443                               
- [ Cast ]  [ POST ▾ ]                  [ Group… ]  [ Cast Settings ]  [ + New ] 
-─ Request · 136 B ──── brief  raw  hex ─│─ Response ────────────────────────────
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
+ Recast ▾ 1 POST /login  shop.test                                              
+   ▶ Cast ^Space    POST ▾  redirects off  → Ritual     Cast Settings  Tab list 
+─ Request ──────────── brief  raw  hex ─│─ Response ────────────────────────────
   1 POST /login?next=%2F HTTP/1.1       │                                       
   2 Host: shop.test                     │                                       
   3 Content-Type: application/x-www-form│                                       
@@ -24,5 +24,5 @@ expression: app.screen()
                                         │                                       
                                         │                                       
                                         │                                       
-                                        │                                       
+ 136 B │ / find                         │                                       
  Recast › Custom method │ Intercept off

@@ -1,11 +1,10 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/decoded_tests.rs
-assertion_line: 147
 expression: screen
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
  Traffic ▾ ‹ back │ #11 · proxy · 13:46:10 UTC                                  
-─ Request · 275 B ──── brief  raw  hex ─│━ ▸ Response · decoded ≠ wire ━━━ raw ━
+─ Request ──────────── brief  raw  hex ─│━ ▸ Response · decoded ≠ wire ━━━ raw ━
   1 POST /api/v1/cart HTTP/1.1          │  1 HTTP/1.1 201 Created               
   2 Host: 127.0.0.1:9000                │  2 Content-Type: application/json     
   3 User-Agent: Mozilla/5.0 (X11; Linux │  3 Content-Encoding: gzip             
@@ -25,5 +24,5 @@ expression: screen
                                         │                                       
                                         │                                       
                                         │                                       
-                                        │                                       
+ 275 B │ / find                         │ 173 B · 0 ms │ / find                 
  11/20     Decoded view · a view, the stored bytes stay · ^G go to · ^P palette

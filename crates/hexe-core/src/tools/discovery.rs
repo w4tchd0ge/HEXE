@@ -66,6 +66,15 @@ pub enum Discovery {
     Tls(Box<crate::assets::TlsResult>),
     /// What nxc reported about one SMB endpoint (S7).
     Smb(Box<crate::assets::SmbResult>),
+    /// One directory's listing on a remote tree (an SMB share's folder,
+    /// `MAP-SRC`): merged into the remote tree store.
+    RemoteListing(Box<crate::rtree::Filed>),
+    /// The roots a tool listed on one service (NFS exports, the FTP root;
+    /// `MAP-SRC2`): filed as roots of the remote tree.
+    RemoteRoots(Box<crate::rtree::FiledRoots>),
+    /// One file downloaded from a remote tree into the project's evidence
+    /// folder (`MAP-SRC`).
+    Download(Box<crate::rtree::Downloaded>),
     /// Entries of the tool's report that were dropped (L4, QA-176): kept
     /// with the results so a count can say what is missing.
     Dropped {
@@ -171,6 +180,46 @@ mod tests {
     fn serializes_with_kind_tag() {
         let json = serde_json::to_string(&Discovery::Note { text: "x".into() }).unwrap_or_default();
         assert_eq!(json, r#"{"kind":"note","text":"x"}"#);
+    }
+
+    /// MAP-SRC: a listing and a download survive the stored JSON (their
+    /// own fields must not collide with the `kind` tag).
+    #[test]
+    fn remote_listing_and_download_round_trip() {
+        use crate::rtree::{Downloaded, Entry, EntryKind, Filed, Listing, RootKind};
+        let listing = Discovery::RemoteListing(Box::new(Filed {
+            host: "127.0.0.3".into(),
+            port: 445,
+            tree: RootKind::SmbShare,
+            root: "Finance$".into(),
+            listing: Listing {
+                dir: vec!["Backups".into()],
+                tool: "nxc --dir".into(),
+                entries: vec![Entry {
+                    name: "a \"quoted\".bak".into(),
+                    kind: EntryKind::File,
+                    size: Some(u64::MAX),
+                    mtime: Some(-1),
+                }],
+                ..Listing::default()
+            },
+        }));
+        let download = Discovery::Download(Box::new(Downloaded {
+            host: "127.0.0.3".into(),
+            port: 445,
+            tree: RootKind::SmbShare,
+            root: "Finance$".into(),
+            path: vec!["a".into()],
+            identity: None,
+            sha256: "00".repeat(32),
+            len: 1,
+            file: "h/s/a".into(),
+        }));
+        for d in [listing, download] {
+            let json = serde_json::to_string(&d).unwrap();
+            let back: Discovery = serde_json::from_str(&json).unwrap();
+            assert_eq!(back, d, "{json}");
+        }
     }
 
     #[test]

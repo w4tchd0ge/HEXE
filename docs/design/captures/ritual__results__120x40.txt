@@ -1,4 +1,4 @@
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
  Ritual ▾ 1 POST /login?q=abc ↻  +                                                                            3 results
  Positions  Payloads  Options  Results 3                                                 3/6  ⏸ Pause M-P  ■ Cancel M-K
 ━ ▸ Results ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -19,7 +19,7 @@
 
 
 
-─ Request ──────────────────────────────────────────────────│─ Response ────────────────────────────────────────────────
+─ Request ──────────────────────────────── brief  raw  hex ─│─ Response ──────────────────────────── raw  decoded  hex ─
   1 POST /login?q=abc HTTP/1.1                              │  1 HTTP/1.1 200 OK
   2 Host: a.test                                            │  2 Content-Type: text/plain
   3 Cookie: s=1                                             │  3
@@ -36,5 +36,5 @@
                                                             │
                                                             │
                                                             │
-                                                            │
+ 141 B │ / find                                             │ 58 B │ / find
  Ritual › Results │ Intercept off      s sort · ^R recast · M-Right view · F8 mode · ^G go to · ^P palette · Space menu

@@ -2,18 +2,18 @@
 source: crates/hexe-tui/src/tools/target/surface/tests.rs
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
  Map ▾ surface  scope 3  creds   / filter…    in scope hide:404 hide:static   3 
-   Host, service, path   ● in scope · ○ partly                Req Status Sev.   
-             9001  GET                                          1 ▄▄▄▄▄▄       ▀
-         /backup  unseen · ffuf 200                                            ▀
-         /favicon.ico  GET                                      1 ▄▄▄▄▄▄       ▀
-         /login  POST                                           1 ▄▄▄▄▄▄       ▀
-         /search  GET  ?page ?q ?sort                           3 ▄▄▄▄▄▄       ▀
-       ▶ /static  2 files                                       2 ▄▄▄▄▄▄       ▀
-       8080 http  Jetty 11 · not browsed                                       ▀
+ all  • visited 26  ◌ found 2                             ● in scope · ○ partly 
+           • 9001  GET                                         1 4xx           ▀
+       ◌ /backup  found by ffuf 200                                            ▀
+       • /favicon.ico  GET                                     1 4xx           ▀
+       • /login  POST                                          1 3xx           ▀
+       • /search  GET  ?page ?q ?sort                          3 2xx           ▀
+       ▶ /static  2 files                                      2 2xx           ▀
+       http 8080  Jetty 11 · not browsed                                       ▀
  ● ▼ fs01.corp.acme.test  192.0.2.20                                           ▀
-▸      445 smb  Windows Server 2016                                      HIGH  ▀
+▸      smb 445  Windows Server 2016                                      HIGH  ▀
 ─ 445 smb on fs01.corp.acme.test ────────────────────────── service · in scope ─
                                                                                 
                                                                                 

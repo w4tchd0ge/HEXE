@@ -1,6 +1,6 @@
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
  Traffic ▾ proxy ▾       ● assets   47.5k of 50.0k flows │ #50000 · proxy · 13:42:20 UTC
-     #▼ Method Path                       Status  Size   │─ Request · 167 B ────────────────────────── brief  raw  hex ─
+     #▼ Method Path                       Status  Size   │─ Request ────────────────────────────────── brief  raw  hex ─
 ▸ 50000 GET    /search?q=shoes&sort=name&pa… 200  2844  ▀│  1 GET /search?q=shoes&sort=name&page=2 HTTP/1.1
   49999 GET    /account                      200   441  ▀│  2 Host: 127.0.0.1:9000
   49998 GET    /api/v1/orders                200  2299  ▀│  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0
@@ -17,8 +17,8 @@
   49987 GET    /api/v1/users/42              200   266  ▀│
   49986 GET    /search?q=hexe&sort=name&pag… 200  2844  ▀│
   49985 GET    /account                      200   441  ▀│
-  49984 POST   /login                        302   217  ▀│
-  49982 GET    /static/app.js                200  3784  ▀│─ Response · 262 B · 83 ms ─────── raw  decoded  hex  render ─
+  49984 POST   /login                        302   217  ▀│ 167 B │ / find
+  49982 GET    /static/app.js                200  3784  ▀│─ Response ─────────────────────── raw  decoded  hex  render ─
   49981 GET    /                             200   481  ▀│  1 HTTP/1.1 200 OK
   49980 GET    /search?q=shoes&sort=name&pa… 200  2844  ▀│  2 Server: shopd/2.4
   49979 GET    /account                      200   441  ▀│  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
@@ -36,5 +36,5 @@
   49967 GET    /api/v1/users/42              200   266  ▀│
   49966 GET    /search?q=hexe&sort=name&pag… 200  2844  ▀│
   49965 GET    /account                      200   441  ▀│
- assets hides 2500: images, media, CSS, fonts, source m… │
+ assets hides 2500: images, media, CSS, fonts, source m… │ 262 B · 83 ms │ / find
  1/47.5k │ Intercept off           Enter open · ^R recast · M-I ritual · F9 points · ^G go to · ^P palette · Space menu

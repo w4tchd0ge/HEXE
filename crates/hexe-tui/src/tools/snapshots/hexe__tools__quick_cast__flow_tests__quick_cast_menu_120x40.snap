@@ -2,43 +2,43 @@
 source: crates/hexe-tui/src/tools/quick_cast_tests.rs
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
- Recast ▾ 1 GET /  to https://a.test:443                                                                                
- [ Cast ]  [ GET ▾ ]                                                           [ Group… ]  [ Cast Settings ]  [ + New ] 
-─ Request · 38 B ───────────────────────── brief  raw  hex ─│─ Response ────────────────────────────────────────────────
-  1 GET /?q=abc HTTP/1.1                                    │                                                           
-  2 Host: a.tes┏ Quick Cast · 3 bytes: abc → a.test ━━━━━━━━━━━━━━━┓                                                    
-  3            ┃  Saved Casts                                      ┃                                                    
-  4            ┃▸ ↻ Byte range %00–%ff · 256 requests              ┃                                                    
-               ┃  ↻ Byte range 0x00–0xff (raw) · 256 requests      ┃                                                    
-               ┃  ↻ Printable ASCII (0x20–0x7e) · 95 requests      ┃                                                    
-               ┃  ↻ Special characters · 28 requests               ┃                                                    
-               ┃  ↻ Numbers 0–999 · 1,000 requests                 ┃                                                    
-               ┃───────────────────────────────────────────────────┃                                                    
-               ┃    New Cast from file…                            ┃                                                    
-               ┃    New Cast…                                      ┃                                                    
-               ┃    Ask Apprentice…   the engine is still starting ┃                                                    
-               ┃───────────────────────────────────────────────────┃                                                    
-               ┃    Transmute with recipe…                         ┃                                                    
-               ┗ Enter starts at once · scope checked ━━━━━━━━━━━━━┛                                                    
-                                                            │                                                           
-                                                            │                      No response yet                      
-                                                            │            Appears after you send the request             
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+ ← Places                           │ Recast ▾ a.test                                                                   
+                                    │   ▶ Cast ^Space    GET ▾  redirects off  → Ritual    Group…  Cast Settings  + New 
+ / search tabs                      │─ Request ────────────── brief  raw  hex ─│─ Response ─────────────────────────────
+ 1 tab · a.test                     │  1 GET /?q=abc HTTP/1.1                  │                                        
+▸ 1 GET    /?q=abc                  │  2 Host: a.tes┏ Quick Cast · 3 bytes: abc → a.test ━━━━━━━━━━━━━┓                 
+                                    │  3            ┃  Saved Casts                                    ┃                 
+                                    │  4            ┃▸ Byte range %00–%ff · 256 requests              ┃                 
+                                    │               ┃  Byte range 0x00–0xff (raw) · 256 requests      ┃                 
+                                    │               ┃  Printable ASCII (0x20–0x7e) · 95 requests      ┃                 
+                                    │               ┃  Special characters · 28 requests               ┃                 
+                                    │               ┃  Numbers 0–999 · 1,000 requests                 ┃                 
+                                    │               ┃─────────────────────────────────────────────────┃                 
+                                    │               ┃  New Cast from file…                            ┃                 
+                                    │               ┃  New Cast…                                      ┃                 
+                                    │               ┃  Ask Apprentice…   the engine is still starting ┃                 
+                                    │               ┃─────────────────────────────────────────────────┃                 
+                                    │               ┃  Transmute with recipe…                         ┃                 
+                                    │               ┗ Enter starts at once · scope checked ━━━━━━━━━━━┛                 
+                                    │                                          │                                        
+                                    │                                          │             No response yet            
+                                    │                                          │   Appears after you send the request   
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+  Apprentice                      0 │                                          │                                        
+  ○ off                             │ 38 B │ / find                            │                                        
  Recast │ Intercept off                                                      ✓ Sent to Recast #1 · Alt+Shift+R shows it

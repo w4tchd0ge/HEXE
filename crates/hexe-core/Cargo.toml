@@ -93,6 +93,10 @@ aes = "0.8.4"
 sha3 = { version = "0.12.0", default-features = false }
 ripemd = { version = "0.2.0", default-features = false }
 crc32fast = "1.5"
+# Plugin ZIP install (PC11): read-only, stored + deflate (flate2 rust_backend)
+# only; pinned, 9.8+ needs Rust 1.89. Never `extract*`, the stream reader, AES
+# or the legacy decoders (every RUSTSEC entry is there). decisions.md.
+zip = { version = "=9.7.3", default-features = false, features = ["deflate-flate2"] }
 # HMAC over the digest-0.11 hashes (SHA-3 / Keccak through `hmac::SimpleHmac`);
 # 0.12.1 stays in the tree transitively. PBKDF2 on the same line.
 hmac = "0.13.0"

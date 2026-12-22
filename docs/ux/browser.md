@@ -300,6 +300,115 @@ Rows to change: the two `browser_confirm_*` snapshots, a new expanded-state snap
 a test that the group lists exactly the argv's Hexglass flags, and the `browser.md` Surfaces
 text for `Extension` above (loaded: shown as the group; not loaded: the row as before).
 
+## Your extensions (BX-E phase 1, user decision 2026-12-15)
+
+Spec: `docs/design/proposals/playtest-BX-browser-extensions.md` (option A). The user lists
+unpacked extension folders; each project turns its own on; the files are pinned by a hash, and
+HEXE's browser loads them beside Hexglass in its one `--disable-extensions-except` /
+`--load-extension` pair. Nothing is installed from a store and the profile stays managed.
+
+### Settings › Browser › Extensions
+
+Under the Browser settings, after a heading `Extensions` and one muted line
+(`Unpacked extension folders · turned on per project · their traffic goes through HEXE`):
+
+```text
+   Extensions ──────────────────────────────────────
+   Unpacked extension folders · turned on per project · their traffic goes through HEXE
+ ▸ [x] cookie-editor  ! changed · allow again · 1.4.2 · cookies, storage · #3f9a1c0b  /home/u/ext/cookie-editor
+   [x] json-viewer    allowed · 1.4.2 · storage · #3f9a1c0b                         /home/u/ext/json-viewer
+   [ ] vpn-helper     ! refused · asks for proxy                                    /home/u/ext/vpn-helper
+   ! this project turns on dark-reader, which is not in your list
+   [ Allow this project's extensions… ]
+   + add extension
+```
+
+- **The list** is `[browser.extensions]` of `config.toml` (`name = "folder"`, sorted by name),
+  edited like the wordlists (`settings.md` §4.6): `+ add extension` asks a name (1–32 of
+  letters, digits, `-`, `_`), then the folder (Tab completes it, K4); `Enter` on a row edits its
+  folder; `Del` (reset) removes it from the list and turns it off in the project. Every write
+  goes through the J5 writer (undo works).
+- **The box** turns it on or off **for the open project** (`project.toml`
+  `[settings.browser] extensions = [...]`). Turning one on allows its files as they are now on
+  this machine: the box is the consent. Space, `settings.toggle`, `browser.extension.toggle` and
+  a click on `[ ]` do it.
+- **The status**, from the engine's look at the folder (off the UI thread): for a row that is on,
+  first whether this project may load it — `allowed`, `! changed · allow again` (files changed
+  since) or `! not allowed on this machine` (a received or copied project) — then `version ·
+  permissions · #hash8`; the folder follows when the row has room (at 80 columns it does not;
+  the footer and `Enter` show it). The name column is as wide as the longest name (≤ 14 cells
+  under 90 columns, else ≤ 20). A refused
+  folder shows `! refused · <why>` in the warn colour: `asks for proxy` (also `privacy`,
+  `nativeMessaging`, `debugger`, `management`, `certificateProvider`, `enterprise.*`, also as
+  optional permissions), `manifest version 2 · HEXE loads version 3 only`, `its key is
+  Hexglass's`, `folder not found`, `no manifest.json`, `manifest.json does not parse (…)`, too
+  many files, too large, a symlink inside.
+- **`[ Allow this project's extensions… ]`** shows while a row that is on waits; it asks first.
+- A name the project turns on that is not in the list is a warn note.
+
+### The question (changed files, a received project)
+
+`Allow this project's browser extensions?` lists each waiting extension with its status and
+folder, says they run inside HEXE's browser and can read every page it opens, and offers
+`[ Allow ]  [ Not now ]`, **Not now selected**. It comes from Settings' Allow button and from
+the launch: when the plan has waiting extensions this question comes first, with a 600 ms input
+grace; Allow plans the launch again with them, Not now goes on to the normal launch dialog
+without them. Allow records the files' fingerprint (folder path and content hash) in this
+machine's consent store (`<data dir>/trust/consent.toml`, item `browser-ext:<name>`, keyed by
+the project's folder), so a copied or received project asks again here.
+
+### The launch dialog
+
+One row per user extension under the plan rows: `Extension cookie-editor 1.4.2 · cookies,
+storage · allowed on this machine`, or `Extension vpn-helper · not loaded · asks for proxy`, or
+`… · not loaded · changed since you allowed it`. The `[Hexglass … · 3 flags ▸]` token keeps
+folding Hexglass's own flags (the shared pair, whose list now also names the user extensions'
+copies); the user extensions are read from their own rows.
+
+### The `ext n` chip
+
+While HEXE's browser runs with user extensions loaded, the top bar shows `ext n` in the warn
+colour; a click (or the tree's `browser.extensions.open` on its Button node) opens the list.
+
+### Actions (all unbound; suggestions in `keybindings.md` §3.11)
+
+| id | what |
+|---|---|
+| `browser.extensions.open` | Settings › Browser, on the list |
+| `browser.extension.add` | `+ add extension` |
+| `browser.extension.toggle` | on/off for this project (the selected row) |
+| `browser.extension.approve` | the question for waiting extensions |
+| `browser.extension.remove` | remove the selected row |
+| `mouse.browser_extension_toggle` | the box (mouse only) |
+
+None is on the agent surface (`AgentExposure::Never`): each changes what code the browser loads.
+
+### Tree schema (rule 10)
+
+Settings is still an Opaque view; once it is ported the list is:
+
+```text
+Section "Extensions"                                             #settings/browser/extensions
+├─ Paragraph about                                               …/about
+├─ Row "<name>" state(on, allowed|changed|new|refused) ×n        …/ext/<name>
+│    text: name, version, permissions, refusal — Origin::Untrusted
+│          (the folder's manifest.json and the project's list are someone else's)
+│    actions: browser.extension.toggle (primary), settings.edit (folder),
+│             browser.extension.remove — all AgentExposure::Never
+│  └─ Toggle "[x]" {mouse.browser_extension_toggle}              …/ext/<name>/box
+├─ Alert "this project turns on <name>…" ×n (unlisted)           …/unlisted/<n>
+├─ Button "Allow this project's extensions…" {browser.extension.approve}  …/allow
+└─ Button "+ add extension" {settings.button add-extension}      …/add
+Stats bar Button "ext n" {browser.extensions.open}               #shell/stats/ext
+Dialog "Allow this project's browser extensions?" [modal]        (Confirm: Allow / Not now)
+```
+
+### Not yet (BX-E phases 2 and 3)
+
+The `ext:<name>` Traffic source tag, the landing page's list of loaded extensions, `.crx`
+import. Chrome (Google's build) ignores `--load-extension`: user extensions are shown there as
+`unavailable on Chrome`.
+
 ## Not yet (follow-ups)
 
 - A proxy-status chip for the second listener; a `listener:browser` Logger
@@ -318,4 +427,5 @@ text for `Extension` above (loaded: shown as the group; not loaded: the row as b
 - Last card/help: browser.launch — opens HEXE's own browser through its own listener, after the confirm dialog (never a hard-coded key; it has no chord of its own: the last card's button, the navigation menu row `HEXE's browser` (letter `v`, provisional, `keybindings.md` §3.11) and the palette reach it)
 - Pages (D1/D2/D3): none — the block, error, landing and search pages are drawn inside the browser, not in the TUI; they carry their own instructions (`What you can do`) and no key, anchor or action of HEXE's, so no step, tour, tip or last-card row applies. The existing out-of-scope live tip and practice task above already lead to Add to scope
 - Hexglass (BX2): none · the `Extension` line is a plain text row of the confirm dialog (no key, button, anchor or action of its own), and the popup inside the browser (`connecting…` until the first result, then `connected · <project>` or `not connected · <reason>` with a muted hint `Open it from HEXE: navigation menu › HEXE's browser, or Open HEXE's browser… in the command palette`, and `Ping HEXE`) is drawn by the browser, not the TUI, so it has no tutorial step, tour, tip or last-card row. The HEXE menu and its shortcuts (BX3, `docs/ux/hexglass.md`) bring their own tutorial checklist
+- User extensions (BX-E): Main tutorial none · First visit none · Live tip **built**: the first launch with user extensions loaded → "Your extensions' traffic goes through HEXE too · {browser.extensions.open}" (shortened from the proposal's line to fit 80 columns; `tips.toml` `browser-extensions`, moment `browser-extensions` from `BrowserNotice::Started { extensions > 0 }`; `live_tests.rs` `a_launch_with_user_extensions_brings_the_extension_tip`) · Practice none · Last card/help: `browser.extensions.open` — lists the extensions HEXE's browser loads (palette; no chord)
 - Data and test:  **owed** (QA-1938): no "HEXE's browser is running" moment or "host in scope" practice check exists in the tutorial data yet, so the Tools tour, the refusal tip and the practice task are not built; the example project should open on the demo shop's address (`PlanInput::start_url` exists, not wired)

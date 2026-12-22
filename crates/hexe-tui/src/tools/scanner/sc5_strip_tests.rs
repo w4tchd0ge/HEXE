@@ -54,12 +54,14 @@ fn row(id: i64, status: u16, body: &str, step: Option<&str>) -> HistoryRecord {
         origin_ref: step.map(|s| format!("scan:1/check:x/step:{s}")),
         session_id: None,
         listener_port: None,
+        rewritten_by: None,
     };
     let resp = format!("HTTP/1.1 {status} X\r\n\r\n{body}");
     HistoryRecord {
         summary,
         request: HttpMessage::request(b"GET /search?q=x HTTP/1.1\r\n\r\n".to_vec()),
         response: Some(HttpMessage::response(resp.into_bytes())),
+        request_original: None,
     }
 }
 
@@ -187,9 +189,10 @@ fn the_strip_stops_and_diff_are_clickable() {
         )
     })
     .unwrap_or_else(|e| panic!("{e}"));
+    // ST5: the stops are placed as their nodes; the pointer meets their
+    // presses (the lowered map).
     let targets: Vec<Action> = hits
-        .regions()
-        .iter()
+        .lowered()
         .filter_map(|(_, t)| match t {
             HitTarget::Button(a) => Some((**a).clone()),
             _ => None,

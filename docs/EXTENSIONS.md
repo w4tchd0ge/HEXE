@@ -11,7 +11,7 @@
 > scanner **Detector** and active-check surfaces are *reserved* (metadata
 > defined, engine post-launch). Sections below mark what is **built** versus
 > **reserved/not yet implemented**. The boundary is versioned ([`ApiVersion`],
-> current `1.7`) and meant to stay small and additive.
+> current `1.9`) and meant to stay small and additive.
 
 ## The Extensions tab (I2)
 
@@ -84,6 +84,64 @@ hashed, never on the UI thread) at start, when Extensions is shown, after
 `extensions.load` loads the samples, the scripts and every directory plugin
 that asks for nothing or whose answer for its current files is on record; one
 that still asks waits for you to enable it.
+
+## Installing from a ZIP archive (PC11)
+
+> **Engine built; the Extensions action (`Install from ZIP…`) waits for the
+> semantic-tree redesign (ST5).** Until then the engine call is
+> `EngineHandle::plugins().install_zip(path, overwrite)`
+> (`hexe_core::plugin::install`).
+
+A directory plugin can be installed from a `.zip` file. Installing only
+**puts files in the plugins folder**: it runs no plugin code, grants
+nothing and loads nothing. The new folder is exactly like one copied in by
+hand, so it lists `UNLOADED`, and enabling it opens the consent dialog
+when it asks for anything. Autoload is never turned on by an install.
+
+**Layout.** `plugin.toml` at the top of the archive, or inside one folder
+that holds everything (`acme-oast/plugin.toml`, the usual result of
+zipping a folder). A macOS `__MACOSX/` folder is left out. The plugin is
+installed as `<config>/plugins/<id>`, named by its manifest's id, or into
+the folder that already holds that id.
+
+**What is refused** (the reason names the entry, escaped):
+
+- a path that is absolute, holds `..`, `.`, an empty part or `\`, is not
+  printable ASCII, holds `< > : " | ? *`, has a part that starts with a space
+  or ends with `.` or a space, uses a Windows device name (`con`, `nul.txt`,
+  `com1`) or is more than 8 folders deep;
+- two entries naming one path, also when they differ only in case, and a
+  file that is also a folder;
+- a symlink, FIFO, device or socket entry (nothing but files and folders
+  is ever created);
+- an encrypted entry, or any compression but stored and deflate;
+- an archive over 5 MiB or with more than 256 entries; an entry or all of
+  them together over 4 MiB **as inflated** (headers are not trusted), an
+  entry over 64 KiB that inflates more than 200 times, an entry whose size
+  or CRC does not match its header;
+- anything the plugin folder rules refuse ([Manifest](#manifest): the
+  manifest, the entry, 64 files, 64 folders), checked on the archive's
+  files **before anything is written**.
+
+**Where it is written.** The files go into a fresh staging folder next to
+the plugins folder (`<config>/.plugin-install/`, never inside it, so no
+scan sees a half-written plugin), are read back and hashed, and the folder
+is renamed into place. Any failure removes the staging folder: a refused
+or failed install leaves no trace.
+
+**Reinstalling.** A plugin that is already installed (its id, or a folder
+of that name, even a file or a symlink) is replaced only when the caller
+says `overwrite`; otherwise the install is refused (`acme.oast: folder
+acme.oast is already there`). On a replace the two folders are swapped in
+one step where the system can (Linux), else the old folder is moved aside
+and put back if the new one cannot be moved in. A plugin loaded from the
+replaced folder is then **unloaded** (every `Registration` dropped): it ran
+from the bytes it was loaded with, never from the new files, and a failed
+install leaves it running. A symlinked plugins folder is staged beside its
+target; staging leftovers of a crashed run (over an hour old) are removed
+by the next install. The new files hash
+differently, so their grants and autoload start over: enabling asks again.
+Replacing a plugin with identical files keeps its answer.
 
 ## Manifest
 
@@ -318,7 +376,7 @@ takes down the app. A misbehaving plugin disables its failing hook, not the
 workbench.
 
 **Versioning.** The boundary carries an `ApiVersion` (`plugin::API_VERSION`,
-currently **`1.7`**) that is **independent of the crate semver** — it is bumped
+currently **`1.9`**) that is **independent of the crate semver** — it is bumped
 only when the boundary types change (major on a breaking change, minor on an
 additive one). **1.3** (SC2) added `PassiveCheck::observe` (a defaulted method:
 a plugin that only implements `inspect` has each finding filed as a firm hit,
@@ -335,10 +393,22 @@ letting it misbehave later. The same check runs per surface in the registry.
 `.rhai` script cannot declare an API and is treated as **1.2**.
 **1.7** (PC7) added [Oracle providers](#oracle-providers)
 (`Registrar::oracle_provider`, Rhai `oracle_*`) and the host-performed fetch.
+**1.8** (PC10) added [plugin tools](#plugin-tools) (`Registrar::tool`, Rhai
+`tools()` and `tool_run(id, input, args)`): additive, so a 1.0 to 1.7 plugin
+loads and behaves as before.
+**1.9** (ST6) added the view kit's `Rows` pane (`PaneKind::Rows`,
+`PaneModel::Rows(RowsPane)`, `RowDecl`: rows with your key, an entity ref and
+row actions) and the row events `RowSelect`, `RowActivate` and `RowInvoke`,
+sent only about a `Rows` pane; Rhai `kind: "rows"` and event kinds
+`row_select`, `row_activate`, `row_invoke` (see `docs/PLUGIN_VIEWS.md`).
+Additive: a 1.0 to 1.8 plugin loads and behaves as before, and a process
+plugin's answers are read by the same Rhai readers.
 
 **Compatibility corpus.** The plugins that loaded at API 1.2 are kept frozen in
 `crates/hexe-core/tests/plugin_corpus/` with pins of what they register and how
-their views look; every later minor of major 1 must pass them unedited.
+their views look; every later minor of major 1 must pass them unedited. Later
+entries are added beside them and frozen the same way (`rows-v2.rhai`,
+`limits-v2.rhai`: API 1.9, the `Rows` pane).
 
 **Budgets (Rhai).** Every Rhai hook runs under a `rhai_bridge::Budget`:
 `max_operations` (deterministic op cap), `max_time` (a wall-clock deadline
@@ -365,6 +435,7 @@ surface is available to native plugins).
 | Settings section (`SettingsSection`) | **built (PC2, core)** | `settings` / `setting` / `on_settings_changed` | One section of typed fields per plugin; hexe draws, validates and stores them, the plugin reads the values. See [Settings](#settings). |
 | Storage (`PluginStore`) | **built (PC2, core)** | `store_get` / `store_set` | A small JSON store per plugin, for the project or for the user, that survives reload and restart. See [Storage](#storage). |
 | Global command (`CommandProvider`) | **built (PC3)** | `commands` / `run_command` | Actions the user runs from the palette, the Space menu, Extensions or a key they bind; never bound or run by hexe. See [Commands](#commands). |
+| Plugin tool (`ToolProvider`) | **built (PC10, engine)** | `tools` / `tool_run` | Isolated pure-data computation an explicit engine caller runs as a job: lines stream into job scrollback, findings become drafts. No external process, capability, hidden state or auto-run; scope policy is mandatory. See [Plugin tools](#plugin-tools). |
 | Custom editor | **not yet specified** | — | Named in the design; no trait yet. |
 
 The built surfaces live in `hexe_core::plugin::surface`; the reserved scanner
@@ -386,7 +457,10 @@ A Rhai script implements a surface by defining a function; it registers the
 matching surface automatically. Each hook runs in a fresh sandboxed engine under
 the operation/time/size `Budget`; a hook that exceeds its budget, errors or
 returns the wrong shape faults (and so disables) only that plugin. All output is
-bounded and malformed entries are skipped, never faked.
+bounded and malformed entries are skipped, never faked. The PC10 `tools()` and
+`tool_run(id, input, args)` functions are the strict purity exception to the
+other hooks' settings/store/state API: they receive an empty scope and no hidden
+links or view callbacks, so every value must be explicit in `input` or `args`.
 
 | Function | Surface | Returns |
 |---|---|---|
@@ -397,6 +471,7 @@ bounded and malformed entries are skipped, never faked.
 | `detect(req)` | insertion detector | array of point maps `#{ start, end, context, name? }` (≤ 1024) |
 | `views()` with `view(id)` and optionally `on_view_event(id, ev)` | view (a tab) | view maps, a model map, a response map: see [PLUGIN_VIEWS.md](PLUGIN_VIEWS.md#a-rhai-example) |
 | `settings()` and optionally `on_settings_changed(keys)` | settings section | a section map `#{ title, fields }`: see [Settings](#settings) |
+| `tools()` with `tool_run(id, input, args)` | plugin tool | `[ #{ id, title, hint, input, args } ]` and `#{ lines: [...], findings: [...] }`: see [Plugin tools](#plugin-tools) |
 
 - **Message map** (`msg` / `req` / `resp`): `method`, `path`, `status`,
   `headers` (lower-cased, first wins), `body` (lossy, size-capped). A `detect`'s
@@ -1191,3 +1266,123 @@ provider when it comes back, and never on another backend.
 *Not yet:* the `fetch` view effect with `on_fetch(id, response)` for a
 plugin's own views (§6.10 (b), first sentence) and native providers (a native
 plugin is granted no `oracle.provider`); process providers come with PC8.
+
+## Plugin tools
+
+*Built (PC10, plugin API 1.8, engine surface only; design
+`docs/arch/plugin-contributions.md` §6.12; the Jobs tab rows are a follow-up).*
+A plugin can declare **tools**: pure sandboxed computation the user runs as a
+job — a job kind that calls into the plugin on a worker thread instead of
+spawning a process. Example: `docs/examples/plugins/host-permutator/`.
+
+**Why no external binaries.** A plugin never declares an external binary or its
+process arguments and never routes process execution through consent — not even
+behind a capability. `ToolDecl.args` are different: they are validated data
+passed explicitly to the pure function, never command-line arguments. External
+tools remain `config.toml`-only (`[tools.<id>]`), where the user reads and vets
+the command line. PC7's host-performed fetch is HTTP-only to granted hosts and
+does not change this trust class; it is not wired into tools in v1.
+There is **no capability** for tools in v1 either: the Rhai sandbox is the
+security boundary, exactly as for Transmuter operations (TX-T10) — no process,
+network or file access, and the op/time/memory budgets apply.
+
+**The contract.** `fn tools()` declares, `fn tool_run(id, input, args)` runs:
+
+```text
+fn tools()                   -> [ #{ id, title, hint, input, args: [ <field map> ] } ]
+fn tool_run(id, input, args) -> #{ lines: [ … ], findings: [ … ] }
+```
+
+- `id` is `[a-z0-9_]{1,32}`; `title` (≤ 32) and `hint` (≤ 80) are cleaned and
+  cut, never refused for length. `input` is `"hosts"`, `"exchanges"`,
+  `"selection"` or `"none"` (default `"none"`); `args` are field maps in the
+  same shape `settings()` uses. An absent optional string field takes its
+  default; a present non-string `id`, `title`, `hint` or `input` refuses that
+  entry with `BadArg`, while valid siblings stand. Caps: **8 tools a plugin,
+  64 in all**; a tool over a cap, with a bad or duplicate id or a bad argument
+  spec is **refused** with its reason (the plugin still loads; Extensions
+  lists it). Title clashes reserve the suffix before truncation and always
+  finish with a unique title of at most 32 characters.
+- `input` reaches the script shaped by the declaration: `#{ hosts: […] }`,
+  `#{ exchanges: […] }`, `#{ text }` for `"selection"`, `#{}` for `"none"`.
+  `args` is a map of field values.
+- **Hexe mediates all input.** The single public registry dispatch requires a
+  `TargetPolicy`; `PluginToolRequest::new` defaults to `AlwaysConfirm`, never
+  `AlwaysAllow`. Only `Allowed` hosts reach the provider, input is shaped to
+  the declaration, and an all-dropped nonempty host set is refused before
+  dispatch. Mixed input reports the dropped hosts. `AlwaysAllow` is only an
+  explicit trusted-automation/test choice. Arguments are validated against the
+  declared fields before the script sees them, and a missing non-required
+  argument is filled with its default. A plugin never reads history directly.
+- **Strictly pure data functions.** Both functions run in a fresh sandbox with
+  an empty scope and no `setting`, `setting_secret`, store, `state_get` /
+  `state_set`, linked view notifier or other callback. A hidden call is an
+  error, not a read or write. Every required value is explicit in `input` or
+  `args` (manifest settings are not implicit tool input), so PC8 can mirror
+  the functions one to one as newline-delimited JSON-RPC params/results.
+- **Never auto-runs.** Every run is one explicit user action (rule 9); nothing
+  in the engine starts a tool by itself.
+- **Output.** Lines are cut to ≤ 4096 lines and ≤ 512 bytes a line (character
+  boundary cuts), then stream through the jobs redaction path into a bounded
+  scrollback; findings become **drafts** — the user's to promote, never stored
+  and never filed into the Map in v1 (`JobImport::Filed` is for external
+  tools). A non-map result or present non-array `lines`/`findings` field is an
+  outer-shape fault. Within those arrays, non-string lines and finding
+  elements that are not maps with a string `title` are skipped; valid siblings
+  survive. Optional finding fields keep the shared Rhai readers' defaults.
+- **Declaration accounting and lifecycle.** The entire Rhai-bounded
+  declaration array is processed; malformed early entries cannot hide a valid
+  tail. Each registration generation owns a refusal log bounded at 64 rows and
+  its counted `RefusalOverflow(count)` accounting, rather than sharing old
+  counts with another generation. Live simultaneous handles keep independent
+  rows; direct handle drop destroys exactly its own generation. Each host
+  ticket has one shared result payload and a one-shot run claim behind
+  `Pending → Accepted | Cancelled` validity. `PluginHost::finish` accepts only
+  a result whose ticket, plugin, registry and shared origin match the current
+  pending entry; mismatched pairs are rejected without taking the payload or
+  cancelling the result generation. Only acceptance permits loaded-disabled
+  suspension, and accepted validity is terminal for stale-result drops. The
+  first pending/owner result cancels only its own cohort on abandonment;
+  duplicate run handles are non-owning on drop. Unload cancels pending tickets
+  before late runs. Cancelled runs skip access creation and tool storage;
+  every owned slot, refusal and overflow log is destroyed. Ticketed access
+  ownership prevents an older cancellation from erasing a newer generation's
+  record, and an access preset alone never resurrects rows.
+- **Faults.** A script error, a budget overrun or a wrong **outer** result
+  shape in `tool_run` panics inside containment: the plugin is FAULTED (surface
+  `tool`) and only that plugin is disabled, like `run_command`. A script that
+  defines `tools()` but not `tool_run(id, input, args)` fails to load with a
+  clear reason; `tools()` returning a non-array fails the load; malformed
+  entries are refused with reasons while valid entries stand.
+
+**Native.**
+
+```rust
+use hexe_core::plugin::{ToolDecl, ToolInput, ToolInputData, ToolArgs, ToolOutput, ToolProvider};
+
+struct Permutate;
+impl ToolProvider for Permutate {
+    fn tools(&self) -> Vec<ToolDecl> {
+        vec![ToolDecl::new("permute", "Permute subdomains").input(ToolInput::Hosts)]
+    }
+    fn run(&self, id: &str, input: &ToolInputData, args: &ToolArgs) -> ToolOutput {
+        ToolOutput { lines: input.hosts.clone(), findings: Vec::new() }
+    }
+}
+// in Plugin::register:
+registrar.tool(std::sync::Arc::new(Permutate))?;
+```
+
+**The engine surface.** `PluginRegistry::{register_tool, tools, tool_refusals,
+run_tool}` and `Registrar::tool` follow `command.rs` (registry-with-handles:
+unload drops them; a disabled plugin's tools are gone). `run_tool` takes a
+mandatory scope policy and is the single provider-dispatch choke point. The
+jobs bridge is `hexe_core::jobs::PluginToolJob::start(registry, request)`:
+an explicit engine caller first builds `PluginToolRequest`, supplies input,
+validated-data args and a policy, then starts one run for the user's action.
+The worker uses that same scoped dispatch and returns a handle whose `output()`
+pages the redacted scrollback and whose `wait()` returns the lines, finding
+drafts, dropped hosts and any refusal or fault. No process is spawned and no
+shell is involved. **PC10 has no Jobs-tab row or Action**; the example is
+engine-only and does not imply one exists. The JSON-RPC mirror and Jobs-tab
+integration remain separate follow-ups.

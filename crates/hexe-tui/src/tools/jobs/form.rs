@@ -128,8 +128,11 @@ pub struct RunForm {
     pub tools: Vec<FormTool>,
     /// The target.
     pub target: LineInput,
-    /// The wordlist path (ffuf).
+    /// The wordlist path (ffuf): a `Field(Path)`.
     pub wordlist: LineInput,
+    /// The wordlist's Tab completion (rule 12: the path field's, the
+    /// kit's).
+    pub wordlist_complete: crate::ui::kit::form::PathComplete,
     /// subfinder's `All sources (slower)` (`-all`); on by default (B5).
     pub all_sources: bool,
     /// Focused part.
@@ -160,6 +163,7 @@ impl RunForm {
             tools,
             target: LineInput::selected(target),
             wordlist: LineInput::new(wordlist),
+            wordlist_complete: Default::default(),
             all_sources: true,
             focus: FormFocus::Target,
             error: None,
@@ -327,6 +331,9 @@ impl RunForm {
             InputOutcome::Cancel => FormOutcome::Cancel,
             InputOutcome::Edited => {
                 self.error = None;
+                if self.focus == FormFocus::Wordlist {
+                    self.wordlist_complete.edited();
+                }
                 FormOutcome::Edited
             }
             InputOutcome::Ignored => FormOutcome::Ignored,

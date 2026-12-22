@@ -38,6 +38,7 @@ mod render;
 mod suggest;
 #[cfg(test)]
 mod tests;
+pub(crate) mod tree;
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -199,6 +200,12 @@ pub trait RecipeApi {
     /// Runs a Magic search off the UI thread
     /// ([`EngineNotice::MagicSuggested`]; cancelled by `recipe_cancel`).
     fn recipe_magic(&self, job: MagicJob) -> RequestId;
+    /// Asks for the completion of the typed path `typed`, off the UI
+    /// thread (a Path argument's Tab, rule 12); answered by
+    /// [`EngineNotice::Assets`]. `None`: nothing can complete it.
+    fn complete_path(&self, _typed: String) -> Option<RequestId> {
+        None
+    }
 }
 
 impl RecipeApi for EngineHandle {
@@ -216,6 +223,10 @@ impl RecipeApi for EngineHandle {
 
     fn recipe_library(&self, op: LibraryOp) -> RequestId {
         EngineHandle::recipe_library(self, op)
+    }
+
+    fn complete_path(&self, typed: String) -> Option<RequestId> {
+        Some(self.assets().complete(typed))
     }
 }
 
@@ -346,6 +357,9 @@ struct Form_ {
     focused: bool,
     /// The focused field's text while it is a text-like field.
     input: Option<LineInput>,
+    /// The focused path field's Tab completion (rule 12); reset with each
+    /// field session.
+    complete: crate::ui::kit::form::PathComplete,
     /// The field's wire value when its session began (revert).
     before: Option<Value>,
     /// The undo entry pushed for this session, if any.
@@ -604,6 +618,12 @@ impl RecipeView {
     #[cfg(test)]
     pub fn expanded(&self) -> Option<usize> {
         self.form.as_ref().map(|f| f.step)
+    }
+
+    /// The focused field of the expanded form.
+    #[cfg(test)]
+    pub fn expanded_field(&self) -> Option<usize> {
+        self.form.as_ref().map(|f| f.field)
     }
 
     /// The problems of the last build.
@@ -1361,6 +1381,7 @@ impl RecipeView {
             field: first.min(fields.len() - 1),
             focused: true,
             input: None,
+            complete: crate::ui::kit::form::PathComplete::default(),
             before: None,
             pushed: None,
             masked: false,
@@ -1428,6 +1449,7 @@ impl RecipeView {
                     LineInput::new(&t)
                 }
             });
+            f.complete = crate::ui::kit::form::PathComplete::default();
             f.before = value;
             f.pushed = None;
             f.masked = masked;
@@ -1599,6 +1621,31 @@ impl RecipeView {
         let Some(spec) = self.field_spec(f.step, f.field) else {
             return false;
         };
+        // Rule 12: a path argument is a `Field(Path)`, so Tab completes it
+        // like every other path field (QA-3069); with nothing to complete
+        // (an empty field, no engine, or the last answer changed nothing)
+        // Tab moves on as in any other field.
+        if matches!(spec.kind, ArgKind::Path { .. })
+            && crate::dispatch::completes(&crate::ui::roles::field::PATH, action)
+        {
+            let text = f
+                .input
+                .as_ref()
+                .map(|i| i.text().to_owned())
+                .unwrap_or_default();
+            let engine = api_of(cx);
+            let asked = match self.form.as_mut() {
+                Some(form) => form
+                    .complete
+                    .ask(&text, |t| engine.as_ref().and_then(|a| a.complete_path(t))),
+                None => false,
+            };
+            if asked {
+                return true;
+            }
+            self.next_field(1);
+            return true;
+        }
         let key = match action {
             Action::Key(c) => Some((c.key, c.mods)),
             _ => None,
@@ -4079,6 +4126,20 @@ impl RecipeView {
             EngineNotice::MagicSuggested { request, result } => {
                 self.on_suggested(*request, result);
             }
+            // A path argument's Tab completion (a stale answer is dropped).
+            EngineNotice::Assets { request, result } => {
+                let mut changed = None;
+                if let Some(f) = self.form.as_mut() {
+                    if let Some(i) = f.input.as_mut() {
+                        changed = f.complete.on_notice(*request, result, i);
+                    }
+                }
+                if changed == Some(true) {
+                    // The completed text is the field's text now: write it
+                    // as the value, as a typed edit would.
+                    self.field_text_changed(cx);
+                }
+            }
             _ => {}
         }
     }
@@ -4107,6 +4168,7 @@ impl RecipeView {
             field: f.field,
             focused: f.focused,
             input: f.input.as_ref(),
+            complete: Some(&f.complete),
             note: f.note.as_deref(),
             masked: f.masked,
             revealed: self.revealed,
@@ -4161,6 +4223,8 @@ pub(super) struct FormView<'a> {
     pub field: usize,
     pub focused: bool,
     pub input: Option<&'a LineInput>,
+    /// The focused field's Tab completion (a path field's, rule 12).
+    pub complete: Option<&'a crate::ui::kit::form::PathComplete>,
     pub note: Option<&'a str>,
     pub masked: bool,
     pub revealed: bool,

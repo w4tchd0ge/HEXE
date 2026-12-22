@@ -19,9 +19,9 @@ use ratatui::layout::Rect;
 use ratatui::Frame;
 
 use super::actions::{LoggerCmd, SourceChip};
-use super::{Input, Logger, LOG, PANES, REQUEST, RESPONSE, SLOT_ROWS};
+use super::{Input, Logger, LOG, PANES, REQUEST, RESPONSE};
 use crate::action::Action;
-use crate::hit::{HitMap, HitTarget, LayoutNote};
+use crate::hit::HitMap;
 use crate::keymap::Context;
 use crate::shell::context_line::{
     Badge, BadgeKind, ChipLabel, ContextLine, Count, Field, FilterSlot, QuickChip,
@@ -30,10 +30,9 @@ use crate::shell::lens::{Lens, LensView};
 use crate::tools::proxy::actions::{FilterToggle, HistoryAction, StatusClass};
 use crate::tools::proxy::columns;
 use crate::tools::proxy::filter::HistoryFilter;
-use crate::tools::proxy::render::{chip_label, empty_state, truncation_caveat};
-use crate::tools::proxy::Proxy;
+use crate::tools::proxy::render::chip_label;
 use crate::tools::tab::TabId;
-use crate::tools::{border, fill_marked, Filled, RenderCx, ToolView};
+use crate::tools::{fill_marked, Filled, RenderCx, ToolView};
 
 /// A filter-bar chip.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -128,8 +127,9 @@ pub fn render(
     render_lens(l, index, area, frame, hits, cx);
 }
 
-/// The lens Logger (U4): the log over the whole body, the peek under it
-/// when open, or an opened exchange's request │ response.
+/// The lens Logger (U4, ST5): the log over the whole body, the peek under
+/// it when open, or an opened exchange's request │ response, all from the
+/// Traffic tree ([`crate::tools::traffic_view`]).
 fn render_lens(
     l: &Logger,
     index: TabId,
@@ -138,266 +138,28 @@ fn render_lens(
     hits: &mut HitMap,
     cx: &RenderCx,
 ) {
-    hits.note(index, super::SLOT_BODY, LayoutNote::Area(area));
-    let r = l.lens_rects_at(area, cx.level);
-    for (pane, rect) in [(LOG, r.list), (REQUEST, r.request), (RESPONSE, r.response)] {
-        if rect.area() > 0 {
-            hits.push(rect, HitTarget::Pane { tool: index, pane });
-        }
-    }
-    let gutters = crate::tools::peek::lens_gutters(&r, area);
-    crate::tools::note_gutters(hits, index, area, &gutters);
-    crate::tools::peek::note_columns(hits, index, &r, area, l.traffic.exchange);
-    // E3: the layout's tree (rule 10) and its nodes in the layout map.
-    let shows = |pane: usize| cx.show_focus && l.panes.focus() == pane;
-    let tree = crate::tools::traffic_layout::build(
-        &l.traffic,
-        &r,
-        &crate::tools::traffic_layout::TreeCx {
-            view: "all",
-            context: crate::keymap::Context::Logger,
-            list_focused: shows(LOG),
-            exchange_focused: shows(REQUEST) || shows(RESPONSE),
-        },
-    );
-    crate::tools::traffic_layout::place(hits, &tree.ids, &r, &gutters);
-    if r.list.area() > 0 {
-        render_log(l, index, r.list, frame, hits, cx);
-    }
-    if let Some(lower) = r.below.filter(|_| !l.traffic.exchange) {
-        // E3: the pair under the log, request │ response (stacked when
-        // narrow), focusable like the exchange column.
-        hits.note(index, super::SLOT_PREVIEW, LayoutNote::Area(lower));
-        render_message_lens(l, index, REQUEST, r.request, frame, hits, cx);
-        render_message_lens(l, index, RESPONSE, r.response, frame, hits, cx);
-        crate::shell::draw_separator(frame.buffer_mut(), r.request, r.response, cx.theme);
-        return;
-    }
-    if l.traffic.exchange {
-        render_message_lens(l, index, REQUEST, r.request, frame, hits, cx);
-        render_message_lens(l, index, RESPONSE, r.response, frame, hits, cx);
-        crate::shell::draw_separator(frame.buffer_mut(), r.request, r.response, cx.theme);
-        return;
-    }
-    if let Some(col) = r.column {
-        // U5: the exchange column, request above response (L4).
-        hits.note(index, super::SLOT_PREVIEW, LayoutNote::Area(col));
-        render_message_lens(l, index, REQUEST, r.request, frame, hits, cx);
-        render_message_lens(l, index, RESPONSE, r.response, frame, hits, cx);
-        crate::shell::draw_separator(frame.buffer_mut(), r.list, col, cx.theme);
-        return;
-    }
-    let Some(rect) = r.peek else { return };
-    let subject = l.loaded.as_ref().map(|x| crate::tools::peek::Subject {
-        summary: &x.record.summary,
-        request: &x.request,
-        response: x.response.as_ref(),
-        now: cx.now,
-    });
-    let empty: Vec<String> = match l.table.selected_id() {
-        None => vec!["No request selected".to_owned()],
-        Some(id) if l.load_error.as_ref().is_some_and(|(e, _)| *e == id) => vec![
-            format!("Cannot show {id}"),
-            columns::clean(l.load_error.as_ref().map_or("", |(_, e)| e.as_str())),
-        ],
-        Some(id) => vec![format!("Loading {id}…")],
+    let rects = l.lens_rects_at(area, cx.level);
+    let src = l.traffic_src(index);
+    let chain = l.pane_chain(LOG);
+    let t = &l.table;
+    // Nothing logged yet (or cleared, or paused): the teaching lines.
+    let onboarding = (l.log_empty() && l.input.is_none()).then(|| empty_lines(l, &chain, cx));
+    let field = match &l.input {
+        Some(Input::Filter(f)) => Some(f),
+        _ => None,
     };
-    let drawn = crate::tools::peek::render(
-        &l.traffic.peek,
-        subject,
-        &empty,
-        &l.traffic.fold,
-        index,
-        rect,
-        frame,
-        hits,
-        cx.theme,
-    );
-    if let Some(v) = drawn.request {
-        hits.note(index, REQUEST, LayoutNote::Editor(v));
-    }
-    if let Some(v) = drawn.response {
-        hits.note(index, RESPONSE, LayoutNote::Editor(v));
-    }
-}
-
-/// A lens message pane of an opened exchange (U4): the header-corrected
-/// rule (`Request · 276 B`, `Response · 194 B · 2 ms`, the status only
-/// while line 1 is off screen), the request's `brief  raw  hex` switch,
-/// the brief view or the editor.
-fn render_message_lens(
-    l: &Logger,
-    index: TabId,
-    pane: usize,
-    rect: Rect,
-    frame: &mut Frame,
-    hits: &mut HitMap,
-    cx: &RenderCx,
-) {
-    use crate::tools::peek::{self, MsgView};
-    let theme = cx.theme;
-    let is_focused = focused(l, pane, cx);
-    let record = l.shown_record();
-    let editor = record.and_then(|r| {
-        if pane == REQUEST {
-            Some(&r.request)
-        } else {
-            r.response.as_ref()
-        }
-    });
-    let brief = pane == REQUEST && l.traffic.req_view == MsgView::Brief;
-    let shown = editor.zip(record).map(|(ed, r)| {
-        let full = if pane == REQUEST {
-            Some(r.record.request.len())
-        } else {
-            r.record.response.as_ref().map(|m| m.len())
-        };
-        (ed.status(), full.and_then(truncation_caveat))
-    });
-    let caveat = !brief
-        && shown
-            .as_ref()
-            .is_some_and(|(st, c)| border::has_caveat(st, c.as_slice()));
-    let name = if pane == REQUEST {
-        "Request"
-    } else {
-        "Response"
+    let filter_note = crate::tools::proxy::filter_note::note(&t.filter, field)
+        .map(|n| (n, cx.labels.primary_compact(&Action::FocusNext, &chain)));
+    let list = crate::tools::traffic_view::ListLook {
+        onboarding,
+        empty: body_empty_lines(l, cx, &chain),
+        filter_note,
+        hide: None,
+        pane_empty: [PANES[REQUEST].empty, PANES[RESPONSE].empty],
     };
-    // L18: the status only while line 1 is off screen.
-    let status = record
-        .filter(|r| pane == RESPONSE && r.record.response.is_some())
-        .filter(|_| editor.is_some_and(|e| !e.at_top()))
-        .and_then(|r| peek::status_of(&r.record.summary, editor));
-    let code = status.as_ref().map(|(c, _)| *c);
-    let titles = match record {
-        Some(r) if pane == REQUEST => {
-            peek::rule_titles(name, None, Some(r.record.request.len() as u64), None)
-        }
-        Some(r) => match r.record.response.as_ref() {
-            Some(m) => {
-                // E6: while the viewer shows decoded bytes the rule says so.
-                let label = l.decoded.label(Some(m));
-                crate::tools::decoded::names(
-                    name,
-                    label,
-                    theme.glyphs == crate::shell::glyphs::Glyphs::Plain,
-                )
-                .iter()
-                .flat_map(|n| {
-                    peek::rule_titles(
-                        n,
-                        status.clone(),
-                        Some(m.len() as u64),
-                        peek::response_took(&r.record.summary, true),
-                    )
-                })
-                .collect()
-            }
-            None => vec![name.to_owned()],
-        },
-        None => vec![name.to_owned()],
-    };
-    let switch: Vec<(&str, Action, bool)> = if pane == REQUEST && editor.is_some() {
-        l.traffic.req_view.items().to_vec()
-    } else if pane == RESPONSE && editor.is_some() {
-        // E6: the bytes as received, or the decoded view of them.
-        let decoded = l.traffic.resp_decoded;
-        vec![
-            ("raw", Action::ResponseDecoded(false), !decoded),
-            (
-                crate::tools::decoded::SWITCH,
-                Action::ResponseDecoded(true),
-                decoded,
-            ),
-        ]
-    } else {
-        Vec::new()
-    };
-    // E6: `decoded` where the rule has the room, the label first.
-    let switch = crate::tools::decoded::fit_switch(
-        switch,
-        &titles,
-        pane == RESPONSE && l.traffic.resp_decoded,
-        |sw| peek::title_room(sw, is_focused, caveat, rect, theme),
-    );
-    // U5: the comment is on the exchange header, not in the rule; E3: the
-    // pair at the bottom has no exchange header, so its request rule
-    // carries it.
-    let comment = record
-        .filter(|_| pane == REQUEST && l.traffic.pair_shown())
-        .and_then(|x| x.record.summary.comment.as_deref());
-    let inner = peek::message_rule(
-        &titles, &switch, is_focused, caveat, comment, rect, frame, hits, theme,
-    );
-    peek::paint_status(code, rect, frame.buffer_mut(), theme);
-    let chain = l.pane_chain(pane);
-    // L5: content starts one cell in; numbered lines (U5) put their gutter
-    // in that cell budget instead (mock 5: `  1 POST …` from the edge).
-    let numbered = !brief && editor.is_some_and(|e| e.options().line_numbers);
-    let pad = u16::from(!numbered);
-    let content = Rect {
-        x: inner.x.saturating_add(pad),
-        width: inner.width.saturating_sub(pad),
-        ..inner
-    };
-    if let (Some(ed), Some((status, caveat))) = (editor, shown) {
-        if brief {
-            let d = crate::tools::brief::draw(
-                ed,
-                &l.traffic.fold,
-                l.traffic.req_scroll,
-                content,
-                frame.buffer_mut(),
-                theme,
-            );
-            if let Some(r) = d.fold {
-                hits.push(
-                    r,
-                    HitTarget::Button(Box::new(Action::View(crate::action::ViewCmd::Raw))),
-                );
-            }
-            return;
-        }
-        let view = ed.render(content, frame.buffer_mut(), theme, is_focused);
-        if is_focused {
-            if let Some(pos) = view.cursor {
-                frame.set_cursor_position(pos);
-            }
-        }
-        hits.note(index, pane, LayoutNote::Editor(view));
-        border::editor_status(
-            &status,
-            caveat,
-            is_focused,
-            rect,
-            frame.buffer_mut(),
-            hits,
-            theme,
-        );
-        return;
-    }
-    let selected = l.table.selected_id();
-    let lines: Vec<Filled> = match (selected, record) {
-        (Some(_), Some(r)) => vec![
-            Proxy::outcome_line(&r.record).into(),
-            Proxy::recorded_line(&r.record).into(),
-        ],
-        (Some(id), None) if l.load_error.as_ref().is_some_and(|(e, _)| *e == id) => vec![
-            format!("Cannot show {id}").into(),
-            columns::clean(l.load_error.as_ref().map_or("", |(_, e)| e.as_str())).into(),
-        ],
-        (Some(id), None) => vec![format!("Loading {id}…").into()],
-        (None, _) => PANES
-            .get(pane)
-            .map(|s| {
-                s.empty
-                    .iter()
-                    .map(|line| fill_marked(line, &chain, &cx.labels, &cx.values))
-                    .collect::<Vec<Filled>>()
-            })
-            .unwrap_or_default(),
-    };
-    empty_state(&lines, inner, frame, theme);
+    let m =
+        crate::tools::traffic_view::model(&src, list, area, area, rects, frame.area().width, cx);
+    crate::tools::traffic_view::draw(&m, frame, hits, cx);
 }
 
 fn focused(l: &Logger, pane: usize, cx: &RenderCx) -> bool {
@@ -427,56 +189,6 @@ fn empty_lines(l: &Logger, chain: &[Context], cx: &RenderCx) -> Vec<Filled> {
         ];
     }
     PANES[LOG].empty.iter().map(|s| fill(s)).collect()
-}
-
-fn render_log(
-    l: &Logger,
-    index: TabId,
-    rect: Rect,
-    frame: &mut Frame,
-    hits: &mut HitMap,
-    cx: &RenderCx,
-) {
-    let theme = cx.theme;
-    let is_focused = focused(l, LOG, cx);
-    // Lens (U2, shell.md L7): no rule; the context line carries the count,
-    // the filter, the chips, pause / clear and the `paused` state.
-    let inner = rect;
-    let chain = l.pane_chain(LOG);
-    let t = &l.table;
-
-    let empty_log = l.log_empty();
-    if empty_log && l.input.is_none() {
-        empty_state(&empty_lines(l, &chain, cx), inner, frame, theme);
-        return;
-    }
-
-    // U3: the path-first Traffic list.
-    let empty = body_empty_lines(l, cx, &chain);
-    // E9: an error, completions or a hint under the filter line.
-    let field = match &l.input {
-        Some(Input::Filter(f)) => Some(f),
-        _ => None,
-    };
-    let inner = crate::tools::proxy::render::filter_note_row(
-        &t.filter, field, &chain, inner, frame, hits, cx,
-    );
-    let body = crate::tools::proxy::lens_list::render(
-        &crate::tools::proxy::lens_list::LOGGER_SET,
-        &l.lens,
-        &l.hidden,
-        t,
-        (index, LOG),
-        is_focused,
-        empty,
-        inner,
-        frame,
-        hits,
-        theme,
-    );
-    if let Some(body) = body {
-        hits.note(index, SLOT_ROWS, LayoutNote::Area(body));
-    }
 }
 
 /// The lens list's body text instead of rows (an error, loading, nothing

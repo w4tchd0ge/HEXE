@@ -1,0 +1,34 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests/shares.rs
+expression: app.screen()
+---
+ intercept off │ held 0            0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                         findings 0 
+ ← Places     Map hosts │ / filter…                                                       7 entries 
+                        │ ← services  fs01.corp.acme.test  › Finance$  › Backups                    
+ 3 hosts · 2 in scope   │                                    Re-list  Find ^F  Download…  Copy path 
+                        │ all  changed 4  interesting 3  not opened 2     as CORP\svc_backup · read 
+ [x] http(s)          4 │     Name                                     Size  │ 2025\                
+ [x] smb              1 │ ▸   2025\                                       —  │                      
+ [x] ssh              1 │  ~  2026\                                 4 items  │ 14 Dec 02:00 UTC     
+ [x] rdp/vnc          1 │   ◆ ERP_2026-12-14.bak                    4.3 GiB  │ 18 Dec 14:40         
+ [x] other            1 │  +◆ ERP_2026-12-21.bak                    4.5 GiB  │ not opened · opening 
+                        │   ◆ finance-vault.kdbx                   38.1 KiB  │ it lists it (one     
+ ● shop.acme.test    23 │  −  old-notes.txt                           911 B  │ request)             
+▸● fs01.corp.acme.test  │  ~  restore-notes.txt                     1.8 KiB  │                      
+ × cdn.acme.test     12 │                                                    │ \\192.0.2.20\        
+                        │                                                    │ Finance$\Backups\    
+                        │                                                    │ 2025                 
+                        │                                                    │                      
+                        │                                                    │                      
+                        │                                                    │                      
+                        │                                                    │                      
+                        │                                                    │                      
+                        │                                                    │                      
+                        │                                                    │                      
+                        │                                                    │                      
+  Scope rules       3 › │                                                    │                      
+  Credentials         › │                                                    │                      
+                        │                                                    │                      
+  Apprentice          0 │                                                    │                      
+  ○ off                 │ 1 of 7   modified 14 Dec 02:00  ⠋ listing as CORP\svc_backup · one reque… 
+ Map › \\fs01.corp.acme.test\Finance$\Backups │ Intercept off  · ^G go to · ^P palette · Space menu

@@ -1,4 +1,4 @@
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0
  Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx  static scope ● assets   19 of 20 flows
  ┏ Tutorial · Traffic ▲━━━━━━━━━━━━━━━━━━━━ leads found 0 of 3 ━┓    Type  Time
  ┃ One request failed. Find it: press /, type export, then      ┃██  html 83 ms

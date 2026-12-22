@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/extensions/tests_pc6.rs
-assertion_line: 939
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
  Extensions ▾                                                                   
 ─ Ex┏ Enable b.asks? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓────
 ▸ ○ ┃  Acme OAST 0.3.0 · api 1.6                                           ┃   █
@@ -19,11 +18,11 @@ expression: app.screen()
     ┃   • have HEXE send requests to oast-5.acme.example                   ┃   █
     ┃   • have HEXE send requests to oast-6.acme.example                   ┃   █
     ┃   • have HEXE send requests to oast-7.acme.example                   ┃   █
-    ┃  Nothing runs until you choose.                                      ┃   │
+    ┃  Nothing runs until you choose.                                      ┃   █
     ┃                                                                      ┃   │
     ┃  [ Cancel ]   [ Enable without these ]   [ Grant and enable ]        ┃   │
     ┃      Tab, arrows move · Enter picks · Esc cancels                    ┃   │
     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛   │
-                                    │           requested                      │
                                     │         – net:oast-4.acme.example        │
+                                    │           requested                      │
  Extensions › Enable b.asks? │ Intercept off

@@ -333,6 +333,7 @@ async fn a_full_channel_loses_no_row_and_counts_none_twice() {
         assets: None,
         findings: None,
         creds: Vec::new(),
+        browser: Vec::new(),
     };
     for chunk in traffic(300).chunks(50) {
         history.insert(chunk.to_vec()).await.unwrap();
@@ -386,6 +387,7 @@ async fn a_row_read_while_pending_is_folded_in_at_its_end() {
         assets: None,
         findings: None,
         creds: Vec::new(),
+        browser: Vec::new(),
     };
     history.insert(traffic(10)).await.unwrap();
     // On its way: the request, no response, no observer call.
@@ -684,6 +686,7 @@ async fn asset_task(xml: String) -> (Task, Sources, Arc<GraphObserver>) {
         assets: Some(assets),
         findings: None,
         creds: Vec::new(),
+        browser: Vec::new(),
     };
     // The observer is kept so the channel stays open.
     (task, sources, observer)

@@ -195,7 +195,8 @@ fn body_extension(msg: &HttpMessage) -> &'static str {
 ///
 /// - a body: the segment, with an extension by content type when it has
 ///   none (`report` → `report.json`); as received and still compressed it
-///   also gets the coding's (`report.json.gz`);
+///   also gets the coding's (`report.json.gz`), unless the bytes still
+///   carry chunk framing, when they are not a bare coded stream (QA-2983);
 /// - the whole message: `<segment>.response.http` / `.request.http`;
 /// - the headers: `<segment>.response-headers.txt`.
 ///
@@ -224,17 +225,22 @@ pub fn default_file_name(
                 format!("{stem}.{}", body_extension(msg))
             };
             if part == SavePart::Body {
-                let coding = msg
-                    .body_detection()
-                    .content_encoding
-                    .last()
-                    .and_then(|c| match c {
+                let detection = msg.body_detection();
+                // QA-2983: a body still chunk-framed is not a bare coded
+                // stream, so the coding's extension would name a file that
+                // does not open as that coding; it is added only when the
+                // bytes as received are the coded stream itself.
+                let coding = if detection.chunked {
+                    None
+                } else {
+                    detection.content_encoding.last().and_then(|c| match c {
                         ContentCoding::Gzip => Some("gz"),
                         ContentCoding::Brotli => Some("br"),
                         ContentCoding::Zstd => Some("zst"),
                         ContentCoding::Deflate => Some("zz"),
                         _ => None,
-                    });
+                    })
+                };
                 if let Some(ext) = coding.filter(|e| !name.ends_with(&format!(".{e}"))) {
                     name.push('.');
                     name.push_str(ext);
@@ -400,6 +406,36 @@ mod tests {
         assert_eq!(
             default_file_name(Some("/download"), &bin, true, SavePart::Body),
             "download.bin"
+        );
+    }
+
+    /// QA-2983: a body as received that is still chunk-framed is not a
+    /// bare gzip stream, so its default name takes no `.gz` (the file
+    /// would not open as gzip); unframed, it keeps the coding's.
+    #[test]
+    fn qa2983_a_chunk_framed_body_gets_no_coding_extension() {
+        let u = Some("https://shop.test/api/v1/report?id=7");
+        let plain = resp(
+            "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Encoding: gzip\r\n\r\n",
+            b"\x1f\x8b",
+        );
+        assert_eq!(
+            default_file_name(u, &plain, true, SavePart::Body),
+            "report.json.gz"
+        );
+        let chunked = resp(
+            "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Encoding: gzip\r\nTransfer-Encoding: chunked\r\n\r\n",
+            b"2\r\n\x1f\x8b\r\n0\r\n\r\n",
+        );
+        assert_eq!(
+            default_file_name(u, &chunked, true, SavePart::Body),
+            "report.json",
+            "a chunk-framed body is not a .gz file"
+        );
+        // The decoded part never carried the coding's extension.
+        assert_eq!(
+            default_file_name(u, &chunked, true, SavePart::BodyDecoded),
+            "report.json"
         );
     }
 

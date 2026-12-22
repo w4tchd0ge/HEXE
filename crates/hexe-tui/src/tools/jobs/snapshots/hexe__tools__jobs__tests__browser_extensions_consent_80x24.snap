@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/jobs/tests.rs
+expression: app.screen()
+---
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
+ Jobs ▾ tools  scans                                                     0 jobs 
+─ Jobs ────────────────────────────────────────────────────────── + Run a tool ─
+                                                                                
+                                                                                
+ ┏ Allow this project's browser extensions? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ 
+ ┃                                                                            ┃ 
+ ┃  This project turns on 1 browser extension that is not allowed on this     ┃ 
+ ┃  machine (files changed since you allowed them, or a received project).    ┃ 
+ ┃  Extensions run inside HEXE's browser and can read every page it opens:    ┃ 
+ ┃  · cookie-editor · ! changed · allow again · 1.4.2 · cookies · #abababab   ┃ 
+─┃  · /home/u/extensions/cookie-editor                                        ┃─
+ ┃  An allowed extension loads until its files change. Not now: HEXE's        ┃ 
+ ┃  browser opens without them.                                               ┃ 
+ ┃                     Tab then Enter allows · Esc not now                    ┃ 
+ ┃                                                                            ┃ 
+ ┃                          [ Allow ]   [ Not now ]                           ┃ 
+ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ Jobs › Allow this project's browser extensions? │ Intercept off

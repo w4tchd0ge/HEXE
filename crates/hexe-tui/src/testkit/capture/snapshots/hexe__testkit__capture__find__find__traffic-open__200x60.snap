@@ -1,0 +1,64 @@
+---
+source: crates/hexe-tui/src/testkit/capture/find.rs
+expression: app.screen()
+---
+ intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0 
+ ◆               │ ‹ back │ #11 · proxy · 13:41:17 UTC                                                                                                                            coupon applied twice? 
+                 │─ Request ─────────────────────────────────────────────────────────────── brief  raw  hex ─│─ Response ─────────────────────────────────────────────────── raw  decoded  hex  render ─
+▸ Traffic     20 │  1 POST /api/v1/cart HTTP/1.1                                                             │  1 HTTP/1.1 201 Created                                                                  
+  Held         0 │  2 Host: 127.0.0.1:9000                                                                   │  2 Server: shopd/2.4                                                                     
+  Map          0 │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0                              │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT                                                   
+  Findings     – │  4 Accept: */*                                                                            │  4 Content-Type: application/json                                                        
+  Signals      0 │  5 Cookie: sid=c0ffee1234                                                                 │  5 Content-Length: 24                                                                    
+  Jobs         0 │  6 Content-Type: application/json                                                         │  6                                                                                       
+                 │  7 Content-Length: 45                                                                     │  7 {"ok": true, "items": 3}                                                              
+  Bench          │  8                                                                                        │                                                                                          
+  Recast       0 │  9 {"sku":"A-1001","qty":3,"coupon":"WELCOME10"}                                          │                                                                                          
+  Ritual       0 │                                                                                           │                                                                                          
+  Scanner      0 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+                 │                                                                                           │                                                                                          
+  Apprentice   0 │                                                                                           │                                                                                          
+  ○ off          │  Plain  ▾  / HTTP                                     1/1 ‹ ›  Aa  sel              245 B │ 156 B · 56 ms │ / find                                                                   
+ Traffic › 10/19 │ Intercept off                                                     ^R recast · M-I ritual · F9 points · Esc back · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu

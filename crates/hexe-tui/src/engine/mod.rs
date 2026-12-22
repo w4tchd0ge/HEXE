@@ -119,6 +119,7 @@ pub mod apprentice;
 pub mod assets;
 pub(crate) mod bridge;
 pub mod browser;
+pub mod browser_ext;
 pub mod canary;
 pub(crate) mod cast;
 pub mod compare;
@@ -127,6 +128,7 @@ pub mod creds;
 pub mod example;
 mod facets;
 mod fanout;
+pub mod find;
 pub mod findings;
 pub mod graph;
 mod graph_plugins;
@@ -141,17 +143,20 @@ pub mod plugin_packages;
 pub mod plugin_settings;
 pub mod plugin_views;
 pub mod plugins;
+pub mod process_steps;
 mod recast_store;
 pub mod recipe_run;
 mod recorder;
 pub mod render;
 mod ritual;
+pub mod rtree;
 #[cfg(test)]
 pub(crate) use ritual::resolve_recipe_rules;
 mod scanner;
 mod stats;
 mod surface;
 mod tracer;
+pub mod ui_tree;
 mod world;
 use surface::read_surface_extras;
 pub mod scope_file;
@@ -182,6 +187,8 @@ mod passive_tests;
 mod plugin_settings_tests;
 #[cfg(test)]
 mod project_tests;
+#[cfg(test)]
+mod rtree_tests;
 #[cfg(test)]
 mod sc6_gating_tests;
 #[cfg(test)]
@@ -242,6 +249,9 @@ pub use scanner::ScanRequest;
 
 /// Default bound on the whole shutdown (proxy, fan-out, recorder flush).
 pub const SHUTDOWN_BOUND: Duration = Duration::from_secs(3);
+
+/// Tabs with hits per [`EngineNotice::RecastSearch`] batch (F7).
+const RECAST_SEARCH_BATCH: usize = 16;
 
 /// Grace in-flight proxy connections get on shutdown before being aborted;
 /// below [`SHUTDOWN_BOUND`] so the recorder still gets time to flush.
@@ -499,6 +509,9 @@ struct Inner {
     ui: NoticeTx,
     proxy: Mutex<ProxySlot>,
     next_request: AtomicU64,
+    /// The newest Recast search (F7): an older one stops when it sees
+    /// another id here.
+    recast_search: AtomicU64,
     oast: OastSlot,
     /// Serialises scope saves (each writes the scope current then).
     scope_save: Mutex<()>,
@@ -511,6 +524,10 @@ struct Inner {
     assets: Option<hexe_core::assets::AssetStore>,
     /// External tool jobs (S4), persisted in `assets`.
     jobs: hexe_core::jobs::JobManager,
+    /// MAP-SRC: which account may list which share's folders without
+    /// asking again. This session only; never persisted, never reachable
+    /// from the tree's agent surface.
+    browse_grants: StdMutex<hexe_core::rtree::browse::Grants>,
     /// Scry jobs: one at a time, superseded ones skipped (H3).
     compares: Arc<compare::CompareGate>,
     /// Scry's comparisons: a lane of their own, so the overlay and the
@@ -555,6 +572,9 @@ struct Inner {
     pipes: pipe::Pipes,
     /// The running recipe bakes (TX-T8), for cancel.
     bakes: recipe_run::Bakes,
+    /// Process steps: settings, interpreter, this session's approvals
+    /// (PT-L3.3, PT-L2.2).
+    process: process_steps::ProcessSlot,
     /// The variable store every sender substitutes from (P0.2).
     vars: hexe_core::vars::SharedVars,
     /// Where the variables files live.
@@ -568,6 +588,9 @@ struct Inner {
     hook_paths: user_hooks::HookPaths,
     /// Held while a hooks file is read or written (writes land in order).
     hook_io: Arc<tokio::sync::Mutex<()>>,
+    /// Match and replace (MR): the proxy rules of `user_hooks`, run by the
+    /// main and the managed browser's listeners before scope and intercept.
+    proxy_rules: hexe_core::hooks::rules::ProxyRules,
     /// The project's scan tasks (Q5): what each scan ran, persisted.
     scan_tasks: scanner::TaskSlot,
     /// The stored-input tracer (SC8.c): the watches of the scans that
@@ -579,6 +602,8 @@ struct Inner {
     /// Apprentice Tier 1 (M10): the local MCP server toggle and the
     /// quarantined agent-notes layer.
     apprentice: apprentice::ApprenticeSlot,
+    /// The Apprentice's queue to the window's tree (ST4).
+    ui_tree: ui_tree::UiBridge,
     /// The running history facet pass of each table (U3, QA-1666).
     facet_passes: facets::FacetPasses,
     /// The Map's row build in flight (U8, QA-2201): a newer one cancels it.
@@ -594,11 +619,21 @@ struct Inner {
     /// The entity-graph world (EG2): the in-memory index derived from the
     /// stores, and the one task that writes it.
     world: world::WorldSlot,
+    /// What HEXE's browser captured (BX6, G4), persisted with the project.
+    observations: Arc<hexe_core::bridge::observations::ObservationStore>,
+    /// Canary sightings from HEXE's browser (BX7, G5), persisted with the
+    /// project.
+    sightings: Arc<hexe_core::canary::sightings::SightingStore>,
+    /// Writes `sightings` at most once a second and coalesces their toasts
+    /// (BX7); flushed at shutdown.
+    sightings_writer: Arc<bridge::SightingsWriter>,
     /// The main listener's inner hooks (intercept and its rules), shared by
     /// the managed browser's listener (Q10).
     intercept_hooks: Arc<dyn ProxyHooks>,
     /// The managed browser (Q10).
     browser: browser::BrowserSlot,
+    /// The user's extensions in HEXE's browser (BX-E): consent and writes.
+    browser_ext: browser_ext::ExtSlot,
     /// Hexglass's menu and shortcuts (BX3).
     bridge: bridge::BridgeState,
     /// The example project (Q7): the demo shop and its policy.
@@ -887,8 +922,13 @@ impl EngineHandle {
         let assets = self.inner.assets.clone();
         let findings = self.inner.findings.clone();
         let history = self.inner.history.clone();
+        // Two `Arc` clones on the UI thread; the store is read (endpoints
+        // only, in the scope as it is now) in the task (rule 5).
+        let store = Arc::clone(&self.inner.observations);
+        let scope = self.scope().get();
         tokio::spawn(async move {
-            let result = read_surface_extras(assets, findings, history)
+            let browser = store.endpoints_in_scope(&scope);
+            let result = read_surface_extras(assets, findings, history, &browser)
                 .await
                 .map(Arc::new);
             ui.deliver(EngineNotice::Surface { request, result }).await;
@@ -1145,6 +1185,13 @@ impl EngineHandle {
         &self.inner.render.service
     }
 
+    /// Test gate (QA-ST5-01): hold a render slot so a request waits for
+    /// one; dropping the permit releases it.
+    #[cfg(test)]
+    pub async fn hold_render_slot(&self) -> tokio::sync::SemaphorePermit<'_> {
+        self.inner.render.hold_slot().await
+    }
+
     /// Writes `[render.renderer] <category> = "<choice>"` into the config
     /// file at `path` off the UI thread ("Save as default", R2); answers
     /// with [`EngineNotice::RenderDefaultSaved`].
@@ -1307,6 +1354,60 @@ impl EngineHandle {
         request
     }
 
+    /// Searches a snapshot of the Recast tabs for `needle` (F7) on the
+    /// blocking pool, never on the UI thread (rule 5): tab names, hosts,
+    /// paths, statuses, every attempt's request and response, and the
+    /// responses kept by reference in the history store. Hits stream back
+    /// as [`EngineNotice::RecastSearch`] batches with the returned id; a
+    /// newer search stops this one.
+    pub fn search_recast(
+        &self,
+        corpus: hexe_core::recast::search::Corpus,
+        needle: String,
+    ) -> RequestId {
+        use hexe_core::recast::search;
+        let request = self.next_request();
+        self.inner.recast_search.store(request, Ordering::Relaxed);
+        let inner = Arc::clone(&self.inner);
+        let rt = tokio::runtime::Handle::current();
+        tokio::task::spawn_blocking(move || {
+            let live = || inner.recast_search.load(Ordering::Relaxed) == request;
+            let send = |hits: Vec<search::TabHits>, done: bool| {
+                rt.block_on(inner.ui.deliver(EngineNotice::RecastSearch {
+                    request,
+                    hits,
+                    done,
+                }));
+            };
+            let Some(needle) = search::Needle::new(&needle) else {
+                send(Vec::new(), true);
+                return;
+            };
+            let store = inner.history.clone();
+            let mut fetch = |row: i64| {
+                let store = store.as_ref()?;
+                let record = rt
+                    .block_on(store.get(hexe_core::history::HistoryId(row)))
+                    .ok()
+                    .flatten()?;
+                record.response.map(|m| m.raw().clone())
+            };
+            // Hits leave in small batches, so the first rows show while
+            // the rest is scanned and a big set is not one notice per tab.
+            let mut batch: Vec<search::TabHits> = Vec::new();
+            let end = search::search(&corpus, &needle, &mut fetch, &|| !live(), &mut |hits| {
+                batch.push(hits);
+                if batch.len() >= RECAST_SEARCH_BATCH {
+                    send(std::mem::take(&mut batch), false);
+                }
+            });
+            if end == search::SearchEnd::Done && live() {
+                send(batch, true);
+            }
+        });
+        request
+    }
+
     /// Scales and encodes a picture for the Render view off the UI thread
     /// (R3; blocking pool); answers with [`EngineNotice::ImageEncoded`].
     pub fn encode_image(
@@ -1384,6 +1485,14 @@ impl EngineHandle {
     /// answered by [`EngineNotice::Assets`].
     pub fn assets(&self) -> assets::AssetsApi<'_> {
         assets::AssetsApi::new(self)
+    }
+
+    /// Map sources (MAP-SRC): what tools listed on a host's shares, read
+    /// from the store, and the confirmed way to list one more folder or
+    /// download one file; request-id calls answered by
+    /// [`EngineNotice::Rtree`].
+    pub fn rtree(&self) -> rtree::RtreeApi<'_> {
+        rtree::RtreeApi::new(self)
     }
 
     /// Service actions (S3): the "Run ▸" rows of a service, vetted
@@ -2149,8 +2258,14 @@ impl Engine {
             unloaded: Arc::default(),
             reloads: Arc::default(),
             wanted: Arc::default(),
+            consent: user_hooks::ConsentCx::new(options.data_dir.as_deref()),
         };
         let hook_io = Arc::new(tokio::sync::Mutex::new(()));
+        // MR: the proxy's rules read the same hooks, the project scope
+        // (`in_scope`) and the variables (a `host` rule's `{{name}}`).
+        let proxy_rules =
+            hexe_core::hooks::rules::ProxyRules::new(user_hooks.clone(), Some(scope.clone()))
+                .with_vars(shared_vars.clone());
         user_hooks::spawn_reports(&user_hooks, ui.clone());
         tokio::spawn(user_hooks::load(
             user_hooks.clone(),
@@ -2194,6 +2309,13 @@ impl Engine {
         }
 
         let assets = assets::open_assets(options.paths.as_ref(), &ui).await;
+        // BX6: what HEXE's browser captured, with the project.
+        let (observations, observations_warning) =
+            bridge::open_observations(options.paths.as_ref()).await;
+        // BX7: canary sightings, with the project.
+        let (sightings, sightings_warning) = bridge::open_sightings(options.paths.as_ref()).await;
+        let sightings_writer =
+            bridge::SightingsWriter::new(Arc::clone(&sightings), ui.clone(), bridge::SAVE_EVERY);
         // PT-L3.0: "don't ask again" lives in the data folder, not the project.
         let trust_data_dir = options.data_dir.clone();
         let project_dir = options
@@ -2340,6 +2462,7 @@ impl Engine {
         );
         tokio::spawn(cast::fill_registry(casts.clone(), ui.clone()));
 
+        let inner_ui_wake = ui.clone();
         let inner = Arc::new(Inner {
             _project_guard: project_guard,
             options,
@@ -2359,6 +2482,7 @@ impl Engine {
                 listen: None,
             }),
             next_request: AtomicU64::new(1),
+            recast_search: AtomicU64::new(0),
             oast,
             scope_save: Mutex::new(()),
             attacks: ritual::Attacks::default(),
@@ -2366,6 +2490,7 @@ impl Engine {
             findings,
             assets,
             jobs,
+            browse_grants: StdMutex::default(),
             compares: Arc::default(),
             scry_compares: Arc::default(),
             creds,
@@ -2383,24 +2508,31 @@ impl Engine {
             casts,
             pipes: pipe::Pipes::default(),
             bakes: recipe_run::Bakes::default(),
+            process: process_steps::ProcessSlot::default(),
             vars: shared_vars,
             var_paths,
             var_io,
             user_hooks,
             hook_paths,
             hook_io,
+            proxy_rules,
             scan_tasks,
             tracer,
             passive,
             apprentice: apprentice_slot,
+            ui_tree: ui_tree::UiBridge::new(inner_ui_wake),
             facet_passes: facets::FacetPasses::default(),
             surface_build: surface::BuildSlot::default(),
             entry_index: assets::EntryCache::default(),
             card_task: std::sync::Mutex::new(None),
             edit_chain: std::sync::Mutex::new(None),
             world: world_slot,
+            observations,
+            sightings_writer,
+            sightings,
             intercept_hooks,
             browser: browser::BrowserSlot::default(),
+            browser_ext: browser_ext::ExtSlot::default(),
             bridge: bridge::BridgeState::default(),
             example,
             example_stop,
@@ -2467,6 +2599,12 @@ impl Engine {
                     rt.spawn(async move { provider_changed(&inner).await });
                 }
             }));
+        }
+        if let Some(warning) = observations_warning {
+            inner.ui.deliver(EngineNotice::Warning(warning)).await;
+        }
+        if let Some(warning) = sightings_warning {
+            inner.ui.deliver(EngineNotice::Warning(warning)).await;
         }
         // After every other start-up warning, so it is the one on screen
         // (the status bar shows only the newest toast).
@@ -2539,6 +2677,14 @@ impl Engine {
         inner.world.stop().await;
         // PC2: what plugins stored since the last flush is written.
         let _ = tokio::time::timeout(bound, inner.plugin_settings.flush_now()).await;
+        // BX7: the newest canary sightings are written (their writes wait
+        // up to a second to coalesce a burst).
+        if tokio::time::timeout(bound, inner.sightings_writer.flush())
+            .await
+            .is_err()
+        {
+            tracing::warn!("canary sightings: the last write was cut off");
+        }
         // Stop the Apprentice MCP server (no agent outlives the engine).
         inner.apprentice.shutdown();
         // Their last states (`denied · app closed`) reach handoffs.jsonl.
@@ -3566,6 +3712,8 @@ async fn start_proxy(inner: &Inner, slot: &mut ProxySlot) {
         // while it waits for the server.
         pending_after: Some(hexe_core::proxy::PENDING_AFTER),
         pages: inner.pages.clone(),
+        // MR: match and replace before scope and the intercept hold.
+        rewriter: inner.rewriter(),
         ..ProxyConfig::default()
     };
     let mut started = ProxyServer::start_counted(

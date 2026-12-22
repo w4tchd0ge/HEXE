@@ -13,6 +13,15 @@
 //! SMB   192.0.2.20   445   FS01   Public          READ,WRITE      Everyone
 //! ```
 //!
+//! Newer releases print a `Type` column between the permissions and the
+//! remark (`DISK`, `IPC`, `PRINTER`) and may qualify a permission
+//! (`WRITE (ACL)`); both tables are read (`MAP-SRC`):
+//!
+//! ```text
+//! SMB   192.0.2.20   445   FS01   Share           Permissions     Type       Remark
+//! SMB   192.0.2.20   445   FS01   Public          READ,WRITE      DISK       Everyone
+//! ```
+//!
 //! The text is the scanned host's to shape (OS, names, share names and
 //! remarks) and the tool's (the rest), and its format is not a stable
 //! interface, so the parser is strict about what it takes and lenient
@@ -76,6 +85,8 @@ impl Default for NxcLimits {
 pub struct NxcReport {
     /// One result per endpoint, in order of first appearance.
     pub results: Vec<SmbResult>,
+    /// The NFS exports and FTP roots the run listed (`MAP-SRC2`).
+    pub roots: Vec<crate::rtree::FiledRoots>,
 }
 
 /// The NetExec adapter (parser only: S3's action templates build the
@@ -139,14 +150,33 @@ pub(crate) fn strip_ansi(line: &str) -> String {
 }
 
 /// The four prefix columns and the message of one nxc line.
-struct Prefixed<'a> {
-    host: &'a str,
-    port: u16,
-    msg: &'a str,
+pub(crate) struct Prefixed<'a> {
+    pub(crate) host: &'a str,
+    pub(crate) port: u16,
+    pub(crate) msg: &'a str,
 }
 
 /// Splits `SMB <host> <port> <name> <message>`; `None` for other lines.
-fn split_prefix(line: &str) -> Option<Prefixed<'_>> {
+/// Peels one whitespace-run-delimited token off the front of `s`,
+/// returning the token and the rest (already trimmed on the left). `None`
+/// when `s` is only whitespace. nxc pads its columns with runs of spaces,
+/// so single-char splitting would read empty fields.
+pub(crate) fn peel(s: &str) -> Option<(&str, &str)> {
+    let s = s.trim_start();
+    if s.is_empty() {
+        return None;
+    }
+    let end = s.find(char::is_whitespace).unwrap_or(s.len());
+    Some((&s[..end], s[end..].trim_start()))
+}
+
+pub(crate) fn split_prefix(line: &str) -> Option<Prefixed<'_>> {
+    split_prefix_for(line, "smb")
+}
+
+/// Like [`split_prefix`] but for a given nxc protocol prefix (`smb`,
+/// `nfs`, `ftp`): `<PROTO> <host> <port> <hostname>  <msg>`.
+pub(crate) fn split_prefix_for<'a>(line: &'a str, want_proto: &str) -> Option<Prefixed<'a>> {
     let mut rest = line.trim_start();
     let mut cols: [&str; 4] = [""; 4];
     for slot in &mut cols {
@@ -155,7 +185,7 @@ fn split_prefix(line: &str) -> Option<Prefixed<'_>> {
         rest = rest.get(end..)?.trim_start();
     }
     let [proto, host, port, _name] = cols;
-    if !proto.eq_ignore_ascii_case("smb") {
+    if !proto.eq_ignore_ascii_case(want_proto) {
         return None;
     }
     let port = port.parse::<u16>().ok().filter(|p| *p != 0)?;
@@ -261,7 +291,31 @@ fn parse_login(body: &str, ok: bool, max: usize) -> Option<SmbLogin> {
 #[derive(Debug, Clone, Copy)]
 struct Columns {
     perms: usize,
+    /// The `Type` column of newer nxc releases, if the header has one.
+    kind: Option<usize>,
     remark: usize,
+}
+
+/// One permission word: `READ`, `WRITE`, or one of them qualified
+/// (`WRITE (ACL)`, `WRITE (SUBDIR)`).
+fn perm_of(p: &str) -> Option<(bool, bool)> {
+    let p = p.trim().to_ascii_uppercase();
+    let (word, rest) = match p.split_once(char::is_whitespace) {
+        Some((w, r)) => (w, r.trim()),
+        None => (p.as_str(), ""),
+    };
+    let qualified = rest.is_empty()
+        || (rest.len() <= 16
+            && rest.starts_with('(')
+            && rest.ends_with(')')
+            && rest
+                .get(1..rest.len() - 1)
+                .is_some_and(|q| q.bytes().all(|b| b.is_ascii_uppercase() || b == b'_')));
+    match (word, qualified) {
+        ("READ", true) => Some((true, false)),
+        ("WRITE", true) => Some((false, true)),
+        _ => None,
+    }
 }
 
 fn perms_of(s: &str) -> Option<(bool, bool)> {
@@ -271,13 +325,21 @@ fn perms_of(s: &str) -> Option<(bool, bool)> {
     }
     let (mut read, mut write) = (false, false);
     for p in s.split(',') {
-        match p.trim().to_ascii_uppercase().as_str() {
-            "READ" => read = true,
-            "WRITE" => write = true,
-            _ => return None,
-        }
+        let (r, w) = perm_of(p)?;
+        read |= r;
+        write |= w;
     }
     Some((read, write))
+}
+
+/// The share types nxc prints in its `Type` column (impacket's names).
+const SHARE_TYPES: [&str; 8] = [
+    "DISK", "IPC", "PRINTER", "PRINTQ", "DEVICE", "COMM", "SPECIAL", "UNKNOWN",
+];
+
+fn share_type(word: &str) -> Option<String> {
+    let w = word.trim();
+    SHARE_TYPES.contains(&w).then(|| w.to_owned())
 }
 
 /// One share row, by the header's columns; a name too long for its column
@@ -291,52 +353,80 @@ fn parse_share(msg: &str, cols: Columns, max: usize) -> Option<SmbShare> {
             .iter()
             .collect()
     };
+    let perms_end = cols.kind.unwrap_or(cols.remark);
     let aligned = cols.perms > 0
-        && cols.remark > cols.perms
+        && perms_end > cols.perms
+        && cols.remark >= perms_end
         && (chars.len() <= cols.perms
             || chars.get(cols.perms - 1).is_some_and(|c| c.is_whitespace()));
     if aligned {
         let name = take(0, cols.perms);
-        let perms = take(cols.perms, cols.remark);
-        if let (false, Some((read, write))) = (name.trim().is_empty(), perms_of(&perms)) {
+        let perms = take(cols.perms, perms_end);
+        // With a Type column its cell must be a type (or empty): anything
+        // else means the row is not on the header's columns.
+        let kind = match cols.kind {
+            Some(k) => {
+                let cell = take(k, cols.remark);
+                match (cell.trim().is_empty(), share_type(&cell)) {
+                    (true, _) => Some(None),
+                    (false, Some(t)) => Some(Some(t)),
+                    (false, None) => None,
+                }
+            }
+            None => Some(None),
+        };
+        if let (false, Some((read, write)), Some(kind)) =
+            (name.trim().is_empty(), perms_of(&perms), kind)
+        {
             let remark = clean(&take(cols.remark, chars.len()), max);
             return Some(SmbShare {
                 name: clean(&name, max),
                 read,
                 write,
                 remark: (!remark.is_empty()).then_some(remark),
+                kind,
             });
         }
     }
-    // Long name: `<name> <PERMS> <remark>`, the first permissions token
-    // after the first word splits it.
+    // Long name: `<name> <PERMS> [<TYPE>] <remark>`, the first permissions
+    // token after the first word splits it.
     let words: Vec<&str> = msg.split_whitespace().collect();
     let at = words
         .iter()
         .skip(1)
         .position(|w| perms_of(w).is_some_and(|p| p != (false, false)))
         .map(|i| i + 1);
-    let (name, read, write, remark) = match at {
+    // A leading type word of the rest, when the table has the column.
+    let typed = |rest: &[&str]| -> (Option<String>, String) {
+        match (cols.kind, rest.first().and_then(|w| share_type(w))) {
+            (Some(_), Some(t)) => (Some(t), rest.get(1..).unwrap_or_default().join(" ")),
+            _ => (None, rest.join(" ")),
+        }
+    };
+    let (name, read, write, kind, remark) = match at {
         Some(i) => {
             let (r, w) = perms_of(words.get(i)?)?;
-            (
-                words.get(..i)?.join(" "),
-                r,
-                w,
-                words.get(i + 1..)?.join(" "),
-            )
+            // A qualifier of the permission (`WRITE (ACL)`) is not remark.
+            let mut rest = words.get(i + 1..)?;
+            if rest
+                .first()
+                .is_some_and(|q| perm_of(&format!("WRITE {q}")).is_some())
+            {
+                rest = rest.get(1..).unwrap_or_default();
+            }
+            let (kind, remark) = typed(rest);
+            (words.get(..i)?.join(" "), r, w, kind, remark)
         }
         None => {
             // No permissions: name up to the first run of two spaces.
             let t = msg.trim();
             match t.find("  ") {
-                Some(i) => (
-                    t.get(..i)?.to_owned(),
-                    false,
-                    false,
-                    t.get(i..)?.trim().to_owned(),
-                ),
-                None => (t.to_owned(), false, false, String::new()),
+                Some(i) => {
+                    let rest: Vec<&str> = t.get(i..)?.split_whitespace().collect();
+                    let (kind, remark) = typed(&rest);
+                    (t.get(..i)?.to_owned(), false, false, kind, remark)
+                }
+                None => (t.to_owned(), false, false, None, String::new()),
             }
         }
     };
@@ -350,6 +440,7 @@ fn parse_share(msg: &str, cols: Columns, max: usize) -> Option<SmbShare> {
         read,
         write,
         remark: (!remark.is_empty()).then_some(remark),
+        kind,
     })
 }
 
@@ -478,7 +569,13 @@ pub fn parse_nxc_smb_with(output: &[u8], limits: &NxcLimits) -> Result<NxcReport
                 chars.windows(w.len()).position(|win| win == w.as_slice())
             };
             if let (Some(perms), Some(remark)) = (find("Permissions"), find("Remark")) {
-                ep.table = Some(Columns { perms, remark });
+                // `Type` only counts between the two (a remark may say it).
+                let kind = find("Type").filter(|k| *k > perms && *k < remark);
+                ep.table = Some(Columns {
+                    perms,
+                    kind,
+                    remark,
+                });
                 ep.rows = false;
                 if ep.result.shares.is_none() {
                     ep.result.shares = Some(Vec::new());
@@ -510,7 +607,10 @@ pub fn parse_nxc_smb_with(output: &[u8], limits: &NxcLimits) -> Result<NxcReport
             r.truncated = true;
         }
     }
-    Ok(NxcReport { results })
+    Ok(NxcReport {
+        results,
+        roots: Vec::new(),
+    })
 }
 
 impl Tool for Nxc {
@@ -543,7 +643,20 @@ impl Tool for Nxc {
     }
 
     fn parse(&self, output: &[u8]) -> Result<ToolResult, ToolError> {
-        parse_nxc_smb(output).map(ToolResult::Nxc)
+        // An `nxc nfs` or `nxc ftp` run has no SMB line: its roots are
+        // the report.
+        let roots = super::nxc_roots::parse_nxc_roots(output);
+        match parse_nxc_smb(output) {
+            Ok(mut report) => {
+                report.roots = roots;
+                Ok(ToolResult::Nxc(report))
+            }
+            Err(e) if roots.is_empty() => Err(e),
+            Err(_) => Ok(ToolResult::Nxc(NxcReport {
+                results: Vec::new(),
+                roots,
+            })),
+        }
     }
 
     fn into_discoveries(&self, result: &ToolResult) -> Vec<Discovery> {
@@ -555,6 +668,12 @@ impl Tool for Nxc {
             .iter()
             .filter(|r| !r.is_empty())
             .map(|r| Discovery::Smb(Box::new(r.clone())))
+            .chain(
+                report
+                    .roots
+                    .iter()
+                    .map(|f| Discovery::RemoteRoots(Box::new(f.clone()))),
+            )
             .collect()
     }
 }

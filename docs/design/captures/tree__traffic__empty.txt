@@ -1,0 +1,16 @@
+Lens(traffic) "Traffic" = "proxy" ctx=proxy #traffic
+  Split "Traffic layout" = "auto · peek" {traffic.layout_next "Traffic layout: next" secondary, traffic.layout_auto "Traffic layout: auto (by width)" secondary, traffic.layout_side "Traffic layout: side by side" secondary, traffic.layout_bottom "Traffic layout: pair at the bottom" secondary} #layout
+    Region "Traffic list" [focusable] ctx=history #list
+      Table "History" [focusable, focused] ctx=list #table
+        Row "Columns" #header
+          ColumnHeader "#" = "descending" {history.sort.id "Sort history by #" primary agent=read} #id
+          ColumnHeader "Method" {history.sort.method "Sort history by Method" primary agent=read} #method
+          ColumnHeader "Host" {history.sort.host "Sort history by Host" primary agent=read} #host
+          ColumnHeader "Path" {history.sort.url "Sort history by URL" primary agent=read} #path
+          ColumnHeader "Status" {history.sort.status "Sort history by Status" primary agent=read} #status
+          ColumnHeader "Size" {history.sort.length "Sort history by Length" primary agent=read} #size
+          ColumnHeader "Size bar" #bar
+          ColumnHeader "Type" {history.sort.mime "Sort history by MIME" primary agent=read} #type
+          ColumnHeader "Time" {history.sort.duration "Sort history by Took" primary agent=read} #time
+    Splitter "Divider" = "default" [hidden] {mode.resize "Mode: resize panes" secondary, layout.pane_grow "Grow focused pane" secondary, layout.pane_shrink "Shrink focused pane" secondary} #divider
+    Region "Exchange" [focusable, hidden] {traffic.peek "Peek / close peek" secondary} #exchange

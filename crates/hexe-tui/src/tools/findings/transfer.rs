@@ -20,6 +20,8 @@ use ratatui::Frame;
 use unicode_width::UnicodeWidthChar;
 
 use super::actions::{status_chip, FindingsCmd};
+use super::render::Nodes;
+use super::tree::Ids;
 use crate::action::Action;
 use crate::engine::RequestId;
 use crate::hit::{HitMap, HitTarget};
@@ -53,7 +55,7 @@ pub enum Scope {
 }
 
 impl Scope {
-    const ALL: [Scope; 3] = [Self::All, Self::Filtered, Self::Selected];
+    pub(super) const ALL: [Scope; 3] = [Self::All, Self::Filtered, Self::Selected];
 }
 
 /// A row of the dialog.
@@ -84,7 +86,7 @@ impl Field {
         Self::Path,
     ];
 
-    fn index(self) -> u8 {
+    pub(super) fn index(self) -> u8 {
         match self {
             Self::Format => 0,
             Self::Scope => 1,
@@ -246,14 +248,14 @@ impl TransferForm {
             .collect()
     }
 
-    fn rows(&self) -> &'static [Field] {
+    pub(super) fn rows(&self) -> &'static [Field] {
         match self.kind {
             TransferKind::Export => &Field::ALL,
             TransferKind::Import => &[Field::Path],
         }
     }
 
-    fn scope_ok(&self, s: Scope) -> bool {
+    pub(super) fn scope_ok(&self, s: Scope) -> bool {
         match s {
             Scope::All => true,
             Scope::Filtered => self.counts.1.is_some(),
@@ -628,15 +630,16 @@ pub(crate) fn error_lines_max(text: &str, path: Option<&str>, w: usize, max: usi
 /// Label column width.
 const LABEL_W: u16 = 11;
 
-fn pick_button(field: Field, value: usize) -> HitTarget {
-    HitTarget::Button(Box::new(Action::Findings(FindingsCmd::TransferPick {
-        field: field.index(),
-        value: u8::try_from(value).unwrap_or(u8::MAX),
-    })))
-}
-
-/// Draws the dialog over the tool's `area`.
-pub fn render(f: &TransferForm, area: Rect, frame: &mut Frame, hits: &mut HitMap, cx: &RenderCx) {
+/// Draws the dialog over the tool's `area`; its controls are placed as
+/// the nodes of Findings' tree (ST5, `super::tree`).
+pub(super) fn render(
+    f: &TransferForm,
+    area: Rect,
+    frame: &mut Frame,
+    hits: &mut HitMap,
+    nodes: &Nodes,
+    cx: &RenderCx,
+) {
     let theme = cx.theme;
     let rows = f.rows();
     let fields = u16::try_from(rows.len()).unwrap_or(1);
@@ -696,7 +699,9 @@ pub fn render(f: &TransferForm, area: Rect, frame: &mut Frame, hits: &mut HitMap
                     .iter()
                     .map(|x| Chip::new(x.label().to_owned(), *x == f.format))
                     .collect();
-                chips_row(&chips, *field, field_rect, focused, None, frame, hits, cx);
+                chips_row(
+                    f, &chips, *field, field_rect, focused, None, frame, hits, nodes, cx,
+                );
             }
             Field::Scope => {
                 let n = |c: Option<u64>| c.map(|c| format!(" {c}")).unwrap_or_default();
@@ -718,7 +723,9 @@ pub fn render(f: &TransferForm, area: Rect, frame: &mut Frame, hits: &mut HitMap
                         }
                     })
                     .collect();
-                chips_row(&chips, *field, field_rect, focused, None, frame, hits, cx);
+                chips_row(
+                    f, &chips, *field, field_rect, focused, None, frame, hits, nodes, cx,
+                );
             }
             Field::Statuses => {
                 let chips: Vec<Chip> = Status::ALL
@@ -727,16 +734,19 @@ pub fn render(f: &TransferForm, area: Rect, frame: &mut Frame, hits: &mut HitMap
                     .map(|(s, on)| Chip::new(status_chip(*s).to_owned(), on))
                     .collect();
                 let cursor = focused.then_some(f.status_at);
-                chips_row(&chips, *field, field_rect, focused, cursor, frame, hits, cx);
+                chips_row(
+                    f, &chips, *field, field_rect, focused, cursor, frame, hits, nodes, cx,
+                );
             }
             Field::Bytes | Field::Redact => {
                 // A click on the label toggles too (§16 fold 16).
-                hits.push(
+                nodes.place(
+                    hits,
                     Rect {
                         width: width(label).min(r.width),
                         ..r
                     },
-                    pick_button(*field, 0),
+                    Ids::pick(f, *field, 0),
                 );
                 let (on, text) = if *field == Field::Bytes {
                     // `Exchange` and `Attachment`, as Detail names evidence.
@@ -761,19 +771,20 @@ pub fn render(f: &TransferForm, area: Rect, frame: &mut Frame, hits: &mut HitMap
                 let w = u16::try_from(columns::cells(&format!("{mark}{text}")))
                     .unwrap_or(u16::MAX)
                     .min(field_rect.width);
-                hits.push(
+                nodes.place(
+                    hits,
                     Rect {
                         width: w,
                         ..field_rect
                     },
-                    pick_button(*field, 0),
+                    Ids::pick(f, *field, 0),
                 );
                 if focused {
                     frame.set_cursor_position(Position::new(field_rect.x + 1, field_rect.y));
                 }
             }
             Field::Path => {
-                hits.push(field_rect, pick_button(*field, 0));
+                nodes.place(hits, field_rect, Ids::pick(f, *field, 0));
                 let placeholder = match f.kind {
                     TransferKind::Import => default_path(ExportFormat::Json),
                     TransferKind::Export => default_path(f.format),
@@ -833,9 +844,10 @@ pub fn render(f: &TransferForm, area: Rect, frame: &mut Frame, hits: &mut HitMap
     let gap: u16 = 3;
     let total = texts.iter().map(|t| width(t)).sum::<u16>() + gap;
     let mut x = inner.x + inner.width.saturating_sub(total) / 2;
-    for (i, (text, action)) in texts
+    for (i, ((text, action), id)) in texts
         .iter()
         .zip([Action::Confirm, Action::Cancel])
+        .zip([Ids::dialog_button("submit"), Ids::dialog_button("cancel")])
         .enumerate()
     {
         let w = width(text).min(inner.right().saturating_sub(x));
@@ -844,7 +856,7 @@ pub fn render(f: &TransferForm, area: Rect, frame: &mut Frame, hits: &mut HitMap
             Paragraph::new(Span::styled(*text, theme.button(false, i == 0))),
             r,
         );
-        hits.push(r, HitTarget::ReleaseButton(Box::new(action)));
+        nodes.place_as(hits, r, id, HitTarget::ReleaseButton(Box::new(action)));
         x = x.saturating_add(w).saturating_add(gap);
     }
 }
@@ -874,6 +886,7 @@ impl Chip {
 /// underlined.
 #[allow(clippy::too_many_arguments)]
 fn chips_row(
+    form: &TransferForm,
     chips: &[Chip],
     field: Field,
     r: Rect,
@@ -881,6 +894,7 @@ fn chips_row(
     cursor: Option<usize>,
     frame: &mut Frame,
     hits: &mut HitMap,
+    nodes: &Nodes,
     cx: &RenderCx,
 ) {
     let theme = cx.theme;
@@ -916,7 +930,7 @@ fn chips_row(
         }
         let chip = Rect::new(x, r.y, w, 1);
         frame.render_widget(Paragraph::new(Span::styled(text, style)), chip);
-        hits.push(chip, pick_button(field, i));
+        nodes.place(hits, chip, Ids::pick(form, field, i));
         let here = match cursor {
             Some(c) => c == i,
             None => *on,

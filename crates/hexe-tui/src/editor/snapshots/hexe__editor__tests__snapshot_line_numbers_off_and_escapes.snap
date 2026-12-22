@@ -13,6 +13,6 @@ k=日本&v=\u{202e}evil
     · 0-3 plain | 4-5 plain | 6-9 plain | 9-17 escape u | 17-21 plain
 ÿ\xff\xc3
     · 0-1 plain | 1-9 escape u
-Ln 1, Col 1 · 0/66 B     Text · non-UTF-8 · CRLF
-    · 0-2 muted | 3-5 muted | 6-9 muted | 10-11 muted | 12-13 muted | 14-18 muted | 19-20 muted | 25-29 muted | 30-31 muted | 32-41 muted | 42-43 muted | 44-48 muted
+Ln 1, Col 1 · offset 0   Text · non-UTF-8 · CRLF
+    · 0-2 muted | 3-5 muted | 6-9 muted | 10-11 muted | 12-13 muted | 14-20 muted | 21-22 muted | 25-29 muted | 30-31 muted | 32-41 muted | 42-43 muted | 44-48 muted
 cursor at (0, 0)

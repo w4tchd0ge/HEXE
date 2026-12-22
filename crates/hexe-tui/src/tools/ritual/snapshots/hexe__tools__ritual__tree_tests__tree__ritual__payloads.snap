@@ -1,0 +1,39 @@
+---
+source: crates/hexe-tui/src/tools/ritual/tree_tests.rs
+assertion_line: 129
+expression: checked(&app)
+---
+Window "HEXE" #root
+  Place(ritual) "Ritual" = "Payloads" ctx=ritual #ritual
+    TabList "Attacks" count=1@0 #attacks
+      Tab "#1" = «POST /login?q=abc» [selected] {mouse.ritual_tab "Select Ritual tab" primary} #attack-1
+      Button "New attack" {ritual.tab_new "New Ritual tab" primary} #new
+    TabList "Views" #views
+      Tab "Positions" {ritual.show_positions "Show Ritual positions" primary} #positions
+      Tab "Payloads" [selected] {ritual.show_payloads "Show Ritual payloads" primary} #payloads
+      Tab "Options" {ritual.show_options "Show Ritual options" primary} #options
+      Tab "Results" = "3" {ritual.show_results "Show Ritual results" primary} #results
+    Toolbar "Attack" #attack
+      Status "State" = "3/6" #state
+      Button "Pause" {ritual.pause "Pause or resume attack" primary} #pause
+      Button "Cancel" {ritual.cancel "Cancel attack" primary} #cancel
+    Region "Payloads" = "Payloads · 6 requests" [focusable] #payloads
+      List "Payload settings" [focusable, focused] ctx=list count=12@0 #list
+        Heading "Payload set" #note-0
+        ListItem "Set" = "‹ 1 of 2 › · ¤ user" #set
+          Button "Previous" {mouse.ritual_form_step "Step a Ritual setting's value" primary} #previous
+          Button "Next" {mouse.ritual_form_step "Step a Ritual setting's value" primary} #next
+        ListItem "Type" = "‹ Simple list ›" #type
+          Button "Previous" {mouse.ritual_form_step "Step a Ritual setting's value" primary} #previous
+          Button "Next" {mouse.ritual_form_step "Step a Ritual setting's value" primary} #next
+        ListItem "1" = "admin" #item(0)
+        ListItem "2" = "root" #item(1)
+        ListItem "+ Add item · or paste lines here" #itemadd
+        ListItem "✕ Clear 2 items" #itemsclear
+        Heading "Processing, in order" #note-7
+        ListItem "1" = "Add suffix \u{22}!\u{22}" #rule(0)
+        ListItem "+ ‹ Add prefix ›" #ruleadd
+          Button "Previous" {mouse.ritual_form_step "Step a Ritual setting's value" primary} #previous
+          Button "Next" {mouse.ritual_form_step "Step a Ritual setting's value" primary} #next
+        Heading "Requests" #note-10
+        Paragraph "Note" = "6 requests" #note-11

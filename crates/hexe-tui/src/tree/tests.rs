@@ -38,7 +38,11 @@ fn recast() -> NodeSpec {
         .parse()
         .unwrap_or_else(|_| unreachable!("valid ref"));
     n(slot("root"), Role::Window, "HEXE")
-        .child(n(slot("stats"), Role::StatsBar, "project · clock"))
+        .child(n(
+            slot("stats"),
+            Role::Bar(hexe_core::tree::BarEdge::Top),
+            "project · clock",
+        ))
         .child(
             n(slot("recast"), Role::Place("recast".into()), "Recast")
                 .context(ContextName::new("recast"))

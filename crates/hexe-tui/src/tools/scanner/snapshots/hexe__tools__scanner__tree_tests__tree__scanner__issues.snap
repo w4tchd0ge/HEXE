@@ -1,0 +1,37 @@
+---
+source: crates/hexe-tui/src/tools/scanner/tree_tests.rs
+assertion_line: 116
+expression: checked(&app)
+---
+Window "HEXE" #root
+  Lens(jobs) "Jobs" = "scans" #jobs
+    TabPanel "Scans" #scans
+      Region "Scan tasks" = "Scan tasks · 1 running" [focusable] ctx=scanner #tasks
+        Table "Task list" [focusable] ctx=list count=2@0 #table
+          Row "Columns" #header
+            ColumnHeader "#" #number
+            ColumnHeader "Check" #check
+            ColumnHeader "Point" #point
+            ColumnHeader "Requests" #requests
+            ColumnHeader "Issues" #issues
+            ColumnHeader "State" #state
+          Row "Path traversal (Unix)" [focusable, focused, selected] #scan-1
+            Cell "#" = "" #number
+            Cell "Check" = "Path traversal (Unix)" #check
+            Cell "Point" = "param.value" #point
+            Cell "Requests" = "7" #requests
+            Cell "Issues" = "1 HIGH" #issues
+            Cell "State" = "done" #state
+          Row "Reflected input" #scan-2
+            Cell "#" = "" #number
+            Cell "Check" = "Reflected input" #check
+            Cell "Point" = "header.value:custom" #point
+            Cell "Requests" = "0" #requests
+            Cell "Issues" = "0" #issues
+            Cell "State" = "running" #state
+      Region "Issues" = "Issues (1) · Path traversal (Unix)" [focusable] ctx=scanner #issues
+        List "Issue list" [focusable] ctx=list count=1@0 #list
+          ListItem "Path traversal (Unix)" = "HIGH · 90 · active · ×1" [selected, collapsed] #issue-44f6f8a7b52c83d7
+            Button "Expand" {scanner.issue_expand "Show the issue's occurrences" primary} #toggle
+      Region "Issue detail" [focusable] ctx=scanner #detail
+        Document "No issue selected" [focusable, read-only] ctx=editor #empty

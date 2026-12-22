@@ -1390,9 +1390,27 @@ impl Graph<'_> {
     /// bounded sample of the host's newest requests ([`COOKIE_SAMPLE`],
     /// heads only, read in chunks so an aborted card stops between them),
     /// `N+` when the sample did not cover the host (QA-2257: never a
-    /// per-cookie full scan, never a substring match in a query string).
+    /// per-cookie full scan, never a substring match in a query string),
+    /// and never below what the shown rows themselves carry (QA-2271: the
+    /// sample can miss an old listed row, which read `0+` beside it).
     async fn cookies_section(&self, records: &[HistoryRecord], host: &str) -> GraphResult<Section> {
         let cap = self.caps_ref().param_cap;
+        // QA-2271: the floor — per name, how many of the shown rows to this
+        // host carry it (the same case-insensitive host match the count
+        // query uses). The bounded sample below never reads under this.
+        let mut shown: BTreeMap<String, usize> = BTreeMap::new();
+        for r in records
+            .iter()
+            .filter(|r| r.summary.host.eq_ignore_ascii_case(host))
+        {
+            let msg = &r.request;
+            for c in &msg.parsed().cookies {
+                let name = String::from_utf8_lossy(msg.span_bytes(c.pair.name));
+                if !name.is_empty() {
+                    *shown.entry(name.into_owned()).or_default() += 1;
+                }
+            }
+        }
         // Newest value per name, newest record last.
         let mut seen: BTreeMap<String, CardValue> = BTreeMap::new();
         let mut order: Vec<String> = Vec::new();
@@ -1425,6 +1443,12 @@ impl Graph<'_> {
                     .remove(&name)
                     .unwrap_or_else(|| CardValue::of(&name, "", true));
                 let requests = counts.get(&name).copied().unwrap_or(Count::Exact(0));
+                // QA-2271: never below the shown rows' own count.
+                let floor = shown.get(&name).copied().unwrap_or(0);
+                let requests = match requests {
+                    Count::Exact(k) => Count::Exact(k.max(floor)),
+                    Count::AtLeast(k) => Count::AtLeast(k.max(floor)),
+                };
                 rows.push(CardRow::Cookie {
                     name: cut_to(&name, 64),
                     value,

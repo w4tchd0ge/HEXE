@@ -1,6 +1,6 @@
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
  Traffic ▾ ‹ back │ #7 · proxy · 13:40:49 UTC
-━ ▸ Request · 109 B ━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ! · 95 B · 4 ms ──── raw  decoded  hex  render ─
+━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ! ────────────────── raw  decoded  hex  render ─
   1 POST /upload?name=\xff\xfe\x00 HTTP/1.1                 │  1 HTTP/1.1 200 OK
   2 Host: 127.0.0.1:9000                                    │  2 Content-Type: application/octet-stream
   3 X-Bidi: \u{202e}evil\u{202c}                            │  3 Content-Length: 16
@@ -36,5 +36,5 @@
                                                             │
                                                             │
                                                             │
-                                                            │
+ 109 B │ / find                                             │ 95 B · 4 ms │ / find
  14/19 │ Intercept off  1:1   Binary body · hex view          ^R recast · Esc back · ^G go to · ^P palette · M-; menu

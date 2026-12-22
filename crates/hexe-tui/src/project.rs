@@ -255,6 +255,19 @@ fn known_projects(root: &Path) -> Vec<KnownProject> {
 /// The session for the opened `project`: remembered as recent unless it
 /// is temporary (a temporary project is never offered again).
 fn finish(data: &Path, root: PathBuf, project: Project) -> Session {
+    // PT-L3.1: the trust store's upgrade list is taken before this project
+    // joins the recent list; a project hexe just made here is trusted.
+    let trust = hexe_core::project::trust::ProjectTrustStore::in_data_dir(data);
+    trust.ensure_created();
+    if project
+        .notes()
+        .iter()
+        .any(|n| matches!(n, OpenNote::Created | OpenNote::Adopted))
+    {
+        if let Err(e) = trust.trust_created(project.dir()) {
+            tracing::warn!(error = %e, "new project not recorded as trusted");
+        }
+    }
     let mut recent = load_recent(data);
     let is_temp = temporary::is_temporary(data, project.dir().path());
     if !is_temp {

@@ -140,8 +140,9 @@ pub fn plugin_dotted(key: &str, field: &str) -> String {
 /// Keys the loader reads that have no row of their own: aliases, and
 /// `[ui] shell` (QA-2770: `"lens"` is the only shell and `"classic"` is
 /// accepted and ignored with the one start-up notice, so neither is an
-/// unknown key to remove; a bad value is the loader's warning).
-const HIDDEN: [&str; 2] = ["render.graphics", "ui.shell"];
+/// unknown key to remove; a bad value is the loader's warning), and
+/// `[browser.extensions]`, whose entries are rows of their own (BX-E).
+const HIDDEN: [&str; 3] = ["render.graphics", "ui.shell", "browser.extensions"];
 
 impl FileView {
     /// Reads `text` (`None`: absent).
@@ -354,6 +355,14 @@ pub enum Row {
     /// [`crate::tutorial::model::tips`]): not a `config.toml` key, its
     /// state is the tutorial's progress file.
     Tip(usize),
+    /// Proxy › a match-and-replace rule (MR; index into
+    /// [`super::rules::RulesState::rows`]): not a `config.toml` key, it
+    /// lives in `hooks.toml`.
+    Rule(usize),
+    /// Browser › an extension of `[browser.extensions]` by name (BX-E):
+    /// Space turns it on or off for the project, Enter edits its folder,
+    /// Del removes it.
+    Extension(String),
 }
 
 impl Row {
@@ -373,6 +382,8 @@ impl Row {
                 | Row::Binding(_)
                 | Row::Tip(_)
                 | Row::Plugin(_)
+                | Row::Rule(_)
+                | Row::Extension(_)
         )
     }
 }

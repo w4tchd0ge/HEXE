@@ -2,9 +2,9 @@
 source: crates/hexe-tui/src/tools/proxy/levels_tests.rs
 expression: screen
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                ◆ temporary 
+ intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                         findings 0 │ ◆ temporary 
  ◆ temporary     │ ‹ back │ #11 · proxy · 13:46:10 UTC                                                                                                          
-                 │━ ▸ Request · 275 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response · 193 B · 0 ms ──────────────── raw  decoded  hex  render ─
+                 │━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ─────────────────────────────── raw  decoded  hex  render ─
 ▸ Traffic     20 │  1 POST /api/v1/cart HTTP/1.1                                         │  1 HTTP/1.1 201 Created                                              
   Held         0 │  2 Host: 127.0.0.1:9000                                               │  2 Server: BaseHTTP/0.6 Python/3.13.18                               
   Map          0 │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0          │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT                               
@@ -12,10 +12,9 @@ expression: screen
   Signals      0 │  5 Proxy-Connection: Keep-Alive                                       │  5 Content-Length: 24                                                
   Jobs         0 │  6 Cookie: sid=c0ffee1234                                             │  6 Server: shopd/2.4                                                 
                  │  7 Content-Type: application/json                                     │  7                                                                   
-                 │  8 Content-Length: 45                                                 │  8 {"ok": true, "items": 3}                                          
-  Bench          │  9                                                                    │                                                                      
-  Recast       0 │ 10 {"sku":"A-1001","qty":3,"coupon":"WELCOME10"}                      │                                                                      
-  Ritual       0 │                                                                       │                                                                      
+  Bench          │  8 Content-Length: 45                                                 │  8 {"ok": true, "items": 3}                                          
+  Recast       0 │  9                                                                    │                                                                      
+  Ritual       0 │ 10 {"sku":"A-1001","qty":3,"coupon":"WELCOME10"}                      │                                                                      
   Scanner      0 │                                                                       │                                                                      
                  │                                                                       │                                                                      
                  │                                                                       │                                                                      
@@ -38,12 +37,13 @@ expression: screen
                  │                                                                       │                                                                      
                  │                                                                       │                                                                      
                  │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
   Apprentice   0 │                                                                       │                                                                      
-  ○ off          │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-  Proxy          │                                                                       │                                                                      
-  ● 127.0.0.1    │                                                                       │                                                                      
-    :8080        │                                                                       │                                                                      
-  Intercept off  │                                                                       │                                                                      
- Traffic › 11/20 │ Intercept off  1:1 · 0/275 B        ^R recast · M-I ritual · F9 points · Esc back · M-V views · F8 mode · ^G go to · ^P palette · M-; menu
+  ○ off          │ 275 B │ / find                                                        │ 193 B · 0 ms │ / find                                                
+ Traffic › 11/20 │ Intercept off  1:1 · @0   ^R recast · M-I ritual · F9 points · Esc back · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu

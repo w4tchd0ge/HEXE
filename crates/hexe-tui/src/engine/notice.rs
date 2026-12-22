@@ -303,6 +303,16 @@ pub enum EngineNotice {
     /// The hooks were toggled or (re)loaded (P0.3); read them with
     /// [`EngineHandle::hooks`](super::EngineHandle::hooks).
     HooksChanged,
+    /// The project's `hooks.toml` has proxy rules that are on but not
+    /// allowed on this machine (MR review finding 1): they rewrite nothing
+    /// until the user allows them. Sent once per rule content and session;
+    /// the app asks ([`EngineHandle::proxy_rules_allow`](super::EngineHandle::proxy_rules_allow)).
+    ProxyRulesWaiting(Vec<hexe_core::hooks::rules::WaitingRule>),
+    /// The user's extension catalogue as inspected for the open project
+    /// (BX-E, [`EngineHandle::browser_ext_inspect`](super::EngineHandle::browser_ext_inspect)).
+    BrowserExtensions(std::sync::Arc<super::browser_ext::ExtReport>),
+    /// A user extension could not be turned on or off (why, one line).
+    BrowserExtensionsFailed(String),
     /// Post-receive hook flags (P0.3) that found no room on their way to
     /// the UI so far: a running total, never a per-flag notice (QA-2446).
     HookFlagsDropped(u64),
@@ -655,6 +665,19 @@ pub enum EngineNotice {
         /// What happened.
         result: crate::app::save_file::SaveResult,
     },
+    /// Results of
+    /// [`EngineHandle::search_recast`](super::EngineHandle::search_recast)
+    /// (F7): the tabs scanned since the last batch that hold the text.
+    /// Batches of one search arrive in tab order; the last says `done`.
+    /// A search another one replaced stops without a `done`.
+    RecastSearch {
+        /// The request this answers.
+        request: RequestId,
+        /// The tabs with hits in this batch.
+        hits: Vec<hexe_core::recast::search::TabHits>,
+        /// Every tab was scanned.
+        done: bool,
+    },
     /// Reply to
     /// [`EngineHandle::decode_view`](super::EngineHandle::decode_view)
     /// (playtest E6): a message's decoded view, `None` if the work was
@@ -664,6 +687,15 @@ pub enum EngineNotice {
         request: RequestId,
         /// Head as received, body decoded.
         view: Option<Box<hexe_core::http::decode::DecodedView>>,
+    },
+    /// Reply to [`EngineHandle::find`](super::EngineHandle::find): the
+    /// matches of a find, or the edits of a replace, in a message pane
+    /// (the message role's bottom bar). The pane that asked takes it.
+    Find {
+        /// The request this answers.
+        request: RequestId,
+        /// What was found or planned.
+        reply: Box<super::find::FindReply>,
     },
     /// Reply to
     /// [`EngineHandle::ritual_check_file`](super::EngineHandle::ritual_check_file):
@@ -722,6 +754,14 @@ pub enum EngineNotice {
         request: RequestId,
         /// What it produced.
         result: Result<super::assets::AssetsReply, String>,
+    },
+    /// Reply to an [`RtreeApi`](super::rtree::RtreeApi) call (MAP-SRC), or
+    /// the error text (worded for a toast).
+    Rtree {
+        /// The request this answers.
+        request: RequestId,
+        /// What it produced.
+        result: Result<super::rtree::RtreeReply, String>,
     },
     /// Reply to an entity-graph call of [`GraphApi`](super::graph::GraphApi)
     /// (EG5: the world read API, `entity_*`), or the error text (worded for
@@ -945,6 +985,28 @@ pub enum EngineNotice {
     /// `recast.open`, `ritual.open`, BX5): the app selects the row or opens
     /// a preloaded tab (never sent), or answers `busy`.
     BrowserSend(Box<super::bridge::SendAsk>),
+    /// Hexglass recorded a capture (`capture.state`, BX6): the app toasts
+    /// and the Map reads its extras and card again. Delivered, not
+    /// coalesced; nothing to answer.
+    BrowserCaptured(Box<super::bridge::Captured>),
+    /// Hexglass offers a token for a credential (`credential.offer`, BX6):
+    /// Target opens its add form prefilled (or the app answers `busy`).
+    BrowserCredential(Box<super::bridge::CredAsk>),
+    /// Hexglass saw a canary reach a DOM sink, a new sighting
+    /// (`canary.sighting`, BX7): the app toasts. Delivered, not coalesced;
+    /// nothing to answer (Signals reads the store on its tick).
+    CanarySighted(Box<super::bridge::Sighted>),
+    /// A canary's Oracle pairing, as asked with
+    /// [`EngineHandle::canary_pairing`](super::EngineHandle::canary_pairing)
+    /// (BX7, G6).
+    CanaryPairing {
+        /// The request.
+        request: RequestId,
+        /// The canary asked about.
+        canary: hexe_core::canary::CanaryId,
+        /// The report, or why it could not be read.
+        result: Result<hexe_core::canary::pairing::PairReport, String>,
+    },
     /// The example project (Q7): the shop is up, the session is recorded,
     /// or something degraded. Delivered, not coalesced.
     Example(super::example::ExampleUpdate),

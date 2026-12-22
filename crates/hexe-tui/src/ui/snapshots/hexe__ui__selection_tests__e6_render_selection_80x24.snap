@@ -1,10 +1,9 @@
 ---
 source: crates/hexe-tui/src/ui/selection_tests.rs
-assertion_line: 660
 expression: styled
 ---
- 2| ─ Request · 103 B ──── brief  raw  hex ─│━ ▸ Response · 404 ━ raw  hex  render ━
-    · 0-1 border | 2-17 text_muted | 18-22 border | 23-28 text_muted | 29-30 @selection | 30-34 text_muted@selection b | 35-38 text_muted | 39-41 border | 41-42 border_focus | 43-53 accent b | 54-55 text_muted | 56-59 warn b | 60-61 border_focus | 62-70 text_muted | 71-72 @selection | 72-79 selection_fg@selection b | 79-80 border_focus
+ 2| ─ Request ──────────── brief  raw  hex ─│━ ▸ Response · 404 ━ raw  hex  render ━
+    · 0-1 border | 2-9 text_muted | 10-22 border | 23-28 text_muted | 29-30 @selection | 30-34 text_muted@selection b | 35-38 text_muted | 39-41 border | 41-42 border_focus | 43-53 accent b | 54-55 text_muted | 56-59 warn b | 60-61 border_focus | 62-70 text_muted | 71-72 @selection | 72-79 selection_fg@selection b | 79-80 border_focus
  3|   1 GET /api/v1/users/42 HTTP/1.1       │HTML · Decoded body
     · 2-3 text_muted | 4-7 http.method b | 8-9 plain | 9-12 http.path | 12-13 plain | 13-15 http.path | 15-16 plain | 16-21 http.path | 21-22 plain | 22-24 http.path | 25-33 http.version | 40-41 border | 41-60 text_muted
  4|   2 Host: www.example.com               │⚠ Content-Type says image/png; the
@@ -43,5 +42,5 @@ expression: styled
     · 40-41 border
 21|                                         │
     · 40-41 border
-22|                                         │
-    · 40-41 border
+22|  103 B │ / find                         │
+    · 1-6 text_muted | 7-8 border | 9-15 text_muted | 40-41 border

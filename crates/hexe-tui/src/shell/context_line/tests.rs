@@ -473,7 +473,8 @@ fn recasts_target_never_drops_and_gives_way_in_order() {
     let line = recast(3);
     let wide = at(&line, 160);
     assert!(
-        wide.contains("to https://shop.example.test:8443/api/v1/cart/items")
+        // F2: the target stands without a `to`.
+        wide.contains("  https://shop.example.test:8443/api/v1/cart/items")
             && wide.ends_with("3/3"),
         "{wide}"
     );
@@ -488,7 +489,7 @@ fn recasts_target_never_drops_and_gives_way_in_order() {
             s.contains("shop.example.test:8443"),
             "{w}: host:port is whole: {s}"
         );
-        assert!(s.contains("Recast") && s.contains(" to "), "{w}: {s}");
+        assert!(s.contains("Recast"), "{w}: {s}");
         if window.is_none() && (s.contains('›') || s.contains('‹')) {
             window = Some(w);
         }

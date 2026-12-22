@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/intercept_tests.rs
-assertion_line: 1445
 expression: screen
 ---
- intercept on │ held 3 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0             
+ intercept on │ held 3   0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁               findings 0 
  Held ▾ proxy 127.0.0.1:8080                                          3 pending 
  [ Forward ] [ Drop ] [ Forward all ]     [ Intercept is on ] [ Responses off ] 
 ━ ▸ Intercept · response 2 of 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -20,10 +19,10 @@ expression: screen
                                                                                 
                                                                                 
                                                                                 
-                                                                                
+ 58 B │ / find                                                                  
 ─ Pending · 3 ──────────────────────────────────────────────────────────────────
     1 → GET     http://example.com/a                                    22:13:21
  ▸  2 ← 302     http://example.com/login                                22:13:22
     3 → GET     http://example.com/static/app.js                        22:13:23
                                                                                 
- Held │ Intercept on · 3 pending  1:1           ^F forward · ^D drop · ^G go to
+ Held │ Intercept on · 3 pending  1:1       ^Space forward · ^D drop · ^G go to

@@ -1,0 +1,49 @@
+---
+source: crates/hexe-tui/src/tools/settings/tests/tree.rs
+assertion_line: 113
+expression: checked(&app)
+---
+Window "HEXE" #root
+  Place(settings) "Settings" ctx=settings #settings
+    Region "Sections" ctx=settings_sections #sections
+      List "Sections" [focusable] ctx=list count=24@0 #list
+        ListItem "Section" = "Proxy" [focusable, focused, selected] #ordinal:0
+        ListItem "Section" = "Scope" [focusable] #ordinal:1
+        ListItem "Section" = "Browser" [focusable] #ordinal:2
+        ListItem "Section" = "Display" [focusable] #ordinal:3
+        ListItem "Section" = "Mouse" [focusable] #ordinal:4
+        ListItem "Section" = "Clipboard" [focusable] #ordinal:5
+        ListItem "Section" = "Render" [focusable] #ordinal:6
+        ListItem "Section" = "Oracle" [focusable] #ordinal:7
+        ListItem "Section" = "Apprentice" [focusable] #ordinal:8
+        ListItem "Section" = "Scanner" [focusable] #ordinal:9
+        ListItem "Section" = "Jobs" [focusable] #ordinal:10
+        ListItem "Section" = "Findings" [focusable] #ordinal:11
+        ListItem "Section" = "Target" [focusable] #ordinal:12
+        ListItem "Section" = "Wordlists" [focusable] #ordinal:13
+        ListItem "Section" = "Startup" [focusable] #ordinal:14
+        ListItem "Section" = "Tutorial" [focusable] #ordinal:15
+        ListItem "Section" = "Logging" [focusable] #ordinal:16
+        ListItem "Section" = "Keymap" [focusable] #ordinal:17
+        ListItem "Section" = "Editors" [focusable] #ordinal:19
+        ListItem "Section" = "Tools" [focusable] #ordinal:20
+        ListItem "Section" = "Actions" [focusable] #ordinal:21
+        ListItem "Section" = "Project" [focusable] #ordinal:22
+        ListItem "Section" = "Files" [focusable] #ordinal:23
+    Region "Settings" = "Proxy · [proxy]" ctx=settings_fields #fields
+      List "Settings" [focusable] ctx=list count=11@0 #list
+        ListItem "Listen address" [focusable, selected] #ordinal:0
+        ListItem "Intercept on start" [focusable] #ordinal:1
+          Button "Toggle" {mouse.settings_toggle "Toggle" primary} #mouse.settings_toggle~369a63f2a019a4ec
+        ListItem "Verify upstream TLS" [focusable] #ordinal:2
+          Button "Toggle" {mouse.settings_toggle "Toggle" primary} #mouse.settings_toggle~2d105ef29a72ac55
+        ListItem "Update length on forward" [focusable] #ordinal:3
+          Button "Toggle" {mouse.settings_toggle "Toggle" primary} #mouse.settings_toggle~246dadf295907096
+        ListItem "History hides" [focusable] #ordinal:4
+        Label "Blank" #ordinal:5
+        Label "Match and replace" #ordinal:6
+        Label "Note" = «Rules rewrite requests the proxy forwards, before scope and intercept» #ordinal:7
+        ListItem "[ Add rule ]" [focusable] #ordinal:8
+          Button "[ Add rule ]" {mouse.settings_button "Run button" primary} #mouse.settings_button~b1da63bee834a053
+        ListItem "[ Pause all ]" [focusable] #ordinal:9
+          Button "[ Pause all ]" {mouse.settings_button "Run button" primary} #mouse.settings_button~f9a80302a726cb23

@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/settings/tests.rs
-assertion_line: 648
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
  Settings ▾ / filter…                                                           
 ─ Sections ─────────│━ ▸ Problems ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  ▸   Problems     2█│ ▸ ! config.toml:4  unknown key `mouse.colour` ignored     

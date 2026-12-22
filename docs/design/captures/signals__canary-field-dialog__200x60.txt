@@ -1,0 +1,60 @@
+ intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
+ ◆               │ oracle  canary                                                                                                                                                            0 canaries
+                 │━ ▸ Canaries ━━━━━━━━━━━━━━━━━│─ Forms ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Traffic      – │                              │
+  Held         0 │                              │                                                        Select a canary to see its match forms
+  Map          0 │                              │
+  Findings     – │                              │─ Hits ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+▸ Signals      0 │                              │
+  Jobs         0 │                              │
+                 │                              │
+  Bench          │                              │
+  Recast       0 │                              │
+  Ritual       0 │                              │
+  Scanner      0 │                              │
+                 │                              │
+                 │                              │
+                 │                              │
+                 │                              │
+                 │        No canaries yet       │
+                 │          n makes one         │
+                 │   paste its token anywhere   │
+                 │                              │                                                                      No hits yet
+                 │                              │                                                          Send a token, watch it surface here
+                 │                              │
+                 │                              │
+                 │                              │
+                 │                              │
+                 │                              │                                ┏ New canary ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+                 │                              │                                ┃ Label:                                               ┃
+                 │                              │                                ┃                                                      ┃
+                 │                              │                                ┃                                                      ┃
+                 │                              │                                ┃ [ Create ]  [ Cancel ]     Enter create · Esc cancel ┃
+                 │                              │                                ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+                 │                              │
+                 │                              │
+                 │                              │
+                 │                              │
+                 │─ Hit detail ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │                                                                                    No hit selected
+                 │                                                                                 Select a row in Hits
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+  Apprentice   0 │
+  ○ off          │
+ Canaries │ Intercept off

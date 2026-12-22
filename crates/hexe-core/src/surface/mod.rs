@@ -432,7 +432,13 @@ pub struct SurfaceExtras {
     pub owners: Vec<FindingOwner>,
     /// More findings exist than were read.
     pub owners_capped: bool,
+    /// What tools listed on a service (MAP-SRC: the shares of an SMB
+    /// service; at most [`MAX_SHARES`]), by service and name.
+    pub shares: Vec<crate::rtree::Root>,
 }
+
+/// Most listed roots (shares) the Map reads for its rows.
+pub const MAX_SHARES: usize = 4096;
 
 /// One service row's data.
 #[derive(Debug, Clone, PartialEq, Eq)]

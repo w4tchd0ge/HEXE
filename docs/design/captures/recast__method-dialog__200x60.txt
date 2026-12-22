@@ -1,0 +1,60 @@
+ intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
+ ← Places                           │ Recast ▾ http 127.0.0.1:9000
+                                    │   ▶ Cast ^Space       POST ▾  redirects off  → Ritual                                                                                Group…  Cast Settings  + New
+ / search tabs                      │─ Request ────────────────────────────────────────────────────── brief  raw  hex ─│─ Response ─────────────────────────────────────────────────────────────────────
+ 1 tab · http 127.0.0.1:9000        │  1 POST /api/v1/cart HTTP/1.1                                                    │
+▸ 1 POST   /api/v1/cart             │  2 Host: 127.0.0.1:9000                                                          │
+                                    │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0                     │
+                                    │  4 Accept: */*                                                                   │
+                                    │  5 Cookie: sid=c0ffee1234                                                        │
+                                    │  6 Content-Type: application/json                                                │
+                                    │  7 Content-Length: 45                                                            │
+                                    │  8                                                                               │
+                                    │  9 {"sku":"A-1001","qty":3,"coupon":"WELCOME10"}                                 │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                 ┏ Custom method ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+                                    │                                                 ┃                                                              ┃
+                                    │                                                 ┃  POST                                                        ┃
+                                    │                                                 ┃              Enter sets the method · Esc cancels             ┃
+                                    │                                                 ┃           Only the method changes · nothing is sent          ┃   No response yet
+                                    │                                                 ┃                                                              ┃ after you send the request
+                                    │                                                 ┃                 [ Set method ]   [ Cancel ]                  ┃
+                                    │                                                 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+  Apprentice                      0 │                                                                                  │
+  ○ off                             │ 245 B │ / find                                                                   │
+ Recast › Custom method │ Intercept off

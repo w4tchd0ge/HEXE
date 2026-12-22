@@ -1,50 +1,49 @@
 ---
 source: crates/hexe-tui/src/tools/target/tests/g23.rs
-assertion_line: 310
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                            
- ◆               │ surface  scope  creds   / filter…   hide:404 hide:static   3 │ 443 https on www.example                                              service 
-                 │   No rules · all in scope                    Req Status Sev. │                                                                               
-  Traffic      – │   ▼ Open Ports Identified  2 hosts                           │                                                                               
-  Held         0 │   ▼ www.example  192.0.2.10                                  │                                                                               
-▸ Map          3 │       22 ssh  OpenSSH 9.7p1                                  │                                                                               
-  Findings     – │▸      443 https  nginx 1.24.0 · not browsed…                 │                                                                               
-  Signals      0 │   ▼ 192.0.2.20                                               │                                                                               
-  Jobs         0 │       25 smtp  Postfix smtpd                                 │                                                                               
-                 │       53/udp domain                                          │                                                                               
-                 │   ▼ No Open Ports Identified  1 host                         │                                                                               
-  Bench          │   ▶ internal.example                                         │                                                                               
-  Recast       0 │                                                              │                                                                               
-  Ritual       0 │           ┏ Edit command · ffuf: common paths · www.example:443/tcp ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓           
-  Scanner      0 │           ┃ ── Target ────────────────────────────────────────────────────────────────────────────────────────────────────────── ┃           
-                 │           ┃   Start in [/admin/                                       ]                                                          ┃           
-                 │           ┃ ── ▾ Wordlist ────────────────────────────────────────────────────────────────────────────────────────────────────── ┃           
-                 │           ┃   List [common                     ▾]     Extensions [e.g. .php,.bak  ]                                              ┃           
-                 │           ┃ ── ▾ Filter ──────────────────────────────────────────────────────────────────────────────────────────────────────── ┃           
-                 │           ┃   [x] Auto-calibrate (-ac)     Match codes [ffuf's default      ]     Hide codes [            ]                      ┃           
-                 │           ┃   Hide sizes [            ]     Hide words [          ]                                                              ┃           
-                 │           ┃ ── ▾ Speed ───────────────────────────────────────────────────────────────────────────────────────────────────────── ┃           
-                 │           ┃   Threads [40   ]     Rate/s [100   ]     Timeout [     ]     Delay [e.g. 0.2]                                       ┃           
-                 │           ┃ ── ▾ Crawl ───────────────────────────────────────────────────────────────────────────────────────────────────────── ┃           
-                 │           ┃   [ ] Recursion     Depth [   ]     [ ] Follow redirects                                                             ┃           
-                 │           ┃ ── Raw arguments (anything else) ─────────────────────────────────────────────────────────────────────────────────── ┃           
-                 │           ┃ [any other options, as you would type them                                                                         ] ┃           
-                 │           ┃ Start in: the folder to start from on this origin (/admin/, / for the root)                                          ┃           
-                 │           ┃ ── Command ───────────────────────────────────────────────────────────────────────────────────────────────────────── ┃           
-                 │           ┃ /usr/bin/ffuf -u https://www.example/admin/FUZZ -w /usr/share/seclists/Discovery/Web-Content/common.txt -ac -t 40    ┃           
-                 │           ┃ -rate 100 -of json -o /tmp/hexe-job-XXXXXX/output -noninteractive                                                    ┃           
-                 │           ┃                                [ Reset ]  [ Save for project ]  [ Once ]  [ Cancel ]                                 ┃           
-                 │           ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛           
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-  Apprentice   0 │                                                              │                                                                               
-  ○ off          │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-  Proxy          │                                                              │                                                                               
-  ○ 127.0.0.1    │                                                              │                                                                               
-    :8080        │                                                              │                                                                               
-  Intercept off  │                                                              │                                                                               
+ intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
+ ← Places            Map hosts │ / filter…          hide:404 hide:static   3 hosts │ 443 https on www.example                                           service 
+                               │ all  • visited 0  ◌ found 0                       │ Traffic  Copy URL  ● Include  Run…                                         
+ 3 hosts                       │     ssh 22  OpenSSH 9.7p1                         │                                                                            
+                               │▸    https 443  nginx 1.24.0 · not browsed · not … │                                                                            
+ [x] http(s)                 1 │                                                   │                                                                            
+ [x] ssh                     1 │                                                   │                                                                            
+ [x] mail                    1 │                                                   │                                                                            
+ [x] other                   2 │                                                   │                                                                            
+                               │                                                   │                                                                            
+ ▼ Open Ports Identified     2 │                                                   │                                                                            
+▸  www.example                 │                                                   │                                                                            
+   192.0.2.20                  │                                                   │                                                                            
+ ▼ No Open Ports Identified  1 │    ┏ Edit command · ffuf: common paths · www.example:443/tcp ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓    
+   internal.example            │    ┃ ── Target ────────────────────────────────────────────────────────────────────────────────────────────────────────── ┃    
+                               │    ┃   Start in [/admin/                                       ]                                                          ┃    
+                               │    ┃ ── ▾ Wordlist ────────────────────────────────────────────────────────────────────────────────────────────────────── ┃    
+                               │    ┃   List [common                     ▾]     Extensions [e.g. .php,.bak  ]                                              ┃    
+                               │    ┃ ── ▾ Filter ──────────────────────────────────────────────────────────────────────────────────────────────────────── ┃    
+                               │    ┃   [x] Auto-calibrate (-ac)     Match codes [ffuf's default      ]     Hide codes [            ]                      ┃    
+                               │    ┃   Hide sizes [            ]     Hide words [          ]                                                              ┃    
+                               │    ┃ ── ▾ Speed ───────────────────────────────────────────────────────────────────────────────────────────────────────── ┃    
+                               │    ┃   Threads [40   ]     Rate/s [100   ]     Timeout [     ]     Delay [e.g. 0.2]                                       ┃    
+                               │    ┃ ── ▾ Crawl ───────────────────────────────────────────────────────────────────────────────────────────────────────── ┃    
+                               │    ┃   [ ] Recursion     Depth [   ]     [ ] Follow redirects                                                             ┃    
+                               │    ┃ ── Raw arguments (anything else) ─────────────────────────────────────────────────────────────────────────────────── ┃    
+                               │    ┃ [any other options, as you would type them                                                                         ] ┃    
+                               │    ┃ Start in: the folder to start from on this origin (/admin/, / for the root)                                          ┃    
+                               │    ┃ ── Command ───────────────────────────────────────────────────────────────────────────────────────────────────────── ┃    
+                               │    ┃ /usr/bin/ffuf -u https://www.example/admin/FUZZ -w /usr/share/seclists/Discovery/Web-Content/common.txt -ac -t 40    ┃    
+                               │    ┃ -rate 100 -of json -o /tmp/hexe-job-XXXXXX/output -noninteractive                                                    ┃    
+                               │    ┃                                [ Reset ]  [ Save for project ]  [ Once ]  [ Cancel ]                                 ┃    
+                               │    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛    
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+  Scope rules                › │                                                   │                                                                            
+  Credentials                › │                                                   │                                                                            
+                               │                                                   │                                                                            
+  Apprentice                 0 │                                                   │                                                                            
+  ○ off                        │                                                   │                                                                            
  Map › www.example:443 │ Intercept off

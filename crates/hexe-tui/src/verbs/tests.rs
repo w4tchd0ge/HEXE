@@ -470,7 +470,7 @@ async fn a_variable_set_from_a_selection_resolves_on_cast() {
     use std::time::Duration;
     let (port, seen) = recording_origin().await;
     let mut rig = crate::testkit::engine::RealEngine::start().await;
-    let mut app = App::sized(120, 40);
+    let mut app = App::sized(160, 45);
     app.attach(&rig);
     load(&mut app, port);
     app.pump(&mut rig, Duration::from_millis(100)).await;
@@ -614,7 +614,7 @@ async fn an_out_of_scope_cast_leaves_untargeted_variables_as_typed_and_says_so()
     handle
         .var_set(home, Some(&other), "theirs", "NOT-HERE")
         .expect("set");
-    let mut app = App::sized(120, 40);
+    let mut app = App::sized(160, 45);
     app.attach(&rig);
     let raw = format!(
         "GET /?t={{{{token}}}}&o={{{{own}}}}&x={{{{theirs}}}} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n\r\n"

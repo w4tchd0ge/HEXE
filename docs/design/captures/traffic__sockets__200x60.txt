@@ -1,6 +1,6 @@
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+ intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
  ◆               │ all  proxy  sockets   / filter…                                                                                                         both ways all types edited hex   12 messages
-                 │     # Conn Dir      Type    Length UTC      Flags URL
+                 │    #▲ Conn Dir      Type    Length UTC      Flags URL
 ▸ Traffic      – │    #1   #3 → server text      21 B 22:13:21       wss://chat.example.com/socket?room=1
   Held         0 │    #2   #3 ← client text      22 B 22:13:22       wss://chat.example.com/socket?room=1
   Map          0 │    #3   #3 → server binary    23 B 22:13:23       wss://chat.example.com/socket?room=1
@@ -8,11 +8,17 @@
   Signals      0 │ ▸  #5   #3 → server text      25 B 22:13:25 E     wss://chat.example.com/socket?room=1
   Jobs         0 │    #6   #3 ← client text      26 B 22:13:26 D     wss://chat.example.com/socket?room=1
                  │    #7   #3 → server ping      27 B 22:13:27 !     wss://chat.example.com/socket?room=1
-                 │    #8   #3 ← client text      28 B 22:13:28       wss://chat.example.com/socket?room=1
-  Bench          │    #9   #3 → server text      29 B 22:13:29       wss://chat.example.com/socket?room=1
-  Recast       0 │   #10   #4 ← client binary    30 B 22:13:30       wss://chat.example.com/socket?room=1
-  Ritual       0 │   #11   #4 → server text      31 B 22:13:31       wss://chat.example.com/socket?room=1
-  Scanner      0 │   #12   #4 ← client text      32 B 22:13:32       wss://chat.example.com/socket?room=1
+  Bench          │    #8   #3 ← client text      28 B 22:13:28       wss://chat.example.com/socket?room=1
+  Recast       0 │    #9   #3 → server text      29 B 22:13:29       wss://chat.example.com/socket?room=1
+  Ritual       0 │   #10   #4 ← client binary    30 B 22:13:30       wss://chat.example.com/socket?room=1
+  Scanner      0 │   #11   #4 → server text      31 B 22:13:31       wss://chat.example.com/socket?room=1
+                 │   #12   #4 ← client text      32 B 22:13:32       wss://chat.example.com/socket?room=1
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
                  │
                  │
                  │
@@ -51,10 +57,4 @@
                  │
   Apprentice   0 │
   ○ off          │
-                 │
-                 │
-  Proxy          │
-  ○ 127.0.0.1    │
-    :8080        │
-  Intercept off  │
  Traffic › 5/12 │ Intercept off                                        Enter open · v peek · / filter · t direction · ^T intercept · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

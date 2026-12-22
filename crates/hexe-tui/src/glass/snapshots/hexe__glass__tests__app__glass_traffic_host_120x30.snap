@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/glass/tests.rs
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
  Traffic ▾ all ▾   / host:shop.example  from proxy clear │                                                              
    #▼ Tool    Method Host             Path  Status  Size │─ Request ────────────────────────────────────────────────────
                                                          │                                                              

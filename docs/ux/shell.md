@@ -813,6 +813,27 @@ border**; frameless panes have none. Decision:
   `[ui]` key is U5's call).
 - No rail below 150: the lens chip (L7), the Space menu's Go group (counts
   live) and the status line carry what it would show.
+- **Slots [F13, 2026-12-21, supersedes the proxy block and its give-way].**
+  The rail is a bar with three slots (`docs/arch/semantic-tree.md` §8.2):
+  project, lenses and the Bench in `top` (one blank row between them), the
+  Apprentice block in `bottom` on the rail's last row (F11: no blank rows
+  under it), `mid` empty. F3: the proxy block (`Proxy`, `● 127.0.0.1 :8080`,
+  `Intercept off`) is gone; intercept and Held are the top bar's, the listener
+  stays on the status line. Give-way is the bar role's: the blank rows, the
+  Apprentice block folds, the Bench label, the Bench rows, the Apprentice
+  block; the lens rows never drop. `[ui.bars.left]` moves, orders and hides
+  the entries (`docs/CONFIG.md`). While the shown view has its own page
+  (F9, Recast's tab list) the rail shows from 100 columns, the page's entries
+  replace the places entries (those placed at the bottom stay), and the page
+  may widen the rail up to a third of the screen.
+- **Top bar [F13, F12, F4].** Its slots: `left` intercept, held, the M&R and
+  extension chips; `mid` traffic and RAM, centred (sliding into the free gap
+  when centring would crowd a side); `right` findings (F12), the project, the
+  clock, flush right. Entries in a slot are joined by ` │ ` in `border`; the
+  slots by blank cells. F4: the bar row is underlined across its whole width
+  in `border` (`underline_color`; in 16 colours and `none` a plain underline),
+  so the bar has a clear edge over the context line and the rail's project
+  row, at every width and without taking a row.
 
 **As built [U5]** (`shell/levels.rs`, `shell/rail.rs`, `shell/app_rail.rs`,
 `shell/exchange_line.rs`; Traffic's `proxy` and `all` views in
@@ -1121,7 +1142,7 @@ border**; frameless panes have none. Decision:
   toast shows; QA-2737). The pane's own hints take the free room before
   `F8 mode` and `^Q quit` (both rank last now; QA-2757), and a user-bound
   quick-cast key is offered after the pane's leading pair as on the classic
-  bar. While a request is held, `^F forward · ^D drop` (live keys) are kept
+  bar. While a request is held, `^Space forward · ^D drop` (live keys) are kept
   ahead of every other hint; where the cluster leaves them too little room
   it drops `Space menu`, then `^P palette` (QA-2750). Tab stops only on the
   panes the lens draws (the empty Traffic list alone), so the pinned tail
@@ -1822,23 +1843,40 @@ The lens shell as nodes under the window root (`docs/arch/semantic-tree.md`
 `shell/snapshots/`). Keys after `#`, actions in `{}` (keymap ids;
 `agent=read` marks the agent-exposed ones), `◇` marks a plugin's text
 (`Origin::Plugin`). The view comes first (focus falls back to it), the chrome
-after it. A layout may hide a node (`HIDDEN`), never remove it.
+after it. A layout may hide a node (`HIDDEN`), never remove it. **F13 (2026-12-21):**
+each bar's entries sit in one of three `BarSlot`s, placed by `[ui.bars]`; a slot is
+transparent for ids, so an entry's id is `#stats/<id>` / `#rail/<id>` in any slot (a
+`hide = true` entry stays in its slot `HIDDEN`). F3 removed the rail's proxy block
+(`#rail/proxy`): Held is `#stats/held`, the listener stays on the status line.
 
 ```text
 Window "HEXE"                                                     #root
 ├─ <the view>: Place(recast) "Recast" … (recast.md "Tree schema"),
-│    or Opaque "<pane title>" [focused] for a view not ported yet   #tab-<slot>
-├─ StatsBar "Stats bar"                                           #stats
-│  ├─ Button "Intercept" = "on" | "off" {proxy.intercept_toggle primary}   #intercept
-│  ├─ Button "Held" = n {proxy.show_intercept navigation agent=read}     #held
-│  └─ Button "Findings" = "n" | "n · m new" {shell.findings_menu agent=read}   #findings
-├─ Region "Rail" [hidden while the rail is not drawn]             #rail
-│  ├─ Button "Project" {app.project_open}                              #project
-│  ├─ TabList "Lenses"                                             #lenses
-│  │  └─ Tab "Traffic" = count? [selected?] {lens.traffic primary agent=read}   #traffic … #apprentice
-│  ├─ List "Bench" → ListItem "<tool>" = n [selected?] {shell.bench… agent=read}   #<tool config id>
-│  ├─ Button "Proxy" = "<listener>" {proxy.show_intercept agent=read}    #proxy
-│  └─ Button "Apprentice" {apprentice.toggle | apprentice.tier3_show agent=read}   #apprentice
+│    (every view has a tree since ST6.2; plugin tabs: Place(plugin), plugin-views.md)
+├─ Bar(top) "Stats bar"                                           #stats   (F13: slots, §8.2)
+│  ├─ BarSlot(start) "Left"                                        #left
+│  │  ├─ Button "Intercept" = "on" | "off" {proxy.intercept_toggle primary}   #intercept
+│  │  ├─ Button "Held" = n {proxy.show_intercept navigation agent=read}     #held
+│  │  ├─ Button "Match and replace" = n {rules.open} (while rules are on)    #rules
+│  │  └─ Button "Browser extensions" = n {browser_ext.open} (while loaded)  #ext
+│  ├─ BarSlot(mid) "Middle"                                        #mid
+│  │  ├─ Label "Traffic" = "1.2 Mb/s"                              #traffic
+│  │  └─ Label "Memory" = "182 MB" (when known)                    #ram
+│  └─ BarSlot(end) "Right"                                         #right
+│     ├─ Button "Findings" = "n" | "n · m new" {shell.findings_menu agent=read}   #findings
+│     ├─ Label "Project" = "<name>"                                #project
+│     └─ Label "Clock" = "HH:MM"                                   #clock
+├─ Bar(left) "Rail" [hidden while the rail is not drawn]           #rail
+│  ├─ BarSlot(start) "Top"                                         #top
+│  │  ├─ Button "Project" {app.project_open}                              #project
+│  │  ├─ TabList "Lenses"                                             #lenses
+│  │  │  └─ Tab "Traffic" = count? [selected?] {lens.traffic primary agent=read}   #traffic … #apprentice
+│  │  └─ List "Bench" → ListItem "<tool>" = n [selected?] {shell.bench… agent=read}   #<tool config id>
+│  ├─ BarSlot(mid) "Middle"   (empty on the places page)           #mid
+│  └─ BarSlot(end) "Bottom"                                        #bottom
+│     └─ Button "Apprentice" {apprentice.toggle | apprentice.tier3_show agent=read}   #apprentice
+│  (on a view's own page, F9: that view's entries, which may be FOCUSED and add a
+│   context; the places entries placed at the bottom stay)
 ├─ TabList "Places" [hidden: the lens and Go to menus list them]  #places
 │  ├─ Tab "Recast" [selected?] {recast.switch_to | tab.select.N | settings.show … agent=read}         #<tool config id>  (Recast, Ritual,
 │  │    Transmuter, Scry, Dashboard, Extensions, Settings: `GoList::Place`)
@@ -1848,9 +1886,17 @@ Window "HEXE"                                                     #root
 ├─ Menu "Mode" … {shell.mode_menu}                                 #mode-menu
 ├─ Menu "Space" … {leader.open}                                    #space-menu
 │  └─ MenuItem ◇"<plugin command or view action>" {plugin.command | plugin.view}   #plugin:<plugin>:<id>
-└─ Status "Status line"                                           #status
-   └─ Button "<hint verb>" {<hint action> primary | secondary}     #<action id>
+├─ Status "Status line"                                           #status
+│  └─ Button "<hint verb>" {<hint action> primary | secondary}     #<action id>
+└─ Dialog "<prompt title>" (the one-line prompt, while open)       #prompt
+   └─ Field(path) "Path" = «typed» — «note» {field.complete}  |  TextInput "Request id" | "Command" | "Name"   #field
 ```
+
+- **The prompt (rule 12, 2026-12-20).** While the one-line prompt above the
+  status line is open it is a `Dialog` with its field: Save to file's is a
+  `Field(Path)` with the role's completion (`Tab` completes it,
+  `dispatch::completes`), the others a `TextInput`. Not focused, like every
+  shell node; the prompt's keys still go through the overlay.
 
 - **Keys.** A row's key is its action id; a plugin's row its plugin key
   (`plugin:<plugin>:<command>`); a key already taken among its siblings (two
@@ -1879,6 +1925,24 @@ Window "HEXE"                                                     #root
 The help overlay over Recast groups its Here section by node (`Recast`,
 then `Recast · Request`); the existing help steps read the overlay as a
 region and keep working.
+
+### L27.1 Dashboard tree schema [ST5, built]
+
+The Dashboard (a place, `Go to › Dashboard`) as nodes, built by
+`crates/hexe-tui/src/tools/dashboard.rs` (`place`), pinned by
+`tree__dashboard__stub` and the capture `tree__dashboard__stub.txt`:
+
+```text
+Place(dashboard) "Dashboard"                                      #dashboard
+├─ Region "Tasks" = "No tasks yet" [focusable, focused?] ctx=list   #tasks
+└─ Region "Event log" = "Welcome to hexe" [focusable, focused?] ctx=list   #log
+```
+
+Each pane's title is drawn from its region's label and the pane is placed
+as its node (press: focus the pane, as before). The value is the pane's
+headline (its first empty line). The chain from the focus path is the pane
+chain (`list`). No actions; nothing offered to agents.
+**Tutorial checklist (ST5 · Dashboard).** `none`: screens unchanged.
 
 ---
 
@@ -2372,3 +2436,8 @@ Covers the lens shell (L1–L17), quick menus and modes (L18–L25). Keys are ac
 - Practice:       Find the request that redirects · hint: a redirect answers with 3xx · done when: a 3xx request is open (`view is traffic › exchange` on that row)
 - Last card/help: `shell.go_menu` — go anywhere; `leader.open` — every verb; `traffic.peek` — peek; `shell.mode_menu` — modes (all as placeholders, the last card builds the table from the live keymap)
 - Data and test:  the steps are in the tutorial data and the tutorial test passes
+- Bar slots (F13, F11, F12, F3, F4; 2026-12-21): main tutorial none (no anchor names the
+  rail's proxy block or a bar position; `region(scan activity)` is drawn by the Bench row
+  wherever its slot puts it) · first visit none · live tip none · practice none · last
+  card/help none (`[ui.bars]` is a config key, `docs/CONFIG.md`) · the tutorial test stays
+  green

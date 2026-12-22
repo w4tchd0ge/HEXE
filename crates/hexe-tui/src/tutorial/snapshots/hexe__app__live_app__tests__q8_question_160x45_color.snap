@@ -2,8 +2,8 @@
 source: crates/hexe-tui/src/tutorial/live_tests.rs
 expression: app.styled_at(depth)
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
-    · 0-1 @surface | 1-160 border@surface
+ intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0
+    · 0-1 @surface | 1-160 border@surface u
  ◆               │ proxy ▾   / filter…   2xx 3xx 4xx 5xx  static scope ● assets │
     · 0-1 @surface | 1-17 border@surface | 17-18 border | 18-19 @selection | 19-25 border@selection b | 25-29 border@surface | 29-31 border@surface b | 31-71 border@surface | 71-79 border@surface br | 79-80 @surface | 80-81 border
                  │                                                              │─ Request ─────────────────────────────────────────────────────────────────────
@@ -22,16 +22,16 @@ expression: app.styled_at(depth)
     · 2-81 border
                  │                                                              │
     · 17-81 border
+  Bench          │                                                              │
+    · 2-81 border
+  Recast       0 │                                                              │                              No request selected
+    · 2-81 border | 111-130 border b
+  Ritual       0 │                                                              │                             Select one in Traffic
+    · 2-131 border
+  Scanner      0 │                                                              │                         Ctrl+R Recast · Alt+I Ritual
+    · 2-81 border | 106-112 border b | 113-121 border | 122-127 border b | 128-134 border
                  │                                                              │
     · 17-81 border
-  Bench          │                                                              │                              No request selected
-    · 2-81 border | 111-130 border b
-  Recast       0 │                                                              │                             Select one in Traffic
-    · 2-131 border
-  Ritual       0 │                                                              │                         Ctrl+R Recast · Alt+I Ritual
-    · 2-81 border | 106-112 border b | 113-121 border | 122-127 border b | 128-134 border
-  Scanner      0 │                                                              │
-    · 2-81 border
                  │                                                              │
     · 17-81 border
                  │                           ┏ Welcome to HEXE ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
@@ -74,21 +74,21 @@ expression: app.styled_at(depth)
     · 17-131 border
                  │                                                              │
     · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
   Apprentice   0 │                                                              │
     · 2-81 border
   ○ off          │                                                              │
-    · 2-81 border
-                 │                                                              │
-    · 17-81 border
-                 │                                                              │
-    · 17-81 border
-  Proxy          │                                                              │
-    · 2-81 border
-  ○ 127.0.0.1    │                                                              │
-    · 2-81 border
-    :8080        │                                                              │
-    · 4-81 border
-  Intercept off  │                                                              │
     · 2-81 border
  Welcome │ first start                                                                                                          Enter choose · Esc decide later
     · 0-1 @surface | 1-9 accent@surface b | 9-160 text@surface

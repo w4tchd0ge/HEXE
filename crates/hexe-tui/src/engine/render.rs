@@ -99,6 +99,17 @@ impl RenderJobs {
             .len()
     }
 
+    /// Test gate (QA-ST5-01): hold a render slot so a request waits for
+    /// one; dropping the permit releases it. While every slot is held a
+    /// request cannot start, so a cancel lands while it waits.
+    #[cfg(test)]
+    pub async fn hold_slot(&self) -> tokio::sync::SemaphorePermit<'_> {
+        self.running
+            .acquire()
+            .await
+            .expect("the render semaphore is never closed")
+    }
+
     /// (Re)builds the Chromium image source from the project `history` and
     /// `scope` and hands it to the render service (R6). `client` is `Some`
     /// only for a project that opted into `history+live-in-scope` (R10): the

@@ -1,6 +1,5 @@
 ---
 source: crates/hexe-tui/src/shell/space_tests.rs
-assertion_line: 1284
 expression: table
 ---
       traffic list 160 │ Traffic › 2/20 │ Intercept off           Enter open · ^R recast · M-I ritual · F9 points · . pivot · / filter · M-V views · ^G go to · ^P palette · Space menu
@@ -8,12 +7,12 @@ expression: table
       traffic list 100 │ 2/20 │ Intercept off      Enter open · ^R recast · M-I ritual · ^G go to · ^P palette · Space menu
       traffic list  80 │ 2/20 │ Intercept off  Enter open · v peek · ^G go to · ^P palette · Space menu
       traffic list  60 │ 2/20 │ Intercept off        Enter open · v peek · ^G go to
-   opened exchange 160 │ Traffic › 2/20 │ Intercept off  1:1 · 0/101 B         ^R recast · M-I ritual · F9 points · Esc back · M-V views · F8 mode · ^G go to · ^P palette · M-; menu
+   opened exchange 160 │ Traffic › 2/20 │ Intercept off  1:1 · @0   read-only  ^R recast · M-I ritual · F9 points · Esc back · M-V views · F8 mode · ^G go to · ^P palette · M-; menu
    opened exchange 120 │ 2/20 │ Intercept off  1:1           ^R recast · M-I ritual · F9 points · Esc back · ^G go to · ^P palette · M-; menu
    opened exchange 100 │ 2/20 │ Intercept off  1:1   ^R recast · M-I ritual · Esc back · ^G go to · ^P palette · M-; menu
    opened exchange  80 │ 2/20 │ Intercept off  1:1       ^R recast · Esc back · ^P palette · M-; menu
    opened exchange  60 │ 2/20 │ Intercept off  1:1  ^R recast · Esc back · ^G go to
-    recast request 160 │ Recast › Request │ Intercept off  1:1 · 0/144 B        ^Space cast · M-Sh-. history · M-. next tab · ^N new tab · F8 mode · ^G go to · ^P palette · M-; menu
+    recast request 160 │ Recast › Request │ Intercept off  1:1 · @0       JSON  ^Space cast · M-Sh-. history · M-. next tab · ^N new tab · F8 mode · ^G go to · ^P palette · M-; menu
     recast request 120 │ Recast │ Intercept off  1:1           ^Space cast · M-Sh-. history · M-. next tab · ^G go to · ^P palette · M-; menu
     recast request 100 │ Recast │ Intercept off  1:1      ^Space cast · M-Sh-. history · ^G go to · ^P palette · M-; menu
     recast request  80 │ Recast │ Intercept off  1:1   ^Space cast · ^G go to · ^P palette · M-; menu

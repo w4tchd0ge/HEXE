@@ -353,6 +353,35 @@ fn the_browser_refuses_out_of_scope_only_when_asked() {
     assert!(!c.settings.browser.block_out_of_scope);
 }
 
+/// BX-E: `[browser.extensions]` is a map of names to absolute (or `~/`)
+/// folders; the engine gets `~` expanded; a bad name or a relative path
+/// is the loader's error, never a silent entry.
+#[test]
+fn browser_extensions_are_a_map_of_folders() {
+    let c = load_text(
+        "[browser.extensions]\ncookie-editor = \"/ext/cookie\"\nviewer = \"~/ext/viewer\"\n",
+    )
+    .unwrap();
+    assert!(c.warnings.is_empty(), "{:?}", c.warnings);
+    let core = c.settings.browser.to_core().user_extensions;
+    assert_eq!(core.len(), 2);
+    assert_eq!(core[0], ("cookie-editor".into(), "/ext/cookie".into()));
+    assert_eq!(core[1].0, "viewer");
+    assert!(!core[1].1.starts_with('~'), "{core:?}");
+    assert!(core[1].1.ends_with("/ext/viewer"), "{core:?}");
+    for bad in [
+        "[browser.extensions]\n\"a.b\" = \"/x\"\n",
+        "[browser.extensions]\na = \"relative/x\"\n",
+        "[browser.extensions]\na = \"/x\\u0007\"\n",
+    ] {
+        let err = load_text(bad).map(|_| ()).unwrap_err().to_string();
+        assert!(err.contains("browser.extensions"), "{bad}: {err}");
+    }
+    assert!(hexe_core::browser::BrowserSettings::default()
+        .user_extensions
+        .is_empty());
+}
+
 #[test]
 fn unknown_keys_warn_and_load() {
     let c = load_text(
@@ -1574,5 +1603,116 @@ fn an_old_comparer_layout_reads_as_scry() {
         let entry = c.settings.layout.get("scry");
         assert_eq!(entry.and_then(|e| e.ratio.clone()), Some(vec![55]));
         assert!(c.settings.layout.get("comparer").is_none());
+    }
+}
+
+/// K3 review: hexe-oracle sends the secret key on every call, so an
+/// `http://` server off loopback is a load warning (Settings refuses it
+/// inline); interactsh keeps its own, looser check.
+#[test]
+fn a_cleartext_hexe_oracle_url_off_loopback_is_a_warning() {
+    let c =
+        load_text("[oracle]\nbackend = \"hexe-oracle\"\nserver_url = \"http://oast.example\"\n")
+            .unwrap();
+    assert_eq!(c.warnings.len(), 1, "{:?}", c.warnings);
+    assert!(
+        c.warnings[0]
+            .message
+            .contains("[oracle] server_url: must use https"),
+        "{:?}",
+        c.warnings
+    );
+    for quiet in [
+        "[oracle]\nbackend = \"hexe-oracle\"\nserver_url = \"http://127.0.0.1:8080\"\n",
+        "[oracle]\nbackend = \"hexe-oracle\"\nserver_url = \"https://oast.example\"\n",
+        "[oracle]\nbackend = \"interactsh\"\nserver_url = \"http://oast.example\"\n",
+    ] {
+        let c = load_text(quiet).unwrap();
+        assert!(c.warnings.is_empty(), "{quiet}: {:?}", c.warnings);
+    }
+}
+
+/// QA-3066: `[oracle] payload_domain` is kept as a lower-cased DNS name for
+/// hexe-oracle; anything else is a load warning and dropped (payloads then
+/// use the server URL's host, as before), never a refused file.
+#[test]
+fn payload_domain_is_a_dns_name_or_ignored_with_a_warning() {
+    let oracle = |extra: &str| {
+        format!(
+            "[oracle]\nbackend = \"hexe-oracle\"\n\
+             server_url = \"https://api.hexe-proxy.com:8443\"\n{extra}"
+        )
+    };
+    for (value, want) in [
+        ("coven.hexe-proxy.com", "coven.hexe-proxy.com"),
+        ("Coven.HEXE-Proxy.com.", "coven.hexe-proxy.com"),
+        ("  oast-1.example  ", "oast-1.example"),
+        ("xn--bcher-kva.example", "xn--bcher-kva.example"),
+    ] {
+        let c = load_text(&oracle(&format!("payload_domain = {value:?}\n"))).unwrap();
+        assert!(c.warnings.is_empty(), "{value}: {:?}", c.warnings);
+        assert_eq!(c.settings.oracle.payload_domain.as_deref(), Some(want));
+    }
+    let long_label = format!("{}.example", "a".repeat(64));
+    for (value, why) in [
+        ("https://coven.hexe-proxy.com", "no scheme"),
+        ("coven.hexe-proxy.com/x", "no path"),
+        ("coven.hexe-proxy.com:8443", "no port"),
+        ("[::1]", "no port"),
+        ("127.0.0.1", "an IP address"),
+        ("", "empty"),
+        (".", "empty"),
+        ("a..b", "not a DNS name"),
+        ("-a.example", "not a DNS name"),
+        ("a_b.example", "not a DNS name"),
+        ("bücher.example", "not a DNS name"),
+        ("a b.example", "not a DNS name"),
+        (long_label.as_str(), "not a DNS name"),
+    ] {
+        let c = load_text(&oracle(&format!("payload_domain = {value:?}\n"))).unwrap();
+        assert_eq!(c.warnings.len(), 1, "{value}: {:?}", c.warnings);
+        let m = &c.warnings[0].message;
+        assert!(m.starts_with("[oracle] payload_domain ignored: "), "{m}");
+        assert!(m.contains(why), "{value}: {m}");
+        assert_eq!(c.settings.oracle.payload_domain, None, "{value}");
+    }
+    // A wrong type still rejects the file, as for every key.
+    assert!(load_text(&oracle("payload_domain = 5\n")).is_err());
+    // Unset: unchanged.
+    let c = load_text(&oracle("")).unwrap();
+    assert!(c.warnings.is_empty(), "{:?}", c.warnings);
+    assert_eq!(c.settings.oracle.payload_domain, None);
+}
+
+/// QA-3066: only hexe-oracle uses `payload_domain`; with interactsh (or a
+/// plugin provider) it is named as ignored, with Oracle off it is quiet.
+#[test]
+fn payload_domain_on_another_backend_is_named_as_ignored() {
+    for backend in ["interactsh", "plugin:example.line-oast/line"] {
+        let c = load_text(&format!(
+            "[oracle]\nbackend = {backend:?}\nserver_url = \"https://oast.example\"\n\
+             payload_domain = \"oast.example\"\n"
+        ))
+        .unwrap();
+        assert_eq!(c.warnings.len(), 1, "{backend}: {:?}", c.warnings);
+        assert_eq!(
+            c.warnings[0].message,
+            "[oracle] payload_domain is ignored: only the hexe-oracle backend uses it"
+        );
+    }
+    let c = load_text("[oracle]\npayload_domain = \"oast.example\"\n").unwrap();
+    assert!(c.warnings.is_empty(), "{:?}", c.warnings);
+}
+
+proptest::proptest! {
+    /// QA-3066: any value is either a clean DNS name or an error; no panic.
+    #[test]
+    fn payload_domain_check_never_panics(value in ".{0,300}") {
+        if let Ok(name) = settings::normalize_payload_domain(&value) {
+            proptest::prop_assert!(name.len() <= 253);
+            proptest::prop_assert!(name
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'.' || b == b'-'));
+        }
     }
 }

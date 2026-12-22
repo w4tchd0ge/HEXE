@@ -36,6 +36,7 @@
 mod compile;
 mod exec;
 mod library;
+mod process;
 mod profile;
 mod registers;
 mod run;
@@ -66,6 +67,10 @@ pub use library::{
     export, export_with, file_name_for, import, load, load_with, missing_reference,
     next_free_file_name, save, save_with, scan, shelf, slug, FileStamp, LibraryEntry, LibraryError,
     LibraryScan, RecipeSummary, SaveMode, ShelfRecipe, MAX_LIBRARY_FILES, RECIPES_DIR,
+};
+pub use process::{
+    find_python, python_hash, shell_hash, ProcessPermit, ProcessStepInfo, PythonInterpreter,
+    MAX_PROCESS_LOG, MAX_PROCESS_OUTPUT, NOT_ISOLATED, PYTHON_RUNNER, PYTHON_SCRIPTS_DIR,
 };
 pub use profile::{Budgets, Profile, OPTED_IN_PLUGIN_TIME};
 pub use run::{

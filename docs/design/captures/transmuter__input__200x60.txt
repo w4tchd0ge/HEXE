@@ -1,4 +1,4 @@
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+ intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
  ◆               │ Transmuter ▾ │ panels  recipe
                  │━ ▸ Input · 36 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   Traffic      – │ Text  Hex   Decode as ▾  Encode as ▾  Hash with ▾  Smart decode
@@ -7,7 +7,6 @@
   Findings     – │
   Signals      0 │
   Jobs         0 │
-                 │
                  │
   Bench          │
   Recast       0 │
@@ -49,12 +48,13 @@
                  │
                  │
                  │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
   Apprentice   0 │
   ○ off          │
-                 │
-                 │
-  Proxy          │
-  ○ 127.0.0.1    │
-    :8080        │
-  Intercept off  │
- Transmuter › Input │ Intercept off  Ln 1, Col 1 · 0/36 B                                       M-S smart · M-D decode · M-E encode · M-H hash · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu
+ Transmuter › Input │ Intercept off  Ln 1, Col 1 · offset 0                                     M-S smart · M-D decode · M-E encode · M-H hash · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu

@@ -1571,3 +1571,111 @@ fn the_first_stacked_recast_brings_the_layout_tip() {
     app.settle();
     assert_eq!(tip_id(&app), Some("recast-layout"), "{}", app.screen());
 }
+
+/// MR (`settings.md` §19 tutorial checklist): the first proxied request a
+/// rule changed brings the `rule-rewrote` tip, once a session; it names
+/// the unbound switch by its palette route. A request no rule changed
+/// brings nothing.
+#[test]
+fn the_first_rewritten_request_brings_the_rule_tip() {
+    let (mut app, _dir) = app_with(80, 24, "");
+    let mut s = crate::tools::logger::tests::row(1);
+    s.source = hexe_core::history::ToolSource::Proxy;
+    let notice =
+        |s: &hexe_core::history::HistorySummary| crate::engine::EngineNotice::HistoryAdded {
+            summary: Box::new(s.clone()),
+            total: 1,
+        };
+    app.notice(notice(&s));
+    app.settle();
+    assert_eq!(tip_id(&app), None, "nothing was rewritten");
+    s.rewritten_by = Some("no-gzip".into());
+    app.notice(notice(&s));
+    app.settle();
+    assert_eq!(tip_id(&app), Some("rule-rewrote"), "{}", app.screen());
+    let tip = crate::tutorial::model::tips()
+        .iter()
+        .find(|t| t.id == "rule-rewrote")
+        .expect("the tip");
+    let line = app.state.live_fill(&tip.text);
+    assert!(!line.contains('{'), "the unbound action is named: {line}");
+    app.act(Action::Tutorial(TutorialCmd::TipOk));
+    app.settle();
+    app.notice(notice(&s));
+    app.settle();
+    assert_eq!(tip_id(&app), None, "once a session");
+}
+
+/// QA-2460: the `out-of-scope` tip reads the row's scope from the
+/// summary's own scheme, host, port and path. Before the fix it parsed
+/// the summary's path-only `url` as an absolute URL, which always
+/// failed, so every proxied row looked out of scope and the tip fired
+/// for in-scope rows (taking the `hook-flag` tip's slot). An in-scope
+/// row brings no tip; an out-of-scope one does.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn qa2460_the_out_of_scope_tip_reads_the_rows_own_parts() {
+    let (mut app, _dir) = app_with(80, 24, "");
+    let rig = crate::testkit::RealEngine::start().await;
+    app.attach(&rig);
+    rig.engine.handle().scope().set(
+        hexe_core::scope::Scope::new()
+            .include(hexe_core::scope::ScopeRule::host("127.0.0.1").expect("rule")),
+    );
+    let notice =
+        |s: &hexe_core::history::HistorySummary| crate::engine::EngineNotice::HistoryAdded {
+            summary: Box::new(s.clone()),
+            total: 1,
+        };
+    let mut s = crate::tools::logger::tests::row(1);
+    s.source = hexe_core::history::ToolSource::Proxy;
+    // A row the include rule covers: no tip.
+    s.scheme = hexe_core::net::Scheme::Http;
+    s.host = "127.0.0.1".into();
+    s.port = 18081;
+    s.url = "/a1".into();
+    app.notice(notice(&s));
+    app.settle();
+    assert_eq!(
+        tip_id(&app),
+        None,
+        "an in-scope row brings no tip: {}",
+        app.screen()
+    );
+    // A row outside the include rule: the tip.
+    s.host = "example.com".into();
+    app.notice(notice(&s));
+    app.settle();
+    assert_eq!(tip_id(&app), Some("out-of-scope"), "{}", app.screen());
+    rig.shutdown(std::time::Duration::from_secs(3)).await;
+}
+
+/// BX-E (`browser.md` tutorial checklist): HEXE's browser started with
+/// user extensions brings the `browser-extensions` tip; a launch without
+/// them brings nothing. It names the unbound list by its palette route.
+#[test]
+fn a_launch_with_user_extensions_brings_the_extension_tip() {
+    use crate::engine::browser::BrowserNotice;
+    let (mut app, _dir) = app_with(80, 24, "");
+    app.notice(crate::engine::EngineNotice::Browser(
+        BrowserNotice::Started {
+            port: 41873,
+            extensions: 0,
+        },
+    ));
+    app.settle();
+    assert_eq!(tip_id(&app), None, "no user extension");
+    app.notice(crate::engine::EngineNotice::Browser(
+        BrowserNotice::Started {
+            port: 41873,
+            extensions: 2,
+        },
+    ));
+    app.settle();
+    assert_eq!(tip_id(&app), Some("browser-extensions"), "{}", app.screen());
+    let tip = crate::tutorial::model::tips()
+        .iter()
+        .find(|t| t.id == "browser-extensions")
+        .expect("the tip");
+    let line = app.state.live_fill(&tip.text);
+    assert!(!line.contains('{'), "the unbound action is named: {line}");
+}

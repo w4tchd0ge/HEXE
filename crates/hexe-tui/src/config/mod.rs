@@ -390,10 +390,16 @@ pub fn from_sources(dir: &Path, sources: &Sources) -> Result<Config, ConfigError
     let keymap_path = dir.join(KEYMAP_FILE);
     let theme_path = dir.join(THEME_FILE);
 
-    let settings = match &sources.config {
+    let mut settings = match &sources.config {
         Some(text) => load_settings(&config_path, text, &mut warnings)?,
         None => default_settings()?,
     };
+    for message in check_payload_domain(&mut settings.oracle) {
+        warnings.push(ConfigWarning {
+            file: config_path.clone(),
+            message,
+        });
+    }
     for message in settings.editors.warnings() {
         warnings.push(ConfigWarning {
             file: config_path.clone(),
@@ -458,15 +464,17 @@ pub fn from_sources(dir: &Path, sources: &Sources) -> Result<Config, ConfigError
         }
         None => ThemeOverrides::default(),
     };
-    // The interactsh client's own check (QA-174): a URL it would refuse is
-    // a warning here, so Settings' dry run refuses it inline instead of
-    // saving a value that leaves Oracle off at the next start.
-    if let Some(why) = settings
-        .oracle
-        .server_url
-        .as_deref()
-        .and_then(hexe_core::oast::interactsh::server_url_problem)
-    {
+    // The Oracle client's own check (QA-174): a URL it would refuse is a
+    // warning here, so Settings' dry run refuses it inline instead of
+    // saving a value that leaves Oracle off at the next start. hexe-oracle
+    // also refuses cleartext off loopback (it sends the key on every call).
+    let url_problem = match settings.oracle.backend {
+        OracleSel::Builtin(OracleBackend::HexeOracle) => {
+            hexe_core::oast::hexe_oracle::server_url_problem
+        }
+        _ => hexe_core::oast::interactsh::server_url_problem,
+    };
+    if let Some(why) = settings.oracle.server_url.as_deref().and_then(url_problem) {
         warnings.push(ConfigWarning {
             file: config_path.clone(),
             message: format!("[oracle] server_url: {why}"),
@@ -512,6 +520,12 @@ pub fn from_sources(dir: &Path, sources: &Sources) -> Result<Config, ConfigError
             ),
         });
     }
+    let mut bars = Vec::new();
+    let _ = crate::shell::bars::BarLayout::from_config(&settings.ui.bars, &mut bars);
+    warnings.extend(bars.into_iter().map(|message| ConfigWarning {
+        file: config_path.clone(),
+        message,
+    }));
     if crate::tools::traffic_layout::TrafficLayout::parse(&settings.ui.traffic_layout).is_none() {
         warnings.push(ConfigWarning {
             file: config_path.clone(),
@@ -701,6 +715,30 @@ pub fn from_sources_lenient(
     Err(ConfigError::Builtin(
         "the built-in defaults do not load".to_owned(),
     ))
+}
+
+/// QA-3066: keeps `[oracle] payload_domain` only as a valid DNS name,
+/// lower-cased (an invalid one is dropped with a warning, so Oracle mints
+/// under the server URL's host as before), and warns when the backend does
+/// not use it (only hexe-oracle does; Oracle off says nothing, so switching
+/// it off in Settings is never refused).
+fn check_payload_domain(oracle: &mut OracleConfig) -> Vec<String> {
+    let Some(value) = oracle.payload_domain.take() else {
+        return Vec::new();
+    };
+    let name = match settings::normalize_payload_domain(&value) {
+        Ok(name) => name,
+        Err(why) => return vec![format!("[oracle] payload_domain ignored: {why}")],
+    };
+    let mut out = Vec::new();
+    match oracle.backend {
+        OracleSel::Builtin(OracleBackend::HexeOracle | OracleBackend::None) => {}
+        _ => out.push(
+            "[oracle] payload_domain is ignored: only the hexe-oracle backend uses it".to_owned(),
+        ),
+    }
+    oracle.payload_domain = Some(name);
+    out
 }
 
 /// `text` with a `[ui] color` that is no colour depth set to `"auto"` (in

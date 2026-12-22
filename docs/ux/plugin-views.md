@@ -1001,6 +1001,206 @@ Three independent guards, each tested (acceptance 17):
 - Last card/help: help only: the help overlay's Extensions rows list `extensions.enable`, `extensions.review_access`, `extensions.revoke`, `extensions.autoload` and `extensions.rescan` with their live keys or `no key`, never a hard-coded key; no last-card row (QA-2305: the card lists only keys a chapter taught)
 - Data and test:  no tutorial data changes; the headless tutorial run passes with a consent-needing directory plugin in the user config dir and proves the dialog never opens (acceptance 17)
 
+## 14. Install from ZIP… [PC11 UI] — **build after ST5**
+
+Status: spec, 2026-12-19, no code. The engine is **PC11**, being built on
+`feat/plugin-zip-install` (`hexe_core::plugin::install::install_zip`,
+`EngineHandle::plugins().install_zip(path, overwrite)`, `InstallError`,
+`Installed`; user-facing rules in `docs/EXTENSIONS.md` "Installing from a
+ZIP archive"). The UI waits for **ST5** (user, 2026-12-19) and is built
+on the Extensions place's tree (rule 10: tree builder plus role renderers,
+no new `HitTarget` kind, no private focus enum); lens shell only. Keys are
+`{action.id}` placeholders (`keybindings.md` §3.11, "Post-ST UI specs").
+Checklist: **PC11 UI** (`depends: PC11, ST5`).
+
+**What it is, in one paragraph.** The user picks a `.zip`; HEXE checks it
+off the UI thread and, if it is a valid plugin, writes it as
+`<config>/plugins/<id>`. That is all it does: **installing runs no plugin
+code, grants nothing, loads nothing and never turns autoload on** (PC11).
+The installed folder is then exactly like one copied in by hand: an
+`UNLOADED` row in Extensions, whose `Enable…` opens the consent dialog of
+§13.4 when it asks for anything. The install hands the user to that
+decision; it never makes it.
+
+### 14.1 Where
+
+- **Extensions, list pane**: a button row under the list's rule,
+  `[ Install from ZIP… ]` (`extensions.install_zip`), beside the existing
+  `Load`/`Rescan` affordances; the list's context menu (a row on the
+  background and on every row: `Install from ZIP…`); the palette
+  (`Install plugin from ZIP…`; `zip`, `install`, `plugin` find it).
+- **Empty state** (§8; today `No plugins loaded · {extensions.load} loads
+  plugins · scripts live in the plugins dir`) gains one line:
+  `{extensions.install_zip} installs one from a .zip`.
+- Not from the Space menu (its App group is full) and not from Settings.
+  No default key.
+
+### 14.2 Picking the file
+
+The one-line path prompt above the status line (`message-views.md` §2.3:
+the `Save to file` prompt's component, `PromptKind`), titled
+`Install from ZIP`:
+
+```text
+━ Install from ZIP ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  > ~/Downloads/acme-oast-0.3.0.zip▏
+    a .zip with plugin.toml · Tab completes · nothing runs
+ Extensions › Install from ZIP │ Enter install · Tab complete · Esc cancel
+```
+
+- Opens holding the last folder used for an install this session, else
+  `~/Downloads/` when it exists, else the working directory; caret at the
+  end.
+- **Tab** completes through the engine's path completion (off the UI
+  thread), `.zip` files and folders first in the listed names. A path that
+  names a folder is not installed (`Not installed · that is a folder`), so
+  a folder is always one more Tab away, never an accident.
+- **Enter** sends the path to `install_zip(path, overwrite = false)` on the
+  blocking pool; the note row reads `checking acme-oast-0.3.0.zip…` (muted,
+  spinner). The prompt stays until the engine answers; `Esc` closes it and
+  the answer, when it comes, is still reported by its toast (the engine
+  install is atomic either way: a refusal or a failure leaves no trace).
+
+### 14.3 When the archive is refused
+
+The prompt stays open with the path as typed and the **reason on the note
+row** in `warn` bold, worded by the engine's `InstallError` (archive text
+in it is escaped and cut by the core's `quote`, and escaped again on
+screen); editing the path takes the reason back. One table, the engine's
+words after `Not installed · `:
+
+| Case | Note row (exact) |
+|---|---|
+| no plugins folder configured | `Not installed · no plugins folder` |
+| unreadable, over 8 MiB, not a ZIP | `… · the archive cannot be read`, `… · the archive is over 8 MiB`, `… · not a valid ZIP archive` |
+| too many entries | `… · too many entries in the archive (256)` |
+| a bad entry path | `… · entry "<name>": <rule>` (`absolute path`, `".." in the path`, `backslash in the name`, `reserved device name`, `too deep (8 folders)`, …) |
+| duplicate, symlink, special file, encrypted, compression | `… · entry "<name>" is in the archive twice` / `is a symlink` / `is not a file or folder` / `is encrypted` / `uses an unsupported compression` |
+| sizes and bombs | `… · entry "<name>" is over 4 MiB`, `… · the plugin is over 4 MiB`, `… · entry "<name>" inflates too much`, `… · entry "<name>" is damaged` |
+| the manifest or folder rules | `… · <the §13.3 reason>` (`no plugin.toml`, `plugin.toml line 4: …`, `unknown capability "<x>"`, `api 1.9 needs a newer hexe`, …), the same words Extensions shows for an `INVALID` folder |
+| an id that cannot name a folder | `… · id "<x>" cannot name a folder` |
+| write failure | `… · could not write the plugin folder (<step>)` (the OS reason is in the log only) |
+| changed while installing | `… · the staged files changed while they were installed` |
+| already installed | **not an error on screen**: §14.4 |
+
+A reason longer than the row wraps to a second note row (the prompt grows
+to three rows), then ends `…`; the status line shows it whole.
+
+### 14.4 Already installed: the replace question
+
+`InstallError::Exists { id, folder }` opens a confirm (the standard heavy
+dialog, as `Delete project data…`, `settings.md` §18.11):
+
+```text
+┏ Replace acme.oast? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃  plugins/acme.oast is installed: Acme OAST 0.2.1 · ENABLED       ┃
+┃  The archive replaces every file in that folder. The plugin is   ┃
+┃  unloaded first, and asks for its access again when you enable   ┃
+┃  it (new files, new answer).                                     ┃
+┃                                                                  ┃
+┃                          [ Cancel ]   [ Replace ]                ┃
+┃       Tab, arrows move · Enter picks · Esc cancels               ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+```
+
+- The installed plugin's name, version and state come from the Extensions
+  scan (already in state; cleaned by §13.5's chrome rule); `id` and folder
+  from the engine. With identical files the engine keeps the answer: the
+  third sentence then reads `Its files are the same, so its access answer
+  is kept.` only when the scan's hash equals the archive's (the engine
+  reports it on the replace; before that the generic sentence stands).
+- **`[ Cancel ]` is focused first and is the default** of Enter and Esc; no
+  letter accelerators; `[ Replace ]` is destructive (`button(true, …)`),
+  acts **on release**, and is disabled for the first 400 ms (§13.4's rule
+  against a held key).
+- Replace calls `install_zip(path, overwrite = true)`. A plugin loaded from
+  the folder is **unloaded first** by the engine (every `Registration`
+  dropped), so its tab, commands and views go away in the same frame the
+  toast arrives; the user is told: toast `◇ acme.oast: replaced · enable
+  to review access`.
+- Cancel: nothing written; toast Info `◇ acme.oast: not replaced`.
+
+### 14.5 After an install: the hand-off to consent
+
+- Toast (Success): `◇ <id>: installed · enable to review access` when the
+  manifest requests any gated capability; `◇ <id>: installed · enable to
+  load it` when it requests none; `◇ <id>: replaced · …` on a replace.
+- Extensions rescans (the engine's install already wrote the folder; the
+  scan is the normal one) and **selects the new row**, scrolled into view;
+  focus moves to the detail pane's `[ Enable… ]` button (drawn focused,
+  **not pressed**). The row carries its usual tag (`asks`, §13.2).
+- Nothing else happens: no dialog opens by itself. The consent dialog opens
+  only from the user's own enable action (§13.4 "When it opens" is
+  unchanged and binding: an install is not an enable action; neither is
+  the toast or the focus move).
+- **Autoload** stays off for the new hash (§13.7); a replaced plugin's
+  pinned autoload no longer matches, and the detail's `autoload` row says
+  so (`off · files changed`).
+- While the tutorial runs, `extensions.install_zip` is disabled with the
+  reason `not during the tutorial` (installing writes into the user's
+  config folder; §13.14's rule for consent extends to installs).
+
+### 14.6 Mouse and keyboard
+
+Button: press opens the prompt. Prompt: as `message-views.md` §2.3 (Esc, a
+right press or a click outside closes it, nothing installed). Replace
+dialog: as §13.4 (release-to-act for `[ Replace ]`, hover, Tab/arrows,
+`{nav.confirm}` / `{nav.cancel}`). Every action is a palette row; help
+lists `extensions.install_zip` in its Extensions rows with its live key or
+`no key`.
+
+### 14.7 Sizes
+
+80×24: the prompt is three rows above the status line (path, note, and a
+second note row only for a long reason); the replace dialog `min(68, W−4)`
+wide, 9 rows. 60×16: the dialog's buttons stack (`[ Cancel ]` first), the
+body wraps; below 60×16 the too-small state, and the install action toasts
+`◇ terminal too small` (nothing written). 200×60: unchanged sizes, centred.
+
+### 14.8 Tree schema (rule 10)
+
+Under `Place(extensions)`:
+
+```text
+Toolbar "Plugins"                                             #extensions/bar
+   Button "Install from ZIP…" [disabled? — "not during the tutorial"] {extensions.install_zip}   #install-zip
+Dialog "Install from ZIP" [modal]                             #install-zip-prompt
+   Field(Path) "Archive" = «~/Downloads/acme-oast-0.3.0.zip»
+      {SetValue, nav.confirm (install), nav.focus_next (complete), nav.cancel}   #install-zip-prompt/path
+   Status "Note" = "a .zip with plugin.toml · …" | "checking …" [busy] | «Not installed · …» [invalid]   #install-zip-prompt/note
+AlertDialog "Replace <id>?" [modal]                           #install-zip-replace
+   Paragraph "Installed" = «Acme OAST 0.2.1 · ENABLED»        (Origin::Plugin(<id>) for name and version)
+   Paragraph "What Replace does" (HEXE's words)
+   Button "Cancel" (Primary, focused first) {nav.cancel}   ·   Button "Replace" (Destructive, on release, disabled 400 ms) {nav.confirm}
+```
+
+- **Keys**: fixed slots; the replace dialog is one at a time; the new row
+  in the list is keyed by its plugin id as every Extensions row
+  (`plugin:<id>`), so selecting it after the scan is a focus restore by key.
+- **Untrusted text**: every string out of the archive (entry names in a
+  reason, the manifest's id, name, version) is untrusted: the manifest's
+  fields are `Origin::Plugin(<id>)`, entry names in a refusal (no valid
+  manifest yet) `Origin::Target`; values only, escaped, cut; the dialog's
+  title is HEXE's with the id
+  cleaned (§13.5) and cut to 20 cells.
+- **Agent exposure**: `extensions.install_zip`, the path field, Install and
+  Replace are **`Never`**: they write files into the user's config and
+  bring in code (`semantic-tree.md` §12: no file writes through the tree).
+  Nothing on this surface is `Read` except focus and scroll.
+- **Layout**: prompt above the status line, dialog centred; the note's
+  second row is the first to go when short.
+- Today's code: `Overlay::GoToId` with a new `PromptKind` and the existing
+  dialog; no new overlay, no new hit-target kind.
+
+### 14.9 Tutorial checklist (PC11 UI)
+
+- Main tutorial:  none (no chapter installs or loads a plugin; the tutorial never writes into the user's config).
+- First visit:    none (Extensions has no tour; a card over a security decision is worse than none, §13.16 point 6).
+- Live tip:       none (the empty state names `{extensions.install_zip}`; the toast after an install names the next step).
+- Practice:       none.
+- Last card/help: none on the last card (QA-2305: no chapter teaches it); help lists `extensions.install_zip` with its live key.
+- Data and test:  not needed; the tutorial test runs unchanged, plus a headless test that the action is disabled while the tutorial is active.
+
 ## Appendix: suggested provisional chords (not a decision)
 
 For `docs/ux/keybindings.md` §3.11, the user's later keymap pass. No default is chosen by this spec.
@@ -1123,10 +1323,139 @@ Re-check wanted for items 1–3 after the fix round.
 
 Fix round notes. Also fixed in this round from the QA review: QA-2581 (a reload or enable whose `register` fails leaves the plugin `FAULTED` with the reason), QA-2584 (the waiting-state and stuck-plugin tests wait on conditions, not on time windows) and the QA-2585 notes (lifecycle commands act only on a plugin the user can see; the closing reason is forgotten after a busy refusal; a reload always empties a script's store; script files are read under a hard cap).
 
+## Tree schema: the Extensions tab [ST5, built]
+
+The Extensions tab's semantic tree (`docs/arch/semantic-tree.md`, D13,
+WP-T5; builder `crates/hexe-tui/src/tools/extensions/tree.rs`, pinned by the
+`tree__extensions__<scenario>` snapshots in `tools/extensions/snapshots/`
+and the captures `docs/design/captures/tree__extensions__<state>.txt`).
+Ported as the tab is (user, 2026-12-17). A plugin's name and fault text are
+the plugin's (`Origin::Plugin`, shown `plugin(<id>)«…»`). Nothing is
+agent-exposed: every control changes a plugin's state or its data.
+
+```text
+Window "HEXE"                                                     #root
+└─ Place(extensions) "Extensions" ctx=extensions                  #extensions
+   ├─ Region "Extensions" = "3 loaded"                            #list
+   │  └─ List "Plugins" ctx=list count={total, first on screen}   #plugins
+   │     └─ ListItem "enabled" | "disabled" | "faulted" | … = plugin(id)«name»
+   │          — plugin(id)«fault» [selected?, invalid: faulted]   #<plugin id>   (rows on screen)
+   └─ Region "Details" = plugin(id)«name» [focused?]               #detail
+      ├─ List "Views" count=…                                     #views   (the plugin's views, rows on screen)
+      └─ Group "Controls"                                         #controls
+         └─ Button "Settings: ◇ plugin section" | "Delete project data…" | … {<action id>}   #ordinal:k
+```
+
+Chain: `list` then `extensions` on the list, `extensions` on Details.
+The Details buttons are the ones the last frame drew (wrapped buttons that
+did not fit are not nodes until they are drawn; QA follow-up in
+`docs/qa/ISSUES.md`). Every click target keeps its old press.
+
+## Tree schema: a plugin tab [ST6.1, built]
+
+A plugin view's tab on the semantic tree (`docs/arch/plugin-view-kit-v2.md`
+§3.4, §4; D13, WP-T6; builder `crates/hexe-tui/src/tools/plugin_tab/tree.rs`,
+pinned by the `tree__plugin__*` snapshots in `tools/plugin_tab/snapshots/`
+(states and every frozen-corpus view) and the captures
+`docs/design/captures/tree__plugin__<corpus>.txt`). Ported as the tab is
+(ST5 rule, user 2026-12-17): no screen changed, the PC1 corpus cell pins are
+byte-identical. Each frame builds the tree with the rows each pane draws
+(and its selected row), a pane the frame does not draw `HIDDEN`; pane titles
+are drawn from the region nodes and every press the tab draws is placed as
+its node with the press it always had (buttons, chip, crumb, panes, rows).
+Keys after `#`; `plugin(<id>)«…»` is text the plugin sent, `"…"` HEXE's.
+
+```text
+Window "HEXE"                                                          #root
+└─ Place(plugin) plugin(id)«Title» ctx=plugin-<id>-<view> [focusable]  #plugin:<id>:<view>
+   {<every action id that can run now>, plugin_view.actions (when it has actions),
+    plugin_view.reload (while faulted)}
+   ├─ Label "◇ plugin" = plugin(id)«<id>»                              #owner
+   ├─ Button "Lens menu" = plugin(id)«Title» {shell.lens_menu}          #chip
+   ├─ Button "in <Lens>" {<the lens's go action>}  (a hinted view)      #crumb
+   ├─ Status "Status" = plugin(id)«status»                              #status
+   │  | Status "Waiting for the plugin" = plugin(id)«<id>» [busy] — "open Extensions to disable it"?
+   ├─ Toolbar "Actions" — "first 32 actions shown"?  (when it has actions)   #actions
+   │  ├─ Button plugin(id)«Refresh» {refresh}                           #plugin:<id>:refresh
+   │  ├─ Button plugin(id)«Export» [disabled] — plugin(id)«reason» | "unavailable" | "<id> is not answering" {export}
+   │  └─ Button "⋯" {plugin_view.actions}                               #more
+   └─ Split "Panes"                                                      #panes
+      ├─ Region plugin(id)«Hosts» | "Pane N" ctx=list [focused?, hidden?]   #ordinal:0
+      │  ├─ List "Rows" count={total, first shown}                     #rows   (v1 List)
+      │  │  └─ ListItem plugin(id)«row text» [selected?, focused?] {nav.confirm}   #ordinal:n
+      │  ├─ Table "Rows" count=…                                       #rows   (v1 Table)
+      │  │  ├─ Row "Header row" → ColumnHeader plugin(id)«Host» …          #header
+      │  │  └─ Row plugin(id)«first cell» [selected?, focused?] {nav.confirm}   #ordinal:n
+      │  │     └─ Cell plugin(id)«Host» = plugin(id)«a.example» …       #ordinal:c
+      │  ├─ Document "Text" = plugin(id)«first line» — "N lines" count [read-only]   #text   (v1 Text)
+      │  ├─ DescriptionList "Key/value pairs" count=…                          #pairs  (v1 KeyValue)
+      │  │  ├─ Term plugin(id)«label»                                    #term-n
+      │  │  └─ Definition plugin(id)«label» = plugin(id)«value»          #def-n
+      │  ├─ Status "Unsupported widget" — "needs a newer hexe"          #unsupported
+      │  ├─ List "Rows" | Table "Rows" count=…                          #rows   (v2 Rows, API 1.9)
+      │  │  ├─ Row "Header row" → ColumnHeader plugin(id)«Host» …        #header   (a table)
+      │  │  ├─ ListItem | Row plugin(id)«first cell» [selected?, focused?] entity=host:a.example
+      │  │  │  {nav.confirm, <each runnable row action id>, graph.pivot_open "Pivot (next actions)" navigation agent=read (with an entity)}
+      │  │  │                                                            #plugin:<id>:<row key>
+      │  │  │  └─ Cell plugin(id)«Host» = plugin(id)«a.example» …       #ordinal:c   (a table)
+      │  │  └─ ListItem | Row plugin(id)«…» — "no usable key" [selected?, focused?] (entity?)   #ordinal:n
+      │  ├─ Status "Nothing to show" — "the plugin sent nothing for this pane" | plugin(id)«empty line»   #empty
+      │  └─ Status "Truncated" = "first 5000 rows shown" | …             #cut
+      │  └─ Status "Rows fixed" = "2 rows without a usable key · 1 bad link · 1 unknown row action"   #fixed   (v2; the screen's notice joins it to the cut's: "first 5000 rows shown · …")
+      └─ Region …                                                        (one per declared pane)
+```
+
+States (pane 0's region, `ctx=list`, stands in for the body):
+- **Fault:** `Alert "Plugin failed" = plugin(id)«<id>» — plugin(id)«fault»`,
+  `Button "Reload plugin" {plugin_view.reload}` `#reload`,
+  `Button "Open Extensions" {extensions.show}` `#extensions`; no status, no
+  action bar.
+- **Loading:** `Status "Loading" = plugin(id)«Title»` (`busy` while the
+  plugin is overdue) `#loading`.
+- **Empty view:** `Status "Nothing to show" — "the plugin sent an empty view"`.
+
+- **Chain (pinned):** `list` on the focused pane's region, then the view's
+  `plugin-<id>-<view>` table on the place: exactly the pane chain.
+- **Keys:** v1 rows have no id, so a row is `Ordinal(index)` (selection kept
+  by index, as before); the place and the buttons use `NodeKey::Plugin`.
+- **Actions:** a plugin action on the place or its button resolves to
+  `Action::PluginView { tab, action }`; a row's `nav.confirm` to
+  `Action::Confirm` (the plugin's `Activate`). Keys still reach the view
+  through its keymap table (`plugin_view.run` is no node action, so the
+  dispatcher keeps the keymap's action).
+- **Agents (O3, 2026-12-20):** every action a plugin causes (its actions,
+  a row's activate, the actions menu, reload) is `never` and none is in
+  `a11y/allow.rs`, so `ui_act` refuses each; only HEXE's own navigation
+  (the lens chip, the crumb, Open Extensions) keeps the shell's exposure.
+- **Help and palette** come from the focus path's nodes: a group whose view
+  is a plugin's is titled `◇ <id> · <Title>` (`~` under plain glyphs), then
+  `· <pane title>` for the pane, so a plugin title never stands alone as a
+  HEXE group.
+- **`Rows` panes [ST6.4, built]:** a keyed row is `#plugin:<id>:<key>`;
+  the selection follows the key across models (a vanished key keeps the
+  index, clamped); its `nav.confirm` is `Action::Confirm` (the plugin's
+  `RowActivate`), each row action id `Action::PluginRow { tab, pane, key,
+  action }` (`RowInvoke`), offered only while the view action can run (a
+  disabled one is in the row's menu with its reason). A row without a usable
+  key is `#ordinal:n`, described `"no usable key"`, and offers nothing of
+  the plugin's. Row actions lead the row's context menu under `◇ <id> · row`
+  and are palette rows `… on the row`.
+- **Entity and pivot [ST6.4, built]:** a row's `entity` is the node's
+  `entity` (exported as its ref text). The dispatcher's finishing pass
+  (`dispatch::finish_entities`, every view, not only plugins) gives every
+  node with an entity `graph.pivot_open` (`Action::PivotOpen`, navigation,
+  agent `read`, already in `a11y/allow.rs`) unless it has it; the pivot
+  popup asks `tools::graph_node_of`, which falls back to the focus path's
+  nearest entity when a view's own `graph_node` has none. The plugin hears
+  nothing of a pivot (O2); the menu names the entity from the world.
+- **Not yet:** buttons that do not fit marked `HIDDEN` (today every action is
+  a button node; the `⋯` menu lists them all); the free-form `nodes` pane
+  (O1: with `PC4`).
+
 ## Tutorial checklist
 - Main tutorial:  none (plugins are an add-on the demo shop does not use; chapter 7's Settings steps never load code, and a tutorial step that needs a plugin would need the user to load one)
 - First visit:    Plugin tab (first time any plugin tab is active with its view in it): **one look-only card**, as every first-visit tour is since QA-2304 (one card, never modal, nothing to press to get past it; `tour.md` "As built since the playtest"). Its words: `A plugin's view, drawn by HEXE: the ◇ and the name here say whose. {plugin_view.actions} lists its actions, {extensions.show} its state and keys.` (`~` for `◇` under plain glyphs, QA-2561). Anchors, first one found: `button:plugin_view.actions` (the `[ ⋯ ]` button), then `region:plugin strip`; the tab's render records both. No Press step and no completion on `plugin_view.actions`: the card names the action, the user is not made to run it. The tour never invokes a plugin action itself.
 - Live tip:       the first time a plugin tab shows an error pane → `{plugin_view.reload} reloads it · {extensions.show} shows why`; the first time a suggested key loses a conflict → `A key suggested by a plugin is taken · {extensions.show} lists it` (tips are static data, so the tip cannot name the plugin; Extensions, where the tip leads, does). TV5 adds none: the lifecycle is reached from Extensions, whose empty state and row menu name every action, and a closed tab says why in its toast.
 - Practice:       none. Decided in TV5 (TV4 left it open). The practice list is the example project's unguided tasks against the demo shop's planted flaws, each done with what a chapter taught and checked against the shop (`tour.md` §15). A plugin task would need the user to load code first, which no chapter teaches and the tutorial never does by itself (`tour.md`: it never acts for the user), and it would practise nothing about the shop. The demo plugin's view is introduced where a user meets it: its first-visit card.
 - Last card/help: **help: built in TV4** (the help overlay's section for the plugin tab on screen: `◇ <plugin> · <Title>`, the view's actions with their live keys, the suggested keys that lost, the row `List the view's actions`; `extensions.show` in the help's ordinary rows). TV5's lifecycle actions (`extensions.load` / `enable` / `disable` / `reload` / `unload`) are in the help's Extensions rows and the palette with their live keys. **Last card: none.** Decided in TV5: the last card lists only keys a chapter taught (QA-2305, held by `the_last_card_lists_only_taught_keys_each_once`), and no chapter teaches a plugin tab (Main tutorial: none), so `plugin_view.actions` and `extensions.show` do not belong on it.
-- Data and test:  the tour is `plugin-tab` in `assets/tutorial/tours.toml` (one look-only card; anchors `button:plugin_view.actions` and `region:plugin strip`; when: a plugin tab with its view in it), the tips are `plugin-error` and `plugin-key-lost` in `tips.toml`; every key is a placeholder. The headless test loads the demo plugin and resolves the tour's anchors at 80×24 and 160×45 (`tutorial::headless_tests::every_tour_and_practice_anchor_resolves`). TV5 adds `tools::plugin_tab::tests::the_tour_card_points_at_the_more_button_and_names_the_marker_on_screen` (the card's anchor is `[ ⋯ ]`, its tail is under it at 80, 120 and 160 columns, and the words name the marker the tab draws). No new step, tour, tip or task in TV5, so no new tutorial data.
+- Data and test:  the tour is `plugin-tab` in `assets/tutorial/tours.toml` (one look-only card; anchors `button:plugin_view.actions` and `region:plugin strip`; when: a plugin tab with its view in it), the tips are `plugin-error` and `plugin-key-lost` in `tips.toml`; every key is a placeholder. The headless test loads the demo plugin and resolves the tour's anchors at 80×24 and 160×45 (`tutorial::headless_tests::every_tour_and_practice_anchor_resolves`). TV5 adds `tools::plugin_tab::tests::the_tour_card_points_at_the_more_button_and_names_the_marker_on_screen` (the card's anchor is `[ ⋯ ]`, its tail is under it at 80, 120 and 160 columns, and the words name the marker the tab draws). No new step, tour, tip or task in TV5, so no new tutorial data. ST6.1 (the tab on the semantic tree) adds none either: the screens are unchanged and the tour's anchor `button:plugin_view.actions` is the `⋯` button node's press (the anchor resolver reads lowered node gestures); the headless tutorial test stays green. ST6 part 2 (API 1.9, `Rows` panes, entity pivots) adds none: no chapter teaches a plugin tab, a `Rows` pane looks and moves like the list and table the card already covers, and the pivot is HEXE's existing `graph.pivot_open` taught where pivots are; steps `none`, tour card unchanged, no tip, no practice task, no last-card row.

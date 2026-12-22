@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/settings/tests/wordlists.rs
-assertion_line: 186
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                                                                    
+ intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0 
  ◆               │ Settings ▾ / filter…                                                                                                                                                                 
                  │─ Sections ───────────────│━ ▸ Wordlists · [wordlists] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   Traffic      – │   Proxy                  │   common                   /nonexistent/seclists/Discovery/Web-Content/common.txt ! not found                                                             
@@ -13,11 +12,11 @@ expression: app.screen()
   Signals      0 │   Mouse                  │                                                                                                                                                           
   Jobs         0 │   Clipboard              │                                                                                                                                                           
                  │   Render                 │                                                                                                                                                           
-                 │   Oracle                 │                                                                                                                                                           
-  Bench          │   Apprentice             │                                                                                                                                                           
-  Recast       0 │   Scanner                │                                                                                                                                                           
-  Ritual       0 │   Jobs                   │                                                                                                                                                           
-  Scanner      0 │   Findings               │                                                                                                                                                           
+  Bench          │   Oracle                 │                                                                                                                                                           
+  Recast       0 │   Apprentice             │                                                                                                                                                           
+  Ritual       0 │   Scanner                │                                                                                                                                                           
+  Scanner      0 │   Jobs                   │                                                                                                                                                           
+                 │   Findings               │                                                                                                                                                           
                  │   Target                 │                                                                                                                                                           
                  │ ▸ Wordlists            2 │                                                                                                                                                           
                  │   Startup                │                                                                                                                                                           
@@ -54,12 +53,12 @@ expression: app.screen()
                  │                          │                                                                                                                                                           
                  │                          │                                                                                                                                                           
                  │                          │                                                                                                                                                           
-  Apprentice   0 │                          │                                                                                                                                                           
-  ○ off          │                          │                                                                                                                                                           
                  │                          │                                                                                                                                                           
                  │                          │                                                                                                                                                           
-  Proxy          │                          │                                                                                                                                                           
-  ○ 127.0.0.1    │                          │ [wordlists] new entry ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-    :8080        │                          │ A name actions use for {wordlist}: 1-64 of a-z 0-9 _ -                                                                                                    
-  Intercept off  │                          │ Enter goes on to the path · Esc drops it                                                                                                                  
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │ [wordlists] new entry ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Apprentice   0 │                          │ A name actions use for {wordlist}: 1-64 of a-z 0-9 _ -                                                                                                    
+  ○ off          │                          │ Enter goes on to the path · Esc drops it                                                                                                                  
  Settings › Wordlists │ Intercept off                                                                                  Enter save · Esc cancel · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu

@@ -1,14 +1,13 @@
 ---
 source: crates/hexe-tui/src/ui/tests.rs
-assertion_line: 1111
 expression: screen
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
- Recast ▾ ┏ Keyboard shortcuts ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓          
- [ Cast ] ┃› next                                                                                            ┃[ + New ] 
-─ Request ┃ Here: global > recast > editor                                                                   ┃──────────
-  1       ┃                                                                                                  ┃          
-          ┃ Recast                                                                                           █          
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+ ← Places ┏ Keyboard shortcuts ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓          
+          ┃› next                                                                                            ┃gs  + New 
+ / search ┃ Here: global > recast > editor                                                                   ┃──────────
+ 1 tab    ┃                                                                                                  ┃          
+▸ 1       ┃ Recast                                                                                           █          
           ┃   Next request in history ····························· Alt+Shift+.  Alt+→  Ctrl+Shift+. (kitty) █          
           ┃   Next Recast tab ························································ Alt+.  Ctrl+. (kitty) █          
           ┃                                                                                                  █          
@@ -24,7 +23,7 @@ expression: screen
           ┃   Next Ritual view ················································· Alt+→  Ctrl+Shift+. (kitty) │          
           ┃                                                                                                  │          
           ┃ List                                                                                             │          
-          ┃   Pivot (next actions) ······································································· . │          
+          ┃   Pivot (next actions) ······································································· . │request   
           ┃                                                                                                  │          
           ┃ History table                                                                                    │          
           ┃   Sort history by next column ································································ s │          
@@ -40,6 +39,6 @@ expression: screen
           ┃                                                                                                  │          
           ┃ Scry                                                                                             │          
           ┃   Next difference ·················································· Alt+→  Ctrl+Shift+. (kitty) │          
-          ┃                                                                                                  │          
-          ┗ ↓ 50 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛          
+  Apprenti┃                                                                                                  │          
+  ○ off   ┗ ↓ 50 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛          
  Recast › Keyboard shortcuts │ Intercept off                                                     Esc close · ^P palette

@@ -885,6 +885,30 @@ impl<'a> PluginsApi<'a> {
         request
     }
 
+    /// Installs the plugin in the ZIP archive at `archive` into the plugins
+    /// folder (PC11), off the UI thread. Answers with the rows (the new
+    /// plugin `UNLOADED`, its enable asking for consent as usual) or why
+    /// nothing was installed. `overwrite` replaces an installed plugin of
+    /// that id, unloading what was loaded from it.
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "the Extensions action waits for ST5 (PC11 UI)")
+    )]
+    pub fn install_zip(&self, archive: PathBuf, overwrite: bool) -> RequestId {
+        let request = self.handle.next_request();
+        let pk = self.handle.inner.plugins.packages();
+        let settings = self.handle.inner.plugins.settings();
+        self.run(request, move |host| {
+            packages::install_zip(host, &pk, &archive, overwrite)?;
+            // The manifest's settings section (§13.8) follows the scan.
+            if let Some(svc) = settings {
+                svc.poke();
+            }
+            Ok(Vec::new())
+        });
+        request
+    }
+
     /// Enables a plugin (clearing a fault), re-registering it live when
     /// its registrations were dropped.
     pub fn enable(&self, id: String) -> RequestId {
@@ -1357,6 +1381,44 @@ mod tests {
                 .map_err(|e| e.to_string()),
             other => panic!("{other:?}"),
         }
+    }
+
+    #[tokio::test]
+    async fn an_archive_installs_through_the_handle_off_the_ui_thread() {
+        use hexe_core::plugin::install::testkit::{zip_of, E};
+        let config = tempfile::tempdir().unwrap();
+        let plugins = config.path().join("plugins");
+        let dir = plugins.clone();
+        let mut rig =
+            RealEngine::start_with(crate::engine::notice::UI_CHANNEL_CAPACITY, move |o| {
+                o.plugins_dir = Some(dir)
+            })
+            .await;
+        let handle = rig.engine.handle();
+        let archive = config.path().join("acme.zip");
+        let manifest = "[plugin]\nid = \"acme.handle\"\nname = \"A\"\nversion = \"1\"\n\
+                        api = \"1.6\"\nruntime = \"rhai\"\nentry = \"main.rhai\"\n";
+        std::fs::write(
+            &archive,
+            zip_of(&[
+                E::file("plugin.toml", manifest.as_bytes()),
+                E::file("main.rhai", b"fn inspect(msg) { [] }\n"),
+            ]),
+        )
+        .unwrap();
+        let started = std::time::Instant::now();
+        let request = handle.plugins().install_zip(archive.clone(), false);
+        assert!(started.elapsed() < Duration::from_secs(2), "install waited");
+        let rows = answer(&mut rig, request).await.unwrap();
+        assert_eq!(state_of(&rows, "acme.handle"), Some("UNLOADED"));
+        assert!(plugins.join("acme.handle").join("main.rhai").is_file());
+        // Again without overwrite: refused, said.
+        let again = handle.plugins().install_zip(archive, false);
+        let err = answer(&mut rig, again).await.unwrap_err();
+        assert!(
+            err.starts_with("Plugin not installed · acme.handle"),
+            "{err}"
+        );
     }
 
     fn state_of<'a>(rows: &'a [PluginRow], id: &str) -> Option<&'a str> {

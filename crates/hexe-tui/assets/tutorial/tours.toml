@@ -29,7 +29,7 @@ when = "map"
 covered_by = "map"
 [[tour.step]]
 anchors = ["region:context line"]
-words = "Host, service, path: every host HEXE has seen or scanned. {target.expand} opens a row, {nav.confirm@map_tree} its card. A dim row is unseen."
+words = "Host, service, path: every host HEXE has seen or scanned. {target.expand} opens a row, {nav.confirm@map_tree} its card. A dim ◌ row was found, not requested."
 
 # EG5 (`entity-graph.md` §9 and §10 item 8): the card's Facts, look only,
 # a card of its own (a tour is one card). Shown on a later visit to the
@@ -106,8 +106,8 @@ title = "Recast"
 when = "recast"
 covered_by = "recast"
 [[tour.step]]
-anchors = ["button:recast.cast", "region:context line"]
-words = "[ Cast ] sends only when you press it. Every cast is kept as an attempt on the top line; {recast.tab_new} starts a new item."
+anchors = ["button:recast.cast"]
+words = "Cast sends only when you press it. Every cast is kept as an attempt beside it; {recast.tab_new} starts a new item."
 
 [[tour]]
 id = "transmuter"
@@ -190,3 +190,14 @@ when = "traffic-filter"
 [[tour.step]]
 anchors = ["region:context line"]
 words = "Words search URL, host and headers. Terms narrow: status:4xx lights its chip; so do host:, -method:GET, since:5m, last:500. {focus.next@global} completes a field name."
+
+# MR (`settings.md` §19 tutorial checklist): the first time a
+# match-and-replace rule is selected in Settings › Proxy. Look only: it
+# names the shipped rule and how to turn it on; nothing is sent.
+[[tour]]
+id = "match-replace"
+title = "Match and replace"
+when = "match-replace"
+[[tour.step]]
+anchors = ["region:rule row"]
+words = "Rules rewrite what the proxy forwards, before scope and intercept. The shipped no-gzip rule is off: {settings.toggle} turns it on; [ Pause all ] stops every rule."

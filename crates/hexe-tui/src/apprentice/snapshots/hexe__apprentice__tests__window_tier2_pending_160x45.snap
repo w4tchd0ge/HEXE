@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/apprentice/tests.rs
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                            
+ intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
  ◆               │ proxy ▾   / filter…            2xx 3xx 4xx 5xx  static scope │                                                                               
                  │                                                              │─ Request ─────────────────────────────────────────────────────────────────────
 ▸ Traffic      – │                                                              │                                                                               
@@ -12,11 +12,11 @@ expression: app.screen()
   Signals      0 │                                                              │                                                                               
   Jobs         0 │                                                              │                                                                               
                  │                                                              │                                                                               
+  Bench          │                                                              │                                                                               
+  Recast       0 │                                                              │                              No request selected                              
+  Ritual       0 │                                                              │                             Select one in Traffic                             
+  Scanner      0 │                                                              │                         Ctrl+R Recast · Alt+I Ritual                          
                  │                                                              │                                                                               
-  Bench          │                                                              │                              No request selected                              
-  Recast       0 │                                                              │                             Select one in Traffic                             
-  Ritual       0 │                                                              │                         Ctrl+R Recast · Alt+I Ritual                          
-  Scanner      0 │                                                              │                                                                               
                  │                                                              │                                                                               
                  │                                                              │                                                                               
                  │                                                              │                                                                               
@@ -38,12 +38,12 @@ expression: app.screen()
                  │                                                              │          ┃   Host: shop.example                                             ┃ 
                  │                                                              │          ┃   Content-Length: 9                                              ┃ 
                  │                                                              │          ┃   {"qty":2}                                                      ┃ 
-  Apprentice   1 │                                                              │          ┃   [ Deny ]   [ View request ]   [ Approve ]                      ┃ 
-  ● T2 · local   │                                                              │          ┃                                                                  ┃ 
+                 │                                                              │          ┃   [ Deny ]   [ View request ]   [ Approve ]                      ┃ 
                  │                                                              │          ┃                                                                  ┃ 
                  │                                                              │          ┃                                                                  ┃ 
-  Proxy          │                                                              │          ┃                                                                  ┃ 
-  ○ 127.0.0.1    │                                                              │          ┃ > prompts come from your MCP client · 1 connected                ┃ 
-    :8080        │                                                              │          ┃                                                                  ┃ 
-  Intercept off  │                                                              │          ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+                 │                                                              │          ┃                                                                  ┃ 
+                 │                                                              │          ┃                                                                  ┃ 
+                 │                                                              │          ┃ > prompts come from your MCP client · 1 connected                ┃ 
+  Apprentice   1 │                                                              │          ┃                                                                  ┃ 
+  ● T2 · local   │                                                              │          ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
  Apprentice │ Intercept off                                     y approve · z open · n deny · Sh-F9 halt · Esc hide = deny · ^G go to · ^P palette · M-; menu

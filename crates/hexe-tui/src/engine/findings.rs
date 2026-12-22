@@ -163,6 +163,27 @@ impl<'a> FindingsApi<'a> {
         })
     }
 
+    /// Creates a finding whose first evidence pins history row `row`, then
+    /// `extra` (BX7: a paired canary sighting's note and attachment).
+    pub fn create_from_history_with(
+        &self,
+        draft: FindingDraft,
+        row: HistoryId,
+        highlights: Vec<Highlight>,
+        extra: Vec<NewEvidence>,
+    ) -> RequestId {
+        self.spawn(move |s, history| async move {
+            let history = history.ok_or(FindingsError::HistoryMissing(row))?;
+            let first =
+                hexe_core::findings::evidence_from_history(&history, row, highlights, None).await?;
+            let mut evidence = vec![first];
+            evidence.extend(extra);
+            Ok(FindingsReply::Saved(Box::new(
+                s.create(draft, evidence).await?,
+            )))
+        })
+    }
+
     /// Replaces the editable fields if the finding is still at `version`.
     pub fn update(&self, id: FindingId, version: u64, draft: FindingDraft) -> RequestId {
         self.spawn(move |s, _| async move {

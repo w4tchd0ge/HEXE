@@ -38,6 +38,7 @@
 //! [`Target`]: crate::net::Target
 
 pub mod compact;
+pub mod convert;
 mod curl;
 mod engine;
 pub mod group;
@@ -48,6 +49,7 @@ mod paste;
 mod persist;
 pub(crate) use persist::bounded::with_entry_budget;
 pub(crate) mod redirect;
+pub mod search;
 mod set;
 mod shell;
 mod tab;

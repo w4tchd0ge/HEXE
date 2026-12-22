@@ -182,6 +182,26 @@ fn unloading_a_plugin_that_is_still_registering_forgets_it() {
     assert_eq!(host.state(FAULTY_ID), Some(PluginState::Enabled));
 }
 
+/// PC10: a second `run` handle of an unloaded plugin's ticket shares its
+/// late payload but does not keep it alive past `finish`.
+#[test]
+fn a_held_duplicate_result_does_not_keep_an_unloaded_late_payload() {
+    let registry = PluginRegistry::new();
+    let mut host = PluginHost::new(registry.clone());
+    let pending = host
+        .begin_load(faulty_demo_plugin_with(Duration::ZERO, Duration::ZERO))
+        .unwrap();
+    assert!(host.unload(FAULTY_ID));
+    let registered = pending.run();
+    let duplicate = pending.run();
+    assert_eq!(registry.view_provider_count(), 1);
+    host.finish(pending, registered).unwrap();
+    assert_eq!(registry.view_provider_count(), 0);
+    drop(duplicate);
+    assert_eq!(registry.view_provider_count(), 0);
+    assert_eq!(host.state(FAULTY_ID), None);
+}
+
 #[test]
 fn a_reload_registers_again_under_a_new_generation() {
     let registry = PluginRegistry::new();

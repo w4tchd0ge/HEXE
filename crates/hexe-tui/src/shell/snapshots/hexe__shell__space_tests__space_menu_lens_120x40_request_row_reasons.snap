@@ -2,9 +2,9 @@
 source: crates/hexe-tui/src/shell/space_tests.rs
 expression: a.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
  Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx scope   20 flows │ #19 · proxy · 11-14 22:13 UTC                                
-   #▼ Method Host             Path          Status  Size │─ Request · 101 B ────────────────────────── brief  raw  hex ─
+   #▼ Method Host             Path          Status  Size │─ Request ────────────────────────────────── brief  raw  hex ─
    20 GET    www.example.com  /                200  1740 │  1 GET /search?q=hexe HTTP/1.1                               
 ▸  19 GET    www.example.com  /search?q=hexe   200  1703 │  2 Host: www.example.com                                     
    18 GET    api.example.com  /static/app.js   500  1666 │  3 User-Agent: hexe-test                                     
@@ -21,8 +21,8 @@ expression: a.screen()
     7 GET    www.example.com  /api/v1/users/42 ERR       │                                                              
     6 GET    api.example.com  /login?next=/ac… 302  1222 │                                                              
     5 POST   www.example.com  /                200  1185 │                                                              
- *  4 GET    www.example.com  /search?q=hexe   200  1148 │                                                              
- ●  3 GET    api.example.com  /static/app.js   500  1111 │─ Response · 101 B · 49 ms ─────── raw  decoded  hex  render ─
+ *  4 GET    www.example.com  /search?q=hexe   200  1148 │ 101 B │ / find                                               
+ ●  3 GET    api.example.com  /static/app.js   500  1111 │─ Response ─────────────────────── raw  decoded  hex  render ─
     2 GET    www.example.com  /api/v1/users/42 404  1074 │  1 HTTP/1.1 200 OK                                           
 ━ Space ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━                    
   Go                       Act on #19               Find                     App                                        

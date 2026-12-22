@@ -1,6 +1,5 @@
 ---
 source: crates/hexe-tui/src/editor/tests.rs
-assertion_line: 447
 expression: "format!(\"--- chunked, selection ---\\n{chunked}--- read-only, LF ---\\n{read_only_lf}--- 5 rows: no status ---\\n{short}\")"
 ---
 --- chunked, selection ---
@@ -27,8 +26,8 @@ cursor at (12, 0)
   4
     · 2-3 muted
 
-1:1 · 0/24 B            read-only · LF
-    · 0-3 muted | 4-5 muted | 6-10 muted | 11-12 muted | 24-33 muted | 34-35 muted | 36-38 warn
+1:1 · @0      read-only · No body · LF
+    · 0-3 muted | 4-5 muted | 6-8 muted | 14-23 muted | 24-25 muted | 26-28 muted | 29-33 muted | 34-35 muted | 36-38 warn
 cursor at (4, 0)
 --- 5 rows: no status ---
   1 GET / HTTP/1.1

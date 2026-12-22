@@ -64,6 +64,9 @@ pub struct ListenerOptions {
     /// The colours of this listener's pages (refusals, landing, errors):
     /// the handle the main proxy reads too.
     pub pages: SharedPageStyle,
+    /// Match and replace (MR): the main listener's rules, so the browser's
+    /// traffic is rewritten as there.
+    pub rewriter: crate::proxy::RewriterSlot,
 }
 
 /// A running managed listener; dropping it stops listening.
@@ -121,6 +124,7 @@ impl ManagedListener {
             tag_listener_port: true,
             first_exchange_id: options.first_exchange_id,
             pages: options.pages,
+            rewriter: options.rewriter,
             ..ProxyConfig::default()
         };
         let handle = ProxyServer::start(config, ca, hooks.clone(), events).await?;

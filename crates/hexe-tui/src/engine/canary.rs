@@ -10,11 +10,17 @@
 
 use std::sync::Arc;
 
+use hexe_core::canary::pairing::{self, PairReport};
+use hexe_core::canary::sightings::SightingStore;
 use hexe_core::canary::{Canary, CanaryEngine, CanaryError, CanaryId, MatchForm};
-use hexe_core::history::HistoryStore;
+use hexe_core::history::{HistoryQuery, HistoryStore, SortColumn, SortDir, ToolSource};
+use hexe_core::oast::{OastQuery, PayloadId};
 use hexe_core::project::fsutil::create_private_dir_all;
 
-use super::{DataPaths, EngineHandle, EngineNotice, Inner, NoticeTx};
+use super::{DataPaths, EngineHandle, EngineNotice, Inner, NoticeTx, RequestId};
+
+/// Most proxy rows to a payload's host read for the self-trigger guard.
+const OWN_LOADS: u32 = 256;
 
 /// Builds the canary matcher from the project's `canary.toml` (empty if there is
 /// none or it cannot be read).
@@ -79,13 +85,52 @@ impl EngineHandle {
         Ok(canary)
     }
 
-    /// Deletes a canary (and its hits) and persists.
+    /// Deletes a canary (and its hits and sightings) and persists.
     pub fn canary_remove(&self, id: &CanaryId) -> bool {
         let removed = self.inner.canary.remove_canary(id);
         if removed {
             persist(&self.inner);
+            if self.inner.sightings.remove_canary(id) > 0 {
+                self.inner.sightings_writer.changed(None);
+            }
         }
         removed
+    }
+
+    /// The canary sightings HEXE's browser reported (BX7, G5). Cheap to
+    /// clone; Signals reads its snapshot synchronously, as the hits.
+    pub fn sightings(&self) -> Arc<SightingStore> {
+        Arc::clone(&self.inner.sightings)
+    }
+
+    /// Pairs a canary with an Oracle payload, or unpairs it with `None`
+    /// (BX7, G6), and persists `canary.toml`.
+    pub fn canary_pair(&self, id: &CanaryId, payload: Option<PayloadId>) -> bool {
+        let paired = self.inner.canary.set_oast(id, payload);
+        if paired {
+            persist(&self.inner);
+        }
+        paired
+    }
+
+    /// A canary's Oracle pairing (BX7, G6): its payload's callbacks, each
+    /// judged self-triggered or not against the proxy's rows to the
+    /// payload's host. Arrives as [`EngineNotice::CanaryPairing`].
+    pub fn canary_pairing(&self, id: CanaryId) -> RequestId {
+        let request = self.next_request();
+        let inner = Arc::clone(&self.inner);
+        tokio::spawn(async move {
+            let result = pairing_report(&inner, &id).await;
+            inner
+                .ui
+                .deliver(EngineNotice::CanaryPairing {
+                    request,
+                    canary: id,
+                    result,
+                })
+                .await;
+        });
+        request
     }
 
     /// Toggles a canary active/inactive, persists, and — when turning it back
@@ -133,15 +178,71 @@ impl EngineHandle {
     }
 }
 
+/// Reads the Oracle store and the history for `id`'s pairing report.
+async fn pairing_report(inner: &Arc<Inner>, id: &CanaryId) -> Result<PairReport, String> {
+    let canary = inner
+        .canary
+        .canary(id)
+        .ok_or_else(|| "the canary is gone".to_owned())?;
+    let Some(payload) = canary.oast else {
+        return Ok(PairReport::not_paired());
+    };
+    let store = inner
+        .oast
+        .store()
+        .ok_or_else(|| "Oracle is off · its callbacks cannot be read".to_owned())?;
+    let mut query = OastQuery::all().by_payload(payload.clone());
+    query.newest_first = true;
+    query.limit = pairing::MAX_CALLBACKS;
+    let rows = store.query(query).await.map_err(|e| e.to_string())?;
+    let total = store
+        .count(OastQuery::all().by_payload(payload.clone()))
+        .await
+        .map_err(|e| e.to_string())?;
+    let total = usize::try_from(total).unwrap_or(usize::MAX);
+    let own_loads = match inner.history.as_ref() {
+        Some(history) => history
+            .query(HistoryQuery {
+                host_patterns: vec![pairing::host_pattern(&payload)],
+                sources: vec![ToolSource::Proxy],
+                sort: (SortColumn::Id, SortDir::Desc),
+                limit: OWN_LOADS,
+                ..HistoryQuery::default()
+            })
+            .await
+            .map_err(|e| e.to_string())?
+            .into_iter()
+            .map(|s| s.started)
+            .collect(),
+        None => Vec::new(),
+    };
+    Ok(pairing::report(
+        payload,
+        rows.iter().map(|r| r.summary()).collect(),
+        total,
+        &own_loads,
+    ))
+}
+
+/// Serialises the `canary.toml` writes (see [`persist`]).
+static SAVE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 /// Writes the current canary definitions to `canary.toml` off the UI thread.
 fn persist(inner: &Arc<Inner>) {
     let Some(path) = inner.options.paths.as_ref().map(DataPaths::canary_file) else {
         return;
     };
-    let canaries = inner.canary.canaries();
+    let engine = Arc::clone(&inner.canary);
     let ui = inner.ui.clone();
     tokio::spawn(async move {
         let result = tokio::task::spawn_blocking(move || {
+            // One write at a time, each of the state as it is then: two
+            // quick edits (create, then pair) could otherwise land in the
+            // wrong order and leave the older state on disk (BX7).
+            let _one = SAVE
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let canaries = engine.canaries();
             if let Some(dir) = path.parent() {
                 create_private_dir_all(dir).map_err(|e| e.to_string())?;
             }

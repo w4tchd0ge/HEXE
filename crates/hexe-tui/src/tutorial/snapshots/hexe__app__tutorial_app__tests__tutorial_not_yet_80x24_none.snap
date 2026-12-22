@@ -1,10 +1,9 @@
 ---
 source: crates/hexe-tui/src/tutorial/app_tests.rs
-assertion_line: 671
 expression: app.styled_at(depth)
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
-    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-80 text@surface
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0
+    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-35 text@surface | 35-78 text_muted@surface | 78-80 text@surface
  Traffic ▾ all  proxy  sockets   / filter…        2xx 3xx 4xx 5xx  static scope
     · 0-1 @surface | 1-9 accent@surface | 9-16 text_muted@surface | 16-23 text@surface | 23-33 text_muted@surface | 33-35 key@surface | 35-50 text_disabled@surface | 50-80 text_muted@surface
 

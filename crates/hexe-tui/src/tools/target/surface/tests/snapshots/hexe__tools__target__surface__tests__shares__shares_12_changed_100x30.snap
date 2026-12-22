@@ -1,0 +1,34 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests/shares.rs
+expression: app.screen()
+---
+ intercept off │ held 0            0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                         findings 0 
+ ← Places     Map hosts │ / filter…                                                       4 entries 
+                        │ ← services  fs01.corp.acme.test  › Finance$  › Backups                    
+ 3 hosts · 2 in scope   │                                    Re-list  Find ^F  Download…  Copy path 
+                        │ all  changed 4  interesting 3  not opened 2     as CORP\svc_backup · read 
+ [x] http(s)          4 │     Name                                     Size  │ old-notes.txt        
+ [x] smb              1 │  ~  Backups\2026\                         4 items  │                      
+ [x] ssh              1 │  +◆ Backups\ERP_2026-12-21.bak            4.5 GiB  │ gone at the last     
+ [x] rdp/vnc          1 │ ▸−  Backups\old-notes.txt                   911 B  │ listing · stays      
+ [x] other            1 │  ~  Backups\restore-notes.txt             1.8 KiB  │ until the next       
+                        │                                                    │ 911 B · 911 bytes    
+ ● shop.acme.test    23 │                                                    │ 14 Dec 02:00 UTC     
+▸● fs01.corp.acme.test  │                                                    │ 18 Dec 14:40         
+ × cdn.acme.test     12 │                                                    │ not downloaded · a   
+                        │                                                    │ download asks, then  
+                        │                                                    │ keeps the file as    
+                        │                                                    │ evidence             
+                        │                                                    │                      
+                        │                                                    │ \\192.0.2.20\        
+                        │                                                    │ Finance$\Backups\    
+                        │                                                    │ old-notes.txt        
+                        │                                                    │                      
+                        │                                                    │                      
+                        │                                                    │                      
+  Scope rules       3 › │                                                    │                      
+  Credentials         › │                                                    │                      
+                        │                                                    │                      
+  Apprentice          0 │                                                    │                      
+  ○ off                 │ 3 of 4   modified 14 Dec 02:00  over the whole share · from the store, n… 
+ Map › \\fs01.corp.acme.test\Finance$\Backups │ Intercept off  · ^G go to · ^P palette · Space menu

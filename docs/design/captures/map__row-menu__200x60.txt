@@ -1,60 +1,60 @@
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
- ◆               │ surface  scope 3  creds     in scope hide:404 hide:static  3 │ 22 ssh on shop.acme.test                                                                           service · in scope
-                 │   ● in scope · ○ partly                      Req Status Sev. │
-  Traffic      – │ ● ▼ shop.acme.test  192.0.2.10                23 ▄▄▄▄▄▄      │
-  Held         0 │▸      22 ssh  OpenSSH 9.7p1                                  │
-▸ Map          3 │       80 http  nginx · not browsed                           │
-  Findings     – │     ▼ 443 https  nginx 1.24.0                 23 ▄▄▄▄▄▄      │
-  Signals      0 │         /  GET                                 1 ▄▄▄▄▄▄      │
-  Jobs         0 │         /account  GET                          2 ▄▄▄▄▄▄      │
-                 │         /admin  GET                            1 ▄▄▄▄▄▄      │
-                 │       ▼ /api/v1                               12 ▄▄▄▄▄▄      │
-  Bench          │           cart  POST                           4 ▄▄▄▄▄▄ HIGH │
-  Recast       0 │           debug  unseen · ffuf 403                           │
-  Ritual       0 │           export  GET  ?fmt ?from              1 ▄▄▄▄┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-  Scanner      0 │           orders  GET                          2 ▄▄▄▄┃▸ ● Include in scope                               a ┃
-                 │         ▼ users                                5 ▄▄▄▄┃  × Exclude from scope                             e ┃
-                 │             1  GET                             1 ▄▄▄▄┃  − Remove from scope…              no item selected ┃
-                 │           ▶ 42  GET PUT DELETE                 3 ▄▄▄▄┃    Undo scope change                nothing to undo ┃
-                 │             9001  GET                          1 ▄▄▄▄┃─────────────────────────────────────────────────────┃
-                 │         /backup  unseen · ffuf 200                   ┃  ↻ Run                              engine starting ┃
-                 │         /favicon.ico  GET                      1 ▄▄▄▄┃  ↗ Show these requests in Traffic   no requests yet ┃
-                 │         /login  POST                           1 ▄▄▄▄┃─────────────────────────────────────────────────────┃
-                 │         /search  GET  ?page ?q ?sort           3 ▄▄▄▄┃  □ Copy URL                              for a path ┃
-                 │       ▶ /static  2 files                       2 ▄▄▄▄┃  □ Copy address                                     ┃
-                 │       8080 http  Jetty 11 · not browsed              ┃─────────────────────────────────────────────────────┃
-                 │ ● ▼ fs01.corp.acme.test  192.0.2.20                  ┃  − Remove from the Map                            ▸ ┃
-                 │       445 smb  Windows Server 2016                   ┃─────────────────────────────────────────────────────┃
-                 │       3389 rdp                                       ┃    Expand everything below            nothing below ┃
-                 │       5985 winrm                                     ┃    Collapse the whole map                           ┃
-                 │ × ▶ cdn.acme.test  443 https                  12 ▄▄▄▄┃  Edit                                               ┃
-                 │                                                      ┃    Tags…                            needs a project ┃         Loading…
-                 │                                                      ┃    Note…                            needs a project ┃
-                 │                                                      ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-                 │                                                              │
-  Apprentice   0 │                                                              │
-  ○ off          │                                                              │
-                 │                                                              │
-                 │                                                              │
-  Proxy          │                                                              │
-  ○ 127.0.0.1    │                                                              │
-    :8080        │                                                              │
-  Intercept off  │                                                              │
+ intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
+ ← Places            Map hosts │ / filter…                 in scope hide:404 hide:static   3 hosts │ 22 ssh on shop.acme.test                                                        service · in scope
+                               │ all  • visited 14  ◌ found 2                ● in scope · ○ partly │ Traffic  × Exclude  Run…
+ 3 hosts · 2 in scope          │▸    ssh 22  OpenSSH 9.7p1                                         │
+                               │     http 80  nginx · not browsed                                  │
+ [x] http(s)                 4 │   ▼ https 443  nginx 1.24.0                       23 2·3·4·5      │
+ [x] smb                     1 │     • /  GET                                       1 2xx          │
+ [x] ssh                     1 │     • /account  GET                                2 2xx          │
+ [x] rdp/vnc                 1 │     • /admin  GET                                  1 4xx          │
+ [x] other                   1 │     ▼ /api/v1                                     12 2·4·5        │
+                               │       • cart  POST                                 4 2·4     HIGH │
+▸● shop.acme.test           23 │       ◌ debug  found by ffuf 403                                  │
+ ● fs01.corp.acme.test         │       • export  GET  ?fmt ?from                    1 5xx     MED  │
+ × cdn.acme.test            12 │       • orders  GET                    ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+                               │       ▼ users                          ┃▸ ● Include in scope                               a ┃
+                               │         • 1  GET                       ┃  × Exclude from scope                             e ┃
+                               │         ▶ 42  GET PUT DELETE           ┃  − Remove from scope…              no item selected ┃
+                               │         • 9001  GET                    ┃    Undo scope change                nothing to undo ┃
+                               │     ◌ /backup  found by ffuf 200       ┃─────────────────────────────────────────────────────┃
+                               │     • /favicon.ico  GET                ┃  ↻ Run                              engine starting ┃
+                               │     • /login  POST                     ┃  ↗ Show these requests in Traffic   no requests yet ┃
+                               │     • /search  GET  ?page ?q ?sort     ┃─────────────────────────────────────────────────────┃
+                               │     ▶ /static  2 files                 ┃  □ Copy URL                              for a path ┃
+                               │     http 8080  Jetty 11 · not browsed  ┃  □ Copy address                                     ┃
+                               │                                        ┃─────────────────────────────────────────────────────┃
+                               │                                        ┃  − Remove from the Map                            ▸ ┃
+                               │                                        ┃─────────────────────────────────────────────────────┃
+                               │                                        ┃    Expand everything below            nothing below ┃
+                               │                                        ┃    Collapse the whole map                           ┃
+                               │                                        ┃  Edit                                               ┃
+                               │                                        ┃    Tags…                            needs a project ┃                   Loading…
+                               │                                        ┃    Note…                            needs a project ┃
+                               │                                        ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+                               │                                                                   │
+                               │                                                                   │
+                               │                                                                   │
+                               │                                                                   │
+                               │                                                                   │
+                               │                                                                   │
+                               │                                                                   │
+                               │                                                                   │
+                               │                                                                   │
+                               │                                                                   │
+                               │                                                                   │
+                               │                                                                   │
+                               │                                                                   │
+                               │                                                                   │
+                               │                                                                   │
+                               │                                                                   │
+                               │                                                                   │
+                               │                                                                   │
+                               │                                                                   │
+                               │                                                                   │
+                               │                                                                   │
+  Scope rules              3 › │                                                                   │
+  Credentials                › │                                                                   │
+                               │                                                                   │
+  Apprentice                 0 │                                                                   │
+  ○ off                        │                                                                   │
  Map › Menu │ Intercept off                                                                                                                                          Enter run · Esc close · ^P palette

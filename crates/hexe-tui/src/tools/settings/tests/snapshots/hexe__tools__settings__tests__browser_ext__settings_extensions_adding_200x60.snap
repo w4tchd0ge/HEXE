@@ -1,0 +1,64 @@
+---
+source: crates/hexe-tui/src/tools/settings/tests/browser_ext.rs
+expression: app.screen()
+---
+ intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0 
+ ◆               │ Settings ▾ / filter…                                                                                                                                                                 
+                 │─ Sections ───────────────│━ ▸ Browser · [browser] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Traffic      – │   Proxy                  │   Binary                unset · searches PATH                               Empty searches PATH · extra flags: config.toml only                           
+  Held         0 │   Scope                  │   Profile               [project]  throwaway                       1 of 2   Keep the profile with the project, or fresh each launch                       
+  Map          0 │ ▸ Browser                │   Refuse out of scope   [ ] off                                             Opt-in: refuse out of scope · excluded: always refused                        
+  Findings     – │   Display                │                                                                                                                                                           
+  Signals      0 │   Mouse                  │   Extensions ────────────────────────────────────────                                                                                                     
+  Jobs         0 │   Clipboard              │   Unpacked extension folders · turned on per project · their traffic goes through HEXE                                                                    
+                 │   Render                 │   [x] cookie-editor  ! changed · allow again · 1.4.2 · cookies, storage · #3f9a1c0b  /home/u/extensions/cookie-editor                                     
+  Bench          │   Oracle                 │   [x] json-viewer    allowed · 1.4.2 · storage · #3f9a1c0b  /home/u/extensions/json-viewer                                                                
+  Recast       0 │   Apprentice             │   [ ] vpn-helper     ! refused · asks for proxy  /home/u/extensions/vpn-helper                                                                            
+  Ritual       0 │   Scanner                │   ! this project turns on dark\x1b[31mreader, which is not in your list                                                                                   
+  Scanner      0 │   Jobs                   │   [ Allow this project's extensions… ]                                                                                                                    
+                 │   Findings               │ ▸ tamper = [▏                                            ]                                                                                                
+                 │   Target                 │                                                                                                                                                           
+                 │   Wordlists              │                                                                                                                                                           
+                 │   Startup                │                                                                                                                                                           
+                 │     Tutorial             │                                                                                                                                                           
+                 │   Logging                │                                                                                                                                                           
+                 │   Keymap                 │                                                                                                                                                           
+                 │ ── read-only ──          │                                                                                                                                                           
+                 │   Editors                │                                                                                                                                                           
+                 │     Tools                │                                                                                                                                                           
+                 │     Actions              │                                                                                                                                                           
+                 │     Project              │                                                                                                                                                           
+                 │   Files                  │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │ [browser.extensions] tamper ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Apprentice   0 │                          │ The unpacked folder holding manifest.json · ~ is your home                                                                                                
+  ○ off          │                          │ Tab completes, else moves on · Shift+Tab out · Enter saves · Esc drops                                                                                    
+ Settings │ Intercept off                                                                                  Extensions stay off · HEXE's browser opens without them · ^G go to · ^P palette · M-; menu

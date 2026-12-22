@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests/shares/sources.rs
+expression: app.screen()
+---
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+ ← Places     Map hosts │ / filter…                                                                           0 entries 
+                        │ ← services  nas.corp.acme.test  › /                    Re-list  Find ^F  Download…  Copy path 
+ 4 hosts · 3 in scope   │                                                                                               
+                        │ all  changed 0  interesting 0  not opened 0                                 as svc_ftp · read 
+ [x] http(s)          4 │                                                                                               
+ [x] smb              1 │     Name                                      Size     Modified  │ /                          
+ [x] ssh              1 │                                                                  │                            
+ [x] rdp/vnc          1 │                                                                  │                            
+ [x] other            4 │                                                                  │ ftp://192.0.2.30/          
+                        │                                                                  │                            
+ ● shop.acme.test    23 │                                                                  │                            
+ ● fs01.corp.acme.test  │                                                                  │                            
+▸● nas.corp.acme.test   │      ┏ Browse / on nas.corp.acme.test? ━━━━━━━━━━━━━━━━━━━━━━━┓  │                            
+ × cdn.acme.test     12 │      ┃                                                        ┃  │                            
+                        │      ┃  As svc_ftp · in scope                                 ┃  │                            
+                        │      ┃  Lists one folder per press. No file is read.          ┃  │                            
+                        │      ┃  Asked once for this FTP root, until you leave the     ┃  │                            
+                        │      ┃  host.                                                 ┃  │                            
+                        │      ┃  FTP is not encrypted: these credentials will cross    ┃  │                            
+                        │      ┃  the wire in cleartext.                                ┃  │                            
+                        │      ┃  $ /usr/bin/nxc ftp 192.0.2.30 --port 21 -u svc_ftp    ┃  │                            
+                        │   Re-┃    -p '«cred:svc_ftp-cred»' --ls=.                     ┃  │                            
+                        │      ┃                                                        ┃  │                            
+                        │      ┃                                                        ┃  │                            
+                        │      ┃         [ Browse ]   [ Account… ]   [ Cancel ]         ┃  │                            
+                        │      ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  │                            
+                        │                                                                  │                            
+                        │                                                                  │                            
+                        │                                                                  │                            
+                        │                                                                  │                            
+                        │                                                                  │                            
+                        │                                                                  │                            
+                        │                                                                  │                            
+  Scope rules       3 › │                                                                  │                            
+  Credentials         › │                                                                  │                            
+                        │                                                                  │                            
+  Apprentice          0 │                                                                  │                            
+  ○ off                 │                                                             not listed yet · nothing was sent 
+ Map › Browse / on nas.corp.acme.test? │ Intercept off

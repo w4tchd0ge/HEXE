@@ -2,10 +2,10 @@
 source: crates/hexe-tui/src/menu/tests.rs
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
- Recast ▾ 1 GET /a  to https://a.test:┃  ↦   Send to Recast             Ctrl+R █
- [ Cast ]  [ GET ▾ ]                  ┃  ↦   Send to Ritual              Alt+I █
-─ Request · 54 B ───── brief  raw  hex┃  ↦   Send to Transmuter          empty █
+ intercept off │ held 0        0.0 Mb/┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+ Recast ▾ 1 GET /a  a.test            ┃  ↦   Send to Recast             Ctrl+R █
+   ▶ Cast ^Space    GET ▾  redirects o┃  ↦   Send to Ritual              Alt+I █
+─ Request ──────────── brief  raw  hex┃  ↦   Send to Transmuter          empty █
   1 GET /a?q=1 HTTP/1.1               ┃      Selection                       ▸ █
   2 Host: a.test                      ┃  ↦   Send to Scry                empty █
   3 Cookie: sid=abc                   ┃      Create finding from this    Alt+F █
@@ -24,5 +24,5 @@ expression: app.screen()
                                       ┃  □   Copy as curl command              │
                                       ┃  □   Copy as HTTP request              │
                                       ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ▾ 8 more ┛
-                                        │                                       
+ 54 B │ / find                          │                                       
  Recast │ Intercept off              ✓ Sent to Recast #1 · Alt+Shift+R shows it

@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/apprentice/prompt_tests.rs
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                            
+ intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
  ◆               │ proxy ▾   / filter…            2xx 3xx 4xx 5xx  static scope │                                                                               
                  │                                                              │─ Request ─────────────────────────────────────────────────────────────────────
 ▸ Traffic      – │                                                              │                                                                               
@@ -12,11 +12,11 @@ expression: app.screen()
   Signals      0 │                                                              │                                                                               
   Jobs         0 │                                                              │                                                                               
                  │                                                              │                                                                               
+  Bench          │                                                              │                                                                               
+  Recast       0 │                                                              │                              No request selected                              
+  Ritual       0 │                                                              │                             Select one in Traffic                             
+  Scanner      0 │                                                              │                         Ctrl+R Recast · Alt+I Ritual                          
                  │                                                              │                                                                               
-  Bench          │                                                              │                              No request selected                              
-  Recast       0 │                                                              │                             Select one in Traffic                             
-  Ritual       0 │                                                              │                         Ctrl+R Recast · Alt+I Ritual                          
-  Scanner      0 │                                                              │                                                                               
                  │                                                              │                                                                               
                  │                                                              │                                                                               
                  │                                                              │                                                                               
@@ -38,12 +38,12 @@ expression: app.screen()
                  │                                                              │          ┃ target.                                                          ┃ 
                  │                                                              │          ┃                                                                  ┃ 
                  │                                                              │          ┃                                                                  ┃ 
-  Apprentice   0 │                                                              │          ┃                                                                  ┃ 
-  ● T1 · remote  │                                                              │          ┃                                                                  ┃ 
                  │                                                              │          ┃                                                                  ┃ 
                  │                                                              │          ┃                                                                  ┃ 
-  Proxy          │                                                              │          ┃                                                                  ┃ 
-  ○ 127.0.0.1    │                                                              │          ┃ > model endpoint refused · api.example.com:443 is not loopback · ┃ 
-    :8080        │                                                              │          ┃   Settings › Apprentice › Allow remote                           ┃ 
-  Intercept off  │                                                              │          ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+                 │                                                              │          ┃                                                                  ┃ 
+                 │                                                              │          ┃                                                                  ┃ 
+                 │                                                              │          ┃                                                                  ┃ 
+                 │                                                              │          ┃ > model endpoint refused · api.example.com:443 is not loopback · ┃ 
+  Apprentice   0 │                                                              │          ┃   Settings › Apprentice › Allow remote                           ┃ 
+  ● T1 · remote  │                                                              │          ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
  Apprentice │ Intercept off                                                                 z open · Sh-F9 halt · Esc hide · ^G go to · ^P palette · M-; menu

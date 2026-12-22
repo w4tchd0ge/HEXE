@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/ui/tests.rs
-assertion_line: 77
 expression: screen
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
  Findings ▾                                                                     
 ━ ▸ Findings ━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Detail ──────────────────────────────
  / filter                               │                                       

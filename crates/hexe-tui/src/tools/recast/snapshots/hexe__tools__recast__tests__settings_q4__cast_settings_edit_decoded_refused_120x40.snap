@@ -2,43 +2,43 @@
 source: crates/hexe-tui/src/tools/recast/settings_tests.rs
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
- Recast ▾ 1 GET /search?q=%3Cscr…  2 GET /search?q=%3Cscr…  to http://127.0.0.1:9000                                    
- [ Cast ]  [ GET ▾ ]                                                           [ Group… ]  [ Cast Settings ]  [ + New ] 
-─ Request · 134 B ──────────────────────── brief  raw  hex ─│─ Response ────────────────────────────────────────────────
-  1 GET /search?q=%3Cscript%3E&sort=price HTTP/1.1          │                                                           
-  2 Host: 127.0.0.1:9000                                    │                                                           
-  3 User-Agent: Mozilla/5.0                                 │                                                           
-  4 Accept: */*                                             │                                                           
-  5 Cookie: sid=c0ffee1234                                  │                                                           
-  6                                                         │                                                           
-  7                                                         │                                                           
-                                                            │                                                           
-                                                            │                      No response yet                      
-                                                            │            Appears after you send the request             
-                                                            │                                                           
-                        ┏ Edit decoded ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                        
-                        ┃ <b>                                                                  ┃                        
-                        ┃                                                                      ┃                        
-                        ┃ encodes back through url-decode ↔ url-encode-key                     ┃                        
-                        ┃ replaces with  %3Cb%3E                                               ┃                        
-                        ┃ another tab or attempt is shown · close and select again             ┃                        
-                        ┃                                                                      ┃                        
-                        ┃ [ Apply ]  [ Cancel ]                                                ┃─ sel  req  resp  opts ─
-                        ┃ Enter applies · Esc cancels                                          ┃                        
-                        ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                        
-                                                            │   Cookies 1   sid = c0ffee1234                            
-                                                            │   Headers 4   Host · User-Agent · Accept · Cookie         
-                                                            │   Points 7    F9 reveals them                             
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+ ← Places                           │ Recast ▾ http 127.0.0.1:9000                                                      
+                                    │   ▶ Cast ^Space    GET ▾  redirects off  → Ritual    Group…  Cast Settings  + New 
+ / search tabs                      │─ Request ────────────── brief  raw  hex ─│─ Response ─────────────────────────────
+ 2 tabs · http 127.0.0.1:9000       │  1 GET /search?q=%3Cscript%3E&sort=price │                                        
+  1 GET    /search?q=%3Cscript…     │    HTTP/1.1                              │                                        
+▸ 2 GET    /search?q=%3Cscript…     │  2 Host: 127.0.0.1:9000                  │                                        
+                                    │  3 User-Agent: Mozilla/5.0               │                                        
+                                    │  4 Accept: */*                           │                                        
+                                    │  5 Cookie: sid=c0ffee1234                │                                        
+                                    │  6                                       │                                        
+                                    │  7                                       │                                        
+                                    │                                          │             No response yet            
+                                    │                                          │   Appears after you send the request   
+                                    │                                          │                                        
+                                    │     ┏ Edit decoded ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓      
+                                    │     ┃ <b>                                                                  ┃      
+                                    │     ┃                                                                      ┃      
+                                    │     ┃ encodes back through url-decode ↔ url-encode-key                     ┃      
+                                    │     ┃ replaces with  %3Cb%3E                                               ┃      
+                                    │     ┃ another tab or attempt is shown · close and select again             ┃      
+                                    │     ┃                                                                      ┃      
+                                    │     ┃ [ Apply ]  [ Cancel ]                                                ┃opts ─
+                                    │     ┃ Enter applies · Esc cancels                                          ┃      
+                                    │     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛      
+                                    │                                          │   Cookies 1   sid = c0ffee1234         
+                                    │                                          │   Headers 4   Host · User-Agent ·      
+                                    │                                          │               Accept · Cookie          
+                                    │                                          │   Points 7    F9 reveals them          
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+  Apprentice                      0 │                                          │                                        
+  ○ off                             │ 134 B │ / find                           │                                        
  Recast › Cast Settings │ Intercept off

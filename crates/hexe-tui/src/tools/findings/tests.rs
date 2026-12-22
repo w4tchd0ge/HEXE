@@ -36,6 +36,7 @@ enum Call {
     Get(FindingId),
     Create(FindingDraft, Vec<NewEvidence>),
     CreateFromHistory(FindingDraft, HistoryId, Vec<Highlight>),
+    CreateFromHistoryWith(FindingDraft, HistoryId, Vec<NewEvidence>),
     Update(FindingId, u64, FindingDraft),
     Delete(FindingId),
     Evidence(FindingId),
@@ -91,6 +92,15 @@ impl FindingsCalls for Fake {
         highlights: Vec<Highlight>,
     ) -> RequestId {
         self.push(Call::CreateFromHistory(draft, row, highlights))
+    }
+    fn create_from_history_with(
+        &self,
+        draft: FindingDraft,
+        row: HistoryId,
+        _highlights: Vec<Highlight>,
+        extra: Vec<NewEvidence>,
+    ) -> RequestId {
+        self.push(Call::CreateFromHistoryWith(draft, row, extra))
     }
     fn update(&self, id: FindingId, version: u64, draft: FindingDraft) -> RequestId {
         self.push(Call::Update(id, version, draft))
@@ -342,7 +352,9 @@ impl World {
                 f.version += 1;
                 FindingsReply::Saved(Box::new(f.clone()))
             }
-            Call::Create(draft, _) | Call::CreateFromHistory(draft, ..) => {
+            Call::Create(draft, _)
+            | Call::CreateFromHistory(draft, ..)
+            | Call::CreateFromHistoryWith(draft, ..) => {
                 let seq = u32::try_from(self.findings.len() + 1).unwrap_or(0);
                 let mut f = finding(seq, &draft.title, draft.severity, draft.status, "x");
                 f.draft = draft.clone().normalise().map_err(|e| e.to_string())?;
@@ -937,11 +949,7 @@ fn evidence_opens_with_its_highlights_as_overlays() {
     f.select_detail(Row::Evidence(0));
     act(&mut f, &fake, Action::Confirm);
     serve(&mut f, &fake, &mut w);
-    let ed = f
-        .viewer
-        .editor
-        .as_ref()
-        .unwrap_or_else(|| panic!("no viewer"));
+    let ed = f.viewer.ed().unwrap_or_else(|| panic!("no viewer"));
     assert!(ed.message().as_bytes().starts_with(b"POST /login"));
     assert_eq!(ed.overlays().len(), 1);
     assert_eq!(
@@ -956,11 +964,7 @@ fn evidence_opens_with_its_highlights_as_overlays() {
     // Alt+→ shows the response with its own highlight.
     act(&mut f, &fake, Action::Findings(FindingsCmd::ViewNext));
     serve(&mut f, &fake, &mut w);
-    let ed = f
-        .viewer
-        .editor
-        .as_ref()
-        .unwrap_or_else(|| panic!("no viewer"));
+    let ed = f.viewer.ed().unwrap_or_else(|| panic!("no viewer"));
     assert!(ed.message().as_bytes().starts_with(b"HTTP/1.1 500"));
     assert_eq!(ed.overlays().len(), 1);
     // The bytes are never changed.
@@ -968,11 +972,7 @@ fn evidence_opens_with_its_highlights_as_overlays() {
     f.panes.set_focus(VIEWER);
     let reqs = act(&mut f, &fake, key(Key::Char('x')));
     assert_eq!(toasts(&reqs), vec!["Read-only message".to_owned()]);
-    let ed = f
-        .viewer
-        .editor
-        .as_ref()
-        .unwrap_or_else(|| panic!("no viewer"));
+    let ed = f.viewer.ed().unwrap_or_else(|| panic!("no viewer"));
     assert_eq!(ed.message().as_bytes(), &before[..]);
 }
 
@@ -1349,6 +1349,11 @@ fn add_as_evidence_opens_a_picker_of_recent_findings() {
 struct Source(PaneSet);
 
 impl ToolView for Source {
+    fn tree(&self) -> crate::dispatch::LensTree {
+        // ST6.2: a test probe's tree stands for its pane chain.
+        crate::dispatch::chain_tree("probe", "Probe", &self.focus_chain())
+    }
+
     fn id(&self) -> ToolId {
         ToolId::Proxy
     }
@@ -3616,11 +3621,22 @@ fn the_evidence_menus_send_and_show_in_traffic() {
     f.show(Shown::Evidence(0, Side::Response), Some(&fake));
     serve(&mut f, &fake, &mut w);
     f.panes.set_focus(VIEWER);
+    // The viewer's menu is the message role's: Show in Traffic under the
+    // one id every message viewer uses; Findings' own id stays an alias.
     let traffic = Action::Findings(FindingsCmd::ShowInTraffic);
     let m = f.context_menu(&MenuTarget::Keyboard).expect("menu");
-    for a in [Action::SendToRecast, Action::SendToRitual, traffic.clone()] {
+    for a in [
+        Action::SendToRecast,
+        Action::SendToRitual,
+        Action::ShowInTraffic,
+    ] {
         assert!(m.item(&a).is_some_and(|i| i.disabled.is_none()), "{a:?}");
     }
+    let by_role = act(&mut f, &fake, Action::ShowInTraffic);
+    assert!(
+        matches!(by_role.as_slice(), [AppRequest::ShowInTraffic { id, .. }] if *id == HistoryId(7)),
+        "{by_role:?}"
+    );
     let reqs = act(&mut f, &fake, traffic);
     match reqs.as_slice() {
         [AppRequest::ShowInTraffic { id, mark, .. }] => {
@@ -3646,6 +3662,37 @@ fn the_evidence_menus_send_and_show_in_traffic() {
     assert!(m
         .item(&Action::SendToRecast)
         .is_some_and(|i| i.disabled.is_none()));
+}
+
+/// The evidence viewer is the message role's pane: a view switch item
+/// changes the view (never the bytes), and the view stays when the side
+/// switches.
+#[test]
+fn the_evidence_viewer_switches_views_and_keeps_them_across_sides() {
+    let mut w = World::sample();
+    let fake = Fake::default();
+    let mut f = loaded(&mut w, &fake);
+    open_seq(&mut f, &fake, &mut w, 3);
+    f.show(Shown::Evidence(0, Side::Request), Some(&fake));
+    serve(&mut f, &fake, &mut w);
+    f.panes.set_focus(VIEWER);
+    let before = f.viewer.ed().map(|e| e.message().as_bytes().to_vec());
+    let hex = Action::MessageView {
+        response: false,
+        view: crate::action::ViewCmd::Hex,
+    };
+    act(&mut f, &fake, hex);
+    let pane = f.viewer.pane.as_ref().expect("the exchange pane");
+    assert_eq!(pane.view(), crate::tools::peek::MsgView::Hex);
+    assert_eq!(
+        f.viewer.ed().map(|e| e.message().as_bytes().to_vec()),
+        before
+    );
+    act(&mut f, &fake, Action::Findings(FindingsCmd::ViewNext));
+    serve(&mut f, &fake, &mut w);
+    let pane = f.viewer.pane.as_ref().expect("the response pane");
+    assert!(pane.response());
+    assert_eq!(pane.view(), crate::tools::peek::MsgView::Hex);
 }
 
 /// QA review: a Send to Recast still waiting for its blob is dropped when
@@ -3707,3 +3754,6 @@ fn a_queued_send_whose_blob_is_gone_says_so_and_stays_dropped() {
         assert!(sent_recast(&again).is_none(), "{again:?}");
     }
 }
+
+#[path = "tree_tests.rs"]
+mod tree_tests;

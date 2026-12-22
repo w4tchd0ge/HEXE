@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/apprentice/tests.rs
-assertion_line: 441
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                ◆ temporary 
+ intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                         findings 0 │ ◆ temporary 
  ◆ temporary     │ inbox  thread  activity  cage  memory                                                                                                  2 new 
                  │ tool results went to your MCP client                                                                                                         
   Traffic      – │ temporary project · handoffs are not kept                                                                                                    
@@ -13,11 +12,17 @@ expression: app.screen()
   Signals      0 │ client · add_note ok                                                                                                                         
   Jobs         0 │ Note stack: nginx 1.24, Python app · accepted                                                                                                
                  │                                                                                                                                              
-                 │ client · add_note ok                                                                                                                         
-  Bench          │ Note qty accepts negative numbers · quarantined                                                                                              
-  Recast       0 │                                                                                                                                              
-  Ritual       0 │ client · cook_recipe ok                                                                                                                      
-  Scanner      0 │ Recipe url2-base32 · new                                                                                                                     
+  Bench          │ client · add_note ok                                                                                                                         
+  Recast       0 │ Note qty accepts negative numbers · quarantined                                                                                              
+  Ritual       0 │                                                                                                                                              
+  Scanner      0 │ client · cook_recipe ok                                                                                                                      
+                 │ Recipe url2-base32 · new                                                                                                                     
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
                  │                                                                                                                                              
                  │                                                                                                                                              
                  │                                                                                                                                              
@@ -41,10 +46,4 @@ expression: app.screen()
                  │                                                                                                                                              
 ▸ Apprentice   2 │                                                                                                                                              
   ● T1 · local   │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-  Proxy          │                                                                                                                                              
-  ○ 127.0.0.1    │                                                                                                                                              
-    :8080        │                                                                                                                                              
-  Intercept off  │                                                                                                                                              
  Apprentice › Tier 1 read-only · local │ Intercept off │ ◆ temporary      Enter open · M-Right view · F8 mode · Sh-F9 halt · ^G go to · ^P palette · Space menu

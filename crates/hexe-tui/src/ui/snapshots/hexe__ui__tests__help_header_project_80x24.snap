@@ -1,15 +1,14 @@
 ---
 source: crates/hexe-tui/src/ui/tests.rs
-assertion_line: 1256
 expression: screen
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0     ◆ acme 
+ intercept off │ held 0    0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁    findings 0 │ ◆ acme 
 ┏ Keyboard shortcuts ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃› Type to filter keys and actions                                             ┃
 ┃ Project acme · ~/.local/share/hexe/projects/acme                             ┃
 ┃ Here: global > proxy > history > list                                        ┃
 ┃                                                                              ┃
-┃ History table                                                                █
+┃ Traffic · Traffic list                                                       █
 ┃   Open Space menu ···················································· Space │
 ┃   Peek / close peek ······················································ v │
 ┃   Sort history by next column ············································ s │
@@ -20,10 +19,10 @@ expression: screen
 ┃   Delete history item ·················································· Del │
 ┃   Clear history filters ·················································· x │
 ┃                                                                              │
-┃ Proxy                                                                        │
+┃ Traffic                                                                      │
+┃   Forward intercepted message ··································· Ctrl+Space │
 ┃   Fix Content-Length now (intercept) ··········· Alt+K  Ctrl+Shift+K (kitty) │
 ┃                                                                              │
-┃ History table (mouse)                                                        │
-┃   Newest first: Move to top is the newest request, Move to bottom the oldest │
-┗ ↓ 689 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛
+┃ Traffic · History                                                            │
+┗ ↓ 690 more ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Esc close ┛
  Traffic › Keyboard shortcuts │ Intercept off │ ◆ acme   Esc close · ^P palette

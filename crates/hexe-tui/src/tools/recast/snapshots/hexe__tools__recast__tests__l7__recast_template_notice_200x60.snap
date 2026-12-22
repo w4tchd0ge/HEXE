@@ -1,65 +1,64 @@
 ---
 source: crates/hexe-tui/src/tools/recast/tests.rs
-assertion_line: 3895
 expression: "draw(&s, w, h)"
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                                                                    
- ◆               │ Recast ▾ 1 GET /account  to https://192.0.2.10:443                                                                                                                                   
-                 │ [ Cast ]  [ GET ▾ ]                                                                                                                         [ Group… ]  [ Cast Settings ]  [ + New ] 
-  Traffic      – │ Template: #1234 GET /account · proxy 12:03 · Cookie, Authorization carried                                                                                                M-T change 
-  Held         0 │━ ▸ Request · 122 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ───────────────────────────────────────────────────────────────────────────────
-  Map          0 │  1 GET /account?tab=1 HTTP/1.1                                                            │                                                                                          
-  Findings     – │  2 Host: app.example                                                                      │                                                                                          
-  Signals      0 │  3 User-Agent: Mozilla/5.0                                                                │                                                                                          
-  Jobs         0 │  4 Cookie: sid=abc123                                                                     │                                                                                          
-                 │  5 Authorization: Bearer t0k                                                              │                                                                                          
-                 │  6                                                                                        │                                                                                          
-  Bench          │  7                                                                                        │                                                                                          
-▸ Recast       1 │                                                                                           │                                                                                          
-  Ritual       0 │                                                                                           │                                                                                          
-  Scanner      0 │                                                                                           │                                                                                          
-                 │                                                                                           │                                                                                          
-                 │                                                                                           │                                                                                          
-                 │                                                                                           │                                                                                          
-                 │                                                                                           │                                                                                          
-                 │                                                                                           │                                                                                          
-                 │                                                                                           │                                                                                          
-                 │                                                                                           │                                                                                          
-                 │                                                                                           │                                                                                          
-                 │                                                                                           │                                                                                          
-                 │                                                                                           │                                                                                          
-                 │                                                                                           │                                                                                          
-                 │                                                                                           │                                                                                          
-                 │                                                                                           │                                                                                          
-                 │                                                                                           │                                                                                          
-                 │                                                                                           │                                                                                          
-                 │                                                                                           │                                                                                          
-                 │                                                                                           │                                      No response yet                                     
-                 │                                                                                           │                            Appears after you send the request                            
-                 │                                                                                           │                                                                                          
-                 │                                                                                           │                                                                                          
-                 │                                                                                           │                                                                                          
-                 │                                                                                           │                                                                                          
-                 │                                                                                           │                                                                                          
-                 │                                                                                           │                                                                                          
-                 │                                                                                           │                                                                                          
-                 │                                                                                           │                                                                                          
-                 │                                                                                           │                                                                                          
-                 │                                                                                           │                                                                                          
-                 │                                                                                           │                                                                                          
-                 │                                                                                           │                                                                                          
-                 │                                                                                           │                                                                                          
-                 │                                                                                           │                                                                                          
-                 │                                                                                           │                                                                                          
-                 │                                                                                           │                                                                                          
-                 │                                                                                           │                                                                                          
-                 │                                                                                           │                                                                                          
-  Apprentice   0 │                                                                                           │                                                                                          
-  ○ off          │                                                                                           │                                                                                          
-                 │                                                                                           │                                                                                          
-                 │                                                                                           │                                                                                          
-  Proxy          │                                                                                           │                                                                                          
-  ○ 127.0.0.1    │                                                                                           │                                                                                          
-    :8080        │                                                                                           │                                                                                          
-  Intercept off  │                                                                                           │                                                                                          
- Recast › Request │ Intercept off  Ln 1, Col 1 · 0/122 B   No body · CRLF             ^Space cast · M-Sh-. history · M-. next tab · ^N new tab · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu
+ intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0 
+ ← Places                           │ Recast ▾ 192.0.2.10                                                                                                                                               
+                                    │   ▶ Cast ^Space       GET ▾  redirects off  → Ritual                                                                                 Group…  Cast Settings  + New 
+ / search tabs                      │ Template: #1234 GET /account · proxy 12:03 · Cookie, Authorization carried                                                                             M-T change 
+ 1 tab · 192.0.2.10                 │━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ─────────────────────────────────────────────────────────────────────
+▸ 1 GET    /account?tab=1           │  1 GET /account?tab=1 HTTP/1.1                                                   │                                                                                
+                                    │  2 Host: app.example                                                             │                                                                                
+                                    │  3 User-Agent: Mozilla/5.0                                                       │                                                                                
+                                    │  4 Cookie: sid=abc123                                                            │                                                                                
+                                    │  5 Authorization: Bearer t0k                                                     │                                                                                
+                                    │  6                                                                               │                                                                                
+                                    │  7                                                                               │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                 No response yet                                
+                                    │                                                                                  │                       Appears after you send the request                       
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+                                    │                                                                                  │                                                                                
+  Apprentice                      0 │                                                                                  │                                                                                
+  ○ off                             │ 122 B │ / find                                                                   │                                                                                
+ Recast › Request │ Intercept off  Ln 1, Col 1 · offset 0   No body · CRLF            ^Space cast · M-Sh-. history · M-. next tab · ^N new tab · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu

@@ -68,11 +68,11 @@ pub use edit::{
 };
 pub use entity_ref::{EntityRef, RefError};
 pub use model::{
-    AnnotationKind, CanaryFact, CookieRow, ElsewhereRow, EntityAnnotation, EntityAnnotationKind,
-    EntityCard, EntityEnrichment, EntityFacets, EntityFact, EntityFocus, EntityGroup,
-    EntityNeighbors, EntityNode, EntityRow, EntitySection, EntitySectionKind, EntityView,
-    FocusFacts, GroupKind, MethodRow, NameFact, ParamRow, ScopeState, SelectionRef, TechFact,
-    Tracked, ViewKind, NOTE_PREVIEW,
+    AnnotationKind, BrowserCookieFact, CanaryFact, CookieRow, ElsewhereRow, EntityAnnotation,
+    EntityAnnotationKind, EntityCard, EntityEnrichment, EntityFacets, EntityFact, EntityFocus,
+    EntityGroup, EntityNeighbors, EntityNode, EntityRow, EntitySection, EntitySectionKind,
+    EntityView, FocusFacts, GroupKind, MethodRow, NameFact, ParamRow, ScopeState, SelectionRef,
+    StorageRow, TechFact, Tracked, ViewKind, NOTE_PREVIEW,
 };
 
 /// The built-in component registry, built once: its pivot providers are

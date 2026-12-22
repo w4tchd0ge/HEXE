@@ -183,7 +183,7 @@ states (now captured only in `tmux/`):
 | O-STARTUP | drawn by `startup.rs` before `AppState` exists |
 | O-EXTED | hexe draws nothing while `$EDITOR` runs |
 | V-RENDER pictures | need a graphics protocol and the render worker; text cannot show them |
-| V-EVIDENCE, V-MAP-URLS, V-RUN dialogs, V-CL-SITEMAP, V-CL-GRAPH, V-PLUGIN | not scripted in this pass (need scan issue / URL import / service actions / plugin fixtures); listed as harness follow-ups (WP-01 adds them first) |
+| V-EVIDENCE, V-MAP-URLS, V-RUN dialogs, V-CL-SITEMAP, V-CL-GRAPH, V-PLUGIN | not scripted in this pass (need scan issue / URL import / service actions / plugin fixtures); listed as harness follow-ups (WP-01 adds them first); V-PLUGIN: the frozen corpus views are captured since ST6.1 (`plugin__<corpus>__*`, `tree__plugin__<corpus>`) |
 | V-JOBS managed browser | needs a Chromium process |
 | S-HOVER | hover paint is in every `.ansi` with a pointer; no dedicated state |
 | CLI errors, crash line | printed to stderr outside the TUI |

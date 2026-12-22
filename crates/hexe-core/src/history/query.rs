@@ -100,15 +100,8 @@ impl SortColumn {
     }
 }
 
-/// Sort direction.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
-pub enum SortDir {
-    /// Ascending.
-    #[default]
-    Asc,
-    /// Descending.
-    Desc,
-}
+/// Sort direction (the one every table shares).
+pub use crate::tree::SortDir;
 
 /// The sort-column value of a cursor row.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]

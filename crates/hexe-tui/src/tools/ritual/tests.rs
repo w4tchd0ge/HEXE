@@ -587,9 +587,9 @@ fn compare_labels_number_rows_like_the_table() {
     let t = tab_mut(&mut i);
     t.shown = Some(hexe_core::history::HistoryId(7));
     t.request
-        .set_message(HttpMessage::request(b"GET / HTTP/1.1\r\n\r\n".to_vec()));
+        .set_message(&HttpMessage::request(b"GET / HTTP/1.1\r\n\r\n".to_vec()));
     t.response
-        .set_message(HttpMessage::response(b"HTTP/1.1 200 OK\r\n\r\n".to_vec()));
+        .set_message(&HttpMessage::response(b"HTTP/1.1 200 OK\r\n\r\n".to_vec()));
     let id = t.id;
     let label = |part| {
         i.compare_source(part)
@@ -855,7 +855,7 @@ fn tabs_open_rename_and_step() {
 // ---- snapshots ------------------------------------------------------------------
 
 /// A tab with two points, a list of payloads, a grep rule and some results.
-fn preloaded() -> Ritual {
+pub(super) fn preloaded() -> Ritual {
     let (mut i, _) = with_positions(vec![span_of("al"), span_of("pw")]);
     {
         let t = tab_mut(&mut i);
@@ -887,8 +887,8 @@ pub(crate) fn results_with_response() -> Ritual {
     i.handle(&Action::ScrollTop, &mut cx());
     let t = tab_mut(&mut i);
     t.shown = Some(hexe_core::history::HistoryId(7));
-    t.request.set_message(request());
-    t.response.set_message(HttpMessage::response(
+    t.request.set_message(&request());
+    t.response.set_message(&HttpMessage::response(
         b"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\n\r\nWelcome admin".to_vec(),
     ));
     i
@@ -1745,8 +1745,7 @@ fn a_click_on_an_arrow_steps_the_value_both_ways() {
     app.act(Action::SelectTab(TabId(3)));
     let arrow = |app: &App, fwd: bool| -> (u16, u16) {
         app.hits()
-            .regions()
-            .iter()
+            .lowered()
             .find_map(|(r, t)| match t {
                 HitTarget::Button(a) => match **a {
                     Action::Ritual(RitualCmd::FormStep(_, f))
@@ -1819,7 +1818,7 @@ fn every_step_target_is_on_its_drawn_arrow() {
         let screen = app.screen();
         let lines: Vec<&str> = screen.lines().collect();
         let mut seen = 0;
-        for (r, t) in app.hits().regions() {
+        for (r, t) in app.hits().lowered() {
             let HitTarget::Button(a) = t else { continue };
             let Action::Ritual(RitualCmd::FormStep(_, fwd)) = **a else {
                 continue;
@@ -2058,7 +2057,7 @@ fn k2_the_switch_is_fixed_where_raw_is_every_points_default() {
         screen.contains("raw is every point's default here"),
         "{screen}"
     );
-    assert!(!app.hits().regions().iter().any(|(_, t)| {
+    assert!(!app.hits().lowered().any(|(_, t)| {
         matches!(t, HitTarget::Button(a)
             if matches!(**a, Action::Ritual(RitualCmd::EncodeAllStep(_))))
     }));

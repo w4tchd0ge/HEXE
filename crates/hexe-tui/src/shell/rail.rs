@@ -1,26 +1,22 @@
-//! The lens shell's **rail** (`docs/ux/shell.md` L10, U5; brief mock 1):
-//! the left column of the three-column form (`W` ≥ 150), 17 cells plus
-//! its `│` separator, full height above the status line.
+//! The lens shell's **rail**, the left bar (`docs/ux/shell.md` L10, U5;
+//! slots F13, `docs/arch/semantic-tree.md` §8.2): the left column of the
+//! three-column form (`W` ≥ 150), 17 cells plus its `│` separator, full
+//! height above the status line.
 //!
 //! ```text
-//!  ◆ temporary       row 0: the project, on `surface` (click: Open project…)
+//!  ◆ temporary       top slot: the project, on `surface` (click: Open project…)
 //!                    (blank, beside the list's column header)
 //! ▸ Traffic     20   the lenses, counts right-aligned (`0`, unknown `–`: text_disabled)
 //!   Held         0
 //!   …
-//!                    (two blank rows)
+//!                    (blank)
 //!   Bench            label (text_muted)
 //!   Recast       0   one row per Bench tool, its item count right-aligned
 //!   Ritual       0
 //!   Scanner      0
-//!                    fill
-//! ▸ Apprentice   2   the bottom-placed lens (AP3): handoffs that need you
+//!                    (free rows)
+//! ▸ Apprentice   2   bottom slot (AP3, F11): handoffs that need you
 //!   ● T1 · local     state dot in the tier colour, tier, `local` / `remote`
-//!                    (two blank rows)
-//!   Proxy            label (text_muted)
-//!   ● 127.0.0.1      `●` in `ok`
-//!     :8080
-//!   Intercept off    `Intercept on · N` in warn bold
 //! ```
 //!
 //! Exactly one row is active (the shown lens, or the Bench tool on
@@ -29,17 +25,18 @@
 //! `none` the band is reverse video only while the rail has focus.
 //!
 //! The model ([`Rail`]) is built from state by the app (counts the state
-//! already keeps; nothing is queried or counted here); [`render`] is pure
-//! and records one hit target per row, each running a palette action: a
-//! lens row `Go to <lens>`, a Bench row its tool (navigation only: it never
-//! creates an item), the project row Open
-//! project…, the proxy block Go to Held (never the intercept toggle).
+//! already keeps; nothing is queried or counted here); [`render`] is pure:
+//! each entry (project, lenses, bench, apprentice) is a bar item placed by
+//! `[ui.bars.left]` and packed by the bar role, and records one hit target
+//! per row, each running a palette action: a lens row `Go to <lens>`, a
+//! Bench row its tool (navigation only: it never creates an item), the
+//! project row Open project…. F3 removed the proxy block: intercept and
+//! Held are the top bar's.
 //!
-//! **Give-way** when the terminal is short (L10): the spacer rows, the
-//! Apprentice block's state row folds into its name row (`● Apprentice 2`,
-//! AP3), the `Proxy` label, then the proxy block shrinks to `● Intercept
-//! off`. The lens rows never drop, and the Bench rows stay whole down to
-//! the smallest terminal the shell draws.
+//! **Give-way** when the terminal is short (the bar role's yield ranks):
+//! the blank rows, the Apprentice block's state row folds into its name
+//! row (`● Apprentice 2`, AP3), the Bench label, the Bench rows, the
+//! Apprentice block. The lens rows and the project row never drop.
 
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
@@ -47,7 +44,7 @@ use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 
 use super::lens::Lens;
-use crate::action::{Action, InterceptCmd};
+use crate::action::Action;
 use crate::hit::{HitMap, HitTarget};
 use crate::theme::Theme;
 use crate::tools::ToolId;
@@ -59,6 +56,10 @@ pub const PROJECT_MAX: u16 = 15;
 /// The layout-note slot of the rail's rectangle (the app reads it for the
 /// wheel and presses over the rail).
 pub const RAIL_NOTE: usize = usize::MAX - 7;
+
+/// The slot of [`RAIL_NOTE`] a page's focused text field records its
+/// caret cell under (a 1×1 area; slot 0 is the rail's rectangle).
+pub const CARET_SLOT: usize = 1;
 
 /// The rail's session state (L10: hidden per session; no `[ui]` key).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -85,14 +86,6 @@ pub struct Rail {
     pub bench: Vec<(ToolId, usize)>,
     /// The Bench tool on screen (an index into [`Self::bench`]).
     pub active_bench: Option<usize>,
-    /// The proxy listener (`127.0.0.1:8080`).
-    pub listener: String,
-    /// The listener accepts connections.
-    pub listening: bool,
-    /// Intercept is on.
-    pub intercept: bool,
-    /// Items in the intercept queue.
-    pub pending: usize,
     /// The rail has focus (its `▸` is accent, its band reverse in 16/none).
     pub focused: bool,
     /// The Apprentice block above Proxy (AP3; `None`: not drawn).
@@ -193,116 +186,118 @@ impl Rail {
     }
 }
 
-/// How many rows each part of the rail gets in `height` rows (give-way).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct Plan {
-    top_blank: u16,
-    mid_blank: u16,
-    bench_label: bool,
-    bench_rows: u16,
-    proxy_label: bool,
-    /// 3: `● host` / `:port` / intercept; 1: `● Intercept off`.
-    block: u16,
-    /// The Apprentice block: 2 (name, state), 1 (folded), 0 (none).
-    app: u16,
-    /// Blank rows between the Apprentice block and the Proxy label.
-    app_gap: u16,
-}
+/// Yield ranks of the rail's steps (the bar role takes the lowest first,
+/// after the blank gap rows): the Apprentice block folds, the Bench label
+/// goes, the Bench rows go, the Apprentice block goes. The project row and
+/// the lens rows never go.
+const RANK_APP_FOLD: u16 = 1;
+const RANK_BENCH_LABEL: u16 = 2;
+const RANK_BENCH: u16 = 3;
+const RANK_APP: u16 = 4;
 
-impl Plan {
-    fn fixed(&self, lenses: u16) -> u16 {
-        1 + self.top_blank
-            + lenses
-            + self.mid_blank
-            + u16::from(self.bench_label)
-            + self.app
-            + self.app_gap
-            + u16::from(self.proxy_label)
-            + self.block
-    }
-}
-
-/// The give-way plan for `height` rows with `lenses` lens rows and
-/// `items` Bench rows (L10). The Bench rows are fixed (one per tool), so
-/// the spacers give way until all of them fit.
-fn plan(height: u16, lenses: u16, items: usize, apprentice: bool) -> Plan {
-    let items = u16::try_from(items).unwrap_or(u16::MAX).max(1);
-    let mut p = Plan {
-        top_blank: 1,
-        mid_blank: 2,
-        bench_label: true,
-        bench_rows: items,
-        proxy_label: true,
-        block: 3,
-        app: if apprentice { 2 } else { 0 },
-        app_gap: if apprentice { 2 } else { 0 },
-    };
-    let fits = |p: &Plan| p.fixed(lenses) + p.bench_rows <= height;
-    let steps: [fn(&mut Plan); 12] = [
-        |p| p.mid_blank = 1,
-        |p| p.app_gap = p.app_gap.min(1),
-        |p| p.top_blank = 0,
-        |p| p.app_gap = 0,
-        // AP3: the state row folds into the name row before the Proxy
-        // label gives way.
-        |p| p.app = p.app.min(1),
-        |p| p.proxy_label = false,
-        |p| p.mid_blank = 0,
-        |p| p.block = 1,
-        |p| p.bench_label = false,
-        |p| p.bench_rows = 0,
-        |p| p.block = 0,
-        |p| p.app = 0,
-    ];
-    for step in steps {
-        if fits(&p) {
-            break;
-        }
-        step(&mut p);
-    }
-    // The bench takes the fill (what is left after the fixed rows).
-    if p.bench_rows > 0 {
-        p.bench_rows = height.saturating_sub(p.fixed(lenses)).max(1);
-    }
-    p
-}
-
-/// Draws `rail` into `area` (the rail's 17 columns, rows 0..h-2) and
-/// records its hit targets. Pure.
-pub fn render(rail: &Rail, area: Rect, buf: &mut Buffer, hits: &mut HitMap, theme: &Theme) {
+/// Draws `rail` into `area` (the rail's columns, rows 0..h-2): its entries
+/// placed by `layout` (F13: project, lenses and the Bench at the top, the
+/// Apprentice block on the bottom edge) and packed by the bar role, each
+/// recording its hit targets. With a view's `page` (F9) the page's items
+/// replace the places entries, except those placed at the bottom. Pure.
+pub fn render<'a>(
+    rail: &'a Rail,
+    layout: &super::bars::BarLayout,
+    page: Option<Vec<(super::bars::EntryDef, crate::ui::roles::bar::BarItem<'a>)>>,
+    area: Rect,
+    buf: &mut Buffer,
+    hits: &mut HitMap,
+    theme: &'a Theme,
+) {
+    use crate::ui::roles::bar::{BarItem, Form, Size};
+    use hexe_core::tree::BarEdge;
     if area.width == 0 || area.height == 0 {
         return;
     }
     buf.set_style(area, theme.base());
     hits.note(RAIL_NOTE, 0, crate::hit::LayoutNote::Area(area));
     let lenses = u16::try_from(rail.lenses.len()).unwrap_or(u16::MAX);
-    let p = plan(
-        area.height,
-        lenses,
-        rail.bench.len(),
-        rail.apprentice.is_some(),
-    );
-    let mut y = area.y;
-    let bottom = area.bottom();
-    let row = |y: u16| Rect::new(area.x, y, area.width, 1);
+    let bench = u16::try_from(rail.bench.len()).unwrap_or(u16::MAX).max(1);
+    let item = |id: &'static str, forms: Vec<Form<'a>>| {
+        super::bars::entry(BarEdge::Left, id).map(|def| {
+            (
+                def,
+                BarItem {
+                    id: super::bars::entry_id(BarEdge::Left, id),
+                    forms,
+                },
+            )
+        })
+    };
+    let mut items = Vec::new();
+    items.extend(item(
+        "project",
+        vec![Form::draw(Size::Rows(1), 0, |r, buf, hits| {
+            draw_project(rail, r, buf, hits, theme);
+        })],
+    ));
+    items.extend(item(
+        "lenses",
+        vec![Form::draw(Size::Rows(lenses), 0, |r, buf, hits| {
+            draw_lenses(rail, r, buf, hits, theme);
+        })],
+    ));
+    items.extend(item(
+        "bench",
+        vec![
+            Form::draw(Size::Rows(bench + 1), 0, |r, buf, hits| {
+                draw_bench(rail, true, r, buf, hits, theme);
+            }),
+            Form::draw(Size::Rows(bench), RANK_BENCH_LABEL, |r, buf, hits| {
+                draw_bench(rail, false, r, buf, hits, theme);
+            }),
+            Form::gone(RANK_BENCH),
+        ],
+    ));
+    if let Some(app) = rail.apprentice {
+        items.extend(item(
+            "apprentice",
+            vec![
+                Form::draw(Size::Rows(2), 0, move |r, buf, hits| {
+                    draw_apprentice(rail, app, 2, r, buf, hits, theme);
+                }),
+                Form::draw(Size::Rows(1), RANK_APP_FOLD, move |r, buf, hits| {
+                    draw_apprentice(rail, app, 1, r, buf, hits, theme);
+                }),
+                Form::gone(RANK_APP),
+            ],
+        ));
+    }
+    if let Some(page) = page {
+        items.retain(|(d, _)| layout.place(d).slot == hexe_core::tree::SlotPos::End);
+        items.extend(page);
+    }
+    let (slots, _) = layout.arrange(items);
+    let [a, b, c] = slots.map(|v| v.into_iter().map(|(_, i)| i).collect::<Vec<_>>());
+    let look = crate::ui::roles::bar::Look {
+        sep: String::new(),
+        sep_style: Style::default(),
+    };
+    crate::ui::roles::bar::render(BarEdge::Left, area, [&a, &b, &c], &look, buf, hits);
+}
 
-    // Row 0: ` ◆ project` on `surface`.
-    let top = row(y);
+/// The project row: ` ◆ project` on `surface` (click: Open project…).
+fn draw_project(rail: &Rail, top: Rect, buf: &mut Buffer, hits: &mut HitMap, theme: &Theme) {
+    let top = Rect { height: 1, ..top };
     buf.set_style(top, Style::default().bg(theme.surface).fg(theme.text));
-    let name = ellipsize(&rail.project, PROJECT_MAX.min(area.width.saturating_sub(3)));
+    let name = ellipsize(&rail.project, PROJECT_MAX.min(top.width.saturating_sub(3)));
     let line = Line::from(vec![
         Span::styled(" ◆ ", theme.muted()),
         Span::styled(name, Style::default().fg(theme.text_muted)),
     ]);
-    buf.set_line(area.x, y, &line, area.width);
+    buf.set_line(top.x, top.y, &line, top.width);
     hits.push(top, HitTarget::Button(Box::new(Action::ProjectOpen)));
-    y = y.saturating_add(1).saturating_add(p.top_blank);
+}
 
-    // The lenses.
-    for (lens, count) in &rail.lenses {
-        if y >= bottom {
-            return;
-        }
+/// The lens rows, one per lens, in `area`.
+fn draw_lenses(rail: &Rail, area: Rect, buf: &mut Buffer, hits: &mut HitMap, theme: &Theme) {
+    for ((lens, count), y) in rail.lenses.iter().zip(area.y..area.bottom()) {
+        let row = Rect::new(area.x, y, area.width, 1);
         let active = rail.active() == Some(Stop::Lens(*lens));
         // L10: every lens row has a count; `0` and an unknown `–` (not
         // counted yet) are both `text_disabled`.
@@ -310,22 +305,22 @@ pub fn render(rail: &Rail, area: Rect, buf: &mut Buffer, hits: &mut HitMap, them
             || (UNKNOWN_COUNT.to_owned(), true),
             |n| (crate::ui::compact_count(n), n == 0),
         ));
-        draw_row(
-            lens.title(),
-            count,
-            active,
-            rail.focused,
-            row(y),
-            buf,
-            theme,
-        );
-        hits.push(row(y), HitTarget::Button(Box::new(lens.go_action())));
-        y += 1;
+        draw_row(lens.title(), count, active, rail.focused, row, buf, theme);
+        hits.push(row, HitTarget::Button(Box::new(lens.go_action())));
     }
-    y = y.saturating_add(p.mid_blank);
+}
 
-    // The bench.
-    if p.bench_label && y < bottom {
+/// The Bench: its label (when `label`), then one row per tool.
+fn draw_bench(
+    rail: &Rail,
+    label: bool,
+    area: Rect,
+    buf: &mut Buffer,
+    hits: &mut HitMap,
+    theme: &Theme,
+) {
+    let mut y = area.y;
+    if label && y < area.bottom() {
         buf.set_line(
             area.x,
             y,
@@ -334,119 +329,36 @@ pub fn render(rail: &Rail, area: Rect, buf: &mut Buffer, hits: &mut HitMap, them
         );
         y += 1;
     }
-    let block_rows = u16::from(p.proxy_label) + p.block;
-    let app_rows = p.app + p.app_gap;
-    let bench_end = bottom.saturating_sub(block_rows + app_rows);
-    if p.bench_rows > 0 {
-        for (i, (tool, count)) in rail.bench.iter().enumerate() {
-            if y >= bench_end {
-                break;
-            }
-            let active = rail.active() == Some(Stop::Bench(i));
-            // Like a lens count: `0` in `text_disabled`, the only cue here
-            // that the tool is empty.
-            let count_cell = Some((compact(*count), *count == 0));
-            draw_row(
-                tool.title(),
-                count_cell,
-                active,
-                rail.focused,
-                row(y),
-                buf,
-                theme,
-            );
-            // The tutorial's scan step lights the Scanner row while it
-            // holds a scan (Q7).
-            if *tool == ToolId::Scanner && *count > 0 {
-                hits.name(row(y), crate::tutorial::anchor::Region::ScanActivity);
-            }
-            hits.push(
-                row(y),
-                HitTarget::Button(Box::new(Action::Shell(super::quick_menu::ShellCmd::Bench(
-                    i,
-                )))),
-            );
-            y += 1;
+    for (i, (tool, count)) in rail.bench.iter().enumerate() {
+        if y >= area.bottom() {
+            break;
         }
-    }
-
-    // The Apprentice block, above the proxy block (AP3); never over a lens
-    // row (they never drop).
-    if let Some(app) = rail.apprentice.filter(|_| p.app > 0) {
-        let top = bottom.saturating_sub(block_rows + app_rows);
-        if top >= y && top < bottom {
-            draw_apprentice(rail, app, p.app, top, area, buf, hits, theme);
+        let row = Rect::new(area.x, y, area.width, 1);
+        let active = rail.active() == Some(Stop::Bench(i));
+        // Like a lens count: `0` in `text_disabled`, the only cue here
+        // that the tool is empty.
+        let count_cell = Some((compact(*count), *count == 0));
+        draw_row(
+            tool.title(),
+            count_cell,
+            active,
+            rail.focused,
+            row,
+            buf,
+            theme,
+        );
+        // The tutorial's scan step lights the Scanner row while it holds a
+        // scan (Q7).
+        if *tool == ToolId::Scanner && *count > 0 {
+            hits.name(row, crate::tutorial::anchor::Region::ScanActivity);
         }
-    }
-
-    // The proxy block, at the bottom.
-    let mut y = bottom.saturating_sub(block_rows);
-    let block = Rect::new(area.x, y, area.width, block_rows);
-    if p.proxy_label {
-        buf.set_line(
-            area.x,
-            y,
-            &Line::from(Span::styled("  Proxy", theme.muted())),
-            area.width,
+        hits.push(
+            row,
+            HitTarget::Button(Box::new(Action::Shell(super::quick_menu::ShellCmd::Bench(
+                i,
+            )))),
         );
         y += 1;
-    }
-    let dot = if rail.listening {
-        Span::styled("●", Style::default().fg(theme.ok))
-    } else {
-        Span::styled("○", theme.muted())
-    };
-    let intercept = if rail.intercept {
-        Span::styled(
-            format!("Intercept on · {}", rail.pending),
-            Style::default().fg(theme.warn).add_modifier(Modifier::BOLD),
-        )
-    } else {
-        Span::styled("Intercept off", Style::default().fg(theme.text))
-    };
-    // `Intercept on · N` is wider than the indent leaves: the indent gives
-    // way first, never the count.
-    let indent = " ".repeat(usize::from(
-        2u16.min(area.width.saturating_sub(width(&intercept.content))),
-    ));
-    let clean = crate::tools::proxy::columns::clean(&rail.listener);
-    let (host, port) = match clean.rfind(':') {
-        Some(i) if !clean.ends_with(']') => (
-            clean.get(..i).unwrap_or_default().to_owned(),
-            clean.get(i..).unwrap_or_default().to_owned(),
-        ),
-        _ => (clean.clone(), String::new()),
-    };
-    let room = area.width.saturating_sub(4);
-    if p.block >= 3 {
-        let lines = [
-            Line::from(vec![
-                Span::raw("  "),
-                dot,
-                Span::raw(" "),
-                Span::styled(ellipsize(&host, room), Style::default().fg(theme.text)),
-            ]),
-            Line::from(vec![
-                Span::raw("    "),
-                Span::styled(ellipsize(&port, room), Style::default().fg(theme.text)),
-            ]),
-            Line::from(vec![Span::raw(indent), intercept]),
-        ];
-        for l in lines {
-            if y < bottom {
-                buf.set_line(area.x, y, &l, area.width);
-            }
-            y += 1;
-        }
-    } else if p.block == 1 && y < bottom {
-        let l = Line::from(vec![Span::raw("  "), dot, Span::raw(" "), intercept]);
-        buf.set_line(area.x, y, &l, area.width);
-    }
-    if block.height > 0 {
-        hits.push(
-            block,
-            HitTarget::Button(Box::new(Action::Intercept(InterceptCmd::ShowIntercept))),
-        );
     }
 }
 
@@ -457,20 +369,19 @@ fn compact(n: usize) -> String {
 
 /// A lens count not known yet (the engine has not counted it): `–`.
 pub const UNKNOWN_COUNT: &str = "–";
-/// The Apprentice block from row `y`: `rows` 2 draws the name row and the
+/// The Apprentice block in `area`: `rows` 2 draws the name row and the
 /// state row, 1 the folded `● Apprentice 2`. The name row runs Go to
 /// Apprentice; the state row opens the window.
-#[allow(clippy::too_many_arguments)] // one call site; the parts are the layout
 fn draw_apprentice(
     rail: &Rail,
     app: RailApprentice,
     rows: u16,
-    y: u16,
     area: Rect,
     buf: &mut Buffer,
     hits: &mut HitMap,
     theme: &Theme,
 ) {
+    let y = area.y;
     let row = |y: u16| Rect::new(area.x, y, area.width, 1);
     let active = rail.active() == Some(Stop::Lens(Lens::Apprentice));
     // What needs the user: the handoffs, and what waits in the run panel.
@@ -512,7 +423,7 @@ fn draw_apprentice(
     );
     hits.push(row(y), go);
     let y = y + 1;
-    if y >= area.bottom() {
+    if y >= area.bottom() || rows < 2 {
         return;
     }
     let tier_style = match app.tier {
@@ -669,10 +580,6 @@ mod tests {
                 (ToolId::Scanner, 0),
             ],
             active_bench: None,
-            listener: "127.0.0.1:8080".into(),
-            listening: true,
-            intercept: false,
-            pending: 0,
             focused: false,
             apprentice: None,
         }
@@ -694,17 +601,16 @@ mod tests {
         let mut r = with_apprentice(1, RailTier::T1, 2);
         r.active_lens = Some(Lens::Apprentice);
         let (rows, hits) = draw(&r, 44);
-        assert_eq!(rows[36], "▸ Apprentice   2 ");
-        assert_eq!(rows[37], "  ● T1 · local   ");
-        assert_eq!(rows[38].trim(), "");
-        assert_eq!(rows[39].trim(), "");
-        assert_eq!(rows[40], "  Proxy          ");
+        // F11: on the bottom edge, no blank rows under it.
+        assert_eq!(rows[41].trim(), "");
+        assert_eq!(rows[42], "▸ Apprentice   2 ");
+        assert_eq!(rows[43], "  ● T1 · local   ");
         assert_eq!(
-            hits.hit(3, 36),
+            hits.hit(3, 42),
             Some(&HitTarget::Button(Box::new(Lens::Apprentice.go_action())))
         );
         assert_eq!(
-            hits.hit(3, 37),
+            hits.hit(3, 43),
             Some(&HitTarget::Button(Box::new(Action::Apprentice(
                 crate::apprentice::ApprenticeCmd::Toggle
             ))))
@@ -722,23 +628,23 @@ mod tests {
             (RailTier::Halted, "  ○ halted"),
         ] {
             let (rows, _) = draw(&with_apprentice(0, tier, 0), 44);
-            assert_eq!(rows[37].trim_end(), want, "{tier:?}");
+            assert_eq!(rows[43].trim_end(), want, "{tier:?}");
         }
         let mut r = with_apprentice(0, RailTier::T1, 0);
         r.apprentice = r.apprentice.map(|a| RailApprentice { remote: true, ..a });
         let (rows, _) = draw(&r, 44);
-        assert_eq!(rows[37].trim_end(), "  ● T1 · remote");
+        assert_eq!(rows[43].trim_end(), "  ● T1 · remote");
     }
 
     #[test]
-    fn the_apprentice_block_folds_before_the_proxy_label_goes() {
+    fn the_apprentice_block_folds_before_the_bench_label_goes() {
         let r = with_apprentice(3, RailTier::T1, 2);
         let mut folded_seen = false;
         for h in 10..=44u16 {
             let (rows, _) = draw(&r, h);
             let folded = rows.iter().any(|l| l.starts_with("  ● Apprentice"));
             let full = rows.iter().any(|l| l.starts_with("  Apprentice"));
-            let proxy_label = rows.iter().any(|l| l.trim() == "Proxy");
+            let bench_label = rows.iter().any(|l| l.trim() == "Bench");
             let lens_rows = rows
                 .iter()
                 .filter(|l| Lens::top().any(|x| l.contains(x.title())))
@@ -746,7 +652,7 @@ mod tests {
             assert_eq!(lens_rows, 6, "h={h}: lens rows never drop\n{rows:#?}");
             if full {
                 assert!(
-                    proxy_label,
+                    bench_label,
                     "h={h}: the fold goes before the label\n{rows:#?}"
                 );
             }
@@ -763,7 +669,15 @@ mod tests {
         let area = Rect::new(0, 0, 17, h);
         let mut buf = Buffer::empty(area);
         let mut hits = HitMap::new();
-        render(r, area, &mut buf, &mut hits, &Theme::default());
+        render(
+            r,
+            &super::super::bars::BarLayout::default(),
+            None,
+            area,
+            &mut buf,
+            &mut hits,
+            &Theme::default(),
+        );
         let rows = (0..h)
             .map(|y| {
                 (0..17)
@@ -787,16 +701,12 @@ mod tests {
         assert_eq!(rows[4], "  Map          1 ");
         assert_eq!(rows[7], "  Jobs         0 ");
         assert_eq!(rows[8].trim(), "");
-        assert_eq!(rows[9].trim(), "");
-        assert_eq!(rows[10], "  Bench          ");
-        assert_eq!(rows[11], "  Recast       0 ");
-        assert_eq!(rows[12], "  Ritual       0 ");
-        assert_eq!(rows[13], "  Scanner      0 ");
-        assert_eq!(rows[14].trim(), "");
-        assert_eq!(rows[40], "  Proxy          ");
-        assert_eq!(rows[41], "  ● 127.0.0.1    ");
-        assert_eq!(rows[42], "    :8080        ");
-        assert_eq!(rows[43], "  Intercept off  ");
+        assert_eq!(rows[9], "  Bench          ");
+        assert_eq!(rows[10], "  Recast       0 ");
+        assert_eq!(rows[11], "  Ritual       0 ");
+        assert_eq!(rows[12], "  Scanner      0 ");
+        // F3: no proxy block under the bench.
+        assert!(rows[13..].iter().all(|l| l.trim().is_empty()), "{rows:#?}");
     }
 
     #[test]
@@ -806,11 +716,11 @@ mod tests {
         r.active_lens = None;
         let (rows, hits) = draw(&r, 44);
         // However many items a tool holds, it has one row.
-        assert_eq!(rows[11], "  Recast      12 ");
-        assert_eq!(rows[12], "▸ Ritual       0 ");
-        assert_eq!(rows[13], "  Scanner      0 ");
-        assert_eq!(rows[14].trim(), "");
-        for (i, y) in (11..14).enumerate() {
+        assert_eq!(rows[10], "  Recast      12 ");
+        assert_eq!(rows[11], "▸ Ritual       0 ");
+        assert_eq!(rows[12], "  Scanner      0 ");
+        assert_eq!(rows[13].trim(), "");
+        for (i, y) in (10..13).enumerate() {
             assert_eq!(
                 hits.hit(3, y),
                 Some(&HitTarget::Button(Box::new(Action::Shell(
@@ -821,7 +731,7 @@ mod tests {
         // Lens row 2 is no longer active.
         assert!(rows[2].starts_with("  Traffic"));
         // Nothing else is listed under the label: no item, no placeholder.
-        let listed = rows[11..36].iter().filter(|l| !l.trim().is_empty()).count();
+        let listed = rows[10..44].iter().filter(|l| !l.trim().is_empty()).count();
         assert_eq!(listed, 3, "{rows:#?}");
     }
 
@@ -834,9 +744,18 @@ mod tests {
         let area = Rect::new(0, 0, 17, 44);
         let mut buf = Buffer::empty(area);
         let theme = Theme::default();
-        render(&r, area, &mut buf, &mut HitMap::new(), &theme);
-        assert_eq!(buf[(15, 11)].fg, theme.text, "Recast 2");
-        assert_eq!(buf[(15, 12)].fg, theme.text_disabled, "Ritual 0");
+        let layout = super::super::bars::BarLayout::default();
+        render(
+            &r,
+            &layout,
+            None,
+            area,
+            &mut buf,
+            &mut HitMap::new(),
+            &theme,
+        );
+        assert_eq!(buf[(15, 10)].fg, theme.text, "Recast 2");
+        assert_eq!(buf[(15, 11)].fg, theme.text_disabled, "Ritual 0");
     }
 
     /// The Bench rows are fixed: the spacers give way so all three stay
@@ -875,25 +794,31 @@ mod tests {
                 .count();
             assert_eq!(lens_rows, 6.min(usize::from(h.saturating_sub(1))), "h={h}");
         }
-        // 15 rows (60×16): the proxy block is still there, in some form.
-        let (rows, _) = draw(&rail(5), 15);
-        assert!(
-            rows.iter().any(|l| l.contains("Intercept off")),
-            "{rows:#?}"
-        );
     }
 
+    /// F3: the rail has no proxy block at any height; Held stays reachable
+    /// from the top bar (`#stats/held`) and the lens row.
     #[test]
-    fn the_proxy_block_opens_held_never_the_toggle() {
-        let (_, hits) = draw(&rail(0), 44);
-        for y in 40..44 {
-            assert_eq!(
-                hits.hit(5, y),
-                Some(&HitTarget::Button(Box::new(Action::Intercept(
-                    InterceptCmd::ShowIntercept
-                ))))
+    fn the_rail_has_no_proxy_block() {
+        for h in 1..=44u16 {
+            let (rows, hits) = draw(&with_apprentice(0, RailTier::T1, 0), h);
+            assert!(
+                !rows
+                    .iter()
+                    .any(|l| l.contains("Proxy") || l.contains("Intercept")),
+                "h={h}\n{rows:#?}"
             );
+            for y in 0..h {
+                assert_ne!(
+                    hits.hit(5, y),
+                    Some(&HitTarget::Button(Box::new(Action::Intercept(
+                        crate::action::InterceptCmd::ShowIntercept
+                    )))),
+                    "h={h} y={y}"
+                );
+            }
         }
+        let (_, hits) = draw(&rail(0), 44);
         assert_eq!(
             hits.hit(2, 0),
             Some(&HitTarget::Button(Box::new(Action::ProjectOpen)))
@@ -925,7 +850,16 @@ mod tests {
         let area = Rect::new(0, 0, 17, 44);
         let mut buf = Buffer::empty(area);
         let theme = Theme::default();
-        render(&r, area, &mut buf, &mut HitMap::new(), &theme);
+        let layout = super::super::bars::BarLayout::default();
+        render(
+            &r,
+            &layout,
+            None,
+            area,
+            &mut buf,
+            &mut HitMap::new(),
+            &theme,
+        );
         let row = |y: u16| (0..17).map(|x| buf[(x, y)].symbol()).collect::<String>();
         assert_eq!(row(2), "  Traffic     20 ");
         assert_eq!(row(5), "  Findings     – ");
@@ -933,14 +867,5 @@ mod tests {
         assert_eq!(buf[(15, 5)].fg, theme.text_disabled, "unknown");
         assert_eq!(buf[(15, 6)].fg, theme.text_disabled, "zero");
         assert_eq!(buf[(15, 2)].fg, theme.text, "a count");
-    }
-
-    #[test]
-    fn intercept_on_reads_warn_with_the_count() {
-        let mut r = rail(0);
-        r.intercept = true;
-        r.pending = 3;
-        let (rows, _) = draw(&r, 44);
-        assert_eq!(rows[43], " Intercept on · 3");
     }
 }

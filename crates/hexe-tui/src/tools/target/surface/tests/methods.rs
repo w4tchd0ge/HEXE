@@ -141,7 +141,7 @@ fn a_discovered_get_beside_a_requested_post_is_an_unseen_method_row() {
     assert_eq!(
         got,
         [
-            ("GET", "unseen · ffuf 405", true, None),
+            ("GET", "found by ffuf 405", true, None),
             ("POST", "", false, Some(1)),
         ]
     );

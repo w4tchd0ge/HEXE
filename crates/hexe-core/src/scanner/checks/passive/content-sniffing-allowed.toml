@@ -1,0 +1,30 @@
+# content-sniffing-allowed — a response whose content a browser could
+# interpret as active content (HTML, JSON, plain text) without
+# X-Content-Type-Options: nosniff, so a browser may sniff a different content
+# type than the server declared. Passive: judges observed, in-scope traffic
+# and sends nothing (roadmap §5 M5; record
+# docs/design/scanner/checks/content-sniffing-allowed.md).
+[check]
+id = "content-sniffing-allowed"
+name = "MIME sniffing not disabled"
+kind = "passive"
+severity = "info"
+tags = ["passive", "headers"]
+description = "A response whose content a browser could interpret as active content (HTML, JSON, plain text) carries no X-Content-Type-Options: nosniff, so a browser may guess a different content type than the server declared."
+remediation = "Send X-Content-Type-Options: nosniff on every response that serves HTML, JSON or plain text."
+references = ["CWE-693"]
+
+[check.when]
+media_type = ["text/html", "application/xhtml+xml", "application/json", "text/plain"]
+
+[check.detect]
+mode = "any"
+  [[check.detect.of]]
+  type = "signature"
+  in = "response"
+  header = "X-Content-Type-Options"
+  missing = true
+  case_insensitive = true
+  # `nosniff` once, or repeated after commas: duplicates combined onto one
+  # line (RFC 9110 field combining) still mean nosniff.
+  patterns = ['^\s*nosniff\s*(,\s*nosniff\s*)*$']

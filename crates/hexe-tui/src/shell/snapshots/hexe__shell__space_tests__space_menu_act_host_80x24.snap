@@ -2,9 +2,9 @@
 source: crates/hexe-tui/src/shell/space_tests.rs
 expression: a.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
  Map ▾ surface  scope  creds   / filter…         hide:404 hide:static   3 hosts 
-   Host, service, path   No rules · all in scope                Req Status Sev. 
+ all  • visited 0  ◌ found 0                            No rules · all in scope 
    ▼ Open Ports Identified  2 hosts                                             
 ▸  ▶ www.example  192.0.2.10  22 ssh · 443 https                                
    ▶ 192.0.2.20  25 smtp · 53/udp domain                                        

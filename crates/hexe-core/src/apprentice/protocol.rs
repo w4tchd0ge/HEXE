@@ -462,7 +462,9 @@ mod tests {
                 "list_insertion_points",
                 "add_note",
                 "cook_recipe",
-                "propose_cast"
+                "propose_cast",
+                "ui_snapshot",
+                "ui_act"
             ]
         );
         // No target-touching tool is advertised.

@@ -1,0 +1,78 @@
+---
+source: crates/hexe-tui/src/tools/proxy/websockets_tests.rs
+expression: "crate::tree::snapshot(v.tree())"
+---
+Window "HEXE" #root
+  Lens(traffic) "Traffic" = "sockets" ctx=proxy #traffic
+    Region "Messages" ctx=websockets #list
+      Table "WebSockets history" [focusable] ctx=list count=12@0 #table
+        Row "Columns" #header
+          ColumnHeader "#" = "ascending" [selected] {websockets.sort.id "Sort messages by #" primary agent=read} #id
+          ColumnHeader "Conn" {websockets.sort.conn "Sort messages by connection" primary agent=read} #conn
+          ColumnHeader "Dir" {websockets.sort.dir "Sort messages by direction" primary agent=read} #dir
+          ColumnHeader "Type" {websockets.sort.type "Sort messages by type" primary agent=read} #type
+          ColumnHeader "Length" {websockets.sort.length "Sort messages by length" primary agent=read} #length
+          ColumnHeader "UTC" {websockets.sort.time "Sort messages by time" primary agent=read} #time
+          ColumnHeader "Flags" {websockets.sort.flags "Sort messages by flags" primary agent=read} #flags
+          ColumnHeader "URL" {websockets.sort.url "Sort messages by URL" primary agent=read} #url
+        Row "#1" #ws-message:1
+          Cell "#" = "#1" #id
+          Cell "Conn" = "#3" #conn
+          Cell "Dir" = "→ server" #dir
+          Cell "Type" = "text" #type
+          Cell "Length" = "21 B" #length
+          Cell "UTC" = "22:13:21" #time
+          Cell "Flags" = "" #flags
+          Cell "URL" = «wss://chat.example.com/socket?room=1» #url
+        Row "#2" #ws-message:2
+          Cell "#" = "#2" #id
+          Cell "Conn" = "#3" #conn
+          Cell "Dir" = "← client" #dir
+          Cell "Type" = "text" #type
+          Cell "Length" = "22 B" #length
+          Cell "UTC" = "22:13:22" #time
+          Cell "Flags" = "" #flags
+          Cell "URL" = «wss://chat.example.com/socket?room=1» #url
+        Row "#3" #ws-message:3
+          Cell "#" = "#3" #id
+          Cell "Conn" = "#3" #conn
+          Cell "Dir" = "→ server" #dir
+          Cell "Type" = "binary" #type
+          Cell "Length" = "23 B" #length
+          Cell "UTC" = "22:13:23" #time
+          Cell "Flags" = "" #flags
+          Cell "URL" = «wss://chat.example.com/socket?room=1» #url
+        Row "#4" #ws-message:4
+          Cell "#" = "#4" #id
+          Cell "Conn" = "#3" #conn
+          Cell "Dir" = "← client" #dir
+          Cell "Type" = "text" #type
+          Cell "Length" = "24 B" #length
+          Cell "UTC" = "22:13:24" #time
+          Cell "Flags" = "Z" #flags
+          Cell "URL" = «wss://chat.example.com/socket?room=1» #url
+        Row "#5" [focusable, focused, selected] #ws-message:5
+          Cell "#" = "#5" #id
+          Cell "Conn" = "#3" #conn
+          Cell "Dir" = "→ server" #dir
+          Cell "Type" = "text" #type
+          Cell "Length" = "25 B" #length
+          Cell "UTC" = "22:13:25" #time
+          Cell "Flags" = "E" #flags
+          Cell "URL" = «wss://chat.example.com/socket?room=1» #url
+        Row "#6" #ws-message:6
+          Cell "#" = "#6" #id
+          Cell "Conn" = "#3" #conn
+          Cell "Dir" = "← client" #dir
+          Cell "Type" = "text" #type
+          Cell "Length" = "26 B" #length
+          Cell "UTC" = "22:13:26" #time
+          Cell "Flags" = "D" #flags
+          Cell "URL" = «wss://chat.example.com/socket?room=1» #url
+    Region "Message" ctx=websocket_message #message
+      Document "Message #5 → server · text · 25 B · edited" = «text · 33 B» — «edited · original 8 B» [focusable, read-only] {leader.open "Open Space menu" secondary} ctx=editor #viewer
+        TabList "View" #view
+          Tab "raw" [selected] {view.raw "View: raw" primary agent=read} #raw
+          Tab "hex" {view.hex "View: hex" primary agent=read} #hex
+        SearchBox "Find" [focusable, collapsed] {find.open "Find in message" primary agent=read, find.next "Find: next match" navigation agent=read, find.prev "Find: previous match" navigation agent=read, find.mode "Find: mode…" secondary, find.case "Find: match case" secondary, find.selection "Find: selection only" secondary, find.close "Find: close" secondary agent=read} ctx=text_input #find
+        Status "Size" = "33 B" #size

@@ -37,6 +37,8 @@ use crate::matcher::{
 use crate::net::{Exchange, Target};
 use crate::oast::{Interaction, Payload, PayloadId};
 use crate::scope::{SharedScope, UrlParts};
+
+use super::gate::{BudgetAccount, ScanGate};
 use crate::send::{SendEngine, SendError, SendParams, SendPlan, Step, StepError, StepSource, Vars};
 
 use super::check::{Check, ControlKind, PayloadKind, Scale, CORROBORATED_CONFIDENCE};
@@ -132,6 +134,11 @@ pub struct ScanRunner {
     engine: SendEngine,
     history: Option<HistoryStore>,
     scope: Option<SharedScope>,
+    /// The scan-level request budget, shared across every check of the scan
+    /// (roadmap §2 G2). Each actual probe send debits it, so spend is counted
+    /// even on an error path. `None` applies no scan-level ceiling (only each
+    /// check's own `max_requests` bounds the run).
+    budget: Option<BudgetAccount>,
     params: SendParams,
     /// History `source` tag on every persisted probe. `Scanner` by default
     /// (an operator scan); an agent-initiated runner overrides it so the audit
@@ -164,6 +171,7 @@ impl std::fmt::Debug for ScanRunner {
         f.debug_struct("ScanRunner")
             .field("history", &self.history.is_some())
             .field("scope", &self.scope.is_some())
+            .field("budget", &self.budget)
             .field("params", &self.params)
             .field("oast", &self.oast.is_some())
             .field("tracer", &self.tracer.is_some())
@@ -179,6 +187,7 @@ impl ScanRunner {
             engine,
             history: None,
             scope: None,
+            budget: None,
             params: SendParams::default(),
             source: ToolSource::Scanner,
             listener_port: None,
@@ -273,6 +282,48 @@ impl ScanRunner {
     pub fn with_scope(mut self, scope: SharedScope) -> Self {
         self.scope = Some(scope);
         self
+    }
+
+    /// Attaches a scan-level [`BudgetAccount`] (roadmap §2 G2). Every probe
+    /// this runner sends debits it, so a profile run shares one budget across
+    /// all member checks and spend is counted even on an error path. Without
+    /// one, only each check's own `max_requests` bounds a run.
+    #[must_use]
+    pub fn with_budget(mut self, budget: BudgetAccount) -> Self {
+        self.budget = Some(budget);
+        self
+    }
+
+    /// Attaches the shared [`ScanGate`] (roadmap §2 G1): the runner takes the
+    /// gate's scope *and* its budget account, so the active runner and the
+    /// passive runner driven by the same gate share one scope and one budget.
+    /// Equivalent to [`Self::with_scope`] + [`Self::with_budget`] from the gate.
+    #[must_use]
+    pub fn with_gate(mut self, gate: &ScanGate) -> Self {
+        self.scope = Some(gate.scope().clone());
+        self.budget = Some(gate.budget().clone());
+        self
+    }
+
+    /// The scan-level budget account, if one is attached.
+    pub fn budget(&self) -> Option<&BudgetAccount> {
+        self.budget.as_ref()
+    }
+
+    /// Requests still allowed by the scan-level budget, or `None` when no
+    /// budget is attached or it is unlimited.
+    pub fn budget_remaining(&self) -> Option<usize> {
+        self.budget.as_ref().and_then(BudgetAccount::remaining)
+    }
+
+    /// Counts one actual probe send: bumps the run's local counter and debits
+    /// the scan-level budget (if any). Debiting here, at the send, keeps the
+    /// account true to real spend even when the run later returns an error.
+    fn record_send(&self, requests: &mut usize) {
+        *requests += 1;
+        if let Some(budget) = &self.budget {
+            budget.debit(1);
+        }
     }
 
     /// Sets the per-request send parameters (timeout, body cap).
@@ -646,7 +697,7 @@ impl ScanRunner {
                 if requests >= max || cancel.is_cancelled() {
                     break;
                 }
-                let value = control_value(cfg.control, insertion, i, canary);
+                let value = control_value(check, insertion, i, canary);
                 let variant = match &value {
                     Some(v) => Variant::Control(v),
                     None => Variant::Baseline,
@@ -1293,7 +1344,18 @@ impl ScanRunner {
         markers: Option<&mut BTreeSet<Vec<u8>>>,
     ) -> Option<Issue> {
         let (check, insertion, scan_id) = (ctx.check, ctx.insertion, ctx.scan_id);
-        let baseline_probe = baseline_probes.first().or_else(|| item.probes.first())?;
+        // SR2: sibling controls (random names where the payloads point) are
+        // the reference, not the unmodified request: the first is the
+        // baseline the matchers compare with, the others its noise.
+        let (baseline_probe, control_probes) = match control_probes.split_first() {
+            Some((first, rest)) if check.run_config().control == ControlKind::Sibling => {
+                (first, rest)
+            }
+            _ => (
+                baseline_probes.first().or_else(|| item.probes.first())?,
+                control_probes,
+            ),
+        };
         let controls: Vec<Observation<'_>> =
             control_probes.iter().map(Probe::observation).collect();
         let tests: Vec<Observation<'_>> = item.probes.iter().map(Probe::observation).collect();
@@ -1414,6 +1476,7 @@ impl ScanRunner {
         // Matchers saw the judged (decoded) views: name the stored raw bytes.
         let all = baseline_probes
             .iter()
+            .chain(std::iter::once(baseline_probe))
             .chain(control_probes)
             .chain(&item.probes);
         let maps: HashMap<TransactionId, &Judged> = all.map(|p| (p.txn, &p.judged)).collect();
@@ -1522,7 +1585,7 @@ impl ScanRunner {
         let cfg = check.run_config();
         let index = cfg.control_samples;
         let canary = make_canaries(index + 1).pop().unwrap_or_default();
-        let value = control_value(cfg.control, insertion, index, canary);
+        let value = control_value(check, insertion, index, canary);
         let variant = match &value {
             Some(v) => Variant::Control(v),
             None => Variant::Baseline,
@@ -1794,7 +1857,7 @@ impl ScanRunner {
                 let session = self.tag_session.then(|| format!("scan:{scan_id}"));
                 match &sr.result {
                     Ok(exchange) => {
-                        *requests += 1;
+                        self.record_send(requests);
                         let txn = self
                             .persist(&insertion.target, exchange, &origin_ref, session, synthetic)
                             .await;
@@ -1841,7 +1904,7 @@ impl ScanRunner {
                     // A transport-level failure for this step: persist a failed
                     // row for the audit trail and count the attempt.
                     Err(err) => {
-                        *requests += 1;
+                        self.record_send(requests);
                         let txn = self
                             .persist_failure(
                                 &insertion.target,
@@ -2376,21 +2439,80 @@ enum Recheck {
 }
 
 /// The value of calibration control `index`: `None` re-sends the original
-/// request (`control = "repeat"`), else a canary or a typed look-alike.
+/// request (`control = "repeat"`), else a canary, a typed look-alike, or a
+/// random name shaped like one of the check's payloads (`sibling`).
 fn control_value(
-    kind: ControlKind,
+    check: &Check,
     insertion: &InsertionTarget,
     index: usize,
     canary: Vec<u8>,
 ) -> Option<Vec<u8>> {
-    match (kind, &insertion.point) {
+    match (check.run_config().control, &insertion.point) {
         // The original request again: the noise of an untouched request,
         // for checks where replacing the value is the test.
         (ControlKind::Repeat, _) => None,
         (ControlKind::Typed, Some(point)) => {
             Some(typed_control(&point.base_value, index).unwrap_or(canary))
         }
+        // SR2: a name that cannot exist, at the place the payloads ask for
+        // (an `@base` check has no payload text: its point's value shapes
+        // the control instead).
+        (ControlKind::Sibling, point) => Some(
+            sibling_control(check.payloads(), index)
+                .or_else(|| {
+                    point
+                        .as_ref()
+                        .and_then(|p| typed_control(&p.base_value, index))
+                })
+                .unwrap_or(canary),
+        ),
         _ => Some(canary),
+    }
+}
+
+/// A random name shaped like payload `index % len` (`control = "sibling"`,
+/// SR2): the stem of its last path segment (the part before the last `.`,
+/// or the whole segment when that part is empty, as in `.bak`) has every
+/// letter and digit rotated within its class, so `/.git/HEAD` becomes
+/// `/.git/IFBE` and `/crossdomain.xml` `/dspttepnbjo.xml`: the same place,
+/// extension and length, a file that does not exist. A segment with no
+/// letter or digit (`~`) has its last byte replaced by a letter instead
+/// (`index.php~` → `index.phpa`). Later rounds over the payloads rotate
+/// further. `None` when there is no payload or its last segment is empty.
+fn sibling_control(payloads: &[Vec<u8>], index: usize) -> Option<Vec<u8>> {
+    let n = payloads.len();
+    let payload = payloads.get(index.checked_rem(n)?)?;
+    let shift = ((index / n) % 7) as u8 + 1;
+    let seg = payload
+        .iter()
+        .rposition(|&b| b == b'/')
+        .map_or(0, |i| i + 1);
+    let stem_end = payload[seg..]
+        .iter()
+        .rposition(|&b| b == b'.')
+        .map(|d| seg + d)
+        .filter(|&d| payload[seg..d].iter().any(u8::is_ascii_alphanumeric))
+        .unwrap_or(payload.len());
+    let mut out = payload.clone();
+    for b in &mut out[seg..stem_end] {
+        *b = rotate(*b, shift);
+    }
+    if out == *payload {
+        // Nothing to rotate: the same length, one letter at the end.
+        let last = out.len().checked_sub(1).filter(|&i| i >= seg)?;
+        out[last] = b'a' + shift - 1;
+    }
+    (out != *payload).then_some(out)
+}
+
+/// `b` rotated `shift` places within its class (digit, lower, upper);
+/// anything else unchanged.
+fn rotate(b: u8, shift: u8) -> u8 {
+    match b {
+        b'0'..=b'9' => b'0' + (b - b'0' + shift) % 10,
+        b'a'..=b'z' => b'a' + (b - b'a' + shift) % 26,
+        b'A'..=b'Z' => b'A' + (b - b'A' + shift) % 26,
+        other => other,
     }
 }
 
@@ -2770,5 +2892,48 @@ mod sc5_helper_tests {
         params.set("params.read_url", b"/p".to_vec());
         let out = fill_text(b"{{nonce}} {{params.read_url}} {{other}}", &params, "abc");
         assert_eq!(out, b"abc /p {{other}}");
+    }
+}
+
+#[cfg(test)]
+mod sibling_tests {
+    //! SR2: the random names `control = "sibling"` asks for.
+    use super::sibling_control;
+
+    fn p(list: &[&str]) -> Vec<Vec<u8>> {
+        list.iter().map(|s| s.as_bytes().to_vec()).collect()
+    }
+
+    #[test]
+    fn the_stem_of_the_last_segment_is_rotated() {
+        let ps = p(&["/.git/HEAD", "/crossdomain.xml", ".bak", "/a/v2.tar.gz"]);
+        let got = |i| String::from_utf8(sibling_control(&ps, i).unwrap()).unwrap();
+        assert_eq!(got(0), "/.git/IFBE");
+        assert_eq!(got(1), "/dspttepnbjo.xml");
+        assert_eq!(got(2), ".cbl");
+        assert_eq!(got(3), "/a/w3.ubs.gz");
+        // A second round over the payloads rotates further.
+        assert_eq!(got(4), "/.git/JGCF");
+    }
+
+    #[test]
+    fn a_segment_without_letters_gets_one_and_an_empty_one_is_none() {
+        assert_eq!(sibling_control(&p(&["~"]), 0), Some(b"a".to_vec()));
+        assert_eq!(sibling_control(&p(&["/x/~"]), 1), Some(b"/x/b".to_vec()));
+        assert_eq!(sibling_control(&p(&["/"]), 0), None);
+        assert_eq!(sibling_control(&p(&["/a/"]), 0), None);
+        assert_eq!(sibling_control(&[], 0), None);
+    }
+
+    #[test]
+    fn a_control_never_equals_its_payload_and_keeps_its_length() {
+        let ps = p(&["/.hg/requires", ".old", "/x.php~", "/Z9"]);
+        for i in 0..40 {
+            if let Some(c) = sibling_control(&ps, i) {
+                let src = &ps[i % ps.len()];
+                assert_ne!(&c, src);
+                assert_eq!(c.len(), src.len());
+            }
+        }
     }
 }

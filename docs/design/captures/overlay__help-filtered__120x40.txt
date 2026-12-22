@@ -1,16 +1,16 @@
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
  Traffic ▾┏ Keyboard shortcuts ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ed twice?
    #▼ Meth┃› filter                                                                                          ┃raw  hex ─
    20 GET ┃ Here: global > proxy > history > list                                                            ┃
    19 GET ┃                                                                                                  ┃
-   18 GET ┃ History table                                                                                    █fox/131.0
+   18 GET ┃ Traffic · Traffic list                                                                           █fox/131.0
    17 GET ┃   Clear history filters ······································································ x █
    16 DELE┃                                                                                                  █
-   15 PUT ┃ History table (mouse)                                                                            █
-   14 GET ┃   Turn a filter chip on or off ······················································ Click chip █
+   15 PUT ┃ Traffic · History                                                                                █
+   14 GET ┃   Search or filter ··········································································· / █
    13 GET ┃                                                                                                  █
- ● 12 GET ┃ List                                                                                             █
-▸● 11 POST┃   Search or filter ··········································································· / █
+ ● 12 GET ┃ History table (mouse)                                                                            █
+▸● 11 POST┃   Turn a filter chip on or off ······················································ Click chip █
    10 GET ┃                                                                                                  █
     9 GET ┃ ── Elsewhere · not active in this pane ──                                                        █
     8 GET ┃                                                                                                  █

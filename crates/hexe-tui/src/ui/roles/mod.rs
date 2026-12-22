@@ -18,7 +18,10 @@
 //! buttons) and [`context`] (the context line's `TabList`, target and
 //! attempts); BX5 adds [`label`] (a `Label` as a one-row note); QA-2777
 //! adds [`form`] (a form `Dialog` whose rows the lens lays out: fields,
-//! button rows, toned rows, a strip) and [`field`] (the `Field` role).
+//! button rows, toned rows, a strip) and [`field`] (the `Field` role);
+//! ST5 adds [`table`] (`Table` with its `ColumnHeader`s and a virtualised
+//! window of `Row`s of `Cell`s) and [`document`] (a read-only `Document`
+//! viewer).
 
 use std::collections::HashMap;
 
@@ -31,14 +34,18 @@ use crate::editor::Editor;
 use crate::line_input::LineInput;
 use crate::render_view::RenderPane;
 
+pub mod bar;
 pub mod context;
 pub mod dialog;
+pub mod document;
 pub mod field;
 pub mod form;
 pub mod label;
 pub mod message;
 pub mod notice;
 pub mod rule;
+pub mod table;
+pub mod tablist;
 pub mod toolbar;
 
 /// Which part of a node a layout-map rect is (§9).
@@ -65,6 +72,9 @@ pub enum PaintItem<'a> {
     Render(&'a RenderPane),
     /// A one-line text field being edited (a dialog's name, the target).
     Input(&'a LineInput),
+    /// A message pane's bottom bar: its find state (keyed by the bar's
+    /// `SearchBox` node).
+    Find(&'a message::Find),
 }
 
 /// The frame's paint payloads, keyed by node.

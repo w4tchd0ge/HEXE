@@ -446,6 +446,8 @@ fn exchange(id: u64) -> ProxyExchange {
         request_truncated: false,
         response_truncated: false,
         listener_port: None,
+        request_original: None,
+        rewritten_by: Vec::new(),
     }
 }
 
@@ -669,7 +671,7 @@ async fn ctrl_t_round_trips_through_the_engine_to_the_status_bar() {
         .is_some_and(|t| t.text.starts_with("Forward is in Proxy")));
     assert_eq!(state.proxy.pending, 1);
 
-    // In the intercept view Ctrl+F forwards the oldest item.
+    // In the intercept view Forward (Ctrl+Space) forwards the oldest item.
     state.apply(Action::Intercept(
         crate::action::InterceptCmd::ShowIntercept,
     ));
@@ -713,6 +715,11 @@ const PROBE_PANES: &[PaneSpec] = &[PaneSpec {
 }];
 
 impl ToolView for Probe {
+    fn tree(&self) -> crate::dispatch::LensTree {
+        // ST6.2: a test probe's tree stands for its pane chain.
+        crate::dispatch::chain_tree("probe", "Probe", &self.focus_chain())
+    }
+
     fn id(&self) -> ToolId {
         ToolId::Logger
     }
@@ -1410,9 +1417,10 @@ async fn proxied_requests_show_up_in_the_history_table() {
         s.contains("/b7-three HTTP/1.1") && s.contains("HTTP/1.1 200 OK")
     })
     .await;
-    // The lens response rule carries size and time (the status is the
-    // list's column, folded while constant).
-    assert!(s.contains("─ Response · 113 B"), "{s}");
+    // The response's bottom bar carries size and time (F5; the status is
+    // the list's column, folded while constant).
+    assert!(s.contains("─ Response ─"), "{s}");
+    assert!(s.contains("113 B · "), "{s}");
     rig.engine.shutdown(SHUTDOWN_BOUND).await;
 }
 
@@ -1690,4 +1698,52 @@ async fn a_busy_port_is_reported_with_the_next_free_port() {
     );
     drop(blocker);
     rig.engine.shutdown(SHUTDOWN_BOUND).await;
+}
+
+/// F7: the Recast history search runs in the engine, off the caller's
+/// thread: the hits come back as notices under the request's id, the last
+/// one `done`; a text nothing holds answers with an empty `done`.
+#[tokio::test(flavor = "multi_thread")]
+async fn recast_search_streams_its_hits_as_notices() {
+    use hexe_core::recast::search::{Corpus, Place};
+    let mut rig = rig(false).await;
+    let handle = rig.engine.handle();
+    let mut set = hexe_core::recast::RecastSet::new();
+    let target = Target::new(Scheme::Http, "shop.test", 80);
+    for path in ["/api/cart", "/api/login?next=needle", "/api/orders"] {
+        let raw = format!("GET {path} HTTP/1.1\r\nHost: shop.test\r\n\r\n");
+        set.open_message(HttpMessage::request(raw.into_bytes()), target.clone());
+    }
+    let asked = handle.search_recast(Corpus::of(&set), "NEEDLE".to_owned());
+    let mut found = Vec::new();
+    loop {
+        let n = rig
+            .wait_for(
+                "recast search",
+                |n| matches!(n, EngineNotice::RecastSearch { request, .. } if *request == asked),
+            )
+            .await;
+        let EngineNotice::RecastSearch { hits, done, .. } = n else {
+            panic!("not a search notice");
+        };
+        found.extend(hits);
+        if done {
+            break;
+        }
+    }
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0].tab.0, 2);
+    assert_eq!(found[0].hits[0].place, Place::Path);
+    // Nothing holds it: one empty `done`.
+    let asked = handle.search_recast(Corpus::of(&set), "absent".to_owned());
+    let n = rig
+        .wait_for(
+            "empty recast search",
+            |n| matches!(n, EngineNotice::RecastSearch { request, .. } if *request == asked),
+        )
+        .await;
+    assert!(
+        matches!(n, EngineNotice::RecastSearch { ref hits, done: true, .. } if hits.is_empty()),
+        "{n:?}"
+    );
 }

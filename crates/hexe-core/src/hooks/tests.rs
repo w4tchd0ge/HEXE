@@ -16,6 +16,7 @@ fn set(text: &str) -> HookSet {
     HookSet {
         global: file(text),
         project: HookFile::default(),
+        ..HookSet::default()
     }
 }
 
@@ -28,6 +29,8 @@ fn cx<'a>(tool: &'a ToolSource, target: &'a Target) -> HookCx<'a> {
         tool,
         target,
         vars: None,
+        scope: None,
+        streamed: false,
     }
 }
 
@@ -178,6 +181,61 @@ fn every_refusal_names_the_hook_and_its_line() {
         assert!(shown.contains(want), "{text}\n→ {shown}");
         assert!(shown.starts_with("line 1, hook `"), "{shown}");
     }
+}
+
+#[test]
+fn zero_width_patterns_are_refused() {
+    // QA-3025: the empty-input check alone passed `\b` -- it matches no
+    // boundary in `b""` but an empty span at every word boundary of a real
+    // request, so `replace` inserted `with` at each one.
+    for (pattern, why) in [
+        (r"\b", "empty span"),
+        (r"a*\b", "empty span"),
+        (r"(?:\b|)", "empty"),
+        (r"\B", "empty"),
+        (r"(?m)^", "empty"),
+        (r"$", "empty"),
+        (r"a*", "empty"),
+        (r"a?", "empty"),
+        // Look-around is not supported by the regex engine at all.
+        (r"(?=a)", "not a valid regex"),
+    ] {
+        let text = format!(
+            "[[hook]]\nid = \"a\"\non = \"pre-send\"\n\
+             replace = {{ pattern = '{pattern}', with = \"x\" }}\n"
+        );
+        let p = problems(&text);
+        assert_eq!(p.len(), 1, "{pattern}");
+        assert!(p[0].why.contains(why), "{pattern} -> {}", p[0].why);
+    }
+    // A post-receive `match` goes through the same `compile`.
+    let p = problems("[[hook]]\nid = \"a\"\non = \"post-receive\"\nmatch = '\\b'\n");
+    assert!(p[0].why.contains("empty span"), "{}", p[0].why);
+}
+
+#[test]
+fn patterns_with_boundaries_next_to_content_still_compile() {
+    // Zero-width assertions are legitimate when the match consumes bytes.
+    for pattern in [
+        r"foo",
+        r"\bfoo\b",
+        r"(?m)^foo",
+        r"a+\b",
+        r"(?i)traceback|stack trace",
+    ] {
+        let text = format!(
+            "[[hook]]\nid = \"a\"\non = \"pre-send\"\n\
+             replace = {{ pattern = '{pattern}', with = \"x\" }}\n"
+        );
+        match HookFile::from_toml(&text) {
+            Ok(f) => assert_eq!(f.hooks.len(), 1, "{pattern}"),
+            Err(e) => panic!("{pattern} refused: {e}"),
+        }
+    }
+    // A literal replace escapes the pattern first, so `\b` is plain text.
+    let text = "[[hook]]\nid = \"a\"\non = \"pre-send\"\n\
+                replace = { pattern = '\\b', with = \"x\", literal = true }\n";
+    assert_eq!(file(text).hooks.len(), 1);
 }
 
 #[test]
@@ -359,7 +417,8 @@ fn hooks_run_in_order_global_then_project() {
         project: file(
             "[[hook]]\nid = \"three\"\non = \"pre-send\"\nreplace = { pattern = \"X-Order: 12\", with = \"X-Order: 123\" }\n",
         ),
-    };
+..HookSet::default()
+};
     let out = s.pre_send(&req(GET), &cx(&tool, &t));
     assert_eq!(out.applied, ["one", "two", "three"]);
     assert!(out
@@ -435,6 +494,8 @@ fn variables_fill_in_only_for_a_hook_with_a_host_filter() {
         tool: &tool,
         target: &t,
         vars: Some(&vars),
+        scope: None,
+        streamed: false,
     };
     let out = s.pre_send(&req(GET), &c);
     assert!(
@@ -473,6 +534,8 @@ fn a_variable_with_a_line_break_skips_the_hook() {
         tool: &tool,
         target: &t,
         vars: Some(&vars),
+        scope: None,
+        streamed: false,
     };
     let out = s.pre_send(&req(GET), &c);
     assert_eq!(out.applied, ["fine"]);

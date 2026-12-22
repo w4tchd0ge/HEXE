@@ -185,6 +185,15 @@ pub(crate) const MIGRATIONS: &[&str] = &[
      CREATE INDEX IF NOT EXISTS entries_host_method ON entries(host, method);",
 ];
 
+/// The table of request originals (MR): one row per history row whose
+/// request a match-and-replace rule changed; `rules` holds the rule ids,
+/// comma-separated, `original` the bytes the client sent.
+pub(crate) const REWRITES: &str = "CREATE TABLE IF NOT EXISTS rewrites (
+        entry_id INTEGER PRIMARY KEY REFERENCES entries(id) ON DELETE CASCADE,
+        rules    TEXT NOT NULL,
+        original BLOB NOT NULL
+    );";
+
 /// The step (0-based: it upgrades v8 → v9) that turns the `blobs` of
 /// whole messages into recipes of pieces; Rust, not SQL.
 pub(crate) const PIECES_STEP: usize = MIGRATIONS.len();
@@ -428,6 +437,11 @@ pub(crate) fn migrate_with(
             tx.pragma_update(None, "user_version", step as i64 + 1)?;
             tracing::info!(to = step + 1, "history schema migrated");
         }
+        // MR: the original of a request a match-and-replace rule changed.
+        // A side table with no version step, so a file stays readable by
+        // the builds before it (they never look at it; a row deleted there
+        // still takes its original along, foreign keys being on).
+        tx.execute_batch(REWRITES)?;
         tx.pragma_update(None, "application_id", APPLICATION_ID)?;
         tx.commit()?;
         Ok(rewritten)

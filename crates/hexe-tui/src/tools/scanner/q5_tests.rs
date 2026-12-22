@@ -154,7 +154,7 @@ fn form_of(tool: &Scanner) -> RerunForm {
     f
 }
 
-fn open_form(tool: &mut Scanner) {
+pub(super) fn open_form(tool: &mut Scanner) {
     let f = form_of(tool);
     tool.form = Some(f);
 }

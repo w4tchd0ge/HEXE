@@ -1,14 +1,13 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/websockets_tests.rs
-assertion_line: 339
 expression: "app.styled_at(crate::theme::Depth::C16)"
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
-    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-80 text@surface
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0
+    · 0-1 @surface | 1-15 text_muted@surface u | 15-17 border@surface u | 17-22 text_muted@surface u | 22-35 text@surface u | 35-78 text_muted@surface u | 78-80 text@surface u
  Traffic ▾ all  proxy  sockets   / filter…  both ways all types edited hex   12
     · 0-1 @surface r | 1-9 accent@surface br | 9-23 text_muted@surface | 23-33 text@surface bu | 33-35 key@surface b | 35-44 text_disabled@surface | 44-77 text_muted@surface | 77-80 text@surface b
-     # Conn Dir      Type    Length UTC      Flags URL
-    · 5-54 text_muted b
+    #▲ Conn Dir      Type    Length UTC      Flags URL
+    · 4-6 text b | 7-54 text_muted b
     #4   #3 ← client text      24 B 22:13:24 Z     wss://chat.example.com/sock…│
     · 4-6 text | 9-20 text_muted | 21-35 text | 36-46 text_muted | 51-79 text | 79-80 border
  ▸  #5   #3 → server text      25 B 22:13:25 E     wss://chat.example.com/sock…│

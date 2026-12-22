@@ -955,3 +955,84 @@ nothing in the tree's agent surface can pick one without the confirm.
   server the user runs)
 - Last card/help: none
 - Data and test:  not needed (the headless tutorial test runs unchanged)
+
+## 20. Tree schema: the Signals lens [ST5, built]
+
+Signals › oracle and Signals › canary on the semantic tree
+(`docs/arch/semantic-tree.md` §16 WP-T5, D13; builders
+`crates/hexe-tui/src/tools/oracle/tree.rs` and `tools/canary/tree.rs`, pinned by
+`tree__signals__oracle` / `tree__signals__canary` in the tools' `snapshots/` and the
+`tree__signals__*.txt` captures). Ported as they are (user 2026-12-17): the screens
+did not change. Each frame builds the tree with the windows and columns it draws
+(undrawn parts `HIDDEN`); titles, column headings, cells, chips, buttons, tabs and
+rows are drawn from the nodes and every click region is placed as its node (a
+control's press is its node's action; a row keeps its `Row` press, the viewers their
+editor gestures). Keys after `#`, `«…»` is target-written text. No node action is
+offered to agents (`exposure` is `Never` for every `oast.*` / `canary.*` action).
+No core `NodeKey` names an interaction, a payload, a canary or a hit, so those rows
+are slots spelled from their domain ids. A list is named apart from its region
+(`Canary list` under `Canaries`) so the help overlay's node groups do not repeat a
+title (QA-3049's pattern).
+
+```text
+Window "HEXE"                                                              #root
+└─ Lens(signals) "Signals" = "oracle"  ctx=oracle                           #signals
+   ├─ Region "Oracle" = "Oracle is off" [focused]                           #off   (only while off; nothing else then)
+   ├─ Toolbar "Payload" [hidden below 22 rows or until ready]               #bar
+   │  ├─ Label "Payload" = "<last copied payload>"                          #last
+   │  └─ Button "Copy new" {oast.copy_payload}                              #copy
+   ├─ Region "Interactions" = "Interactions · 4 [of N]" ctx=interactions     #interactions   (Interactions view)
+   │  ├─ Toolbar "Filters"                                                  #filters
+   │  │  ├─ CheckBox "dns" | "http" | "smtp" [selected = on] {oast.filter.<kind>}   #dns | #http | #smtp
+   │  │  ├─ Button "payload:all" {oast.show_payloads} | "payload:…a5g00001" [selected] {oast.filter.payload}   #payload
+   │  │  └─ Button "clear" {oast.filter.clear}  (while a filter is on)       #clear
+   │  ├─ Button "3 new ↓" {oast.select_newest}  (while rows are unseen)     #newest
+   │  └─ Table "Interaction list" count={rows, first shown} ctx=list            #table
+   │     ├─ Row "Columns" → ColumnHeader "#" | "UTC" | "Type" | "Payload" | "Custom" | "Client IP" | "Detail" | "Note"
+   │     │     = "ascending" | "descending" (the sorted one; default `#` ascending, arrival order) [selected: the sorted one, hidden when the width sheds it]
+   │     │     {oast.sort.<column> (agent=read; none on Note, display only)}   #seq | #utc | … | #note
+   │     └─ Row "#12" — "likely a resolver's NS lookup"? [selected, focused?]   #interaction-12
+   │        └─ Cell … = «client IP», «detail», «custom data» (target) | HEXE's text
+   ├─ Region "Interaction" = "Interaction #12 · HTTP"                        #interaction
+   │  ├─ TabList "Part" (HTTP only) → Tab "Request" {oast.view_prev} | Tab "Response" {oast.view_next} [selected]
+   │  └─ Document "Message" = «from 203.0.113.7 · 22:23:32» [read-only, focused?] ctx=editor   #message
+   └─ Region "Payloads" = "Payloads · 2" ctx=payloads                        #payloads   (Payloads view)
+      └─ Table "Payload list" count ctx=list                                    #table
+         ├─ Row "Columns" → ColumnHeader "UTC" | "Payload" | "Custom" | "Note" [hidden when narrow] | "Hits"
+         ├─ Row "<payload id>" [selected, focused?]                         #payload-<id>
+         └─ TextInput "Custom data" | "Note" [focused, invalid?] — "<problem>" ctx=text_input   #field  (while open)
+
+Window "HEXE"
+└─ Lens(signals) "Signals" = "canary"  ctx=canary                           #signals
+   ├─ Region "Canaries" = "Canaries · 4 new"? ctx=canary_list               #canaries
+   │  └─ List "Canary list" count ctx=list                                     #list
+   │     └─ ListItem "cnry_…" = "<label>" — "active" | "inactive" (+ " · paired", drawn ⇄; BX7) [selected, focused?]   #cnry_…
+   ├─ Region "Forms" [focused?] ctx=canary_forms                            #forms
+   │  └─ CheckBox "<form>" = "<hits>" [selected = shown] {canary.form.toggle.N (first nine)}   #form-N
+   ├─ Region "Hits" = "Hits (3) · src all" ctx=canary_hits                   #hits
+   │  └─ Table "Hit list" count ctx=list                                        #table
+   │     ├─ Row "Columns" → ColumnHeader "#" | "Source" | "Side" | "Form" | "Request" | "Time" [hidden when narrow]
+   │     │     = "ascending" | "descending" (the sorted one; default `#` descending, newest first) [selected: the sorted one]
+   │     │     {canary.sort.<column> (agent=read)}
+   │     └─ Row "#231" [selected, focused?]                                 #hit-<txn>-<req|resp>-<start>-<form>
+   │        └─ Cell … "Request" = «GET shop.test/t/231» (target)
+   │     (source `browser DOM`, BX7, `docs/ux/hexglass.md` §10.8: value "Hits (2) · browser DOM";
+   │      columns when | where | page | link | ×; rows "sighting <n>" #sighting-<n>, page cell target)
+   ├─ Region "Hit detail"                                                   #detail
+   │  └─ Document "Hit detail" = "Hit detail · response" | "Sighting" [read-only, focused?] ctx=editor   #viewer
+   └─ Dialog "New canary" | "Rename canary" | "Add form" | "Pair with Oracle" [modal]  (while open)   #dialog
+      ├─ TextInput "<prompt>" [focused] ctx=text_input                      #field
+      └─ Button "Create" {nav.confirm} · Button "Cancel" {nav.cancel}       #confirm · #cancel
+```
+
+- **Chain (pinned):** Oracle table `list` → `interactions` → `oracle`; interaction
+  `editor` → `oracle`; payloads `list` → `payloads` → `oracle` (`text_input` first
+  while the field is open); off `oracle`. Canary list `list` → `canary_list` →
+  `canary`; forms `canary_forms` → `canary`; hits `list` → `canary_hits` → `canary`;
+  viewer `editor` → `canary`; dialog `text_input` → `canary`.
+- **Not nodes yet:** the context line's crumbs (the shell's), the response's
+  Raw | Render chips (`render_view`, shared) and the scroll bars keep their own
+  regions.
+
+**Tutorial checklist (ST5 port).** Steps: none new. First-visit tour: none.
+Tip: none. Practice task: none. Last-card row: none.

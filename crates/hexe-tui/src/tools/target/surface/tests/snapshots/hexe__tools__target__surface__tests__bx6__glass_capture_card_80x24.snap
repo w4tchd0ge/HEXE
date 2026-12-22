@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests/bx6.rs
+expression: app.screen()
+---
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
+ Map ▾ surface  scope 3  creds   / filter…    in scope hide:404 hide:static   3 
+─ 443 https on shop.acme.test ───────────────────────────── service · in scope ─
+ Traffic  Copy URL  × Exclude  Run…  Tag…  Note…                                
+─ Facts ────────────────────────────────────────────────────────────────────────
+─ Cookies ──────────────────────────────────────────────────────────────────────
+▸ sid    in 4 requests · browser · HttpOnly · Secure                            
+  csrf   from the browser · Secure · ab12cd34  ••• (32)          click reveals  
+  theme  in 2 requests                                                          
+─ Client storage ───────────────────────────────────────────────────────────────
+  local    token        812 B  JWT  9f2c11aa                                    
+  local    cart\x1b[2J  64 B  9f2c11aa                                          
+  session  step         1 B  9f2c11aa  ••• (1)                   click reveals  
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ Map │ Intercept off            Enter open · Esc back · ^P palette · Space menu

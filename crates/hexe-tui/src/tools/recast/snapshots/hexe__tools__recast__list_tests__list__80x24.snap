@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/recast/list_tests.rs
+expression: app.screen()
+---
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
+ Recast ▾   1 GET /api/cart  2 POST /api/login  3 GET /api/orders  › shop.test  
+   ▶ Cast ^Space    ‹   1 401   2 401   3 302   ›  POST ▾              Tab list 
+━ ▸ Request ━━━━━━━━━━ brief  raw  hex ━│─ Response ───── raw  decoded  render ─
+  1 POST /api/login HTTP/1.1            │  1 HTTP/1.1 302 Found                 
+  2 Host: shop.test                     │  2 Content-Length: 0                  
+  3 Content-Length: 33                  │  3                                    
+  4                                     │  4                                    
+  5▎{"user":"alice","pass":"letmein"}   │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+ 98 B │ / find                          │ 41 B · 12 ms │ / find                 
+ Recast │ Intercept off  5:34  ^Space cast · ^G go to · ^P palette · M-; menu

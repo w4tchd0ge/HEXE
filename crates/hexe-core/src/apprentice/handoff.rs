@@ -2151,6 +2151,10 @@ pub enum ImportError {
     /// The library refused the write (taken meanwhile, symlink, I/O).
     #[error(transparent)]
     Library(#[from] recipe::LibraryError),
+    /// The recipe has a process step (`shell`, `python`): the Apprentice
+    /// never hands one over (PT-L3.3).
+    #[error("the recipe runs a program on this machine; it cannot come from the Apprentice")]
+    ProcessStep,
 }
 
 /// Plans an import of recipe `name` into `dir` (blocking: reads the folder).
@@ -2197,6 +2201,9 @@ pub fn import_recipe(
     }
     let recipe = recipe::share::decode_recipe(&payload.share)
         .map_err(|e| ImportError::Share(e.to_string()))?;
+    if recipe.has_process_step() {
+        return Err(ImportError::ProcessStep);
+    }
     recipe::save(dir, file_name, &recipe, recipe::SaveMode::CreateNew)?;
     Ok(dir.join(file_name))
 }

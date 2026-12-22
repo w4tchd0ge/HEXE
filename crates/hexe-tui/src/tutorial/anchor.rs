@@ -80,6 +80,8 @@ pub enum Region {
     KeymapSection,
     /// The Settings Tutorial section row (Q8).
     TutorialSection,
+    /// The selected match-and-replace rule row in Settings › Proxy (MR).
+    RuleRow,
     /// The tutorial callout itself (tests).
     Callout,
     /// The active tool's area (first-visit tours, Q8).
@@ -136,6 +138,7 @@ const NAMES: &[(&str, Region)] = &[
     ("settings search field", Region::SettingsSearch),
     ("keymap section", Region::KeymapSection),
     ("tutorial section", Region::TutorialSection),
+    ("rule row", Region::RuleRow),
     ("callout", Region::Callout),
     ("tool", Region::Tool),
     ("tip strip", Region::TipStrip),

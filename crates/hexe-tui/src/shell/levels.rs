@@ -24,7 +24,9 @@ pub const TWO_COLUMNS: u16 = 100;
 pub const THREE_COLUMNS: u16 = 150;
 /// The rail's width, without its separator (L10).
 pub const RAIL: u16 = 17;
-/// The rail plus its `│` separator.
+/// The rail plus its `│` separator (a view's page may widen the rail:
+/// `AppState::rail_cols`).
+#[cfg(test)]
 pub const RAIL_COLS: u16 = RAIL + 1;
 /// The list's width in the three-column form (L3: at every width).
 pub const LIST_THREE: u16 = 62;
@@ -158,15 +160,37 @@ pub fn columns(level: Level, body: Rect, pct: Option<u16>) -> (Rect, Rect) {
     )
 }
 
+/// The narrowest terminal the rail shows at while the shown view has a
+/// page of its own on it (F9, `semantic-tree.md` §8.2); under it the view
+/// falls back to its own switcher.
+pub const SIDE_PAGE_MIN: u16 = 100;
+
 /// True when the rail is drawn at a terminal `width` (L10: from 150 cells,
-/// unless hidden).
-pub fn rail_shown(width: u16, hidden: bool) -> bool {
-    !hidden && Level::of(width) == Level::Three
+/// unless hidden; from [`SIDE_PAGE_MIN`] while the view has a `page`).
+pub fn rail_shown(width: u16, hidden: bool, page: bool) -> bool {
+    !hidden && (Level::of(width) == Level::Three || (page && width >= SIDE_PAGE_MIN))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_side_page_shows_the_rail_from_100_columns() {
+        for (w, page, want) in [
+            (99, true, false),
+            (100, true, true),
+            (149, true, true),
+            (150, true, true),
+            (99, false, false),
+            (100, false, false),
+            (149, false, false),
+            (150, false, true),
+        ] {
+            assert_eq!(rail_shown(w, false, page), want, "{w} page={page}");
+            assert!(!rail_shown(w, true, page), "hidden stays hidden");
+        }
+    }
 
     #[test]
     fn levels_switch_at_100_and_150() {
@@ -204,7 +228,7 @@ mod tests {
     fn every_width_from_60_to_200_lays_out_whole() {
         for w in 60..=200u16 {
             let level = Level::of(w);
-            let rail = rail_shown(w, false);
+            let rail = rail_shown(w, false, false);
             let x = if rail { RAIL_COLS } else { 0 };
             let body = Rect::new(x, 1, w - x, 20);
             let (l, e) = columns(level, body, None);
@@ -264,8 +288,8 @@ mod tests {
 
     #[test]
     fn the_rail_shows_from_150_unless_hidden() {
-        assert!(!rail_shown(149, false));
-        assert!(rail_shown(150, false));
-        assert!(!rail_shown(200, true));
+        assert!(!rail_shown(149, false, false));
+        assert!(rail_shown(150, false, false));
+        assert!(!rail_shown(200, true, false));
     }
 }

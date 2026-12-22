@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests/shares/sources.rs
+expression: app.screen()
+---
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+ ← Places     Map hosts │ /   in scope hide:404 hide:static  4 │ /export/data    export · nas.corp.acme.test · in scope 
+                        │ all  • visited 0  ◌ found 0          │  Browse Enter                                          
+ 4 hosts · 3 in scope   │   ▼ ftp 21  vsftpd 3.0.5 · 1 FTP ro… │                                                        
+                        │     ◌ /  read                        │ Access      READ · WRITE  as nfs                       
+ [x] http(s)          4 │     rpcbind 111                      │ Remark      “10.0.0.0/24”                              
+ [x] smb              1 │   ▼ nfs 2049  2 exports · 2 readable │ Listing     not listed yet · opening it asks first     
+ [x] ssh              1 │▸    ◌ /export/data  read · write     │                                                        
+ [x] rdp/vnc          1 │     ◌ /srv/backup  read              │ URL         nfs://nas.corp.acme.test/export/data       
+ [x] other            4 │                                      │                                                        
+                        │                                      │                                                        
+ ● shop.acme.test    23 │                                      │                                                        
+ ● fs01.corp.acme.test  │                                      │                                                        
+▸● nas.corp.acme.test   │                                      │                                                        
+ × cdn.acme.test     12 │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+  Scope rules       3 › │                                      │                                                        
+  Credentials         › │                                      │                                                        
+                        │                                      │                                                        
+  Apprentice          0 │                                      │                                                        
+  ○ off                 │                                      │                                                        
+ Map › /export/data │ Intercept off     Enter open · a include · e exclude · r run · ^G go to · ^P palette · Space menu

@@ -2291,15 +2291,36 @@ fn card_lines(
             out.push(s);
         }
         let filled = card.filled(requested);
-        let buttons = card
+        let buttons: Vec<(String, Style, HitTarget)> = card
             .buttons
             .iter()
             .enumerate()
             .map(|(i, b)| button(theme, card.id, b, filled == Some(i)))
             .collect();
-        let mut l = row(Vec::new());
-        l.hit = LineHit::Buttons(buttons);
-        out.push(l);
+        // QA-2462: a button row that cannot hold every button wraps onto the
+        // next row, so the last one (Approve/Run) is never drawn cut off and
+        // stays reachable by mouse.
+        let room = w.saturating_sub(INDENT).max(1);
+        let mut line: Vec<(String, Style, HitTarget)> = Vec::new();
+        let mut used: u16 = 0;
+        for b in buttons {
+            let bw = width(&b.0);
+            let gap = if line.is_empty() { 0 } else { BUTTON_GAP };
+            if !line.is_empty() && used.saturating_add(gap).saturating_add(bw) > room {
+                let mut l = row(Vec::new());
+                l.hit = LineHit::Buttons(std::mem::take(&mut line));
+                out.push(l);
+                used = 0;
+            }
+            let gap = if line.is_empty() { 0 } else { BUTTON_GAP };
+            used = used.saturating_add(gap).saturating_add(bw);
+            line.push(b);
+        }
+        if !line.is_empty() {
+            let mut l = row(Vec::new());
+            l.hit = LineHit::Buttons(line);
+            out.push(l);
+        }
     }
     // Trailing rows (a disabled button's reason, a result) wrap: they are
     // HEXE's own sentences and must be read whole.

@@ -15,6 +15,6 @@ expression: "render_annotated(&mut e, 64, 8)"
   6
     · 2-3 muted
 
-Ln 1, Col 1 · 0/115 B                             No body · CRLF
-    · 0-2 muted | 3-5 muted | 6-9 muted | 10-11 muted | 12-13 muted | 14-19 muted | 20-21 muted | 50-52 muted | 53-57 muted | 58-59 muted | 60-64 muted
+Ln 1, Col 1 · offset 0                            No body · CRLF
+    · 0-2 muted | 3-5 muted | 6-9 muted | 10-11 muted | 12-13 muted | 14-20 muted | 21-22 muted | 50-52 muted | 53-57 muted | 58-59 muted | 60-64 muted
 cursor at (4, 0)

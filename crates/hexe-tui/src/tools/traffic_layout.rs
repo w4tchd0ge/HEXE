@@ -21,10 +21,10 @@
 //!
 //! The module also builds the layout's slice of the semantic tree
 //! ([`build`], rule 10): the lens, the layout split with its actions, the
-//! list, the divider and the exchange region. The renderer places those
-//! nodes in the layout map; the list rows and the message panes keep their
-//! own drawing until Traffic is ported (compat seam,
-//! `docs/arch/semantic-tree.md` §14).
+//! list region, the divider and the exchange region. ST5: the list's table
+//! and the exchange's message views hang under them
+//! ([`crate::tools::traffic_view`], [`attach`]), and the whole lens is drawn
+//! from the tree.
 //!
 //! [`TrafficLens::rows_pct`]: crate::tools::peek::TrafficLens::rows_pct
 
@@ -336,6 +336,9 @@ pub(crate) struct TreeCx {
     pub list_focused: bool,
     /// An exchange pane has the keys (and focus is drawn).
     pub exchange_focused: bool,
+    /// The frame's width level (`None`: the one the lens last saw). A
+    /// frame passes its own: the lens learns the level after drawing.
+    pub level: Option<crate::shell::levels::Level>,
 }
 
 /// Ids the renderer places.
@@ -380,8 +383,9 @@ fn slot(s: &'static str) -> NodeKey {
     NodeKey::slot(s)
 }
 
-/// The Traffic layout's tree for this frame: `t` laid out as `r`.
-pub(crate) fn build(t: &TrafficLens, r: &LensRects, cx: &TreeCx) -> LayoutTree {
+/// The Traffic layout's tree: `t` laid out as `r` (a frame), or from the
+/// state alone (`None`: the dispatcher; nothing hidden by layout).
+pub(crate) fn build(t: &TrafficLens, r: Option<&LensRects>, cx: &TreeCx) -> LayoutTree {
     let mut resolve = Vec::new();
     let mut act = |id: NodeId, action: Action, kind: ActionKind| -> NodeAction {
         let name = action.id();
@@ -397,7 +401,7 @@ pub(crate) fn build(t: &TrafficLens, r: &LensRects, cx: &TreeCx) -> LayoutTree {
     let list_id = split_id.child(&slot("list"));
     let divider_id = split_id.child(&slot("divider"));
     let exchange_id = split_id.child(&slot("exchange"));
-    let form = t.form();
+    let form = cx.level.map_or_else(|| t.form(), |l| t.layout.form(l));
     let value = match t.layout {
         crate::tools::traffic_layout::TrafficLayout::Auto => format!("auto · {}", form.label()),
         other => other.label().to_owned(),
@@ -416,25 +420,27 @@ pub(crate) fn build(t: &TrafficLens, r: &LensRects, cx: &TreeCx) -> LayoutTree {
     for l in TrafficLayout::ALL {
         split = split.action(act(split_id, l.action(), ActionKind::Secondary));
     }
-    let focus = |on: bool| {
-        if on {
-            NodeState::FOCUSABLE | NodeState::FOCUSED
-        } else {
-            NodeState::FOCUSABLE
-        }
-    };
-    let mut list_state = focus(cx.list_focused);
-    if r.list.area() == 0 {
+    // The list region never takes the focus mark itself: its table or a
+    // row does (ST5), so the region is focusable only.
+    let mut list_state = NodeState::FOCUSABLE;
+    if r.is_some_and(|r| r.list.area() == 0) && !cx.list_focused {
         list_state |= NodeState::HIDDEN;
     }
     split = split.child(
-        NodeSpec::new(slot("list"), Role::List, TreeText::hexe("Traffic list"))
+        NodeSpec::new(slot("list"), Role::Region, TreeText::hexe("Traffic list"))
             .state(list_state)
             .context(ContextName::new(crate::keymap::Context::History.name())),
     );
-    let gutter = !t.exchange && (r.column.is_some() || r.below.is_some() || r.peek.is_some());
+    let gutter = !t.exchange
+        && match r {
+            Some(r) => r.column.is_some() || r.below.is_some() || r.peek.is_some(),
+            None => form != Form::Peek || t.peek.open,
+        };
     let mut divider = NodeSpec::new(slot("divider"), Role::Splitter, TreeText::hexe("Divider"))
-        .value(TreeText::hexe(divider_value(t, r)));
+        .value(TreeText::hexe(match r {
+            Some(r) => divider_value(t, r),
+            None => default_divider(t),
+        }));
     if !gutter {
         divider = divider.state(NodeState::HIDDEN);
     }
@@ -447,16 +453,24 @@ pub(crate) fn build(t: &TrafficLens, r: &LensRects, cx: &TreeCx) -> LayoutTree {
         .action(act(divider_id, Action::PaneGrow, ActionKind::Secondary))
         .action(act(divider_id, Action::PaneShrink, ActionKind::Secondary));
     split = split.child(divider);
+    let peek = match r {
+        Some(r) => r.peek.is_some(),
+        None => form == Form::Peek && t.peek.open,
+    };
+    // A message view, not the region, takes the focus mark (ST5).
     let (label, mut state) = if t.exchange {
-        ("Exchange", focus(cx.exchange_focused) | NodeState::EXPANDED)
-    } else if r.peek.is_some() {
+        ("Exchange", NodeState::FOCUSABLE | NodeState::EXPANDED)
+    } else if peek {
         // The peek never takes focus; it shows the brief, read-only.
         ("Peek", NodeState::READ_ONLY)
     } else {
-        ("Exchange", focus(cx.exchange_focused))
+        ("Exchange", NodeState::FOCUSABLE)
     };
-    let shown = t.exchange || r.column.is_some() || r.below.is_some() || r.peek.is_some();
-    if !shown {
+    let shown = match r {
+        Some(r) => t.exchange || r.column.is_some() || r.below.is_some() || r.peek.is_some(),
+        None => t.exchange || form != Form::Peek || t.peek.open,
+    };
+    if !shown && !cx.exchange_focused {
         state |= NodeState::HIDDEN;
     }
     let mut exchange =
@@ -486,6 +500,39 @@ pub(crate) fn build(t: &TrafficLens, r: &LensRects, cx: &TreeCx) -> LayoutTree {
             divider: divider_id,
             exchange: exchange_id,
         },
+    }
+}
+
+/// Hangs the list's `table` under the list region and the exchange's
+/// message views `messages` under the exchange region of `spec` (the
+/// window root [`build`] returned).
+pub(crate) fn attach(spec: &mut NodeSpec, table: NodeSpec, messages: Vec<NodeSpec>) {
+    let Some(split) = spec
+        .children
+        .first_mut()
+        .and_then(|lens| lens.children.first_mut())
+    else {
+        return;
+    };
+    for part in &mut split.children {
+        if part.key == slot("list") {
+            part.children.push(table.clone());
+        } else if part.key == slot("exchange") {
+            part.children.extend(messages.iter().cloned());
+        }
+    }
+}
+
+/// The divider's value from the state alone: the user's share, else the
+/// form's default.
+fn default_divider(t: &TrafficLens) -> String {
+    let user = match t.form() {
+        Form::Side => t.list_pct,
+        Form::Peek | Form::Bottom => t.rows_pct,
+    };
+    match user {
+        Some(p) => format!("{p}%"),
+        None => "default".to_owned(),
     }
 }
 

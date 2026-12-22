@@ -467,7 +467,7 @@ fn plugin_registry(raw: &[u8]) -> (PluginRegistry, Vec<Registration>) {
 fn plugin_points_are_marked_and_an_overlapping_one_is_dropped() {
     let raw = raw_with_cookie(&prefs_cookie());
     let (reg, _handles) = plugin_registry(&raw);
-    let mut app = App::sized(120, 40);
+    let mut app = App::sized(160, 45);
     app.state.plugin_registry = Some(reg);
     revealed_with(&mut app, raw);
     let names: Vec<String> = (0..view(&app).total())
@@ -601,7 +601,7 @@ fn the_xml_prolog_is_a_structural_chip_with_a_target_and_legend() {
         body.len()
     )
     .into_bytes();
-    let mut app = App::sized(120, 40);
+    let mut app = App::sized(160, 45);
     revealed_with(&mut app, raw);
     assert!(
         view(&app)

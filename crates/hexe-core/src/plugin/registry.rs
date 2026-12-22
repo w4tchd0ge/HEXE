@@ -33,6 +33,7 @@ mod graph;
 #[path = "registry_ops.rs"]
 mod ops;
 
+pub(super) use super::tool::ToolCohort;
 pub use graph::{GraphStats, GraphSystemEntry, GraphWake, PluginPivots};
 pub use ops::{
     op_namespace, RefusedOperation, RegisteredOperation, MAX_OP_NAME, MAX_PLUGIN_OPERATIONS,
@@ -80,6 +81,8 @@ pub enum Surface {
     Command,
     /// An Oracle provider (PC7).
     Oracle,
+    /// A plugin tool (PC10): [`ToolProvider::run`](super::ToolProvider::run).
+    Tool,
 }
 
 impl Surface {
@@ -101,6 +104,7 @@ impl Surface {
             Surface::Settings => "settings",
             Surface::Command => "command",
             Surface::Oracle => "oracle provider",
+            Surface::Tool => "tool",
         }
     }
 }
@@ -207,12 +211,27 @@ pub(super) struct Inner {
     pub(super) access: super::access::AccessState,
     /// Oracle providers (PC7).
     pub(super) oracle: super::oracle::OracleState,
+    /// Plugin tools (PC10).
+    pub(super) tools: super::tool::ToolState,
 }
 
 impl Inner {
     /// True if `plugin_id` was disabled by a contained panic.
     pub(super) fn is_disabled(&self, plugin_id: &str) -> bool {
         self.disabled.contains(plugin_id)
+    }
+
+    /// Reconciles tool suspension before an access mutation or read. This
+    /// makes the unknown state between forget_access and set_access visible
+    /// to the generation owner even when no refusal read occurs between them.
+    fn reconcile_tool_access(&mut self) {
+        self.tools.reconcile_access(&self.access);
+    }
+
+    /// Reads tool refusals with disjoint access to the tool and access
+    /// stores, so forgotten host suspensions can be purged permanently.
+    pub(super) fn tool_refusals(&mut self) -> Vec<super::tool::RefusedTool> {
+        self.tools.refusals(&self.access)
     }
 }
 
@@ -447,6 +466,9 @@ fn merge_detected(
 #[derive(Clone)]
 pub struct PluginRegistry {
     inner: Arc<Mutex<Inner>>,
+    /// Serializes tool-cohort validity with access creation and ownership.
+    /// Plugin code is never called while this gate is held.
+    tool_lifecycle: Arc<Mutex<()>>,
     /// How many graph systems are registered, readable without the lock
     /// (the world task asks on every batch).
     graph_live: Arc<AtomicUsize>,
@@ -465,6 +487,7 @@ impl Default for PluginRegistry {
         let refusal_epoch = Arc::clone(&inner.access.epoch);
         Self {
             inner: Arc::new(Mutex::new(inner)),
+            tool_lifecycle: Arc::default(),
             graph_live: Arc::default(),
             ops: OpRegistry::live(),
             stores: super::store::StoreBackend::default(),
@@ -497,10 +520,27 @@ impl PluginRegistry {
         Self::default()
     }
 
+    /// Whether two handles denote the same registry, not merely equal tickets.
+    pub(super) fn same_registry(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.inner, &other.inner)
+    }
+
+    /// Serializes cohort validity with access setup and cancellation.
+    pub(super) fn lock_tool_lifecycle(&self) -> std::sync::MutexGuard<'_, ()> {
+        self.tool_lifecycle
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+    }
+
     pub(super) fn lock(&self) -> std::sync::MutexGuard<'_, Inner> {
         // No hook is ever called while the lock is held (handlers are cloned
         // out first), so a contained panic cannot poison it; recover anyway.
-        self.inner.lock().unwrap_or_else(PoisonError::into_inner)
+        let mut inner = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
+        // Access mutations use this same boundary. Reconciling here catches
+        // the unknown state between forget_access and a later set_access,
+        // without changing the unowned access module or its public API.
+        inner.reconcile_tool_access();
+        inner
     }
 
     pub(super) fn next_id(inner: &mut Inner) -> u64 {
@@ -829,6 +869,10 @@ impl PluginRegistry {
                 Surface::Settings => guard.settings.remove(slot_id),
                 Surface::Command => guard.commands.remove(slot_id),
                 Surface::Oracle => guard.oracle.remove(slot_id),
+                Surface::Tool => {
+                    let access_known = guard.tools.access_known(slot_id, &guard.access);
+                    guard.tools.remove(slot_id, access_known);
+                }
                 // Names a fault only: nothing is registered under it.
                 Surface::Register => {}
             }
@@ -864,6 +908,9 @@ impl PluginRegistry {
         {
             let mut inner = self.lock();
             inner.disabled.insert(plugin_id.to_owned());
+            // A failed host registration leaves no load whose suspended
+            // refusal generations could be shown as loaded-disabled rows.
+            inner.tools.clear_suspended(plugin_id);
             ops::set_alive(&inner, plugin_id, false);
         }
         self.ops.touch();
@@ -882,6 +929,11 @@ impl PluginRegistry {
             let mut inner = self.lock();
             inner.graph.forgive(plugin_id);
             let cleared = inner.disabled.remove(plugin_id);
+            // Host unload/reload drops handles before this boundary. Old
+            // suspended tool generations must not reappear under a later
+            // access record or registration.
+            inner.tools.clear_suspended(plugin_id);
+            inner.tools.clear_access_owner(plugin_id);
             // Its operations still registered run again.
             ops::set_alive(&inner, plugin_id, true);
             (cleared, inner.graph.waker())
@@ -1271,6 +1323,11 @@ impl Registration {
         }
     }
 
+    /// A handle for a cancelled cohort that stored no provider or refusals.
+    pub(super) fn noop() -> Self {
+        Self::new(|| {})
+    }
+
     /// Deregisters now rather than on drop (equivalent to `drop(self)`).
     pub fn deregister(mut self) {
         if let Some(f) = self.deregister.take() {
@@ -1302,6 +1359,8 @@ impl fmt::Debug for Registration {
 pub struct Registrar<'a> {
     registry: &'a PluginRegistry,
     plugin_id: String,
+    /// The host ticket's shared validity. Public refusal rows keep their shape.
+    tool_cohort: ToolCohort,
     /// The plugin that is registering: who a settings change is told to.
     plugin: Option<Arc<dyn super::Plugin>>,
     handles: std::cell::RefCell<Vec<Registration>>,
@@ -1315,25 +1374,46 @@ impl<'a> Registrar<'a> {
         registry: &'a PluginRegistry,
         plugin_id: String,
         plugin: Option<Arc<dyn super::Plugin>>,
+        tool_cohort: ToolCohort,
     ) -> Self {
-        // A plugin that registers again starts with no refused operations,
-        // settings or stores.
-        registry.clear_op_refusals(&plugin_id);
-        registry.clear_settings_refusals(&plugin_id);
-        registry.clear_command_refusals(&plugin_id);
-        registry.stores.clear_refusals(&plugin_id);
-        // PC6: this load's access refusals start from none, and what the
-        // code declares is checked against the manifest.
-        if let Some(p) = &plugin {
-            let script =
-                p.source() == super::PluginSource::Rhai && plugin_id.starts_with("script.");
+        // Plugin code is outside the lifecycle gate. A cancellation during
+        // these calls is rechecked before any registry side effect occurs.
+        let (script, code) = if tool_cohort.is_cancelled() {
+            (None, None)
+        } else {
+            let script = plugin.as_ref().map(|p| {
+                p.source() == super::PluginSource::Rhai && plugin_id.starts_with("script.")
+            });
             // Contained: a native `capabilities` that panics asks for nothing.
-            let code = crate::contain::contained(|| p.capabilities()).unwrap_or_default();
-            registry.begin_access(&plugin_id, script, code);
+            let code = plugin
+                .as_ref()
+                .map(|p| crate::contain::contained(|| p.capabilities()).unwrap_or_default());
+            (script, code)
+        };
+        let _lifecycle = registry.lock_tool_lifecycle();
+        if !tool_cohort.is_cancelled() {
+            // A plugin that registers again starts with no refused operations,
+            // settings or stores. Cancelled late runs skip every side effect.
+            registry.clear_op_refusals(&plugin_id);
+            registry.clear_settings_refusals(&plugin_id);
+            registry.clear_command_refusals(&plugin_id);
+            registry.clear_tool_refusals(&plugin_id);
+            registry.stores.clear_refusals(&plugin_id);
+            // PC6: this load's access refusals start from none, and what the
+            // code declares is checked against the manifest.
+            if plugin.is_some() {
+                registry.begin_access(
+                    &plugin_id,
+                    script.unwrap_or(false),
+                    code.unwrap_or_default(),
+                );
+                registry.set_tool_access_owner(&plugin_id, &tool_cohort);
+            }
         }
         Self {
             registry,
             plugin_id,
+            tool_cohort,
             plugin,
             handles: std::cell::RefCell::new(Vec::new()),
             surfaces: std::cell::RefCell::new(Vec::new()),
@@ -1414,6 +1494,11 @@ impl<'a> Registrar<'a> {
         self.plugin.clone()
     }
 
+    /// The private cohort shared by tools registered through this registrar.
+    pub(super) fn tool_cohort(&self) -> ToolCohort {
+        self.tool_cohort.clone()
+    }
+
     /// Keeps `reg` until the plugin is unloaded and lists `surface` once.
     pub(super) fn keep(&self, reg: Registration, surface: Surface) {
         self.handles.borrow_mut().push(reg);
@@ -1425,6 +1510,7 @@ impl<'a> Registrar<'a> {
 
     /// Consumes the registrar, returning the handles and the surfaces the
     /// plugin registered (the Extensions tab lists the surfaces, I2).
+    /// Completion is deliberately left to `PluginHost::finish` acceptance.
     pub(super) fn into_parts(self) -> (Vec<Registration>, Vec<Surface>) {
         (self.handles.into_inner(), self.surfaces.into_inner())
     }

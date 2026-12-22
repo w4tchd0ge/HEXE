@@ -370,8 +370,8 @@ restore = ["act target.show_site_map", "act nav.top", "act target.collapse"]
 [[chapter.step]]
 kind = "look"
 anchors = ["region:unseen row", "region:map tree"]
-words = "A dim row was found by a tool and nobody has requested it yet: it says unseen."
-short = "A dim row says unseen: a tool found it, nobody requested it."
+words = "A dim ◌ row was found by a tool and nobody has requested it yet: it says found by. A • row was requested."
+short = "A dim ◌ row says found by: a tool found it, nobody requested it."
 plain = "Read the lit tree, then press {tutorial.next}."
 nudge = "{tutorial.next} goes on"
 show_me_says = "Went on · that is what {tutorial.next} does"
@@ -395,6 +395,10 @@ short = "{target.expand} opens one row per method."
 plain = "Press {target.expand}, or click the ▶ arrow of the lit row."
 nudge = "{target.expand} opens its methods"
 action = "target.expand | mouse.target_toggle"
+# EG5 review §10 item 14 / QA-EG5-13: the completion is the state, not the
+# bare action — opening another folder (its ▶ arrow too) does not complete
+# the step; `42` open into its methods does.
+then = "row expanded /api/v1/users/42"
 show_me = ["act target.expand"]
 show_me_says = "Opened its methods · that is what {target.expand} does"
 restore = ["act target.show_site_map", "select /api/v1", "act target.expand_all", "wait", "select /api/v1/users/42", "act target.collapse"]
@@ -490,7 +494,7 @@ restore = ["act lens.traffic", "select /api/v1/cart"]
 kind = "press"
 anchors = ["button:recast.cast"]
 words = "Cast it once as it is, to see a normal answer."
-plain = "Press {recast.cast}, or click [ Cast ]."
+plain = "Press {recast.cast}, or click Cast."
 nudge = "{recast.cast} casts it"
 action = "recast.cast"
 then = "attempt count is 1"
@@ -518,7 +522,7 @@ label = "change 3 to -3 in the body"
 check = "body contains \"qty\":-3"
 
 [[chapter.step.parts]]
-label = "cast it · {recast.cast}, or click [ Cast ]"
+label = "cast it · {recast.cast}, or click Cast"
 check = "attempt count is at least 2 and response status is 2xx and body contains response \"items\": -3"
 
 [[chapter.step]]
@@ -534,10 +538,10 @@ lead = 2
 # compares before the marks step goes back to the edited attempt.
 [[chapter.step]]
 kind = "do"
-anchors = ["context:recast.history_select"]
-words = "Every cast is kept. Step back to the first one: click 1 at the top, or {recast.history_prev@recast}."
+anchors = ["button:recast.history_select"]
+words = "Every cast is kept, beside Cast. Step back to the first one: click 1 there, or {recast.history_prev@recast}."
 short = "Step back to attempt 1: click 1, or {recast.history_prev@recast}."
-plain = "Click 1 in the attempts at the top, or press {recast.history_prev@recast}."
+plain = "Click 1 in the attempts beside Cast, or press {recast.history_prev@recast}."
 nudge = "{recast.history_prev@recast} steps back"
 check = "attempt shown is 1"
 allowed = ["recast.history_select", "recast.history_prev", "recast.history_next"]

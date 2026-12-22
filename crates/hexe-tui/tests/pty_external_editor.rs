@@ -233,7 +233,10 @@ printf 'C4-EDITOR-RAN mode=%s echo=%s args=%s key=%s\n' "$mode" "$echo" "$#" "${
     s.send(b"\x1bR");
     std::thread::sleep(Duration::from_millis(300));
     s.send(b"\x1b[200~GET /c4 HTTP/1.1\r\nHost: ext.test\r\n\r\n\x1b[201~");
-    s.wait_for("the pasted request", 0, |o| plain(o).contains("/c4"));
+    // The paste's target on the context line: the first-visit tour's box
+    // (under Cast since the recast-redesign action row) covers the request
+    // line and the tab list's row, so `/c4` itself may not be on screen.
+    s.wait_for("the pasted request", 0, |o| plain(o).contains("ext.test"));
     std::thread::sleep(Duration::from_millis(200));
 
     let mark = s.output().len();

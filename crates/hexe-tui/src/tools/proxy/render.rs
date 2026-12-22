@@ -27,9 +27,9 @@ use ratatui::Frame;
 
 use super::actions::{FilterToggle, HistoryAction, StatusClass};
 use super::columns::{self};
-use super::{Input, Proxy, View, HISTORY, PANES, REQUEST, RESPONSE, SLOT_ROWS};
+use super::{Input, Proxy, View, HISTORY, PANES, REQUEST, RESPONSE};
 use crate::action::Action;
-use crate::hit::{HitMap, HitTarget, LayoutNote};
+use crate::hit::HitMap;
 use crate::keymap::Context;
 use crate::shell::context_line::{
     Badge, BadgeKind, ContextLine, Count, Crumb, Field, FilterSlot, QuickChip,
@@ -94,26 +94,14 @@ fn lens_chip_label(f: &super::filter::HistoryFilter, c: FilterToggle) -> String 
     }
 }
 
-/// Columns from which the lens list says what its hide list hides.
-pub(super) const HIDE_NOTE_COLS: u16 = 120;
-
-/// Rows the list keeps above the hide note (below, the rows win).
-const HIDE_NOTE_MIN_ROWS: u16 = 8;
-
-/// The lens list's hide note (QA-2901): its text (`assets hides 1:
-/// images, media, CSS, fonts, source maps`, cut to the list), the row
-/// it takes (the last of `list`) and the rest for the list. `None` under
-/// [`HIDE_NOTE_COLS`] columns (`cols`: the frame's), in a short list, over
-/// the empty lines, and while the list hides nothing.
-pub(super) fn hide_note(
-    p: &Proxy,
-    empty: bool,
-    cols: u16,
-    list: Rect,
-) -> Option<(String, Rect, Rect)> {
+/// What the hide list hides (QA-2901: `assets hides 1: images, media,
+/// CSS, fonts, source maps`), unfitted; `None` while it hides nothing. The
+/// list's layout decides whether it has a row
+/// ([`crate::tools::traffic_view`]).
+pub(super) fn hide_text(p: &Proxy) -> Option<String> {
     let t = &p.table;
     let f = &t.filter;
-    if empty || cols < HIDE_NOTE_COLS || list.height < HIDE_NOTE_MIN_ROWS + 2 || !f.hides() {
+    if !f.hides() {
         return None;
     }
     // The count is the list's own only while nothing else narrows it.
@@ -123,21 +111,23 @@ pub(super) fn hide_note(
     };
     // Sized for the 62-cell list: the count leads, so a cut takes the
     // last class name, never the number.
-    let text = if hidden > 0 {
+    Some(if hidden > 0 {
         format!(" assets hides {hidden}: {}", f.hide_text())
     } else {
         format!(" assets hides {}", f.hide_text())
-    };
-    let row = Rect {
-        y: list.y + list.height - 1,
-        height: 1,
-        ..list
-    };
-    let rest = Rect {
-        height: list.height - 1,
-        ..list
-    };
-    Some((columns::fit(&text, list.width.saturating_sub(1)), row, rest))
+    })
+}
+
+/// QA-2901 (tests): the hide note of `p`'s list in `list`
+/// ([`crate::tools::traffic_view::hide_note`]).
+#[cfg(test)]
+pub(super) fn hide_note(
+    p: &Proxy,
+    empty: bool,
+    frame_cols: u16,
+    list: Rect,
+) -> Option<(String, Rect, Rect)> {
+    crate::tools::traffic_view::hide_note(hide_text(p), empty, frame_cols, list)
 }
 
 /// Traffic › `proxy`.
@@ -257,24 +247,6 @@ fn filter_input(p: &Proxy) -> Option<&super::filter::LineInput> {
     }
 }
 
-/// Draws the filter note (E9) at the top of `area` when there is one;
-/// the rest is the list's. Shared with Traffic › all.
-pub(crate) fn filter_note_row(
-    filter: &super::filter::HistoryFilter,
-    input: Option<&super::filter::LineInput>,
-    chain: &[Context],
-    area: Rect,
-    frame: &mut Frame,
-    hits: &mut HitMap,
-    cx: &RenderCx,
-) -> Rect {
-    let Some(note) = super::filter_note::note(filter, input) else {
-        return area;
-    };
-    let key = cx.labels.primary_compact(&Action::FocusNext, chain);
-    super::filter_note::draw(&note, area, frame, hits, cx.theme, key.as_deref())
-}
-
 /// Draws the sub-tab strip and the shown view.
 pub fn render(
     p: &Proxy,
@@ -288,14 +260,17 @@ pub fn render(
     // Lens (U2): the strip's row is the context line.
     match p.view {
         View::Intercept => {
-            super::intercept_render::render(&p.intercept, index, body, frame, hits, cx);
+            let m = super::intercept_render::model(&p.intercept, index, body, cx);
+            super::intercept_render::draw(&m, frame, hits, cx);
         }
         View::History => render_history_view(p, index, area, frame, hits, cx),
         View::WebSockets => super::websockets::render(&p.ws, index, body, frame, hits, cx),
     }
 }
 
-/// Draws the history view's three panes.
+/// Draws the history view (U4, ST5): the list over the whole body, the
+/// peek under it when open, or an opened exchange's request │ response,
+/// all from the Traffic tree ([`crate::tools::traffic_view`]).
 fn render_history_view(
     p: &Proxy,
     index: TabId,
@@ -304,129 +279,49 @@ fn render_history_view(
     hits: &mut HitMap,
     cx: &RenderCx,
 ) {
-    render_history_lens(p, index, area, frame, hits, cx);
-}
-
-/// The lens history view (U4): the list over the whole body, the peek under
-/// it when open, or an opened exchange's request │ response.
-fn render_history_lens(
-    p: &Proxy,
-    index: TabId,
-    area: Rect,
-    frame: &mut Frame,
-    hits: &mut HitMap,
-    cx: &RenderCx,
-) {
     let (_, body) = Proxy::split(area);
-    hits.note(index, super::SLOT_BODY, LayoutNote::Area(body));
-    let r = p.lens_rects_at(area, cx.level);
-    for (pane, rect) in [
-        (HISTORY, r.list),
-        (REQUEST, r.request),
-        (RESPONSE, r.response),
-    ] {
-        if rect.area() > 0 {
-            hits.push(rect, HitTarget::Pane { tool: index, pane });
-        }
-    }
-    let gutters = crate::tools::peek::lens_gutters(&r, area);
-    crate::tools::note_gutters(hits, index, area, &gutters);
-    crate::tools::peek::note_columns(hits, index, &r, area, p.traffic.exchange);
-    // E3: the layout's tree (rule 10) and its nodes in the layout map.
-    let tree = crate::tools::traffic_layout::build(
-        &p.traffic,
-        &r,
-        &crate::tools::traffic_layout::TreeCx {
-            view: "proxy",
-            context: crate::keymap::Context::Proxy,
-            list_focused: focused(p, HISTORY, cx),
-            exchange_focused: focused(p, REQUEST, cx) || focused(p, RESPONSE, cx),
-        },
-    );
-    crate::tools::traffic_layout::place(hits, &tree.ids, &r, &gutters);
-    if r.list.area() > 0 {
-        render_history(p, index, r.list, frame, hits, cx);
-    }
-    if let Some(lower) = r.below.filter(|_| !p.traffic.exchange) {
-        // E3: the pair under the list, request │ response (stacked when
-        // narrow), focusable like the exchange column.
-        hits.note(index, super::SLOT_PREVIEW, LayoutNote::Area(lower));
-        render_message(p, index, REQUEST, r.request, frame, hits, cx);
-        render_message(p, index, RESPONSE, r.response, frame, hits, cx);
-        crate::shell::draw_separator(frame.buffer_mut(), r.request, r.response, cx.theme);
-        return;
-    }
-    if p.traffic.exchange {
-        render_message(p, index, REQUEST, r.request, frame, hits, cx);
-        render_message(p, index, RESPONSE, r.response, frame, hits, cx);
-        crate::shell::draw_separator(frame.buffer_mut(), r.request, r.response, cx.theme);
-        return;
-    }
-    if let Some(col) = r.column {
-        // U5: the exchange column, request above response (L4); its `│`
-        // runs from the context line's row down (L2).
-        hits.note(index, super::SLOT_PREVIEW, LayoutNote::Area(col));
-        render_message(p, index, REQUEST, r.request, frame, hits, cx);
-        render_message(p, index, RESPONSE, r.response, frame, hits, cx);
-        let full = Rect {
-            y: area.y,
-            height: body.bottom().saturating_sub(area.y),
-            ..r.list
-        };
-        let right = Rect {
-            y: area.y,
-            height: full.height,
-            ..col
-        };
-        crate::shell::draw_separator(frame.buffer_mut(), full, right, cx.theme);
-        return;
-    }
-    if let Some(rect) = r.peek {
-        render_peek(p, index, rect, frame, hits, cx);
-    }
+    let rects = p.lens_rects_at(area, cx.level);
+    let src = p.traffic_src(index);
+    let list = list_look(p, cx);
+    let m =
+        crate::tools::traffic_view::model(&src, list, area, body, rects, frame.area().width, cx);
+    crate::tools::traffic_view::draw(&m, frame, hits, cx);
 }
 
-/// The peek (U4): the loaded exchange (the previous row's until the new
-/// one arrives), or what is happening instead.
-fn render_peek(
-    p: &Proxy,
-    index: TabId,
-    rect: Rect,
-    frame: &mut Frame,
-    hits: &mut HitMap,
-    cx: &RenderCx,
-) {
-    let subject = p.loaded.as_ref().map(|l| crate::tools::peek::Subject {
-        summary: &l.record.summary,
-        request: &l.request,
-        response: l.response.as_ref(),
-        now: cx.now,
+/// The list's texts for this frame: the onboarding lines while nothing is
+/// recorded, the body's lines instead of rows, the filter note and what
+/// the hide list hides.
+fn list_look(p: &Proxy, cx: &RenderCx) -> crate::tools::traffic_view::ListLook {
+    let chain = p.pane_chain(HISTORY);
+    let t = &p.table;
+    // Nothing recorded yet (or no engine): the onboarding empty state.
+    // The hide list alone (on by default, B8) hides nothing of nothing.
+    let onboarding = (p.history_empty() && p.input.is_none()).then(|| {
+        let mut lines: Vec<Filled> = match cx.values.proxy_down {
+            // CQ-3: a stopped proxy owns no address to point a browser at
+            // (another program, or another hexe, may hold that port).
+            Some(why) => super::stopped_lines(why, cx.values.listener),
+            None => PANES[HISTORY]
+                .empty
+                .iter()
+                .map(|l| fill_marked(l, &chain, &cx.labels, &cx.values))
+                .collect::<Vec<Filled>>(),
+        };
+        // Proxy history is proxy-only (G3): say where the other tools'
+        // requests went (docs/ux/logger.md §10 #10).
+        if t.only_outside_base() {
+            lines.push("Recast and Ritual requests are in Logger".into());
+        }
+        lines
     });
-    let selected = p.table.selected_id();
-    let empty: Vec<String> = match selected {
-        None => vec!["No request selected".to_owned()],
-        Some(id) if p.load_error.as_ref().is_some_and(|(e, _)| *e == id) => vec![
-            format!("Cannot show {id}"),
-            columns::clean(p.load_error.as_ref().map_or("", |(_, e)| e.as_str())),
-        ],
-        Some(id) => vec![format!("Loading {id}…")],
-    };
-    let drawn = crate::tools::peek::render(
-        &p.traffic.peek,
-        subject,
-        &empty,
-        &p.traffic.fold,
-        index,
-        rect,
-        frame,
-        hits,
-        cx.theme,
-    );
-    if let Some(v) = drawn.request {
-        hits.note(index, REQUEST, LayoutNote::Editor(v));
-    }
-    if let Some(v) = drawn.response {
-        hits.note(index, RESPONSE, LayoutNote::Editor(v));
+    let filter_note = super::filter_note::note(&t.filter, filter_input(p))
+        .map(|n| (n, cx.labels.primary_compact(&Action::FocusNext, &chain)));
+    crate::tools::traffic_view::ListLook {
+        onboarding,
+        empty: body_empty_lines(p, cx, &chain),
+        filter_note,
+        hide: hide_text(p),
+        pane_empty: [PANES[REQUEST].empty, PANES[RESPONSE].empty],
     }
 }
 
@@ -479,82 +374,6 @@ pub(crate) fn padded(rect: Rect, _theme: &Theme) -> Rect {
         x: rect.x.saturating_add(1),
         width: rect.width.saturating_sub(1),
         ..rect
-    }
-}
-
-fn render_history(
-    p: &Proxy,
-    index: TabId,
-    rect: Rect,
-    frame: &mut Frame,
-    hits: &mut HitMap,
-    cx: &RenderCx,
-) {
-    let theme = cx.theme;
-    // Lens (U2, shell.md L7): the list has no rule; the context line is its
-    // header (title, count, filter, chips and the `N new` badge), and its
-    // focus cue is the selected row (L6).
-    let inner = {
-        frame.render_widget(ratatui::widgets::Block::default().style(theme.base()), rect);
-        rect
-    };
-    let chain = p.pane_chain(HISTORY);
-    let t = &p.table;
-
-    // Nothing recorded yet (or no engine): the onboarding empty state.
-    // The hide list alone (on by default, B8) hides nothing of nothing.
-    let empty_history = p.history_empty();
-    if empty_history && p.input.is_none() {
-        let mut lines: Vec<Filled> = match cx.values.proxy_down {
-            // CQ-3: a stopped proxy owns no address to point a browser at
-            // (another program, or another hexe, may hold that port).
-            Some(why) => super::stopped_lines(why, cx.values.listener),
-            None => PANES[HISTORY]
-                .empty
-                .iter()
-                .map(|l| fill_marked(l, &chain, &cx.labels, &cx.values))
-                .collect::<Vec<Filled>>(),
-        };
-        // Proxy history is proxy-only (G3): say where the other tools'
-        // requests went (docs/ux/logger.md §10 #10).
-        if t.only_outside_base() {
-            lines.push("Recast and Ritual requests are in Logger".into());
-        }
-        empty_state(&lines, inner, frame, theme);
-        return;
-    }
-
-    // U3: the path-first Traffic list (no padding: the marker is the
-    // first cell, as in the brief's mocks).
-    let empty = body_empty_lines(p, cx, &chain);
-    // E9: an error, completions or a hint under the filter line.
-    let inner = filter_note_row(&t.filter, filter_input(p), &chain, inner, frame, hits, cx);
-    // QA-2901: what `assets` hides, in words. The chip is one word and
-    // the list's context line (62 cells beside the exchange) is full,
-    // so from 120 columns the note has the list's last row: muted,
-    // while the list is on, never over the empty lines.
-    let inner = match hide_note(p, empty.is_some(), frame.area().width, inner) {
-        Some((text, row, rest)) => {
-            frame.render_widget(Paragraph::new(Line::styled(text, theme.muted())), row);
-            rest
-        }
-        None => inner,
-    };
-    let body = super::lens_list::render(
-        &super::lens_list::PROXY_SET,
-        &p.lens,
-        &p.hidden,
-        t,
-        (index, HISTORY),
-        focused(p, HISTORY, cx),
-        empty,
-        inner,
-        frame,
-        hits,
-        theme,
-    );
-    if let Some(body) = body {
-        hits.note(index, SLOT_ROWS, LayoutNote::Area(body));
     }
 }
 
@@ -654,16 +473,4 @@ pub(crate) fn truncation_caveat(len: usize) -> Option<String> {
             columns::size(len as u64)
         )
     })
-}
-
-fn render_message(
-    p: &Proxy,
-    index: TabId,
-    pane: usize,
-    rect: Rect,
-    frame: &mut Frame,
-    hits: &mut HitMap,
-    cx: &RenderCx,
-) {
-    super::lens_render::render_message(p, index, pane, rect, frame, hits, cx);
 }

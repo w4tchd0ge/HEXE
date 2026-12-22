@@ -62,6 +62,13 @@ color = "auto"
 # The previous title is saved on start and restored on exit (xterm title
 # stack); terminals without one ignore it.
 set_title = true
+# Eye candy: short fades and sweeps over the frame (a new Traffic row, an
+# Oracle hit, a held request, a toast, a focus or lens change). Visual
+# only, at most 400 ms each. Off by default.
+eyecandy = false
+# Reduced motion: keeps eye candy off (so does NO_MOTION, HEXE_NO_MOTION or
+# REDUCED_MOTION set to a non-empty value).
+reduced_motion = false
 # Which glyphs the lens shell draws for the Traffic list's size bars and
 # minimap and the peek's dashed rule:
 #   "auto"     plain on the Linux console (TERM=linux) or when the locale
@@ -96,6 +103,12 @@ dim_unfocused = true
 # A small icon before the common rows of context menus (copy, paste, send,
 # save, delete, filter, open, scope, run). ASCII with glyphs = "plain".
 menu_icons = true
+# The live tree watch: HEXE listens on a local Unix socket
+# ($XDG_RUNTIME_DIR/hexe/tree-<pid>.sock, yours only) and `hexe ui
+# snapshot|watch|focus` prints what is on screen as the semantic tree, and
+# what you do. Read-only: nothing on it can act. It shows whatever the screen
+# shows, captured traffic too (`hexe ui … --redact` hides a target's text).
+tree_watch = false
 # The terminal hexe runs in (the first start's "Your terminal" step, or the
 # palette's "Choose your terminal"). It sets defaults and hints only: which
 # of an action's keys is shown first, and what "auto" means for color,
@@ -183,6 +196,11 @@ intercept_on_start = false
 # any certificate from the servers you test, which hides man-in-the-middle
 # attacks on you. Set it to true to verify against the public roots.
 upstream_tls_verify = false
+# Forwarding a held message you edited rewrites its Content-Length to the
+# edited body's length in bytes. Only when it has one (none is added); never
+# with Transfer-Encoding or on HEAD/1xx/204/304 responses; unedited messages
+# are never changed. false sends edits exactly as typed. Applies at once.
+intercept_update_content_length = true
 # What Proxy history (Traffic › proxy) hides when it opens: responses that
 # are rarely worth reading. The `assets` chip in the filter line turns the
 # list off and on for the session, and the count reads "N of M" while rows
@@ -228,12 +246,17 @@ level = "info"
 # callbacks are collected from a server. Off by default.
 #   "none"        Oracle off
 #   "interactsh"  an interactsh server (public or self-hosted) at server_url
+#   "hexe-oracle" your own hexe-oracle server, its API at server_url
 # Privacy: the server operator sees every interaction with your payloads,
 # including the IP addresses of the systems you test. Self-host for
 # sensitive work. Applied at startup.
 backend = "none"
 # server_url = "https://oast.example"    # required for interactsh; no default
 # token = "..."                           # for token-protected servers
+# hexe-oracle only: the server's `domain`, when its API is reached under
+# another name or port (server_url = "https://api.example:8443"). A DNS name
+# alone: no scheme, path or port. Unset: payloads use server_url's host.
+# payload_domain = "oast.example.com"
 # Seconds between polls; failures back off up to 60 s. Range 1..=3600.
 poll_interval_secs = 5
 # Skip TLS certificate checks, only for a self-hosted server with a
@@ -370,6 +393,14 @@ block_out_of_scope = false
 # the tutorial remembers (chapters, leads, tips, tours, practice) lives in
 # the machine-local state directory's tutorial.toml, never here.
 # mode = "tips"
+
+[a11y]
+# Publish HEXE's window to local assistive technology (screen readers)
+# through AT-SPI (Linux). Needs a build with the `a11y` cargo feature; a
+# build without it says so once. Nothing contacts D-Bus while this is off.
+# Text a target wrote is escaped and marked; only navigation can be run
+# from outside (the same allowlist as the Apprentice's `ui_act`).
+# enabled = false
 
 [launch]
 # `hexe launch` opens HEXE in its own terminal window with a HEXE-owned

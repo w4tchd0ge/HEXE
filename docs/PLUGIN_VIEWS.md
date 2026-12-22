@@ -77,8 +77,35 @@ shown and each time the plugin says it changed.
 | `Text` | read-only lines | wrapped at words; scrolls |
 | `KeyValue` | label and value pairs | values wrap; scrolls; an empty value shows `–` |
 
+| `Rows` (API 1.9) | a list (no columns) or a table (columns) whose rows each carry **your key**, optionally the **entity** the row stands for, and the **row actions** it offers | as a list or a table; the selection stays on its key when a new model moves the row; events name the row by key |
+
 A pane kind hexe does not know is drawn as `Unsupported widget · needs a newer
 hexe` in that pane only. The rest of the view works.
+
+**Use `Rows` for new plugins.** The v1 kinds keep working unchanged; a `Rows`
+pane adds identity:
+
+- **Key**: your id for the row, unique in the pane, 1 to 64 bytes of text
+  without control characters. A missing, bad or repeated key does not hide
+  the row: hexe shows it, never tells you about it (no event names it, no
+  action runs on it) and says so under the pane (`! 2 rows without a usable
+  key`).
+- **Entity**: an entity ref (`host:a.example`, `service:a.example:443`,
+  `endpoint:GET https://a.example/login`, `request:42`, `finding:…`,
+  `param:id`, `entity:<durable key>`), at most 256 bytes. Any ref that parses
+  is allowed. hexe gives the row its own **pivot** (the context menu's first
+  section, `.`), titled with hexe's name for the entity it resolves to; you
+  get no event and no data back from a pivot. A ref that does not parse is
+  dropped and counted (`! 1 bad link`).
+- **Row actions**: ids of the view's own actions (at most 8 per row). Running
+  one on a row sends `RowInvoke { pane, key, action }`. An id the model does
+  not declare, a repeat or a ninth is dropped and counted (`! 1 unknown row
+  action`). A disabled view action is disabled on the row too, with its
+  reason. Row actions are in the row's context menu (first, under `◇ <plugin>
+  · row`) and in the palette (`… on the row`); your suggested keys still run
+  the view-level action.
+- **Empty**: an optional line shown under hexe's `Nothing to show` when the
+  pane has no rows.
 
 Every pane model may carry a `title` that replaces the declared one.
 
@@ -132,6 +159,9 @@ never silent: the pane says what was cut.
 | actions | 32 | the actions menu ends in `! first 32 actions shown` |
 | an action id | `[a-z0-9_]`, 1 to 32 | an action with another id is dropped |
 | an action label, a disabled reason | 64 characters | cut |
+| a `Rows` row key | 1 to 64 bytes, no control characters, unique | the row is shown but not keyed: `! N rows without a usable key` |
+| a `Rows` entity ref | 256 bytes, must parse | dropped: `! N bad links` |
+| `Rows` row actions | 8 per row, each a declared action id | dropped: `! N unknown row actions` |
 
 Cuts land on character boundaries. A model over a limit is never refused as a
 whole and never makes hexe fail.
@@ -148,6 +178,13 @@ hexe tells the plugin what the user did:
 | `Activate { pane, row }` | Enter or a double click on a row | yes |
 | `Invoke { action }` | an action was run (button, key, menu, palette) | yes |
 | `Input { pane, text }` | declared for later; no widget sends it yet | yes |
+| `RowSelect { pane, key }` | the selection moved in a `Rows` pane (API 1.9) | no |
+| `RowActivate { pane, key }` | Enter or a double click on a `Rows` row | yes |
+| `RowInvoke { pane, key, action }` | a row action was run on a `Rows` row | yes |
+
+A `Rows` pane gets only the `Row*` events (never `Select` or `Activate` by
+index); a v1 pane never gets a `Row*` event, so no older plugin sees an event
+it does not know. A pivot from a row's entity is hexe's and sends nothing.
 
 The answer may carry a new model and, where the table says yes, effects.
 Effects in the answer to `Opened`, `Closed` or `Select` are removed. Showing a
@@ -155,7 +192,7 @@ tab or moving the selection therefore never opens a tab, posts a notice or
 records anything.
 
 Events queue per plugin, at most 16. While the queue is full a newer `Select`
-replaces the waiting one. An `Activate` or `Invoke` that does not fit is
+(or `RowSelect`) replaces the waiting one. An `Activate` or `Invoke` that does not fit is
 refused and the user is told (`◇ <plugin>: busy · not run, try again`).
 
 ### Saying the model changed
@@ -294,8 +331,10 @@ and there is no file, network or process access.
 
 ## Versions
 
-- `API_VERSION` (`1.1`) is the plugin boundary's version. A plugin built for
-  another major version is refused at load.
+- `API_VERSION` (`1.9`) is the plugin boundary's version. A plugin built for
+  another major version, or a newer minor, is refused at load. **1.9** added
+  the `Rows` pane and the `Row*` events (Rhai: `kind: "rows"`, `row_select`,
+  `row_activate`, `row_invoke`); a bare `.rhai` script may use them too.
 - `VIEW_API_VERSION` (`1`) is the version of the view types in this guide. It
   is bumped when a type changes shape. New widget kinds, events and effects
   are added to open (`#[non_exhaustive]`) enums without a bump, so match them
@@ -427,7 +466,7 @@ code.
 ```text
 view      #{ id, title, panes: [ #{ title, kind } ], split: #{ axis, shares },
              lens, keys: [ #{ key, action } ] }
-kind      "list" | "table" | "text" | "key_value"
+kind      "list" | "table" | "text" | "key_value" | "rows"
 axis      "cols" | "rows"
 
 model     #{ panes: [ pane ], actions: [ #{ id, label, enabled, reason } ], status: line }
@@ -435,10 +474,13 @@ pane      #{ kind: "list",      title, rows:  [ line ] }
           #{ kind: "table",     title, columns: [ "Header" | #{ header, align } ], rows: [ [ line ] ] }
           #{ kind: "text",      title, lines: [ line ] }
           #{ kind: "key_value", title, pairs: [ [ label, line ] | #{ label, value } ] }
+          #{ kind: "rows",      title, columns: [ "Header" | #{ header, align } ], empty: line,
+             rows: [ #{ key, cells: [ line ] | line: line, entity: "host:a.example", actions: [ "id" ] } ] }
 line      "text" | 42 | #{ text, role } | [ "text" | #{ text, role } ]
 
-ev        #{ kind, pane, row, action, text }
+ev        #{ kind, pane, row, action, text, key }
           kind: "opened" | "closed" | "select" | "activate" | "invoke" | "input"
+                | "row_select" | "row_activate" | "row_invoke"   (a "rows" pane: `key`, and `action` for row_invoke)
 response  #{ model: <a model map>, effects: [ effect ] }
 effect    #{ effect: "notify", text }
           #{ effect: "recast", request, host, port, tls }

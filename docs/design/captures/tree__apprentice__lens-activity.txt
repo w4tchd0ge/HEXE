@@ -1,0 +1,5 @@
+Window "HEXE" #root
+  Lens(apprentice) "Apprentice" = "activity" ctx=apprentice #apprentice
+    Region "Activity" = "your pentest data never leaves this box" [focusable] ctx=list #list
+      List "Rows" [focusable, focused] ctx=apprentice_inbox count=0@0 #rows
+        TextInput "Filter" = "" [focusable] #filter

@@ -6,7 +6,7 @@
 // The pure parts (back-off, bridge.json, reasons, the status line) are exported for
 // `node --test`; the Bridge class takes the browser's pieces as arguments.
 
-import { VERSION, KEY_LEN, bytesToHex, clientMac, hexToBytes, parseIncoming, randomNonce, request, verifyServer } from "../protocol.js";
+import { MAX_FRAME, VERSION, KEY_LEN, bytesToHex, clientMac, hexToBytes, parseIncoming, randomNonce, request, verifyServer } from "../protocol.js";
 
 export const BRIDGE_FILE = "bridge.json";
 export const KEEPALIVE_MS = 20_000;
@@ -22,6 +22,11 @@ export const CLOSE_HEXGLASS = 4000;
 export const CLOSE_UNAUTHORIZED = 4003;
 /** Close code for no common protocol version. */
 export const CLOSE_UNSUPPORTED_VERSION = 4001;
+
+/** A string's UTF-8 length in bytes (what the WebSocket sends). */
+export function utf8Length(s) {
+  return new TextEncoder().encode(s).length;
+}
 
 /** The wait before retry number `attempt` (0-based): 1 s doubling, capped at 30 s. */
 export function backoffMs(attempt) {
@@ -275,10 +280,19 @@ export class Bridge {
     const ws = this.socket;
     if (!ws || !this.state.connected) return Promise.reject(Object.assign(new Error("not connected"), { code: "not_connected" }));
     const id = this.nextId++;
+    let frame;
+    try {
+      frame = request(id, type, body);
+    } catch (e) {
+      return Promise.reject(Object.assign(new Error(String((e && e.message) || e)), { code: "error" }));
+    }
+    // Over HEXE's cap the frame would close the connection and the caller would wait
+    // for nothing: refused here at once, with the reason (BX6 review).
+    if (utf8Length(frame) > MAX_FRAME) return Promise.reject(Object.assign(new Error("over HEXE's 1 MiB frame cap"), { code: "too_large" }));
     return new Promise((resolve, reject) => {
       const timer = this.deps.setTimeout(() => { this.pending.delete(id); reject(Object.assign(new Error("HEXE did not answer"), { code: "timeout" })); }, ANSWER_MS);
       this.pending.set(id, { resolve, reject, timer });
-      ws.send(request(id, type, body));
+      ws.send(frame);
     });
   }
 

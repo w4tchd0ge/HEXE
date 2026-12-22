@@ -2,21 +2,21 @@
 source: crates/hexe-tui/src/tools/recast/group_tests.rs
 expression: menu
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                            
- ◆               │ Recast ▾ 1 GET /login  2 GET /account  3 GET /search  4 GET /api/v1/cart  to http://127.0.0.1:9000                                           
-                 │ [ Cast ]  [ Cast group ]  group login flow · 3 of 3 · sequence, one connection ▾  [ GET ▾ ]         [ Group… ]  [ Cast Settings ]  [ + New ] 
-  Traffic      – │─ Request · 72 B ──────────────────────────────────── brief  raw  hex ─│─ Response ───────────────────────────────────────────────────────────
+ intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
+ ◆               │ Recast ▾ 1 GET /login  2 GET /account  3 GET /search  4 GET /api/v1/cart  http 127.0.0.1:9000                                                
+                 │   ▶ Cast ^Space       [ Cast group ]  group login flow · 3 of 3 ▾  GET ▾  redirects off  → Ritual     Group…  Cast Settings  + New  Tab list 
+  Traffic      – │─ Request ─────────────────────────────────────────── brief  raw  hex ─│─ Response ───────────────────────────────────────────────────────────
   Held         0 │  1 GET /search?q=%3Cscript%3E&sort=price HTTP/1.1                     │                                                                      
   Map          0 │  2 Host: 127.0.0.1:9000                                               │                                                                      
   Findings     – │  3                                                                    │                                                                      
   Signals      0 │  4                                                                    │                                                                      
   Jobs         0 │                                                                       │                                                                      
                  │                                                                       │                                                                      
-                 │                                  ┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                     
-  Bench          │                                  ┃  Lenses                     Tools and pages         ┃                                                     
-▸ Recast       4 │                                  ┃▸ Traffic              –     Recast                  ┃                                                     
-  Ritual       0 │                                  ┃  Held                 0     Ritual                  ┃                                                     
-  Scanner      0 │                                  ┃  Map                  0     Transmuter              ┃                                                     
+  Bench          │                                  ┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                     
+▸ Recast       4 │                                  ┃  Lenses                     Tools and pages         ┃                                                     
+  Ritual       0 │                                  ┃▸ Traffic              –     Recast                  ┃                                                     
+  Scanner      0 │                                  ┃  Held                 0     Ritual                  ┃                                                     
+                 │                                  ┃  Map                  0     Transmuter              ┃                                                     
                  │                                  ┃  Findings             –     Scry                    ┃                                                     
                  │                                  ┃  Signals              0     v HEXE's browser        ┃                                                     
                  │                                  ┃  Jobs                 0     Dashboard               ┃                                                     
@@ -38,12 +38,12 @@ expression: menu
                  │                                                                       │                                                                      
                  │                                                                       │                                                                      
                  │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
+                 │                                                                       │                                                                      
   Apprentice   0 │                                                                       │                                                                      
-  ○ off          │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-  Proxy          │                                                                       │                                                                      
-  ○ 127.0.0.1    │                                                                       │                                                                      
-    :8080        │                                                                       │                                                                      
-  Intercept off  │                                                                       │                                                                      
+  ○ off          │ 72 B │ / find                                                         │                                                                      
  Recast › Go to │ Intercept off                                                                                                letter go · Enter go · Esc close

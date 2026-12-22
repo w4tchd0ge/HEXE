@@ -8,6 +8,7 @@ pub mod cookies;
 pub mod cors;
 pub mod disclosure;
 pub mod headers;
+pub mod mixed;
 pub mod secrets;
 
 use crate::passive::PassiveFixture;
@@ -16,6 +17,7 @@ use crate::passive::PassiveFixture;
 pub fn all() -> Vec<PassiveFixture> {
     let mut v = Vec::new();
     v.extend(headers::all());
+    v.extend(mixed::all());
     v.extend(cookies::all());
     v.extend(cors::all());
     v.extend(disclosure::all());

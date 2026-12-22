@@ -1751,3 +1751,173 @@ async fn h2_rapid_reset_cannot_pile_up_stream_tasks() {
     assert!(peak <= 128, "{peak} stream handlers in flight at once");
     proxy.shutdown().await;
 }
+
+// ---- match and replace (MR review, user 2026-12-15) ------------------------------------
+
+/// A rewriter of the rules in `toml` (the user's file).
+fn rules(toml: &str) -> hexe_core::proxy::RewriterSlot {
+    use hexe_core::hooks::{rules::ProxyRules, HookFile, HookSet, SharedHooks};
+    let hooks = SharedHooks::new(HookSet {
+        global: HookFile::from_toml(toml).unwrap(),
+        ..HookSet::default()
+    });
+    hexe_core::proxy::RewriterSlot(Some(Arc::new(ProxyRules::new(hooks, None))))
+}
+
+const FRAMING_RULES: &str = r#"
+[[hook]]
+id = "no-te"
+on = "pre-send"
+tools = ["proxy"]
+remove_header = "Transfer-Encoding"
+
+[[hook]]
+id = "cl"
+on = "pre-send"
+tools = ["proxy"]
+set_header = { name = "Content-Length", value = "4" }
+
+[[hook]]
+id = "tag"
+on = "pre-send"
+tools = ["proxy"]
+set_header = { name = "X-Tag", value = "1" }
+"#;
+
+/// Review finding 2: a chunked upload past the in-memory limit is relayed
+/// with the client's framing, so the rules that would drop
+/// `Transfer-Encoding` or add a `Content-Length` are skipped for it; a
+/// plain header rule still applies, and the next request on the same
+/// connections reaches the origin whole (no desync).
+#[tokio::test]
+async fn a_streamed_chunked_upload_keeps_its_framing_under_header_rules() {
+    let pki = pki();
+    let origin = spawn_origin(None, echo()).await;
+    let (proxy, mut rx) = start_proxy(&pki, Arc::new(PassThrough), |c| {
+        c.max_body = 1000;
+        c.rewriter = rules(FRAMING_RULES);
+    })
+    .await;
+    let mut c = connect(proxy.local_addr()).await;
+    let chunk = "x".repeat(4000);
+    let port = origin.addr.port();
+    let up = format!(
+        "POST http://127.0.0.1:{port}/up HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n\
+         Transfer-Encoding: chunked\r\n\r\n{:x}\r\n{chunk}\r\n0\r\n\r\n",
+        chunk.len()
+    );
+    c.write_all(up.as_bytes()).await.unwrap();
+    let resp = read_response(&mut c, b"POST").await;
+    assert_eq!(resp.status_code(), Some(200));
+    let x = next_exchange(&mut rx).await;
+    assert!(x.request_truncated, "the body was streamed");
+    assert_eq!(x.rewritten_by, ["tag"]);
+    // A second request on the same client connection (buffered: the
+    // rules run on it; its length is already the `4` the rule sets).
+    let next = format!(
+        "POST http://127.0.0.1:{port}/next HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n\
+         Content-Length: 4\r\n\r\nabcd"
+    );
+    c.write_all(next.as_bytes()).await.unwrap();
+    let resp = read_response(&mut c, b"POST").await;
+    assert_eq!(resp.status_code(), Some(200));
+    let seen = origin.seen();
+    assert_eq!(
+        seen.len(),
+        2,
+        "{:?}",
+        seen.iter()
+            .map(|s| String::from_utf8_lossy(&s[..s.len().min(120)]).into_owned())
+            .collect::<Vec<_>>()
+    );
+    let first = String::from_utf8_lossy(&seen[0]).into_owned();
+    assert!(
+        first.contains("Transfer-Encoding: chunked\r\n"),
+        "{first:.200}"
+    );
+    assert!(!first.contains("Content-Length"), "{first:.200}");
+    assert!(first.contains("X-Tag: 1\r\n"), "{first:.200}");
+    assert!(first.ends_with(&format!("{chunk}\r\n0\r\n\r\n")));
+    let second = String::from_utf8_lossy(&seen[1]).into_owned();
+    assert!(second.starts_with("POST /next HTTP/1.1\r\n"), "{second}");
+    assert!(second.ends_with("\r\n\r\nabcd"), "{second}");
+}
+
+/// The rules act on an HTTP/2 client's request in its HTTP/1 form and the
+/// origin gets the rewrite (header and body, length fixed).
+#[tokio::test]
+async fn a_rule_rewrites_an_http2_request() {
+    let pki = pki();
+    let origin = spawn_origin(Some(origin_tls(&pki, &[ALPN_HTTP11])), echo()).await;
+    let (proxy, mut rx) = start_proxy(&pki, Arc::new(PassThrough), |c| {
+        c.rewriter = rules(
+            r#"
+[[hook]]
+id = "hdr"
+on = "pre-send"
+tools = ["proxy"]
+set_header = { name = "x-test", value = "rewritten" }
+
+[[hook]]
+id = "body"
+on = "pre-send"
+tools = ["proxy"]
+replace = { in = "body", pattern = "payload", with = "PAYLOAD!", literal = true }
+"#,
+        );
+    })
+    .await;
+    let (parts, body) = h2_get_via_proxy(&pki, proxy.local_addr(), origin.addr.port(), "/r").await;
+    assert_eq!(parts.status, 200);
+    let echoed = String::from_utf8_lossy(&body).into_owned();
+    assert!(echoed.contains("x-test: rewritten\r\n"), "{echoed}");
+    assert!(echoed.contains("content-length: 8\r\n"), "{echoed}");
+    assert!(echoed.ends_with("\r\n\r\nPAYLOAD!"), "{echoed}");
+    let x = next_exchange(&mut rx).await;
+    assert_eq!(x.client_protocol, Protocol::Http2);
+    assert_eq!(x.rewritten_by, ["hdr", "body"]);
+    assert_eq!(
+        x.request_original.map(|m| m.body().to_vec()),
+        Some(b"payload".to_vec())
+    );
+}
+
+/// After an upgrade the bytes are a tunnel: a rule matching them never
+/// touches the WebSocket frames.
+#[tokio::test]
+async fn rules_never_touch_websocket_frames() {
+    let pki = pki();
+    let origin = spawn_origin(
+        None,
+        fixed(b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n"),
+    )
+    .await;
+    let (proxy, mut rx) = start_proxy(&pki, Arc::new(PassThrough), |c| {
+        c.rewriter = rules(
+            r#"
+[[hook]]
+id = "hello"
+on = "pre-send"
+tools = ["proxy"]
+replace = { in = "request", pattern = "hello", with = "HELLO", literal = true }
+"#,
+        );
+    })
+    .await;
+    let mut c = connect(proxy.local_addr()).await;
+    let req = format!(
+        "GET http://127.0.0.1:{}/ws HTTP/1.1\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n",
+        origin.addr.port()
+    );
+    c.write_all(req.as_bytes()).await.unwrap();
+    let head = h1::read_head(&mut c, 1 << 16, false).await.unwrap();
+    assert!(head.starts_with(b"HTTP/1.1 101"));
+    let x = next_exchange(&mut rx).await;
+    assert_eq!(x.outcome, ExchangeOutcome::Upgraded);
+    assert!(x.rewritten_by.is_empty());
+    c.write_all(b"\x81\x05hello").await.unwrap();
+    while c.buffer().len() < 7 {
+        assert!(c.fill().await.unwrap() > 0);
+    }
+    assert_eq!(c.buffer(), b"\x81\x05hello");
+}

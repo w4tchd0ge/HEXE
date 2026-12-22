@@ -1,5 +1,7 @@
-//! Drawing the Canary tool (menu-layout §6.1). Pure: reads the tool, writes
-//! the frame and records hit regions (token rows, form chips, hit rows, panes).
+//! Drawing the Canary tool (menu-layout §6.1) from its semantic tree (ST5,
+//! [`super::tree`]). Pure: builds the frame's tree, draws every pane from
+//! its nodes and places each click region (token rows, form chips, hit
+//! rows, panes, the dialog's buttons) as its node.
 
 use ratatui::layout::{Constraint, Rect};
 use ratatui::style::{Modifier, Style};
@@ -8,15 +10,19 @@ use ratatui::widgets::Paragraph;
 use ratatui::Frame;
 
 use hexe_core::canary::CanaryHit;
-use hexe_core::findings::Side;
+use hexe_core::tree::{Count, NodeKey, NodeSpec, NodeState, Role, TreeText};
 
-use super::{Canary, CanaryCmd, DETAIL, FORMS, HITS, LIST};
-use crate::action::Action;
+use super::tree::{Ids, Windows};
+use super::{Canary, DETAIL, FORMS, HITS, LIST};
 use crate::hit::{HitMap, HitTarget, LayoutNote};
 use crate::theme::Theme;
 use crate::tools::layout::{LayoutTree, LegacyForm, Node, SplitNode};
+use crate::tools::lens_tree::Nodes;
 use crate::tools::tab::TabId;
 use crate::tools::{pane_block, Orientation, RenderCx, ToolView};
+use crate::tree::Node as TreeNode;
+use crate::ui::roles::message;
+use crate::ui::roles::Part;
 
 /// Width of the token list column when side by side.
 const LIST_WIDTH: u16 = 30;
@@ -30,7 +36,7 @@ pub(super) const SLOT_DETAIL: usize = 2;
 
 /// The first of `len` rows drawn in `rows` rows from the tool's `top`:
 /// clamped so the window never runs past the last row.
-fn window_top(top: usize, len: usize, rows: u16) -> usize {
+pub(super) fn window_top(top: usize, len: usize, rows: u16) -> usize {
     top.min(len.saturating_sub(usize::from(rows)))
 }
 
@@ -51,8 +57,11 @@ fn scroll_cue(top: usize, len: usize, rows: u16, rect: Rect, frame: &mut Frame, 
         short.push(format!("↓{more}"));
     }
     let full = full.join(" · ");
-    // The border keeps a few cells at each end and the title.
-    let room = usize::from(rect.width).saturating_sub(8);
+    // QA-2463: the room the rule actually gives as the buffer stands (the
+    // title and any badge already drawn on it), not a guess from the pane's
+    // width — the guess chose the full cue where the rule then cut it
+    // mid-word (`↑ 1 a…`).
+    let room = usize::from(crate::tools::border::rule_room(rect, frame.buffer_mut()));
     let text = if crate::tools::proxy::columns::cells(&full) <= room {
         full
     } else {
@@ -100,7 +109,39 @@ pub(super) fn pane_rects(tool: &Canary, area: Rect, geo: crate::shell::Geometry)
     tool.panes().rects_in(area, geo)
 }
 
-/// Draws the whole tool.
+/// The pane's drawn title: its region's value, else its label.
+fn title(node: Option<&TreeNode>, fallback: &str) -> String {
+    node.map_or_else(
+        || fallback.to_owned(),
+        |n| {
+            n.value
+                .as_ref()
+                .map_or_else(|| n.label.text.clone(), |v| v.text.clone())
+        },
+    )
+}
+
+/// The hits table's column widths for the rows of the window `rows` of
+/// `pane` (the hits pane's rect).
+fn hit_cols(tool: &Canary, pane: Rect, theme: &Theme) -> (HitCols, usize, u16) {
+    let inner = pane_block("", false, theme).inner(pane);
+    if tool.dom() {
+        let rows_h = inner.height.saturating_sub(u16::from(inner.height > 1));
+        let top = window_top(tool.hits_top, tool.hit_rows(), rows_h);
+        return (HitCols::new(&[], 0), top, rows_h);
+    }
+    let shown = tool.filtered_hits();
+    let rows_h = inner.height.saturating_sub(u16::from(inner.height > 1));
+    let bar = u16::from(crate::ui::kit::scrollbar::needed(
+        shown.len() as u64,
+        u64::from(rows_h),
+    ));
+    let c = HitCols::new(&shown, inner.width.saturating_sub(bar));
+    (c, window_top(tool.hits_top, shown.len(), rows_h), rows_h)
+}
+
+/// Draws the whole tool: the frame's tree ([`super::tree::build`]) with
+/// the windows this frame shows, then every pane from its nodes.
 pub(super) fn render(
     tool: &Canary,
     index: TabId,
@@ -111,13 +152,40 @@ pub(super) fn render(
 ) {
     let geo = cx.theme.shell.geometry();
     let rects = pane_rects(tool, area, geo);
-    let focus = tool.panes().focus();
+    let list_h = rects
+        .get(LIST)
+        .map_or(0, |r| pane_block("", false, cx.theme).inner(*r).height);
+    let (cols, hits_first, hits_h) = rects.get(HITS).map_or((HitCols::new(&[], 0), 0, 0), |r| {
+        hit_cols(tool, *r, cx.theme)
+    });
+    let windows = Windows {
+        list: (
+            window_top(tool.list_top, tool.canaries.len(), list_h),
+            usize::from(list_h),
+        ),
+        hits: (hits_first, usize::from(hits_h)),
+        time: cols.time > 0,
+    };
+    let built = super::tree::build(tool, windows, cx.show_focus);
+    let root = NodeSpec::new(
+        crate::dispatch::root_key(),
+        Role::Window,
+        TreeText::hexe("HEXE"),
+    )
+    .child(built.spec);
+    let nodes = Nodes::new(root, built.resolve);
     // Pane hits first, then the resize gutter, then the pane controls.
     for (pane, rect) in rects.iter().enumerate() {
-        hits.push(*rect, HitTarget::Pane { tool: index, pane });
+        nodes.place_as(
+            hits,
+            *rect,
+            Ids::pane(pane),
+            HitTarget::Pane { tool: index, pane },
+        );
     }
     let fitted = tool.panes().fit(area, geo);
     crate::tools::note_gutters(hits, index, area, &fitted.gutter_rects());
+    let focus = tool.panes().focus();
     for (pane, rect) in rects.iter().enumerate() {
         let focused = cx.show_focus && pane == focus;
         if pane_empty(tool, pane) {
@@ -126,19 +194,19 @@ pub(super) fn render(
             continue;
         }
         match pane {
-            LIST => draw_list(tool, index, *rect, frame, hits, cx, focused),
-            FORMS => draw_forms(tool, *rect, frame, hits, cx, focused),
-            HITS => draw_hits(tool, index, *rect, frame, hits, cx, focused),
-            DETAIL => draw_detail(tool, index, *rect, frame, hits, cx, focused),
+            LIST => draw_list(&nodes, index, *rect, frame, hits, cx, focused),
+            FORMS => draw_forms(&nodes, *rect, frame, hits, cx, focused),
+            HITS if tool.dom() => draw_sightings(&nodes, index, *rect, frame, hits, cx, focused),
+            HITS => draw_hits(&nodes, &cols, index, *rect, frame, hits, cx, focused),
+            DETAIL if tool.dom() => draw_sighting(tool, &nodes, *rect, frame, hits, cx, focused),
+            DETAIL => draw_detail(tool, &nodes, index, *rect, frame, hits, cx, focused),
             _ => {}
         }
     }
     // Lens: the `│` between the token list and the forms/hits column (every
     // side-by-side boundary).
     fitted.draw_separators(frame.buffer_mut(), cx.theme);
-    if tool.field.is_some() {
-        draw_field(tool, area, frame, hits, cx);
-    }
+    draw_field(tool, &nodes, area, frame, hits, cx);
 }
 
 /// Whether pane `pane` has nothing but its empty state to show.
@@ -146,14 +214,16 @@ fn pane_empty(tool: &Canary, pane: usize) -> bool {
     match pane {
         LIST => tool.canaries.is_empty(),
         FORMS => tool.form_chips().is_empty(),
-        HITS => tool.filtered_hits().is_empty(),
+        // The browser DOM view says itself why it is empty (BX7).
+        HITS => !tool.dom() && tool.filtered_hits().is_empty(),
+        DETAIL if tool.dom() => tool.selected_sighting().is_none(),
         DETAIL => tool.detail_txn.is_none(),
         _ => true,
     }
 }
 
 fn draw_list(
-    tool: &Canary,
+    nodes: &Nodes,
     index: TabId,
     rect: Rect,
     frame: &mut Frame,
@@ -162,26 +232,38 @@ fn draw_list(
     focused: bool,
 ) {
     let theme = cx.theme;
-    let title = if tool.unseen() > 0 {
-        format!("Canaries · {} new", tool.unseen())
-    } else {
-        "Canaries".to_owned()
-    };
+    let tree = nodes.tree();
+    let title = title(tree.get(Ids::pane(LIST)), "Canaries");
     let block = pane_block(&title, focused, theme);
     let inner = block.inner(rect);
     frame.render_widget(block, rect);
     hits.note(index, SLOT_LIST, LayoutNote::Area(inner));
-    let top = window_top(tool.list_top, tool.canaries.len(), inner.height);
-    scroll_cue(top, tool.canaries.len(), inner.height, rect, frame, theme);
-    for (k, c) in tool.canaries.iter().skip(top).enumerate() {
-        let i = top + k;
-        let y = inner.y + u16::try_from(k).unwrap_or(u16::MAX);
-        if y >= inner.y + inner.height {
+    let Some(list) = tree.get(Ids::list()) else {
+        return;
+    };
+    let count = list.count.unwrap_or(Count {
+        total: 0,
+        first_shown: 0,
+    });
+    let (len, top) = (count.total as usize, count.first_shown as usize);
+    scroll_cue(top, len, inner.height, rect, frame, theme);
+    for (k, item) in tree.children(list).iter().enumerate() {
+        let Ok(k16) = u16::try_from(k) else { break };
+        if k16 >= inner.height {
             break;
         }
-        let selected = i == tool.sel_canary;
-        let dot = if c.active { "●" } else { "○" };
-        let dot_style = if c.active {
+        let y = inner.y + k16;
+        let selected = item.state.contains(NodeState::SELECTED);
+        let state = item.description.as_ref().map_or("", |d| d.text.as_str());
+        let active = state.split(" · ").next() == Some("active");
+        let dot = if active { "●" } else { "○" };
+        // BX7: `⇄` marks a canary paired with an Oracle payload.
+        let paired = if state.ends_with(" · paired") {
+            "⇄"
+        } else {
+            " "
+        };
+        let dot_style = if active {
             Style::default().fg(theme.ok)
         } else {
             theme.muted()
@@ -191,22 +273,25 @@ fn draw_list(
         } else {
             theme.base()
         };
+        let label = item.value.as_ref().map_or("", |v| v.text.as_str());
         let line = Line::from(vec![
-            Span::styled(format!(" {dot} "), dot_style.patch(base)),
-            Span::styled(fit(c.id.as_str(), 16), base),
+            Span::styled(format!(" {dot}{paired}"), dot_style.patch(base)),
+            Span::styled(fit(&item.label.text, 16), base),
             Span::styled(
-                format!(" {}", fit(&c.label, 10)),
+                format!(" {}", fit(label, 10)),
                 theme.tint(base, theme.accent, selected),
             ),
         ]);
         let row = Rect::new(inner.x, y, inner.width, 1);
         frame.render_widget(Paragraph::new(line).style(base), row);
-        hits.push(
+        nodes.place_as(
+            hits,
             row,
+            item.id,
             HitTarget::Row {
                 tool: index,
                 pane: LIST,
-                row: i as u64,
+                row: (top + k) as u64,
             },
         );
     }
@@ -214,7 +299,7 @@ fn draw_list(
     crate::ui::kit::scrollbar::pane_left(
         inner,
         (index, LIST),
-        tool.canaries.len() as u64,
+        len as u64,
         top as u64,
         frame.buffer_mut(),
         hits,
@@ -223,7 +308,7 @@ fn draw_list(
 }
 
 fn draw_forms(
-    tool: &Canary,
+    nodes: &Nodes,
     rect: Rect,
     frame: &mut Frame,
     hits: &mut HitMap,
@@ -231,17 +316,20 @@ fn draw_forms(
     focused: bool,
 ) {
     let theme = cx.theme;
-    let block = pane_block("Forms", focused, theme);
+    let tree = nodes.tree();
+    let Some(forms) = tree.get(Ids::pane(FORMS)) else {
+        return;
+    };
+    let block = pane_block(&forms.label.text, focused, theme);
     let inner = block.inner(rect);
     frame.render_widget(block, rect);
-    let chips = tool.form_chips();
-    let counts = form_counts(&tool.hits, tool);
     let mut x = inner.x;
     let mut y = inner.y;
-    for (label, idx, on) in chips {
-        let count = counts.get(idx).copied().unwrap_or(0);
+    for chip in tree.children(forms) {
+        let on = chip.state.contains(NodeState::SELECTED);
+        let count = chip.value.as_ref().map_or("0", |v| v.text.as_str());
         let mark = if on { "x" } else { " " };
-        let text = format!("[{mark}]{label}·{count} ");
+        let text = format!("[{mark}]{}·{count} ", chip.label.text);
         let w = u16::try_from(text.chars().count()).unwrap_or(u16::MAX);
         if x + w > inner.x + inner.width {
             x = inner.x;
@@ -255,15 +343,14 @@ fn draw_forms(
         } else {
             theme.muted()
         };
-        let chip = Rect::new(x, y, w.min(inner.x + inner.width - x), 1);
-        frame.render_widget(Paragraph::new(Span::styled(text, style)), chip);
-        // Only the first nine forms have a digit chord, but every chip clicks.
-        if idx < usize::from(super::actions::MAX_FORM_DIGIT) {
-            let n = u8::try_from(idx + 1).unwrap_or(1);
-            hits.push(
-                chip,
-                HitTarget::Button(Box::new(Action::Canary(CanaryCmd::FormToggle(n)))),
-            );
+        let r = Rect::new(x, y, w.min(inner.x + inner.width - x), 1);
+        frame.render_widget(Paragraph::new(Span::styled(text, style)), r);
+        // Only the first nine forms have a toggle (and a digit chord); the
+        // rest leave the press to the pane.
+        if chip.actions.is_empty() {
+            hits.place(r, chip.id, Part::Body);
+        } else {
+            nodes.place(hits, r, chip.id);
         }
         x += w;
     }
@@ -332,22 +419,81 @@ impl HitCols {
             time,
         }
     }
-}
 
-/// The exchange cell: `GET 127.0.0.1:23651/wide/cnry_…`, cleaned (the path
-/// is target-controlled).
-fn hit_exchange(hit: &CanaryHit) -> String {
-    use crate::tools::proxy::columns::clean;
-    let ex = &hit.exchange;
-    if ex.method.is_empty() {
-        clean(&format!("{}{}", ex.host, ex.path))
-    } else {
-        clean(&format!("{} {}{}", ex.method, ex.host, ex.path))
+    /// Column `k`'s width and whether it is right-aligned (in [`HitCol::ALL`]
+    /// order).
+    fn of(&self, k: usize) -> (u16, bool) {
+        match k {
+            0 => (self.id, false),
+            1 => (self.source, false),
+            2 => (HIT_SIDE, false),
+            3 => (self.form, false),
+            4 => (self.exchange, false),
+            _ => (self.time, true),
+        }
     }
 }
 
+/// A hit-table column (roles-tables): the sort key and the heading, in
+/// display order. Every column sorts; the default (Id, descending)
+/// reproduces the order the table has always shown. `pub` as Oracle's
+/// `Col` is: `CanaryCmd::SortBy` carries it into the crate-wide `Action`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum HitCol {
+    /// The transaction number (`#`).
+    Id,
+    /// The surface that produced the transaction.
+    Source,
+    /// Request or response.
+    Side,
+    /// The matching form's label.
+    Form,
+    /// Where the exchange went (method, host, path).
+    Request,
+    /// When the transaction was recorded.
+    Time,
+}
+
+impl HitCol {
+    /// Every column, in display order.
+    pub(super) const ALL: [HitCol; 6] = [
+        HitCol::Id,
+        HitCol::Source,
+        HitCol::Side,
+        HitCol::Form,
+        HitCol::Request,
+        HitCol::Time,
+    ];
+
+    /// The column's key among the header's and cells' siblings.
+    pub(super) const fn key(self) -> &'static str {
+        match self {
+            HitCol::Id => "id",
+            HitCol::Source => "source",
+            HitCol::Side => "side",
+            HitCol::Form => "form",
+            HitCol::Request => "request",
+            HitCol::Time => "time",
+        }
+    }
+
+    /// The column's heading.
+    pub(super) const fn header(self) -> &'static str {
+        match self {
+            HitCol::Id => "#",
+            HitCol::Source => "Source",
+            HitCol::Side => "Side",
+            HitCol::Form => "Form",
+            HitCol::Request => "Request",
+            HitCol::Time => "Time",
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
 fn draw_hits(
-    tool: &Canary,
+    nodes: &Nodes,
+    c: &HitCols,
     index: TabId,
     rect: Rect,
     frame: &mut Frame,
@@ -355,40 +501,52 @@ fn draw_hits(
     cx: &RenderCx,
     focused: bool,
 ) {
-    use crate::tools::proxy::columns::{clean, clock, pad};
+    use crate::tools::proxy::columns::pad;
     let theme = cx.theme;
-    let shown = tool.filtered_hits();
-    let src = super::SOURCES
-        .get(tool.source)
-        .and_then(Clone::clone)
-        .map_or("all".to_owned(), |s| s.to_string().to_lowercase());
-    let title = format!("Hits ({}) · src {src}", shown.len());
+    let tree = nodes.tree();
+    let title = title(tree.get(Ids::pane(HITS)), "Hits");
     let block = pane_block(&title, focused, theme);
     let inner = block.inner(rect);
     frame.render_widget(block, rect);
-    // The bar's cell stays free while the rows scroll (scroll-bar.md §2).
-    let rows_h = inner.height.saturating_sub(u16::from(inner.height > 1));
-    let bar = u16::from(crate::ui::kit::scrollbar::needed(
-        shown.len() as u64,
-        u64::from(rows_h),
-    ));
-    let c = HitCols::new(&shown, inner.width.saturating_sub(bar));
-    // A muted header names the columns (UA2, CANARY-04); the rows go under.
-    if inner.height > 1 {
-        let mut head = vec![
-            pad(" #", c.id, false),
-            pad("Source", c.source, false),
-            pad("Side", HIT_SIDE, false),
-            pad("Form", c.form, false),
-            pad("Request", c.exchange, false),
-        ];
-        if c.time > 0 {
-            head.push(pad("Time", c.time, true));
-        }
-        let row = Rect::new(inner.x, inner.y, inner.width, 1);
-        frame.render_widget(
-            Paragraph::new(Span::styled(head.concat(), theme.muted())),
-            row,
+    let Some(table) = tree.get(Ids::table()) else {
+        return;
+    };
+    let count = table.count.unwrap_or(Count {
+        total: 0,
+        first_shown: 0,
+    });
+    // The header names the visible columns (UA2, CANARY-04); the rows go
+    // under. The table role draws it: the sorted column's arrow, and a
+    // press on a heading sorts (again: reverses). The columns abut; the
+    // id column's lead cell is the layout's lead, as its rows have.
+    let header = crate::ui::roles::table::header(tree, table);
+    if let (true, Some(h)) = (inner.height > 1, header) {
+        use crate::ui::roles::table::{Align, ColumnLook, HeaderLayout};
+        let looks: Vec<ColumnLook> = tree
+            .children(h)
+            .iter()
+            .enumerate()
+            .filter(|(_, n)| !n.state.contains(NodeState::HIDDEN))
+            .map(|(k, _)| {
+                let (w, right) = c.of(k);
+                let w = if k == 0 { w.saturating_sub(1) } else { w };
+                ColumnLook::new(w, if right { Align::Right } else { Align::Left })
+            })
+            .collect();
+        let layout = HeaderLayout {
+            lead: 1,
+            gap: 0,
+            columns: &looks,
+        };
+        crate::ui::roles::table::draw_header(
+            tree,
+            h,
+            layout,
+            &nodes.actions(),
+            Rect::new(inner.x, inner.y, inner.width, 1),
+            frame,
+            hits,
+            theme,
         );
     }
     let skip = u16::from(inner.height > 1);
@@ -399,53 +557,49 @@ fn draw_hits(
         inner.height.saturating_sub(skip),
     );
     hits.note(index, SLOT_HITS, LayoutNote::Area(rows));
-    let top = window_top(tool.hits_top, shown.len(), rows.height);
-    scroll_cue(top, shown.len(), rows.height, rect, frame, theme);
-    for (k, hit) in shown.iter().skip(top).enumerate() {
-        let i = top + k;
-        let y = rows.y + u16::try_from(k).unwrap_or(u16::MAX);
-        if y >= rows.y + rows.height {
+    let (len, top) = (count.total as usize, count.first_shown as usize);
+    scroll_cue(top, len, rows.height, rect, frame, theme);
+    for (k, row) in crate::ui::roles::table::rows(tree, table).enumerate() {
+        let Ok(k16) = u16::try_from(k) else { break };
+        if k16 >= rows.height {
             break;
         }
-        let selected = i == tool.sel_hit;
+        let selected = row.state.contains(NodeState::SELECTED);
         let base = if selected {
             theme.selected()
         } else {
             theme.base()
         };
-        let side = match hit.side {
-            Side::Request => "req",
-            Side::Response => "resp",
-        };
-        let mut spans = vec![
-            Span::styled(pad(&format!(" #{}", hit.txn.0), c.id, false), base),
-            Span::styled(
-                pad(&hit.source.to_string(), c.source, false),
-                theme.tint(base, theme.info, selected),
-            ),
-            Span::styled(pad(side, HIT_SIDE, false), base),
-            Span::styled(
-                pad(&clean(&hit.form_label), c.form, false),
-                theme.tint(base, theme.accent, selected),
-            ),
-            Span::styled(pad(&hit_exchange(hit), c.exchange, false), base),
-        ];
-        if c.time > 0 {
-            let seen = hit.exchange.seen.or_else(|| tool.seen_at(hit));
-            let time = seen.map(clock).unwrap_or_default();
-            spans.push(Span::styled(
-                pad(&time, c.time, true),
-                theme.tint(base, theme.text_muted, selected),
-            ));
+        let mut spans = Vec::new();
+        for (k, cell) in tree.children(row).iter().enumerate() {
+            if cell.state.contains(NodeState::HIDDEN) {
+                continue;
+            }
+            let (w, right) = c.of(k);
+            let value = cell.value.as_ref().map_or("", |v| v.text.as_str());
+            let style = match k {
+                1 => theme.tint(base, theme.info, selected),
+                3 => theme.tint(base, theme.accent, selected),
+                5 => theme.tint(base, theme.text_muted, selected),
+                _ => base,
+            };
+            let value = if k == 0 {
+                format!(" {value}")
+            } else {
+                value.to_owned()
+            };
+            spans.push(Span::styled(pad(&value, w, right), style));
         }
-        let row = Rect::new(rows.x, y, rows.width, 1);
-        frame.render_widget(Paragraph::new(Line::from(spans)).style(base), row);
-        hits.push(
-            row,
+        let r = Rect::new(rows.x, rows.y + k16, rows.width, 1);
+        frame.render_widget(Paragraph::new(Line::from(spans)).style(base), r);
+        nodes.place_as(
+            hits,
+            r,
+            row.id,
             HitTarget::Row {
                 tool: index,
                 pane: HITS,
-                row: i as u64,
+                row: (top + k) as u64,
             },
         );
     }
@@ -453,7 +607,7 @@ fn draw_hits(
     crate::ui::kit::scrollbar::pane(
         rows,
         (index, HITS),
-        shown.len() as u64,
+        len as u64,
         top as u64,
         frame.buffer_mut(),
         hits,
@@ -461,8 +615,270 @@ fn draw_hits(
     );
 }
 
+/// The sightings table's fixed widths (§10.6): when, the link, the count.
+const SIGHT_WHEN: u16 = 11;
+/// The widest `where` cell (`createContextualFragment` is cut).
+const SIGHT_WHERE_MAX: u16 = 20;
+const SIGHT_LINK: u16 = 5;
+const SIGHT_COUNT: u16 = 5;
+
+/// The hits pane in the browser DOM view (BX7, `docs/ux/hexglass.md`
+/// §10.6), drawn from the tree's sightings table: the selected canary's
+/// sightings, newest first. The page cell is page-reported (cleaned in
+/// the tree) and cut here.
+fn draw_sightings(
+    nodes: &Nodes,
+    index: TabId,
+    rect: Rect,
+    frame: &mut Frame,
+    hits: &mut HitMap,
+    cx: &RenderCx,
+    focused: bool,
+) {
+    use crate::tools::proxy::columns::{fit, pad};
+    let theme = cx.theme;
+    let tree = nodes.tree();
+    let title = title(tree.get(Ids::pane(HITS)), "Hits");
+    let block = pane_block(&title, focused, theme);
+    let inner = block.inner(rect);
+    frame.render_widget(block, rect);
+    let Some(table) = tree.get(Ids::table()) else {
+        return;
+    };
+    let count = table.count.unwrap_or(Count {
+        total: 0,
+        first_shown: 0,
+    });
+    let (len, top) = (count.total as usize, count.first_shown as usize);
+    if len == 0 {
+        let lines = vec![
+            Line::from(Span::styled("No sightings yet", theme.base())),
+            Line::from(Span::styled(
+                "In-scope pages in HEXE's browser are watched by default",
+                theme.muted(),
+            )),
+        ];
+        frame.render_widget(
+            Paragraph::new(lines).wrap(ratatui::widgets::Wrap { trim: false }),
+            inner,
+        );
+        hits.note(index, SLOT_HITS, LayoutNote::Area(Rect::default()));
+        return;
+    }
+    let rows_nodes: Vec<&TreeNode> = crate::ui::roles::table::rows(tree, table).collect();
+    let cell = |row: &TreeNode, k: usize| -> String {
+        tree.children(row)
+            .get(k)
+            .and_then(|c| c.value.as_ref())
+            .map_or_else(String::new, |v| v.text.clone())
+    };
+    let bar = u16::from(crate::ui::kit::scrollbar::needed(
+        len as u64,
+        u64::from(inner.height.saturating_sub(1)),
+    ));
+    let width = inner.width.saturating_sub(bar);
+    // The `where` column is as wide as the longest shown (capped).
+    let where_w = rows_nodes
+        .iter()
+        .map(|r| u16::try_from(cell(r, 1).chars().count()).unwrap_or(u16::MAX))
+        .chain([5])
+        .max()
+        .unwrap_or(5)
+        .saturating_add(1)
+        .min(SIGHT_WHERE_MAX);
+    let page_w = width.saturating_sub(SIGHT_WHEN + where_w + SIGHT_LINK + SIGHT_COUNT);
+    let widths = [SIGHT_WHEN, where_w, page_w, SIGHT_LINK, SIGHT_COUNT];
+    let header = crate::ui::roles::table::header(tree, table);
+    if inner.height > 1 {
+        let head: String = header
+            .map(|h| {
+                tree.children(h)
+                    .iter()
+                    .enumerate()
+                    .map(|(k, n)| {
+                        let w = widths.get(k).copied().unwrap_or(0);
+                        let lead = if k == 0 { "  " } else { "" };
+                        let tail = if k == 4 { " " } else { "" };
+                        // The link column has no drawn heading (its cells say `page`).
+                        let label = if k == 3 { "" } else { n.label.text.as_str() };
+                        pad(&format!("{lead}{label}{tail}"), w, k == 4)
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        let row = Rect::new(inner.x, inner.y, inner.width, 1);
+        frame.render_widget(Paragraph::new(Span::styled(head, theme.muted())), row);
+        if let Some(h) = header {
+            hits.place(row, h.id, Part::Header);
+        }
+    }
+    let skip = u16::from(inner.height > 1);
+    let rows = Rect::new(
+        inner.x,
+        inner.y + skip,
+        inner.width,
+        inner.height.saturating_sub(skip),
+    );
+    hits.note(index, SLOT_HITS, LayoutNote::Area(rows));
+    scroll_cue(top, len, rows.height, rect, frame, theme);
+    for (k, row) in rows_nodes.iter().enumerate() {
+        let Ok(k16) = u16::try_from(k) else { break };
+        if k16 >= rows.height {
+            break;
+        }
+        let selected = row.state.contains(NodeState::SELECTED);
+        let base = if selected {
+            theme.selected()
+        } else {
+            theme.base()
+        };
+        let mark = if selected { "▸ " } else { "  " };
+        let spans = vec![
+            Span::styled(
+                pad(&format!("{mark}{}", cell(row, 0)), SIGHT_WHEN, false),
+                base,
+            ),
+            Span::styled(
+                pad(
+                    &fit(&cell(row, 1), where_w.saturating_sub(1)),
+                    where_w,
+                    false,
+                ),
+                theme.tint(base, theme.accent, selected),
+            ),
+            Span::styled(
+                pad(&fit(&cell(row, 2), page_w.saturating_sub(1)), page_w, false),
+                base,
+            ),
+            Span::styled(
+                pad(&cell(row, 3), SIGHT_LINK, false),
+                theme.tint(base, theme.info, selected),
+            ),
+            Span::styled(
+                pad(&format!("{} ", cell(row, 4)), SIGHT_COUNT, true),
+                theme.tint(base, theme.text_muted, selected),
+            ),
+        ];
+        let r = Rect::new(rows.x, rows.y + k16, rows.width, 1);
+        frame.render_widget(Paragraph::new(Line::from(spans)).style(base), r);
+        nodes.place_as(
+            hits,
+            r,
+            row.id,
+            HitTarget::Row {
+                tool: index,
+                pane: HITS,
+                row: (top + k) as u64,
+            },
+        );
+    }
+    crate::ui::kit::scrollbar::pane(
+        rows,
+        (index, HITS),
+        len as u64,
+        top as u64,
+        frame.buffer_mut(),
+        hits,
+        theme,
+    );
+}
+
+/// The selected sighting as text (BX7, §10.6): what the page reported,
+/// every line of it cleaned (target-controlled), then HEXE's `Oracle` line.
+pub(super) fn sighting_lines(tool: &Canary, cx: &RenderCx) -> Vec<Line<'static>> {
+    use crate::tools::proxy::columns::clean;
+    let theme = cx.theme;
+    let Some(s) = tool.selected_sighting() else {
+        return Vec::new();
+    };
+    let label = |k: &str| Span::styled(format!("{k:<9}"), theme.muted());
+    let mut out = vec![
+        Line::from(Span::styled(
+            "DOM sighting · page-reported",
+            theme.base().add_modifier(Modifier::BOLD),
+        )),
+        Line::from(vec![label("Where"), Span::raw(s.sink.as_str())]),
+    ];
+    let page = match s.page {
+        Some(id) => format!("{} · page #{id}", clean(&s.url)),
+        None => format!("{} · page not recorded", clean(&s.url)),
+    };
+    out.push(Line::from(vec![label("Page"), Span::raw(page)]));
+    out.push(Line::from(vec![
+        label("Frame"),
+        Span::raw(clean(&s.frame_url)),
+    ]));
+    let times = if s.count == 1 {
+        "once".to_owned()
+    } else {
+        format!("{} times", s.count)
+    };
+    out.push(Line::from(vec![
+        label("Seen"),
+        Span::raw(format!(
+            "{} · {times}",
+            hexe_core::canary::pairing::ms_text(s.last_ms)
+        )),
+    ]));
+    let mut block = |name: &str, text: &str| {
+        for (n, l) in text.lines().enumerate() {
+            let head = if n == 0 { label(name) } else { label("") };
+            out.push(Line::from(vec![head, Span::raw(clean(l))]));
+        }
+    };
+    block("Snippet", &s.snippet);
+    if !s.stack.is_empty() {
+        block("Stack", &s.stack);
+    }
+    let chain = super::pane_keys(DETAIL);
+    let oracle = match tool.pair_report() {
+        Some(Ok(r)) => {
+            let text = crate::tools::fill_toast(&r.line(), &chain, &cx.labels, &cx.values);
+            if r.payload.is_none() && !text.contains(" · ") {
+                format!("{text} · row menu › Pair with Oracle payload")
+            } else {
+                text
+            }
+        }
+        Some(Err(e)) => format!("unreadable · {}", clean(e)),
+        None => "reading…".to_owned(),
+    };
+    out.push(Line::from(vec![label("Oracle"), Span::raw(oracle)]));
+    out
+}
+
+/// The detail pane in the browser DOM view (BX7): the tree's viewer node
+/// titles it; the sighting's text is a paint payload of the tool's state.
+fn draw_sighting(
+    tool: &Canary,
+    nodes: &Nodes,
+    rect: Rect,
+    frame: &mut Frame,
+    hits: &mut HitMap,
+    cx: &RenderCx,
+    focused: bool,
+) {
+    let viewer = nodes.tree().get(Ids::viewer());
+    let title = title(viewer, "Sighting");
+    let block = pane_block(&title, focused, cx.theme);
+    let inner = block.inner(rect);
+    frame.render_widget(block, rect);
+    let scroll = tool.panes().scroll(DETAIL);
+    frame.render_widget(
+        Paragraph::new(sighting_lines(tool, cx))
+            .wrap(ratatui::widgets::Wrap { trim: false })
+            .scroll((scroll, 0)),
+        inner,
+    );
+    if let Some(v) = viewer {
+        hits.place(inner, v.id, Part::Body);
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
 fn draw_detail(
     tool: &Canary,
+    nodes: &Nodes,
     index: TabId,
     rect: Rect,
     frame: &mut Frame,
@@ -471,35 +887,44 @@ fn draw_detail(
     focused: bool,
 ) {
     let theme = cx.theme;
-    let side = match tool.shown_side {
-        Side::Request => "request",
-        Side::Response => "response",
-    };
-    // A hit past the viewer's cap cannot be shown; say so instead of
-    // leaving the caret at the end with no reason (UA2 review).
-    let title = if tool.past_cap {
-        format!(
-            "Hit detail · {side} · match past the first {} KiB shown",
-            super::VIEW_CAP / 1024
-        )
-    } else {
-        format!("Hit detail · {side}")
-    };
+    let viewer = nodes.tree().get(Ids::viewer());
+    let title = title(viewer, "Hit detail");
     let block = pane_block(&title, focused, theme);
     let inner = block.inner(rect);
     frame.render_widget(block, rect);
-    let view = tool
-        .detail
-        .render(inner, frame.buffer_mut(), theme, focused);
-    hits.note(index, SLOT_DETAIL, LayoutNote::Editor(view));
+    // The viewer is the editor widget over the hit's bytes (a custom
+    // widget: its gestures stay the pane's).
+    let Some(v) = viewer else {
+        return;
+    };
+    // The message role draws it: the view switch in the pane's rule, the
+    // bytes with the caret, and the layout it was drawn in.
+    message::draw_switch(nodes.tree(), v, &nodes.actions(), rect, frame, hits, theme);
+    if let Some(view) = message::draw_pane(nodes.tree(), v, &tool.detail, inner, frame, hits, theme)
+    {
+        hits.note(index, SLOT_DETAIL, LayoutNote::Editor(view));
+    }
 }
 
 /// UX-03-08 #3: the new / rename / add-form field as a framed dialog
 /// (`┏ New canary`), its field, `[ Create ]` `[ Cancel ]` and its keys; a
-/// click outside cancels visibly (`Canary::field_action`).
-fn draw_field(tool: &Canary, area: Rect, frame: &mut Frame, hits: &mut HitMap, cx: &RenderCx) {
+/// click outside cancels visibly (`Canary::field_action`). Drawn from the
+/// tree's `Dialog` node, when there is one.
+fn draw_field(
+    tool: &Canary,
+    nodes: &Nodes,
+    area: Rect,
+    frame: &mut Frame,
+    hits: &mut HitMap,
+    cx: &RenderCx,
+) {
     use ratatui::widgets::{Block, BorderType, Borders, Clear};
-    let Some(field) = &tool.field else {
+    let tree = nodes.tree();
+    let Some(dialog) = tree.get(Ids::dialog()) else {
+        return;
+    };
+    let kids = tree.children(dialog);
+    let Some(input) = kids.iter().find(|n| n.role == Role::TextInput) else {
         return;
     };
     let theme = cx.theme;
@@ -518,7 +943,7 @@ fn draw_field(tool: &Canary, area: Rect, frame: &mut Frame, hits: &mut HitMap, c
         .border_type(BorderType::Thick)
         .border_style(Style::default().fg(theme.border_focus).bg(theme.surface))
         .title(Span::styled(
-            format!(" {} ", field.title()),
+            format!(" {} ", dialog.label.text),
             theme
                 .accented()
                 .bg(theme.surface)
@@ -528,39 +953,45 @@ fn draw_field(tool: &Canary, area: Rect, frame: &mut Frame, hits: &mut HitMap, c
     let inner = block.inner(rect);
     frame.render_widget(block, rect);
     // The whole dialog swallows a click (only outside cancels).
-    hits.push(rect, HitTarget::Overlay);
+    nodes.place_as(hits, rect, dialog.id, HitTarget::Overlay);
     // The field: the text with a caret, the tail kept when it is long.
     let line = Line::from(vec![Span::styled(
-        format!(" {}: ", field.prompt()),
+        format!(" {}: ", input.label.text),
         theme.muted().bg(theme.surface),
     )]);
     frame.render_widget(
         Paragraph::new(line),
         Rect::new(inner.x, inner.y, inner.width, 1),
     );
-    crate::line_input::render_row(
-        &field.text,
-        Span::styled(" ", base),
-        "",
-        Rect::new(inner.x, inner.y + 1, inner.width.saturating_sub(1), 1),
-        base.add_modifier(Modifier::UNDERLINED),
-        true,
-        theme,
-        frame,
-    );
+    // The caret and selection are the field's own (a paint payload).
+    if let Some(field) = tool.field.as_ref().map(|f| &f.text) {
+        crate::line_input::render_row(
+            field,
+            Span::styled(" ", base),
+            "",
+            Rect::new(inner.x, inner.y + 1, inner.width.saturating_sub(1), 1),
+            base.add_modifier(Modifier::UNDERLINED),
+            true,
+            theme,
+            frame,
+        );
+    }
     // Buttons and keys on the last inner row.
     let by = inner.y + inner.height.saturating_sub(1);
     let mut bx = inner.x + 1;
-    for (label, action) in [
-        (format!("[ {} ]", field.verb()), Action::Confirm),
-        ("[ Cancel ]".to_owned(), Action::Cancel),
-    ] {
+    let mut verb = String::new();
+    for b in kids.iter().filter(|n| n.role == Role::Button) {
+        let confirm = b.key == NodeKey::slot("confirm");
+        if confirm {
+            verb = b.label.text.to_lowercase();
+        }
+        let label = format!("[ {} ]", b.label.text);
         let bw = u16::try_from(label.chars().count()).unwrap_or(u16::MAX);
         if bx.saturating_add(bw) > inner.right() {
             break;
         }
         let r = Rect::new(bx, by, bw, 1);
-        let style = if action == Action::Confirm {
+        let style = if confirm {
             theme
                 .accented()
                 .bg(theme.surface)
@@ -569,10 +1000,10 @@ fn draw_field(tool: &Canary, area: Rect, frame: &mut Frame, hits: &mut HitMap, c
             base
         };
         frame.render_widget(Paragraph::new(Span::styled(label, style)), r);
-        hits.push(r, HitTarget::Button(Box::new(action)));
+        nodes.place(hits, r, b.id);
         bx = bx.saturating_add(bw).saturating_add(2);
     }
-    let keys = format!("Enter {} · Esc cancel", field.verb().to_lowercase());
+    let keys = format!("Enter {verb} · Esc cancel");
     let kw = u16::try_from(keys.chars().count()).unwrap_or(u16::MAX);
     if bx.saturating_add(kw) < inner.right() {
         let kx = inner.right().saturating_sub(kw + 1);
@@ -584,7 +1015,7 @@ fn draw_field(tool: &Canary, area: Rect, frame: &mut Frame, hits: &mut HitMap, c
 }
 
 /// Per-form hit counts for the selected canary (index → count).
-fn form_counts(hits: &[CanaryHit], tool: &Canary) -> Vec<usize> {
+pub(super) fn form_counts(hits: &[CanaryHit], tool: &Canary) -> Vec<usize> {
     let Some(canary) = tool.selected() else {
         return Vec::new();
     };

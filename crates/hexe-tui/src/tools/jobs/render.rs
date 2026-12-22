@@ -12,32 +12,34 @@ use std::time::Duration;
 
 use hexe_core::jobs::{JobImport, JobProgress, JobState, JobSummary, Stream};
 use hexe_core::tools::Discovery;
+use hexe_core::tree::NodeKey;
 use ratatui::layout::{Alignment, Position, Rect};
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, BorderType, Borders, Clear, Paragraph, Wrap};
 use ratatui::Frame;
 
-use super::actions::JobsCmd;
 use super::form::{FormFocus, FormTool, RunForm};
 use super::text::View;
+use super::tree::Ids;
 use super::{status_word, Jobs, Lower, OUTPUT, SLOT_BODY, SLOT_ROWS, SLOT_TEXT, TABLE};
 use crate::action::Action;
 use crate::hit::{HitMap, HitTarget, LayoutNote};
 use crate::render_view::select;
 use crate::theme::Theme;
+use crate::tools::lens_tree::Nodes;
 use crate::tools::proxy::columns;
 use crate::tools::recast::input::LineInput;
 use crate::tools::recast::render::{input_spans, place};
 use crate::tools::tab::TabId;
 use crate::tools::{fill_marked, pane_block, RenderCx, ToolView};
 use crate::ui::escape::{escaped_text, wrap_escaped};
+use crate::ui::roles::table::{Align, ColumnLook, Look, Scroll, Tone};
 use crate::ui::width;
 
 /// Most rows the wrapped `$ command` line takes above the output.
 const CMD_ROWS: u16 = 3;
 /// The selection marker column (as in Logger and Findings).
-const MARKER: &str = "▸ ";
 const MARKER_W: u16 = 2;
 
 /// Most rows the form's note takes.
@@ -63,8 +65,29 @@ pub fn render(
     };
     let focus = j.panes().focus();
     let show = cx.show_focus && j.form.is_none() && j.editing.is_none();
-    render_table(j, index, table, show && focus == TABLE, frame, hits, cx);
-    render_lower(j, index, lower, show && focus == OUTPUT, frame, hits, cx);
+    // ST5: every click region is a node of the view's tree.
+    let built = super::tree::build(j, true);
+    let nodes = Nodes::new(built.spec, built.resolve);
+    render_table(
+        j,
+        index,
+        table,
+        show && focus == TABLE,
+        frame,
+        hits,
+        &nodes,
+        cx,
+    );
+    render_lower(
+        j,
+        index,
+        lower,
+        show && focus == OUTPUT,
+        frame,
+        hits,
+        &nodes,
+        cx,
+    );
     // Lens: the `│` between the table and the output once turned to columns.
     crate::shell::draw_separators(frame.buffer_mut(), &rects, cx.theme);
     // PL: the table/output gutter, after both panes drew (each records its
@@ -74,7 +97,7 @@ pub fn render(
         crate::tools::note_gutters_late(hits, index, area, &j.panes().gutters_in(area, geo));
     }
     if let Some(form) = &j.form {
-        render_form(form, area, frame, hits, cx);
+        render_form(form, area, frame, hits, &nodes, cx);
     }
     // PT-G2.3: the typed Edit command of a form run's confirm, over all.
     if let Some(e) = &j.editing {
@@ -118,16 +141,6 @@ fn rows_of(text: &str, base: Style, theme: &Theme, cols: u16, wrap: bool) -> Vec
     }
 }
 
-/// [`escaped`] padded to `w` cells.
-fn cell(text: &str, w: u16, style: Style, theme: &Theme) -> Vec<Span<'static>> {
-    let mut spans = escaped(text, style, theme, w);
-    let used: u16 = spans.iter().map(|s| width(&s.content)).sum();
-    if used < w {
-        spans.push(Span::styled(" ".repeat(usize::from(w - used)), style));
-    }
-    spans
-}
-
 // ---- table ---------------------------------------------------------------------
 
 /// `1m 03s`, `12s`, `2h 05m`.
@@ -143,7 +156,7 @@ pub fn duration_text(d: Duration) -> String {
 }
 
 /// The Exit column.
-fn exit_text(r: &JobSummary) -> String {
+pub(super) fn exit_text(r: &JobSummary) -> String {
     match (r.exit_code, r.signal) {
         (Some(c), _) => c.to_string(),
         (None, Some(s)) => format!("sig {s}"),
@@ -278,6 +291,7 @@ fn widths(w: u16, last_id: i64) -> [u16; 7] {
     [status, id_w, action, target, started, duration, exit]
 }
 
+#[allow(clippy::too_many_arguments)]
 fn render_table(
     j: &Jobs,
     index: TabId,
@@ -285,6 +299,7 @@ fn render_table(
     focused: bool,
     frame: &mut Frame,
     hits: &mut HitMap,
+    nodes: &Nodes,
     cx: &RenderCx,
 ) {
     let theme = cx.theme;
@@ -307,8 +322,10 @@ fn render_table(
     let block = pane_block(&title, focused, theme);
     let inner = block.inner(rect);
     frame.render_widget(block, rect);
-    hits.push(
+    nodes.place_as(
+        hits,
         rect,
+        Ids::table(),
         HitTarget::Pane {
             tool: index,
             pane: TABLE,
@@ -324,14 +341,14 @@ fn render_table(
             Paragraph::new(Span::styled(label, theme.button(false, false))),
             r,
         );
-        hits.push(r, HitTarget::Button(Box::new(Action::Jobs(JobsCmd::New))));
+        nodes.place(hits, r, Ids::run());
     }
     let mut body = crate::tools::proxy::render::padded(inner, theme);
     // HEXE's browser (Q10): one strip above the table while it runs, or why
     // it cannot.
     if let Some(strip) = j.browser.strip() {
         if body.height >= 2 {
-            let used = render_browser_strip(&strip, body, frame, hits, cx);
+            let used = render_browser_strip(&strip, body, frame, hits, nodes, cx);
             body.y += used;
             body.height -= used;
         }
@@ -349,132 +366,74 @@ fn render_table(
         body.width.saturating_sub(MARKER_W + bar),
         j.rows.first().map_or(0, |r| r.id.0),
     );
-    // Times are UTC, labelled as in Proxy history and Logger.
-    let heads = ["Status", "#", "Action", "Target", "UTC", "Duration", "Exit"];
-    let head_style = theme.muted().add_modifier(Modifier::BOLD);
-    let mut spans = vec![Span::styled(" ".repeat(usize::from(MARKER_W)), head_style)];
-    for (k, (h, cw)) in heads.iter().zip(w).enumerate() {
-        if cw == 0 {
-            continue;
-        }
-        if k > 0 {
-            spans.push(Span::styled(" ", head_style));
-        }
-        spans.extend(cell(h, cw, head_style, theme));
-    }
-    frame.render_widget(
-        Paragraph::new(Line::from(spans)),
-        Rect { height: 1, ..body },
-    );
     let rows_rect = Rect {
         y: body.y + 1,
         height: body.height - 1,
         ..body
     };
     hits.note(index, SLOT_ROWS, LayoutNote::Area(rows_rect));
-    let now = j.clock;
-    for (off, (i, r)) in j
+    // The table role draws the header and the rows on screen (ST5); the
+    // status cell is its glyph and word in the state's colour, the target
+    // keeps room for a running job's rate and ETA.
+    let mut look = Look {
+        lead: MARKER_W,
+        columns: w
+            .iter()
+            .filter(|cw| **cw > 0)
+            .map(|cw| ColumnLook {
+                width: *cw,
+                align: Align::Left,
+                heading: None,
+                tone: Tone::Text,
+            })
+            .collect(),
+        owner: Some((index, TABLE)),
+        scroll: Scroll::Bar,
+        ..Look::default()
+    };
+    for r in j
         .rows
         .iter()
-        .enumerate()
         .skip(j.top())
         .take(usize::from(rows_rect.height))
-        .enumerate()
     {
-        let y = rows_rect.y + u16::try_from(off).unwrap_or(0);
-        let line_rect = Rect::new(rows_rect.x, y, rows_rect.width, 1);
-        let selected = j.selected == Some(r.id);
-        let base = if selected {
-            if focused {
-                theme.selected()
-            } else {
-                theme
-                    .base()
-                    .patch(theme.selected())
-                    .remove_modifier(Modifier::BOLD)
-            }
-        } else {
-            theme.base()
+        let row = Ids::row(r.id);
+        let at = |k: usize| {
+            row.child(&NodeKey::slot(super::tree::column_slot(
+                super::actions::JobColumn::ALL[k],
+            )))
         };
         let (glyph, st) = status_style(r, theme);
-        // The glyph keeps its state colour on the selected row (a failed
-        // job's red ✗ stays red); the word takes the row's style.
-        let glyph_style = match st.fg {
-            Some(fg) => base.fg(fg),
-            None => base,
-        };
-        let st = if selected { base } else { st };
-        // L2: a running job with progress shows its count instead of the
-        // word (the glyph says running), and the rate, run time and ETA
-        // after its target when there is room.
         let progress = progress_of(j, r);
         let status = match progress {
             Some(p) => count_text(p, w[0].saturating_sub(2)),
             None => status_word(r).to_owned(),
         };
+        look.texts.insert(at(0), format!("{glyph} {status}"));
+        look.tones.insert(at(0), Tone::Status(st.fg));
         let tail = progress.and_then(|p| {
             let room = w[3].saturating_sub(MIN_TARGET + 1);
             row_tails(p).into_iter().find(|t| width(t) <= room)
         });
-        let cells: [(String, Style); 7] = [
-            (status, st),
-            (format!("#{}", r.id.0), base),
-            (r.label.clone(), base),
-            (r.target.clone(), base),
-            (
-                r.started.map_or_else(|| "—".to_owned(), columns::clock),
-                base,
-            ),
-            (
-                r.duration(now)
-                    .map_or_else(|| "—".to_owned(), duration_text),
-                base,
-            ),
-            (exit_text(r), base),
-        ];
-        let mut spans = vec![Span::styled(if selected { MARKER } else { "  " }, base)];
-        for (k, ((text, style), cw)) in cells.iter().zip(w).enumerate() {
-            if cw == 0 {
-                continue;
-            }
-            if k > 0 {
-                spans.push(Span::styled(" ", base));
-            }
-            if k == 0 {
-                // The glyph in its colour, then the word.
-                spans.push(Span::styled(format!("{glyph} "), glyph_style));
-                spans.extend(cell(text, cw.saturating_sub(2), *style, theme));
-            } else if let (3, Some(t)) = (k, &tail) {
-                // The target, then the progress right-aligned in its cell.
-                let tw = width(t);
-                let tstyle = if selected { base } else { theme.muted() };
-                spans.extend(cell(text, cw.saturating_sub(tw + 1), *style, theme));
-                spans.push(Span::styled(" ", base));
-                spans.push(Span::styled(t.clone(), tstyle));
-            } else {
-                spans.extend(cell(text, cw, *style, theme));
-            }
+        if let Some(t) = tail {
+            let room = w[3].saturating_sub(width(&t) + 1);
+            let target = columns::pad(&columns::clean(&r.target), room, false);
+            look.texts.insert(at(3), format!("{target} {t}"));
         }
-        frame.render_widget(Paragraph::new(Line::from(spans)).style(base), line_rect);
-        hits.push(
-            line_rect,
-            HitTarget::Row {
-                tool: index,
-                pane: TABLE,
-                row: u64::try_from(i).unwrap_or(u64::MAX),
-            },
-        );
     }
-    // A3: the list's scroll bar, over its last column.
-    crate::ui::kit::scrollbar::pane(
-        rows_rect,
-        (index, TABLE),
-        j.rows.len() as u64,
-        j.top() as u64,
-        frame.buffer_mut(),
-        hits,
-        theme,
-    );
+    // The columns this width sheds stay in the tree, HIDDEN (§18): the
+    // table's tree is built once more with them marked.
+    let mut built = super::tree::build(j, true);
+    let path = [
+        NodeKey::slot("jobs"),
+        NodeKey::slot("tools"),
+        NodeKey::slot("table"),
+        NodeKey::slot("rows"),
+    ];
+    crate::tools::lens_tree::hide_columns(&mut built.spec, &path, |i| {
+        w.get(i).is_some_and(|cw| *cw > 0)
+    });
+    Nodes::new(built.spec, built.resolve).table(Ids::rows(), &look, body, frame, hits, theme);
 }
 
 /// The browser strip: `● Browser · 127.0.0.1:41873 · … [ Close ]` while it
@@ -488,6 +447,7 @@ fn render_browser_strip(
     body: Rect,
     frame: &mut Frame,
     hits: &mut HitMap,
+    nodes: &Nodes,
     cx: &RenderCx,
 ) -> u16 {
     use super::browser::{BrowserCmd, Strip};
@@ -560,10 +520,7 @@ fn render_browser_strip(
             }
             frame.render_widget(Paragraph::new(Line::from(spans)), area);
             for r in list_hits {
-                hits.push(
-                    r,
-                    HitTarget::Button(Box::new(Action::Browser(BrowserCmd::RefusedHosts))),
-                );
+                nodes.place(hits, r, Ids::browser("refused"));
             }
             if show_button {
                 let r = Rect::new(area.right().saturating_sub(bw), area.y, bw, 1);
@@ -574,10 +531,7 @@ fn render_browser_strip(
                     )),
                     r,
                 );
-                hits.push(
-                    r,
-                    HitTarget::Button(Box::new(Action::Browser(BrowserCmd::Close))),
-                );
+                nodes.place(hits, r, Ids::browser("close"));
             }
             1
         }
@@ -647,6 +601,7 @@ fn text_block(lines: Vec<Line<'static>>, area: Rect, frame: &mut Frame) {
 
 // ---- output / results ----------------------------------------------------------
 
+#[allow(clippy::too_many_arguments)]
 fn render_lower(
     j: &Jobs,
     index: TabId,
@@ -654,6 +609,7 @@ fn render_lower(
     focused: bool,
     frame: &mut Frame,
     hits: &mut HitMap,
+    nodes: &Nodes,
     cx: &RenderCx,
 ) {
     let theme = cx.theme;
@@ -664,8 +620,10 @@ fn render_lower(
     let block = pane_block(title, focused, theme);
     let inner = block.inner(rect);
     frame.render_widget(block, rect);
-    hits.push(
+    nodes.place_as(
+        hits,
         rect,
+        Ids::lower(),
         HitTarget::Pane {
             tool: index,
             pane: OUTPUT,
@@ -681,9 +639,9 @@ fn render_lower(
     }
     // Bar: the two views as tabs, then what the job is.
     let mut x = body.x;
-    for (label, view, cmd) in [
-        (" Output ", Lower::Output, JobsCmd::Output),
-        (" Results ", Lower::Results, JobsCmd::Results),
+    for (label, view, tab) in [
+        (" Output ", Lower::Output, "output"),
+        (" Results ", Lower::Results, "results"),
     ] {
         let w = width(label).min(body.right().saturating_sub(x));
         let r = Rect::new(x, body.y, w, 1);
@@ -693,7 +651,7 @@ fn render_lower(
             theme.muted()
         };
         frame.render_widget(Paragraph::new(Span::styled(label, style)), r);
-        hits.push(r, HitTarget::Button(Box::new(Action::Jobs(cmd))));
+        nodes.place(hits, r, Ids::view(tab));
         x = x.saturating_add(w).saturating_add(1);
     }
     // What the job is; a running job's progress as long as it fits
@@ -790,7 +748,7 @@ fn render_lower(
     if let Some(f) = j.find().filter(|_| text.height >= 3) {
         text.height -= 1;
         let row = Rect::new(text.x, text.bottom(), text.width, 1);
-        find_row(f, row, focused, frame, hits, theme);
+        find_row(f, row, focused, frame, hits, nodes, theme);
     }
     // A3: the wrapped output and the Results view scroll by wrapped row,
     // so their bar takes a column of its own whenever the text may
@@ -883,7 +841,7 @@ fn render_lower(
     let view = match body {
         Some(body) => {
             hits.note(index, SLOT_BODY, LayoutNote::Area(body.rect));
-            result_rows(j, index, body, focused, frame, hits, theme);
+            result_rows(j, index, body, focused, frame, hits, nodes, theme);
             Some(body)
         }
         None if j.lower == Lower::Output => j.output_view_in(text),
@@ -911,9 +869,10 @@ fn render_lower(
     // L1: `[ Show in Services ]` under the import's line.
     if let Some(at) = button.filter(|r| *r < text.height) {
         let w = width(SHOW_IN_SERVICES).min(text.width);
-        hits.push(
+        nodes.place(
+            hits,
             Rect::new(text.x, text.y + at, w, 1),
-            HitTarget::Button(Box::new(Action::Jobs(JobsCmd::ShowInServices))),
+            Ids::show_in_map(),
         );
     }
 }
@@ -1356,6 +1315,7 @@ pub const SHOW_IN_SERVICES: &str = "[ Show in Map ]";
 /// (`HitTarget::Row` of the lower pane), and the cursor's rows take the
 /// list selection style (bold only while the pane is focused; not drawn
 /// while text is selected).
+#[allow(clippy::too_many_arguments)]
 fn result_rows(
     j: &Jobs,
     index: TabId,
@@ -1363,6 +1323,7 @@ fn result_rows(
     focused: bool,
     frame: &mut Frame,
     hits: &mut HitMap,
+    nodes: &Nodes,
     theme: &Theme,
 ) {
     let lines = j.lower_text();
@@ -1387,8 +1348,10 @@ fn result_rows(
             };
             frame.buffer_mut().set_style(line, style);
         }
-        hits.push(
+        nodes.place_as(
+            hits,
             line,
+            Ids::result(rr.line),
             HitTarget::Row {
                 tool: index,
                 pane: OUTPUT,
@@ -1574,16 +1537,34 @@ pub(crate) fn label_style(focused: bool, theme: &Theme) -> Style {
 
 /// The form's key line for `w` cells: `Tab next field` is the first to
 /// drop out (the status bar's priority rule), so `Esc cancels` stays.
+#[cfg_attr(not(test), allow(dead_code))] // tests; the form draws `form_keys_on`
 pub fn form_keys(w: u16) -> &'static str {
-    const FULL: &str = "Enter shows the command · Tab next field · Esc cancels";
-    if width(FULL) <= w {
-        FULL
+    form_keys_on(w, false)
+}
+
+/// [`form_keys`] with the focus on a path field (`completes`), whose Tab
+/// completes it first (rule 12).
+pub fn form_keys_on(w: u16, completes: bool) -> &'static str {
+    let full = if completes {
+        "Enter shows the command · Tab completes · Esc cancels"
+    } else {
+        "Enter shows the command · Tab next field · Esc cancels"
+    };
+    if width(full) <= w {
+        full
     } else {
         "Enter shows the command · Esc cancels"
     }
 }
 
-fn render_form(f: &RunForm, area: Rect, frame: &mut Frame, hits: &mut HitMap, cx: &RenderCx) {
+fn render_form(
+    f: &RunForm,
+    area: Rect,
+    frame: &mut Frame,
+    hits: &mut HitMap,
+    nodes: &Nodes,
+    cx: &RenderCx,
+) {
     let theme = cx.theme;
     let fields: u16 = if f.has_third_row() { 3 } else { 2 };
     // The retype note (QA-158) wraps, escaped, above the fields: at most
@@ -1677,12 +1658,7 @@ fn render_form(f: &RunForm, area: Rect, frame: &mut Frame, hits: &mut HitMap, cx
             theme.muted()
         };
         frame.render_widget(Paragraph::new(Span::styled(text, style)), chip);
-        hits.push(
-            chip,
-            HitTarget::Button(Box::new(Action::Jobs(JobsCmd::FormTool(
-                u8::try_from(i).unwrap_or(0),
-            )))),
-        );
+        nodes.place(hits, chip, Ids::form_tool(f, i));
         x = x.saturating_add(w).saturating_add(1);
     }
     if f.focus == FormFocus::Tool {
@@ -1718,10 +1694,7 @@ fn render_form(f: &RunForm, area: Rect, frame: &mut Frame, hits: &mut HitMap, cx
             },
         );
         let field = field_of(r);
-        hits.push(
-            field,
-            HitTarget::Button(Box::new(Action::Jobs(JobsCmd::FormField(n)))),
-        );
+        nodes.place(hits, field, Ids::form_field(n));
         input_line(input, field, f.focus == focus, placeholder, frame, theme);
         k += 1;
     }
@@ -1753,10 +1726,7 @@ fn render_form(f: &RunForm, area: Rect, frame: &mut Frame, hits: &mut HitMap, cx
             Paragraph::new(Span::styled(text, style)),
             Rect { width: w, ..field },
         );
-        hits.push(
-            Rect { width: w, ..field },
-            HitTarget::Button(Box::new(Action::Jobs(JobsCmd::FormCheck))),
-        );
+        nodes.place(hits, Rect { width: w, ..field }, Ids::form_field(3));
         if focused {
             frame.set_cursor_position(Position::new(field.x + 1, field.y));
         }
@@ -1767,6 +1737,17 @@ fn render_form(f: &RunForm, area: Rect, frame: &mut Frame, hits: &mut HitMap, cx
         Some(e) => (e.clone(), Style::default().fg(theme.danger)),
         None if f.focus == FormFocus::AllSources => {
             (super::form::ALL_SOURCES_HELP.to_owned(), theme.muted())
+        }
+        // What the wordlist's last Tab found, until the next edit.
+        None if f.focus == FormFocus::Wordlist
+            && f.wordlist_complete.note(f.wordlist.text()).is_some() =>
+        {
+            let line = f
+                .wordlist_complete
+                .note(f.wordlist.text())
+                .map(|n| n.line(help.width))
+                .unwrap_or_default();
+            (line, theme.muted())
         }
         None => match f.chosen() {
             Some(FormTool {
@@ -1800,7 +1781,7 @@ fn render_form(f: &RunForm, area: Rect, frame: &mut Frame, hits: &mut HitMap, cx
         // `Tab next field` drops out first when the line does not fit
         // (60x16), so `Esc cancels` is never cut; below that, `…`.
         Paragraph::new(Line::from(escaped(
-            form_keys(keys.width),
+            form_keys_on(keys.width, f.focus == FormFocus::Wordlist),
             theme.muted(),
             theme,
             keys.width,
@@ -1812,9 +1793,10 @@ fn render_form(f: &RunForm, area: Rect, frame: &mut Frame, hits: &mut HitMap, cx
     let gap: u16 = 3;
     let total = texts.iter().map(|t| width(t)).sum::<u16>() + gap;
     let mut x = inner.x + inner.width.saturating_sub(total) / 2;
-    for (i, (text, action)) in texts
+    for (i, ((text, action), id)) in texts
         .iter()
         .zip([Action::Confirm, Action::Cancel])
+        .zip([Ids::form_button("review"), Ids::form_button("cancel")])
         .enumerate()
     {
         let w = width(text).min(inner.right().saturating_sub(x));
@@ -1823,7 +1805,7 @@ fn render_form(f: &RunForm, area: Rect, frame: &mut Frame, hits: &mut HitMap, cx
             Paragraph::new(Span::styled(*text, theme.button(false, i == 0))),
             r,
         );
-        hits.push(r, HitTarget::ReleaseButton(Box::new(action)));
+        nodes.place_as(hits, r, id, HitTarget::ReleaseButton(Box::new(action)));
         x = x.saturating_add(w).saturating_add(gap);
     }
 }
@@ -1836,14 +1818,11 @@ fn find_row(
     focused: bool,
     frame: &mut Frame,
     hits: &mut HitMap,
+    nodes: &Nodes,
     theme: &Theme,
 ) {
     use super::find::{LABEL, PLACEHOLDER};
-    const BUTTONS: [(&str, JobsCmd); 3] = [
-        (" ‹ ", JobsCmd::FindPrev),
-        (" › ", JobsCmd::FindNext),
-        (" × ", JobsCmd::FindClose),
-    ];
+    const BUTTONS: [(&str, &str); 3] = [(" ‹ ", "prev"), (" › ", "next"), (" × ", "close")];
     let count = f.count_text();
     let buttons_w: u16 = BUTTONS.iter().map(|(t, _)| width(t)).sum();
     let count_w = if count.is_empty() {
@@ -1866,7 +1845,7 @@ fn find_row(
         theme,
         frame,
     );
-    hits.push(field, HitTarget::Button(Box::new(Action::Search)));
+    nodes.place(hits, field, Ids::find("field"));
     let mut x = field.right();
     if count_w > 0 && x + count_w <= row.right() {
         let style = if f.no_match() {
@@ -1887,7 +1866,7 @@ fn find_row(
         }
         let r = Rect::new(x, row.y, w, 1);
         frame.render_widget(Paragraph::new(Span::styled(text, theme.accented())), r);
-        hits.push(r, HitTarget::Button(Box::new(Action::Jobs(cmd))));
+        nodes.place(hits, r, Ids::find(cmd));
         x += w;
     }
 }

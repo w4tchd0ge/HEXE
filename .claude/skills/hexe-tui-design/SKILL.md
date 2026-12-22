@@ -89,6 +89,15 @@ break one is a question for the user, not a local call.
 - **The semantic tree drives the surface** (rule 10): a tree builder plus role
   renderers, no new `HitTarget` kinds, no private focus enum, every action
   visible on a node. Text a target or plugin wrote is marked untrusted.
+- **Behaviour belongs to the role, not the feature** (rule 12). Before wiring
+  behaviour into a feature, check whether a role or `FieldKind` already exists
+  for it, and put it there. A path input is a `Field(Path)`
+  (`ui/roles/field::PATH`) and gets Tab completion from the role
+  (`field::with_complete` on the node, the kit's `PathComplete` for the
+  state, `dispatch::completes` for the key); never a raw `LineInput` with its
+  own Tab handler. The tree vocabulary test
+  (`testkit/capture/vocabulary.rs`) fails on a path-named text field that is
+  not a `Field(Path)`.
 - **Mouse parity.** Rendering records hit regions (`HitMap::push(rect,
   HitTarget::…)`); every clickable thing is also a palette action. Buttons and
   tabs act on press; destructive buttons on release (`HitTarget::ReleaseButton`).
@@ -484,6 +493,8 @@ The terminal is all typography; the words are the interface.
 - Building rows that aren't visible; exact counts that scan a whole table.
 - A preference baked into code instead of a config key or token.
 - "Cleaning" raw bytes for display.
+- Behaviour wired into one feature that a role or `FieldKind` already owns
+  (a feature's own Tab completion, its own path field).
 
 ## 13. Review checklist
 

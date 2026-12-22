@@ -31,26 +31,44 @@
 //!   commands the user runs from the palette, the Space menu, a key they
 //!   bound or Extensions (PC3, API 1.5, see `rhai_commands`). `cx` is the
 //!   map `context_menu(cx)` gets. A bare script may declare them.
+//! - `fn tools()` → an array of `#{ id, title, hint, input, args }` maps,
+//!   with `fn tool_run(id, input, args)` → `#{ lines: [...], findings: [...] }`:
+//!   plugin tools the user runs as jobs, pure sandboxed computation whose
+//!   lines stream into job scrollback and whose findings become drafts
+//!   (PC10, API 1.8, see `rhai_tools`). `input` is shaped by the
+//!   declaration (`#{ hosts: [...] }`, `#{ exchanges: [...] }`, `#{ text }`,
+//!   `#{}`); `args` is a map of field values. A bare script may declare
+//!   them.
 //!
-//! Settings and storage (PC2, API 1.4), in every function `state_get` is
-//! in: `setting(key)` → the value of a declared field (what the user set,
-//! else the default) or `()`; `setting_secret(key)` → the secret's text
-//! for a directory plugin granted `secrets`, else `()` (a bare script
-//! can hold no capability: `()` and a refusal `needs a plugin.toml`, and
-//! a `secret: true` field of its `settings()` is left out); `store_get(scope, key)` → the stored value or `()`,
+//! Settings and storage (PC2, API 1.4), in hook functions other than the
+//! pure tool functions: `setting(key)` → the value of a declared field
+//! (what the user set, else the default) or `()`; `setting_secret(key)` →
+//! the secret's text for a directory plugin granted `secrets`, else `()`
+//! (a bare script can hold no capability: `()` and a refusal
+//! `needs a plugin.toml`, and a `secret: true` field of its `settings()`
+//! is left out); `store_get(scope, key)` → the stored value or `()`,
 //! `store_set(scope, key, value)` (`()` removes the key) and
 //! `store_available(scope)`, with scope `"project"` or `"user"`: a JSON
 //! store that survives reload and restart ([`PluginStore`]). As with
 //! `state_set`, `store_set` is refused inside `view(id)`.
 //!
-//! A script's functions keep nothing between two calls: each call runs in a
-//! fresh engine. What a script must remember (the hosts it has seen, the
-//! row the user selected) it puts in its **store** with `state_set(key,
-//! value)` and reads with `state_get(key)` ([`Store`]): one small map per
-//! loaded script, shared by all its functions, bounded in keys and bytes,
-//! gone when the script is unloaded. After any call that wrote to the
-//! store, hexe asks the script's views for their models again: that is how
-//! a script says "my view changed". `view(id)` itself only reads.
+//! A script's hook functions keep nothing between two calls: each call runs
+//! in a fresh engine. What a script must remember (the hosts it has seen,
+//! the row the user selected) it puts in its **store** with
+//! `state_set(key, value)` and reads with `state_get(key)` ([`Store`]): one
+//! small map per loaded script, shared by its hook functions, bounded in
+//! keys and bytes, gone when the script is unloaded. After any hook call
+//! that wrote to the store, hexe asks the script's views for their models
+//! again: that is how a script says "my view changed". `view(id)` itself
+//! only reads.
+//!
+//! `tools()` and `tool_run(id, input, args)` are the explicit exception:
+//! they run through [`call_pure`], with a fresh empty scope and only the
+//! sandboxed data helpers. They get no `setting`, `setting_secret`, store,
+//! `state_get` / `state_set`, linked view notifier or other hidden handle;
+//! every value they need must be in their declared input or args. A hidden
+//! call is a script error (caught by the script or contained as a tool
+//! fault), never a read or write of the hook state.
 //!
 //! The messages are passed as Rhai maps (`method`, `path`, `status`, `headers`,
 //! `body`; a detector's `req` also carries the raw bytes as a `raw` blob so a
@@ -254,8 +272,8 @@ impl Links {
 }
 
 /// One loaded script: its code, its limits, its store and the views to
-/// ask again when the store changed. Every surface of the script holds a
-/// clone.
+/// ask again when the store changed. Hook surfaces hold a clone; the pure
+/// tool provider retains only the AST and budget and never these links.
 #[derive(Clone)]
 pub(super) struct Script {
     pub(super) ast: Arc<AST>,
@@ -532,6 +550,24 @@ pub(crate) fn sandboxed_engine(budget: Budget) -> Engine {
     engine
 }
 
+/// Calls a tool function with no script links or callbacks. The engine has
+/// only the same pure data helpers as every sandbox call; in particular it
+/// does not register settings, secrets, stores, state or view functions.
+/// The fresh scope and the AST/budget-only caller make the function's
+/// inputs explicit data, so a later JSON-RPC mirror needs no hidden handle.
+pub(super) fn call_pure(
+    ast: &AST,
+    budget: Budget,
+    name: &str,
+    args: impl rhai::FuncArgs,
+) -> Result<Dynamic, String> {
+    let engine = sandboxed_engine(budget);
+    let mut scope = Scope::new();
+    engine
+        .call_fn::<Dynamic>(&mut scope, ast, name, args)
+        .map_err(|e| short_err(&e))
+}
+
 /// The helper functions every script gets (script API v1, P0.5):
 ///
 /// - `header(msg, name)` → the first header `name` of a message map
@@ -643,6 +679,7 @@ pub fn load_rhai_with(
     let has_settings_changed = has_fn("on_settings_changed", 1);
     let has_commands = has_fn("commands", 0);
     let has_oracle = has_fn("oracle_providers", 0);
+    let has_tools = has_fn("tools", 0);
     if has_oracle {
         if let Some((f, n)) = super::rhai_oracle::FUNCTIONS
             .iter()
@@ -651,6 +688,17 @@ pub fn load_rhai_with(
             return Err(PluginError::Script {
                 id: meta.id,
                 reason: format!("script defines oracle_providers() but no {f} with {n} arguments"),
+            });
+        }
+    }
+    if has_tools {
+        if let Some((f, n)) = super::rhai_tools::FUNCTIONS
+            .iter()
+            .find(|(f, n)| !has_fn(f, *n))
+        {
+            return Err(PluginError::Script {
+                id: meta.id,
+                reason: format!("script defines tools() but no {f} with {n} arguments"),
             });
         }
     }
@@ -676,6 +724,7 @@ pub fn load_rhai_with(
     if !(has_operations
         || has_commands
         || has_oracle
+        || has_tools
         || has_inspect
         || has_on_request
         || has_on_response
@@ -690,7 +739,7 @@ pub fn load_rhai_with(
             reason: "script defines none of inspect(msg) / on_request(req) / \
                      on_response(req, resp) / context_menu(cx) / detect(req) / \
                      graph() / on_graph_change(changes) / graph_pivots(entity) / views() / \
-                     operations() / commands() / oracle_providers()"
+                     operations() / commands() / oracle_providers() / tools()"
                 .to_owned(),
         });
     }
@@ -716,6 +765,7 @@ pub fn load_rhai_with(
         has_settings_changed,
         has_commands,
         has_oracle,
+        has_tools,
         uses_store,
         graph,
         manifest_settings: settings,
@@ -743,6 +793,8 @@ struct RhaiPlugin {
     has_commands: bool,
     /// `oracle_providers()` and the four other provider functions (PC7).
     has_oracle: bool,
+    /// `tools()` and `tool_run(id, input, args)` (PC10).
+    has_tools: bool,
     /// The source names `store_get`, `store_set` or `store_available`.
     uses_store: bool,
     graph: super::rhai_graph::GraphFns,
@@ -875,6 +927,11 @@ impl Plugin for RhaiPlugin {
         }
         if self.has_oracle {
             super::rhai_oracle::register(registrar, &self.script)?;
+        }
+        if self.has_tools {
+            // `tools()` that cannot be read fails the load, as a broken
+            // `commands()` does; one entry that cannot be read is refused.
+            super::rhai_tools::register(registrar, &self.script)?;
         }
         Ok(())
     }
@@ -1175,7 +1232,7 @@ fn parse_side(s: Option<&str>) -> FindingSide {
     }
 }
 
-fn parse_findings(arr: Array) -> Vec<PluginFinding> {
+pub(crate) fn parse_findings(arr: Array) -> Vec<PluginFinding> {
     arr.into_iter()
         .filter_map(|d| {
             let map = d.try_cast::<Map>()?;

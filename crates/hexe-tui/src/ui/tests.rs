@@ -637,7 +637,8 @@ fn help_overlay_snapshots() {
         screen.contains("Here: global > proxy > history > list"),
         "{screen}"
     );
-    assert!(screen.contains(" History table "), "{screen}");
+    // ST5: groups by node (the list region, then the table).
+    assert!(screen.contains(" Traffic · Traffic list "), "{screen}");
     let status = screen.lines().last().unwrap_or_default().to_owned();
     assert!(
         status.contains(" Traffic › Keyboard shortcuts "),
@@ -810,7 +811,9 @@ fn palette_shows_bindings_from_other_contexts_and_merges_go_to() {
         comment < restart,
         "bound here first: {comment:?} {restart:?}"
     );
-    assert_eq!(rows[0].action.category(), crate::action::Category::Proxy);
+    // ST5: Traffic groups by node; the focused list's own rows lead
+    // (the Space menu, then Peek).
+    assert_eq!(rows[1].action, Action::View(crate::action::ViewCmd::Peek));
 }
 
 /// R13: the palette sits at body row 2 (screen row 3), moving down a few

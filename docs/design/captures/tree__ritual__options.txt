@@ -1,0 +1,36 @@
+Window "HEXE" #root
+  Place(ritual) "Ritual" = "Options" ctx=ritual #ritual
+    TabList "Attacks" count=1@0 #attacks
+      Tab "#1" = «POST /api/v1/cart» [selected] {mouse.ritual_tab "Select Ritual tab" primary} #attack-1
+      Button "New attack" {ritual.tab_new "New Ritual tab" primary} #new
+    TabList "Views" #views
+      Tab "Positions" {ritual.show_positions "Show Ritual positions" primary} #positions
+      Tab "Payloads" {ritual.show_payloads "Show Ritual payloads" primary} #payloads
+      Tab "Options" [selected] {ritual.show_options "Show Ritual options" primary} #options
+      Tab "Results" {ritual.show_results "Show Ritual results" primary} #results
+    Toolbar "Attack" #attack
+      Status "State" = "0 requests" #state
+      Button "Start" {ritual.start "Start attack" primary} #start
+    Region "Options" [focusable] #options
+      List "Option list" [focusable, focused] ctx=list count=17@0 #list
+        Heading "Requests" #note-0
+        ListItem "Concurrency" = "8 at once" #concurrency
+        ListItem "Delay" = "‹ none ›" #delaykind
+          Button "Previous" {mouse.ritual_form_step "Step a Ritual setting's value" primary} #previous
+          Button "Next" {mouse.ritual_form_step "Step a Ritual setting's value" primary} #next
+        ListItem "Timeout" = "30 s" #timeout
+        ListItem "Retries" = "3" #retries
+        ListItem "Retry delay" = "1 s" #retrydelay
+        ListItem "[ ] Also retry POST, PATCH, …" #retryunsafe
+        Paragraph "Note" = "Only GET, HEAD, PUT, DELETE… are resent after a send" #note-7
+        ListItem "Redirects" = "‹ never ›" #redirects
+          Button "Previous" {mouse.ritual_form_step "Step a Ritual setting's value" primary} #previous
+          Button "Next" {mouse.ritual_form_step "Step a Ritual setting's value" primary} #next
+        ListItem "[x] Fix Content-Length per payload" #contentlength
+        ListItem "[x] Keep connections alive" #reuse
+        ListItem "[x] Send the unmodified request first (baseline)" #baseline
+        Heading "Grep · match" #note-12
+        ListItem "+ Add match · /regex/ or text" #matchadd
+        ListItem "[ ] Body only" #bodyonly
+        Heading "Grep · extract" #note-15
+        ListItem "+ Add extract · start|end or /regex/" #extractadd

@@ -9,6 +9,10 @@ open points. Tags: **[AP0]** = decided here; **[brief]** = the user's text;
 **[AP1] [AP2] [AP3] [AP6]** = the item that builds the part. The shell it sits
 in is `shell.md` Part 1 (L1 to L17). Keys: `keybindings.md` §3.5. The one
 decision bullet is in `CLAUDE.md`. Section 13 lists what needs the user.
+**Post-ST rework (2026-12-19, build after ST5):** section 17 turns the lens
+into the one Apprentice view (tabs `conversation`, `activity`, `context`
+and the existing ones) and retires the window and the sheet; until AP7 is
+built, sections 3 to 16 describe what runs.
 
 Hard limits that never loosen **[brief]**: local first; isolation (agent
 traffic is tagged `apprentice`, never mixed with the operator's); the scope
@@ -1470,3 +1474,535 @@ applies to a request the operator has had on screen.**
 - Practice:       none.
 - Last card/help: none (no new action; `apprentice.start_tier2` keeps its row).
 - Data and test:  not needed.
+
+---
+
+## 17. The Apprentice view: one lens with tabs [AP7] — **build after ST5**
+
+Status: spec, 2026-12-19, no code. **Build after ST5** (user, 2026-12-19:
+every UI change waits for the semantic-tree redesign; ST5 ports the
+Apprentice lens "as it is" first). Written for the tree (rule 10): a tree
+builder plus role renderers, no new `HitTarget` kind, no private focus
+enum, no draw path that reads `AppState`; lens shell only (rule 11). Keys
+are `{action.id}` placeholders; suggestions are in `keybindings.md` §3.11
+("Post-ST UI specs"). Open points for the user: §17.13. Checklist: **AP7.0**
+(engine, can build before ST5) and **AP7** (UI, `depends: ST5, AP7.0`).
+
+### 17.1 What changes, and what does not
+
+The user's ask (2026-12-19): *a full lens-shell view instead of the
+drawer, with tabs: at least conversation, tool/activity history, and a
+graph/context view*. Today the conversation lives in the **window**
+(§3.1, an overlay over another view, 68×20) and the lens only shows its
+transcript read-only (`thread`); the Tier-3 run panel is a mode of the
+window (§16.5). After AP7:
+
+| Today | After AP7 |
+|---|---|
+| Window / sheet overlay holds the prompt, the latest exchange and its cards | **Retired** (recommendation, §17.13 item 1). The prompt, the exchange and the cards live in the lens's `conversation` view |
+| Lens views `inbox thread activity cage memory` | `conversation` (default) `inbox` `activity` `context` `cage` `memory` `run` |
+| `thread` view: read-only transcript and the thread row | **Becomes `conversation`**: the same transcript and thread row, plus the `about` line and the prompt at the bottom, plus the cards in place |
+| `activity`: one log line per call | the same log as a list, plus a detail column for the selected call (arguments digest, result digest, the entities it touched, its handoff, the cage verdict) |
+| — | **`context`**: the entities the conversation touched, drawn as the canonical entity graph's tree with the Map card beside it, and what the next question carries |
+| Tier-3 run panel inside the window | the same panel as the `run` view (only when Tier 3 is configured) |
+| `apprentice.toggle` shows / hides the window | shows the lens at `conversation` with the prompt focused; pressed in the lens, goes back where you were (§17.3) |
+
+**Unchanged, and binding on AP7:** the handoff model (§2), every card
+(§4), the scope cage, the tiers and the Tier-2 start confirm (§13 item 9),
+approvals and their fail-closed rules (§3.3, §7.1: retarget, `check it
+first`, Deny is default, the approve grace of decisions.md 2026-11-29),
+redaction (§7.3 tokens in paths, masked credential headers in the run
+view), the honesty of the trust line (§7), memory and its review mode
+(§7.2), the observer (§7.3), persistence (§2.1). No parallel data model:
+every view reads the existing `ApprenticeSnapshot`, `HandoffLog`, thread
+files, activity log and the entity graph's world. Nothing auto-sends
+(rule 9): every send and check still waits for the user's key on its card.
+
+### 17.2 The views
+
+Context line (L7): lens chip ` Apprentice ` (only without the rail), then
+the views `conversation  inbox  activity  context  cage  memory  run`, the
+needs-me count `2 new` (`warn` bold) right-aligned, and the observer badge
+(§7.3). Give-way (L7): views collapse to the active one first (`conversation
+· …`), then the badge drops to its short form; the count never drops. `run`
+is in the tree only when `[apprentice.tier3]` is configured (otherwise not
+a node at all, since it would offer nothing); while a run has parked
+requests it carries the `warn` badge `run 2` from every other view (the
+AT9 rule "a parked request is never hidden on another tab", now on the
+context line). `apprentice.view_next` / `prev` walk them in this order.
+
+| View | List column | Detail column |
+|---|---|---|
+| `conversation` | thread row, transcript of the shown thread, `about` line, prompt | the selected transcript item's card (or the pinned pending card) |
+| `inbox` | as §7 | as §7 (Asked · Did · Handed over) |
+| `activity` | tool calls and events, newest first | the selected call (§17.5) |
+| `context` | Attached (next question) + Touched (entity tree) | the Map card of the selected entity (§17.6) |
+| `cage` | as §7.1 | none (one column at every width) |
+| `memory` | as §7.2 | as §7.2 |
+| `run` | the AT9 panel, its own sub-views row (runs, plan, activity, findings, coverage, approvals) | the AT9 detail (`Read all`) |
+
+Width levels as every lens (L3): under 100 the list column alone, `Enter`
+opens the detail full width, `Esc` returns, `{apprentice.peek}` peeks it
+under the list; 100 to 149 list │ detail; 150 and up rail │ list │ detail.
+**`conversation` gives the list the larger share**: list `max(56,
+⌈0.56·W⌉)` from 100 cells (the transcript is what is read), detail the
+rest, at least 44; at 150 and up rail 17 │ list `max(64, W − 17 − 62)` │
+detail 62. Every other view keeps §7's split.
+
+### 17.3 Opening and leaving: the toggle and the `about` capture
+
+- `{apprentice.toggle}` from any place or lens: shows the Apprentice lens
+  at `conversation`, prompt focused. Before it switches, the dispatcher
+  takes the **`about` capture** from the place being left: the focus
+  path's nearest `EntityRef` node (§6 of `semantic-tree.md`: the same
+  lookup as `graph.pivot`) and, when the focused node is a `RequestView` /
+  `ResponseView` with a selection, the selection (at most 256 bytes) and
+  the message's history id. This replaces the window's "what was selected
+  under the window when it opened" (§3.1) with a rule that works the same
+  in every ported view, because it reads only the tree. Nothing is copied:
+  the capture holds references the model reads through the bounded tools.
+- `{apprentice.toggle}` pressed **in** the Apprentice lens: returns to the
+  place it was opened from, focus restored by key path (§8 of
+  `semantic-tree.md`; gone node → sibling → parent). With no origin (the
+  lens was reached by the rail or `Go to`), it does nothing and says so
+  in the status line: `Opened from the rail · nothing to go back to`.
+- `{apprentice.show}` (rail, Space menu, `Go to`) opens the lens at its
+  last view without a capture (the `about` line keeps its last value).
+- **Leaving the lens** (toggle back, any other lens or place, a quick menu
+  row that navigates) denies every send and check pending at that moment,
+  reason `lens_left`, toast `Lens left · 1 pending send denied` (§7.1,
+  unchanged). Palette, help, the context menu, dialogs and the Import
+  confirm over the lens are not leaving. A request that arrives while the
+  lens is not shown waits behind the status chip (§3.4: ` Apprentice ● T2 ·
+  1 send waiting `, `warn` bold, never gives way) until the lens is shown
+  or the queue's timeout denies it; it can never be approved from the chip
+  (a click opens the lens, the card starts on Deny, the 1 s approve grace
+  runs).
+- The status chip (§3.4) is unchanged except its click and its menu's
+  `Open window` row: both open the lens at `conversation` (`Open lens`).
+
+### 17.4 `conversation`
+
+```text
+80×24 (one column; the detail opens with Enter)
+ Apprentice  conversation · …                      2 new
+ your pentest data never leaves this box
+ threads  main   #1 cart API ↻   #2 jwt •
+ > cook a recipe for url encoding the payload twice and then
+   base32 encoding it
+   cook_recipe · ok · 3 steps in, 1 recipe out
+ ▸ Recipe "url2-base32"                                  new
+   1 url-encode  2 url-encode  3 base32-encode
+   [ Import ]  [ Copy ]  [ Open in Transmuter ]
+   model says · qwen3
+   Imported it as a recipe you can apply in Transmuter.
+
+
+
+ about  #23 POST /api/v1/cart · selection qty
+ > ask the Apprentice · main…
+ T1 · local │ Intercept off   Enter import · Tab prompt · Sh-F9 halt · ^P
+```
+
+```text
+160×45 (rows 0–9 and the last three shown)
+ ▸ Traffic     │ conversation  inbox  activity  context  cage  me… 2 new│ Recipe "url2-base32"          new · 1 m ago
+   Map         │ your pentest data never leaves this box               │─ Asked ──────────────────────────────────────
+   …           │ threads  main   #1 cart API ↻   #2 jwt •              │ > cook a recipe for url encoding the payload
+               │ > cook a recipe for url encoding the payload twice    │   twice and then base32 encoding it
+               │   and then base32 encoding it                         │ about  #23 POST /api/v1/cart · selection qty
+               │   cook_recipe · ok · 3 steps in, 1 recipe out         │─ Did 1 ──────────────────────────────────────
+               │ ▸ Recipe "url2-base32" · new                          │ cook_recipe · ok   13:58:02 · 3 steps in, 1 …
+               │   model says · qwen3                                  │─ Handed over ────────────────────────────────
+   …           │ about  #23 POST /api/v1/cart · selection qty          │ ▸ Recipe "url2-base32"   3 steps   new
+ ▸ Apprentice 2│ > ask the Apprentice · main…                          │   [ Import ]  [ Copy ]  [ Open in Transmuter ]
+   ● T1 · local│                                                       │
+ Apprentice › Tier 1 read-only · local │ Intercept off   Enter send · Tab card · Sh-F9 halt · ^P palette · Space menu
+```
+
+- **List column, top to bottom:** the trust line (§7, unchanged, wraps to
+  two rows at most) and the temporary-project row; the **thread row**
+  (§7.2: labels, markers, overflow and fold unchanged); the **transcript**
+  of the shown thread, anchored to the bottom (oldest at the top): `>`
+  prompts (accent `>`), tool lines (§3.1 wording: never `ok` before it
+  happened), handoff rows, prose under its `model says · <name>` /
+  `client says · <name>` label (muted, data, never a card, §7.1), memory
+  and task rows (§7.2); then the **`about` line** (§3.1 semantics: live
+  until a prompt is sent, then frozen with the exchange; its click opens
+  `Attach the selection` / `Attach the request only` / `Attach nothing`,
+  `apprentice.about_menu`); then the **prompt** (§6, two rows, never
+  scrolls away; `ask the Apprentice · main…`, `ask task #2 · jwt audit…`,
+  `task #2 · answering… · Esc stops`).
+- **Cards in the transcript.** In two or three columns a handoff is one
+  selectable row in the transcript (`▸ Recipe "url2-base32" · new`) and its
+  card is in the detail column (the inbox detail's component: Asked · Did ·
+  Handed over). In one column (under 100) the card is drawn **in place**
+  under its tool line, as the window drew it (the window's give-way rules of
+  §3.1 apply to it), so the flow "type, read, press Import" needs no `Enter`.
+- **Pending sends and checks are pinned.** While one is pending, the detail
+  column shows it whatever is selected, with a muted head `waiting for you ·
+  task #3` (two or more: the oldest, `+N more need you · {apprentice.view.inbox}`
+  under it); in one column it is drawn above the `about` line, the
+  transcript scrolls above it. The user can never be unaware of a pending
+  request; it is never off screen in the view that can answer it (§3.1 rule,
+  carried over).
+- **Focus stops** (Tab order, the tree's order): thread row → transcript →
+  detail card (its buttons) → prompt. On opening by the toggle the prompt
+  has focus; by `{apprentice.show}` the last focused stop (by key path). The
+  §3.3 rule "a card key acts only on a card the last frame drew focused" and
+  the retarget rule (§7.1) hold unchanged: they are the card's, not the
+  window's.
+- **`Esc`**: while an answer runs, stops it (§13 item 7); in a focused card
+  or the prompt, moves focus to the transcript; in the transcript, does
+  nothing (the lens is a place; `Esc` never leaves it and never denies:
+  leaving is the toggle or another lens). Status hint `{apprentice.toggle}
+  back` instead of the window's `Esc hide`.
+- **Off and not ready.** With the server off the transcript is replaced by
+  the off state of §5 (the window's copy) with `[ Start ]` (Tier 1) and the
+  Tier-2 row (which asks, §13 item 9); the prompt row reads as §6's disabled
+  forms (`prompts come from your MCP client · 1 connected`, `no model ·
+  Settings › Apprentice`).
+
+### 17.5 `activity`
+
+List (newest first; today's calls of every thread and every client, as
+§7.1 keeps them), columns:
+
+| Column | Width | Content |
+|---|---|---|
+| marker | 2 | `▸` |
+| Time | 8 | `13:58:02` |
+| By | 10 | `main`, `task #2`, `observer`, `namer`, `client` (§7.3 names), escaped, cut |
+| Tool | 18 | `cook_recipe`, `query_history`, `send_request`, or an event (`listening`, `connected`) |
+| Result | 9 | `ok` (`ok`), `refused` / `failed` / `dropped` (`danger`), `waiting` (`warn`), `denied` (`text_muted`) |
+| What | flex, ≥ 20 | HEXE's detail line (§7.1: from the typed result, never the result word again) |
+
+Give-way: By, then Time shortens to `13:58`, never Result. Filter `/` (as
+today) plus one chip `this thread` / `all` (`apprentice.activity_scope`),
+default `all`. Empty: `No tool calls yet · {apprentice.toggle} opens the
+conversation`.
+
+Detail of the selected call (sections are rule headers, as the inbox
+detail):
+
+```text
+query_history · ok                              13:57:40 · main
+─ Arguments ─────────────────────────────────────────────────
+ host  shop.example   status  2xx   limit  50
+─ Result ────────────────────────────────────────────────────
+ 14 rows · 3 endpoints · newest #231
+─ Touched 4 ─────────────────────────────────────────────────
+ host:shop.example                                    ↗
+ endpoint:GET https://shop.example/api/v1/cart        ↗
+ request:#231   request:#229                          ↗
+─ Cage ──────────────────────────────────────────────────────
+ Tier 1 · read only · nothing sent
+```
+
+- **Arguments**: the call's arguments as HEXE parsed them (typed fields,
+  one `name  value` pair each), never the raw JSON; model-written values are
+  escaped and cut at 120 cells each, 4 KiB in all (`… N more`). Secret-like
+  path and query values read `{redacted}` (§7.3 rule, the same function).
+- **Result**: the typed digest line(s) HEXE recorded (the `Did` detail);
+  no raw request or response bytes, ever (retrieval, not ingestion).
+- **Touched N**: the entity refs the call read or produced (AP7.0), each an
+  `EntityRef` row (`graph.pivot`, `Enter` opens it in `context`); a ref that
+  no longer resolves reads `gone` (muted, no actions). Bounded: 16 per call.
+- **Handed over**: present when the call made a handoff: one row, `Enter`
+  opens it in `inbox`.
+- **Cage**: the verdict for a target-touching call (`in scope · sent`,
+  `dropped · out of scope`, `held · waiting for you`, `denied by you`);
+  Tier 1 calls read `Tier 1 · read only · nothing sent`.
+
+### 17.6 `context`: the graph the conversation touched
+
+What the user asked for as "graph/context". It **is the canonical entity
+graph** (`docs/ux/entity-graph.md`, the Map's world): no second graph, no
+copied rows. What is new is only the **selection of entities**: those the
+shown thread's tool calls touched, and those the next question carries.
+
+```text
+120×40 (list 57 │ card; rows 0–14 shown)
+ Apprentice  context · main                    2 new │ ▸ shop.example                     host · in scope
+ ─ Attached to the next question ─────────────────── │ ─ Facts ──────────────────────────────────────────
+ ▸ request:#23 POST /api/v1/cart                 ↗   │ addresses  10.0.4.12
+   selection  qty                                    │ services   443/tcp https · 80/tcp http
+ ─ Touched by main · 9 ───────────────── all threads │ ─ Seen ───────────────────────────────────────────
+   ▾ ● shop.example                       ×6   1 m   │ first 12:01 · last 13:58 · 231 requests
+     ▾ /api/v1/cart                       ×3   1 m   │ ─ Next ───────────────────────────────────────────
+         GET   POST                       ×2         │ Show its traffic · Open in Map · Pivot…
+         param qty  (json)                ×1         │
+     ▸ /login                             ×1  12 m   │
+   ▸ ● auth.shop.example                  ×1  20 m   │
+     finding #3  Reflected input in q     ×1  20 m   │
+     point  body.json.value qty           ×1   1 m   │
+```
+
+- **Attached to the next question**: the live `about` references (§17.3),
+  each an `EntityRef` row (requests as `request:#id`, nodes as their ref
+  text), plus the selection as a muted `selection <name>` row. Row actions:
+  `{apprentice.detach}` (remove it from the next question), `graph.pivot`.
+  `{apprentice.attach_entity}` on any Touched row adds that entity (at most
+  8 references; the 9th is refused `8 references at most · detach one`).
+  Empty: `Nothing attached · the next question carries no reference`.
+- **Touched by <thread> · N**: the union of the refs recorded on the shown
+  thread's tool calls (AP7.0), resolved against the world, **drawn with the
+  Map tree's own hierarchy and row anatomy** (`map.md` §3: host › endpoint
+  (method rows, §3.11) › param; scope marker `●`/`○`, unseen rows, compact
+  folders), the rows the Map would draw for those entities and their
+  ancestors only. Entities with no place in the host tree (findings,
+  insertion points, cookies, JWTs, credentials, sessions) follow as flat
+  rows under their host when they have one, else at the end. Two columns
+  are added at the right: `×N` (calls that touched it) and the age of the
+  last touch. The chip `all threads` (`apprentice.context_scope`) widens
+  the set to every thread of the project (and the observer's turns).
+  Order: the Map's order (hosts by name), never by touch count, so the tree
+  reads the same as in the Map.
+- **Detail column: the Map card** of the selected entity (`map.md` §7 and
+  §7.6, the same card builder and tree builder, read the same way), with its
+  own `Next` rows. Every action on the card is the Map's, with the Map's
+  confirms (a `Run ▸` row still asks before it fires a tool, scope still
+  applies): opening the card here adds no new way to touch a target.
+- **What the model can see is not what this view shows.** This view is the
+  user's; the model reads entities through `get_entity` digests (tags yes,
+  notes no, entity-graph.md answer 5). The view never claims the model saw
+  more than the call returned: a row means "a call named this entity", and
+  its `Touched` detail in `activity` says which call.
+- **Live.** The world's live refresh (entity-graph.md P6) updates rows in
+  place; touched sets update when an activity notice arrives (coalesced).
+  Resolution of refs runs on the graph worker, never on the UI thread; rows
+  not yet resolved read `resolving…` (muted), a stale answer is dropped.
+- **States.** No thread: `No conversation yet · {apprentice.toggle} starts
+  one`. A thread whose calls touched nothing: `Nothing touched yet · the
+  entities its tool calls read show here`. Server off: the view still shows
+  what persisted threads touched (read-only facts), with the muted line
+  `The Apprentice is off · this is what earlier conversations touched`.
+  Temporary project: the second trust-line row as §7.
+
+### 17.7 `run`
+
+The AT9 run panel (§16.5, `docs/design/apprentice-tier3.md` §5, §7) moves
+unchanged into the lens: its sub-views row (`runs plan activity findings
+coverage approvals`, `Approvals 3` badge in `warn`) sits where the thread row
+sits in `conversation`; its upload-disclosure banner replaces the trust line
+while the view is shown; `[ Allow always ]` stays off the Approve / Deny bar;
+`Read all` opens in the detail column; the run chip, the masked credential
+headers, the 500 ms approve settle and the "out of scope never asks" rule
+are unchanged. Leaving the lens denies parked run approvals as it denies
+Tier-2 sends (the AT9 fail-closed rule, now on the lens instead of the
+window). The panel's frame title ` Apprentice · Tier 3 run ` becomes the
+status line's left segment `Apprentice › Tier 3 run · running · local`.
+
+### 17.8 Keys (action ids; chords are the user's, `keybindings.md` §3.11)
+
+New: `apprentice.view.conversation` (the old `apprentice.view.thread` is
+kept as an alias that resolves to it), `apprentice.view.context`,
+`apprentice.view.run`, `apprentice.activity_scope`,
+`apprentice.context_scope`, `apprentice.attach_entity`, `apprentice.detach`,
+`apprentice.open_in_map`.
+Changed meaning: `apprentice.toggle` (§17.3), `apprentice.zoom` (an alias of
+`apprentice.view.conversation` while the lens is shown; nothing else to zoom
+into). Everything else keeps its id and chord (§8). Contexts: the lens's
+lists keep `[apprentice_inbox]` (`[list]` under it); the transcript gets
+`[apprentice_thread]` (inherits `[apprentice_inbox]`: bare keys act on the
+selected row, never in the prompt); the prompt keeps `[apprentice_prompt]`;
+the context tree inherits the Map tree's `[map_tree]` movement keys (`map.md` §4)
+so the tree moves as in the Map. Hints (L12) per stop: transcript `Enter
+open · Tab prompt · {apprentice.toggle} back · Sh-F9 halt`; prompt `Enter
+send · Tab card · Sh-F9 halt · {apprentice.toggle} back` (`send` and `halt`
+pinned, as §8); context tree `Enter card · {apprentice.attach_entity}
+attach · . pivot`.
+
+### 17.9 Mouse
+
+Every row and control is a node; its click is the node's gesture (ST3), so
+there is nothing to add to the hit map. Transcript rows: click selects,
+double-click opens (inbox detail). Thread labels, the `about` line, the
+chips (`this thread`, `all threads`), view items, `2 new`, the run badge,
+card buttons (destructive and approve on release, as §10), tree rows
+(click selects, the `▸`/`▾` toggles), the `↗` of a Touched row (opens it in
+`context`), the card's rows. Wheel scrolls the column under the pointer
+without moving focus. Right-click on a Touched or Attached row opens the
+entity's context menu: pivot rows first (`semantic-tree.md` §6), then
+`Attach to next question` / `Detach`, `Open in Map` (`apprentice.open_in_map`: the Map lens with that entity selected; leaving the Apprentice lens, so the §17.3 denial rule applies).
+
+### 17.10 Sizes
+
+| Size | What must hold |
+|---|---|
+| 60×16 | one column; `conversation` keeps: context line, thread row (shown label only), 4 transcript rows, the pinned pending card's head and buttons when one is pending (the transcript yields to it), `about`, prompt (1 row), status line |
+| 80×24 | one column (mock above); cards in place; `Enter` opens the detail, `{apprentice.peek}` peeks it |
+| 120×40 | list │ detail; `context` 57 │ card |
+| 160×45 | rail │ list │ detail (mock above) |
+| 200×60 | as 160, the detail takes the room (`conversation` list `200 − 17 − 62 = 121`) |
+| below 60×16 | the shared too-small state; nothing pending is denied by it (only leaving denies) |
+
+`color = "none"` and 16 colours: the tier keeps §9's cues; `Tier 2` reverse
++ bold; the pending card's head is bold and worded (`waiting for you`); the
+Touched `×N` column is text, not colour.
+
+### 17.11 Tree schema (rule 10)
+
+Format of `semantic-tree.md` §17. `«…»` is text HEXE did not write: the
+model's, a client's, a target's or a plugin's (see §17.13 item 3 for which
+`Origin`); every such text is a value or description, never a label.
+
+```text
+Lens(apprentice) "Apprentice"                       ctx=apprentice           #apprentice
+├─ TabList "Views" {apprentice.view_next, apprentice.view_prev (agent=read)}   #apprentice/views
+│  ├─ Tab "conversation" [selected?] {apprentice.view.conversation (agent=read)}
+│  ├─ Tab "inbox" value="2 new" … Tab "activity" … Tab "context" … Tab "cage" … Tab "memory"
+│  └─ Tab "run" value="2 waiting" [only with Tier 3 configured] {apprentice.view.run (agent=read)}
+├─ Status "Trust" = "your pentest data never leaves this box" | «… go to api.example.com:443»   #apprentice/trust
+├─ Status "Tier" = "Tier 1 read-only · local" | "Tier 2 scope-caged send · remote · host:port"  #apprentice/tier
+│     {apprentice.halt (Destructive)}
+├─ TabPanel "conversation"                                                    #apprentice/conversation
+│  ├─ TabList "Threads" → Tab "main" | Tab "#1" = «cart API» [busy?, selected?] {apprentice.thread_next/prev, mouse.apprentice_thread}   #threads/thread:<id>
+│  ├─ Log "Transcript" count=n ctx=apprentice_thread                          #transcript
+│  │  ├─ ListItem "Prompt" = «cook a recipe …»                               #transcript/thread:<t>/ordinal:i
+│  │  ├─ ListItem "Tool call" = "cook_recipe · ok · 3 steps in, 1 recipe out"  {apprentice.open → activity}
+│  │  ├─ ListItem "Handoff" = "Recipe" — «url2-base32» [selected?] {apprentice.open (agent=read)}   #transcript/handoff:<id>
+│  │  └─ Article "Model says" description="qwen3" = «prose»  (never a card, no actions)
+│  ├─ Article "Handoff card" [focused?] (§4 card subtree; detail column, or in place under 100)   #card/handoff:<id>
+│  │  ├─ Heading "Recipe" = «url2-base32» · Paragraph "Asked" = «prompt» · List "Did" · Region "Handed over"
+│  │  └─ Toolbar "Buttons" → Button "Import" (Primary) {apprentice.recipe_import} · "Copy" · "Open in Transmuter"
+│  │       · (Send/Check) Button "Deny" (Primary) {apprentice.send_deny} · Button "Approve" (Destructive, on release) {apprentice.send_approve}
+│  ├─ Region "Waiting for you" [only while pending] → the pending card's Article   #pending
+│  ├─ Button "about" = «#23 POST /api/v1/cart · selection qty» {apprentice.about_menu}   #about
+│  └─ TextInput "Prompt" [focused?, disabled?] value=set|unset ctx=apprentice_prompt
+│       {apprentice.send, apprentice.stop, apprentice.new_task}                 #prompt
+├─ TabPanel "inbox"      (§7 inbox and detail, ported "as is" by ST5)        #apprentice/inbox
+├─ TabPanel "activity"                                                        #apprentice/activity
+│  ├─ Button "Scope" = "all" | "this thread" {apprentice.activity_scope (agent=read)}
+│  ├─ Table "Calls" count=n ctx=apprentice_inbox → Row [selected?] #call:<id>
+│  │     Cell "Time" · Cell "By" = «task #2» · Cell "Tool" · Cell "Result" · Cell "What" = «detail»
+│  └─ Region "Call" → Heading · DescriptionList "Arguments" (Term name / Definition «value») ·
+│        Paragraph "Result" · List "Touched" → EntityRef(<ref>) «label» {graph.pivot, apprentice.view.context} ·
+│        Link "Handed over" {apprentice.open} · Status "Cage" = "in scope · sent"
+├─ TabPanel "context"                                                         #apprentice/context
+│  ├─ List "Attached" count=n → EntityRef(<ref>) {graph.pivot, apprentice.detach} · Label "selection" = «qty»
+│  ├─ Button "Scope" = "main" | "all threads" {apprentice.context_scope (agent=read)}
+│  ├─ Tree "Touched" count=n ctx=map_tree → TreeItem = EntityRef(host:…) [expanded?, selected?]
+│  │     value="×6 · 1 m" {graph.pivot, apprentice.attach_entity, apprentice.open_in_map}   #touched/entity:<ref>
+│  │     └─ TreeItem EntityRef(endpoint:…) … (the Map tree builder's nodes, filtered)
+│  └─ Region "Card" → the Map card subtree for the selected entity (map.md §21.1 ff.)
+├─ TabPanel "cage" · TabPanel "memory"  (ported as is)
+└─ TabPanel "run"  (the AT9 panel as nodes; ported with it)
+Status "Apprentice chip" (shell status line, only while the lens is not shown)
+   = "● T2 · 1 send waiting" {apprentice.toggle (agent=read)}
+```
+
+- **Keys.** Thread `thread:<id>` (`ThreadId`), handoffs `handoff:<id>`,
+  calls `call:<id>` (the activity record's id; AP7.0 gives each record one),
+  entities `entity:<ref>` (the `EntityRef`, so a host is the same node id
+  here and in the Map); transcript items with no id of their own use
+  `ordinal` under their thread (an exchange has no id today; the builder
+  lint lists them).
+- **Agent exposure.** `Read`: the view switches, the thread switch, the two
+  scope chips, focus and scroll, `graph.pivot`, opening a detail. **`Never`,
+  and pinned by a test over every scenario:** every card button (Import,
+  Copy, Accept, Discard, Delete, Approve, Deny, Run, Allow always), send,
+  stop, start, start Tier 2, halt, attach / detach (they change what the
+  next question carries), memory revert / delete / accept, every run
+  approval. The Apprentice can never answer its own request through the
+  tree (§12 of `semantic-tree.md`: an approval is the user's key, and the
+  tree is no way around it). The prompt's draft is not exported
+  (`value=set|unset`, like a secret field): what the user is typing is not
+  the model's until sent.
+- **Target-controlled and model-controlled text.** Sent prompts are the
+  user's own words (values, escaped, never labels); prose, note
+  titles and bodies, recipe names, refusal operation names, task titles,
+  argument values and the namer's titles are the model's; detail lines that
+  quote a URL or a host are the target's; plugin operation names are the
+  plugin's. All are values, escaped (`ui/escape.rs`), capped (§12 caps).
+- **Layout.** Width levels per §17.2; a node hidden by layout (the detail
+  column under 100) stays in the tree `HIDDEN`; the pinned pending card is
+  never `HIDDEN` while pending (a test at 60×16 asserts it is drawn).
+- **No new `HitTarget` kind**: the lens's rows and buttons are nodes drawn
+  by role renderers (`ui/roles/` list, table, tree, toolbar, rule, field);
+  the card is a custom widget declaring its semantics (as Recast's editor),
+  reusing `apprentice::card_rows`.
+
+### 17.11.1 Tree schema as built today (ST5)
+
+§17.11 is the AP7 lens. The lens **as it is today** (inbox, thread,
+activity, cage, memory; the detail with the window's card) was ported to
+the tree in ST5 without a visual change, built by
+`crates/hexe-tui/src/tools/apprentice/tree.rs`, pinned by
+`tree__apprentice__{inbox,activity,cage}` and the captures
+`tree__apprentice__lens-*.txt`:
+
+```text
+Lens(apprentice) "Apprentice" = "<view>" ctx=apprentice           #apprentice
+├─ Region "Inbox" | "Thread" | "Activity" | "Cage" | "Memory" = "<trust line>" — "data leaves this box"? ctx=list   #list
+│  ├─ TabList "Threads" → Tab "<label>" [selected?] {mouse.apprentice_thread} [thread view, two threads or more]   #threads/<i>
+│  └─ List "Rows" | Document "Cage" ctx=apprentice_inbox count=N@first   #rows
+│     ├─ inbox:    ListItem "<kind>" = «what» — "<state>[ · needs you]" [selected, focused?]   #handoff-<id>
+│     ├─ thread:   ListItem «handoff row» [selected?]                  #handoff-<id>
+│     ├─ activity: ListItem "<tool or event>" = «detail» — "<time> · <result>"   #<i>
+│     ├─ memory:   ListItem «row» {its action (open a file, a version, View whole…)}   #<i>
+│     ├─ cage:     (the Document's value is the tier's words)
+│     └─ TextInput "Filter" [focused while typed] ctx=text_input [activity]   #filter
+└─ Region "Handed over" ctx=apprentice_inbox [while the detail is on screen]   #detail
+   └─ Article "<kind>" = «title» — "<state>" [busy while pending] {mouse.apprentice_card}   #card
+      └─ Button "Deny" | "View request" | "Approve" | "Import" | … [selected = filled, disabled — why] {mouse.apprentice_button}   #deny | #approve | …
+```
+
+- **Chain** = the pane chain (pinned): the list `apprentice_inbox` →
+  `list` → `apprentice` (`text_input` first while the filter is typed),
+  the detail `apprentice_inbox` → `apprentice`.
+- **Drawing.** Every pane, inbox row, thread row, thread tab and memory row
+  is placed as its node with the press it always had; the card's rows are
+  the window's shared component and the regions it pushes are adopted as
+  the card's nodes (`HitMap::adopt_since`, additive).
+- **Agents.** Nothing is offered: every action is `Never`, and no card
+  button (`Press` of Approve, Run, Deny, Import, …), `send_approve` or
+  `send_deny` passes `a11y::allow::agent_may_run`, so `ui_act` cannot
+  approve a pending send or import a recipe; the confirm queue stays
+  fail-closed (pinned by `no_card_button_is_agent_runnable`).
+
+**Tutorial checklist (ST5 · Apprentice).** `none`: screens unchanged; the
+`apprentice` first-visit tour anchors are unchanged regions.
+
+### 17.12 Tutorial checklist (AP7)
+
+- Main tutorial:  none (the Apprentice chapter stays reserved: it needs a model endpoint or an MCP client, `tour.md`).
+- First visit:    the existing `apprentice` tour (`assets/tutorial/tours.toml`) is re-anchored, not extended: step (1) the tier, anchor `#apprentice/tier`; step (2) the cage, anchor the `cage` view tab; step (3) handoffs, anchor the `conversation` view tab · "What it hands over waits here and in the inbox; nothing is imported, applied or sent until you press a button"; step (4) memory, unchanged. One new Look step after (3): anchor the `context` view tab · "What the conversation looked at, drawn as the Map draws it." Look only; never opens a card, never asks for a send.
+- Live tip:       the owed "leaving the lens denied the request" tip (QA-1938) becomes `apprentice-left-with-pending`: moment = a `lens_left` denial → "Leaving the Apprentice denied the request · `{apprentice.toggle}` comes back to it". The AP6 tip `apprentice-threads-memory` changes its words from "thread view" to "conversation view".
+- Practice:       none (needs a model endpoint).
+- Last card/help: none on the last card (no chapter teaches the Apprentice, QA-2305); help lists `apprentice.view.conversation`, `.view.context`, `.attach_entity` with their live keys.
+- Data and test:  the tour anchors move to tree nodes (`#apprentice/tier`, view tabs); the headless tutorial test resolves them at 80×24 and 160×45; the tip's moment gets a headless test. Built in AP7.
+
+### 17.13 Open points for the user — decided (user 2026-12-19: all five as recommended)
+
+1. **Retire the window and the sheet?** The ask says "instead of the
+   drawer"; the 2026-11-18 brief wanted "a small window I can summon over
+   whatever I am looking at". *Recommendation:* retire them; the toggle
+   opens the lens and goes back (§17.3), and the `about` capture keeps
+   "ask about what I am looking at". Keeping both would mean two surfaces
+   for one conversation, two focus models and two places a pending request
+   can wait.
+2. **Default view** `conversation` (recommended) or `inbox` (today's).
+3. **Which `Origin` marks model text in the tree.** The enum has `Hexe`,
+   `Plugin(id)`, `Target`. *Recommendation:* add `Origin::Agent(name)` in
+   ST4's vocabulary (exported `untrusted: true` like `Target`), so a reader
+   can tell "the model said" from "the target said"; until then, `Target`.
+4. **`context` scope default**: the shown thread (recommended) or all
+   threads.
+5. **Leaving denies** stays for the lens (recommended, fail-closed); the
+   alternative (requests wait behind the chip after leaving) would let a
+   request outlive the surface that showed it.
+
+### 17.14 AP7.0 (engine, before the UI)
+
+The only engine change AP7 needs, so the context and activity views are
+derived from the existing event model and not a new store: each activity
+record (and each handoff `Did` line, and each persisted thread tool line)
+carries **`id`** (monotonic per project) and **`refs`**: the entity refs the
+call named or returned, as the stable `node_ref` strings of
+`entity-graph.md` §3 (`host:`, `endpoint:`, `param:`, `request:`,
+`finding:`, `point:` …), at most 16 per call, set by HEXE from the typed
+arguments and the typed result (never parsed from prose). Persisted with
+the line; an older line without them reads as `refs: []`. No raw bytes, no
+new file, no new notice: the existing coalesced `EngineNotice::Apprentice`
+carries the snapshot.

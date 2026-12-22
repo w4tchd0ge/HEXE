@@ -1,0 +1,35 @@
+---
+source: crates/hexe-tui/src/tools/jobs/tests/tree_tests.rs
+assertion_line: 36
+expression: snapshot(&t)
+---
+Window "HEXE" #root
+  Lens(jobs) "Jobs" #jobs
+    TabPanel "Tools" {jobs.new "Run a tool…" secondary} ctx=jobs #tools
+      Region "Jobs" #table
+        Button "Run a tool" {jobs.new "Run a tool…" primary} #run
+        Table "Jobs" [focusable, focused] ctx=list count=1@0 #rows
+          Row "Columns" #header
+            ColumnHeader "Status" {jobs.sort.status "Sort jobs by Status" primary agent=read} #status
+            ColumnHeader "#" = "descending" [selected] {jobs.sort.id "Sort jobs by #" primary agent=read} #id
+            ColumnHeader "Action" {jobs.sort.action "Sort jobs by Action" primary agent=read} #action
+            ColumnHeader "Target" {jobs.sort.target "Sort jobs by Target" primary agent=read} #target
+            ColumnHeader "UTC" {jobs.sort.started "Sort jobs by UTC" primary agent=read} #started
+            ColumnHeader "Duration" {jobs.sort.duration "Sort jobs by Duration" primary agent=read} #duration
+            ColumnHeader "Exit" {jobs.sort.exit "Sort jobs by Exit" primary agent=read} #exit
+          Row "#7" = «ffuf · https://app.example/FUZZ» — "done" [focusable, selected] #job:7
+            Cell "Status" = "done" #status
+            Cell "#" = "#7" #id
+            Cell "Action" = «ffuf» #action
+            Cell "Target" = «https://app.example/FUZZ» #target
+            Cell "UTC" = "22:20:22" #started
+            Cell "Duration" = "1m 03s" #duration
+            Cell "Exit" = "0" #exit
+      Region "Results" [focusable] #lower
+        TabList "View" #view
+          Tab "Output" {jobs.output "Show job output" primary agent=read} #output
+          Tab "Results" [selected] {jobs.results "Show job results" primary agent=read} #results
+        Label "Job" = «#7 ffuf · done · https://app.example/FUZZ» #about
+        Code "Command" = «ffuf -sV -T4 --top-ports 1000 -oX - https://app.example/FUZZ» #command
+        List "Results" count=0@0 #results
+        Button "Show in Map" {jobs.show_in_services "Show job's results in the Map" primary} #show-in-map

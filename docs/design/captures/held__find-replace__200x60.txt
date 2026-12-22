@@ -1,0 +1,60 @@
+ intercept on │ held 1                                                               0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
+ ◆               │ proxy 127.0.0.1:8080                                                                                                                                                       1 pending
+                 │ [ Forward ] [ Drop ] [ Forward all ]                                                                                                           [ Intercept is on ] [ Responses off ]
+  Traffic      – │─ Intercept ! · response 1 of 1 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+▸ Held         1 │ ← 200 for GET http://example.com/a · from 127.0.0.1:50001 · 22:13:21
+  Map          0 │  1 HTTP/1.1 200 OK
+  Findings     – │  2 Content-Type: text/plain
+  Signals      0 │  3 Content-Length: 38
+  Jobs         0 │  4
+                 │  5 {"id":42,"name":"Alice","role":"user"}
+  Bench          │
+  Recast       0 │
+  Ritual       0 │
+  Scanner      0 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │  Regex  ▾  / (\w+)/1\.1                               1/1 ‹ ›  Aa  sel                                                                                                         103 B
+                 │            → ${1}/1.0                                  Replace  All
+                 │─ Pending · 1 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Apprentice   0 │ ▸  1 ← 200     http://example.com/a                                                                                                                                          22:13:21
+  ○ off          │
+ Held │ Intercept on · 1 pending                                                           ^Space forward · ^D drop · ^T intercept · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu

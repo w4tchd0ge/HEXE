@@ -322,7 +322,8 @@ only`, `no usable folder in this URL`. Nothing runs before the confirm
 
 ### 4.3 Tree schema (rule 10)
 
-Jobs has no lens tree yet; the nodes it will publish:
+Planned before the port; as built see "Tree schema: the Tools view [ST5,
+built]" below (keys `root/jobs/tools/…`). The nodes it planned:
 
 ```text
 Dialog "Edit command · <tool> · <target>"                      #jobs/edit
@@ -894,6 +895,112 @@ exposure: Free (read-only navigation).
 The field holds the user's own text. The lines it searches are tool
 output (untrusted, drawn escaped as before); a match changes their style
 only.
+
+## Tree schema: the Tools view [ST5, built]
+
+The Jobs lens's Tools view as a semantic tree (`docs/arch/semantic-tree.md`,
+D13, WP-T5; builder `crates/hexe-tui/src/tools/jobs/tree.rs`, pinned by the
+`tree__jobs__<scenario>` snapshots in `tools/jobs/tests/snapshots/` and the
+captures `docs/design/captures/tree__jobs__tools-<state>.txt`). Ported as
+the view is (user, 2026-12-17). The Scans view (the Scanner) is not
+ported yet and keeps the `Opaque` shim. Keys after `#`, actions in `{}`
+(`agent=read` marks the only agent-exposed ones), `«…»` is text a tool, a
+target or the browser's traffic wrote (`Origin::Target`). Size-independent:
+the columns a narrow table drops and the strip segments it sheds are
+layout.
+
+```text
+Window "HEXE"                                                       #root
+└─ Lens(jobs) "Jobs"                                                #jobs
+   └─ TabPanel "Tools" ctx=jobs {jobs.new}                          #tools
+      ├─ Region "Jobs" = "2 running"                                #table
+      │  ├─ Button "Run a tool" {jobs.new}                          #run
+      │  ├─ Status "Browser" = «● segments» → Button "Refused hosts" {browser.refused_hosts}, Button "Close" {browser.close}   #browser
+      │  │    (Alert "Browser" = why it cannot run, when it cannot)
+      │  └─ Table "Jobs" ctx=list count={n, first on screen} [focusable, focused?]   #rows
+      │     ├─ Row "Columns" → ColumnHeader "Status" | "#" | "Action" | "Target" | "UTC" | "Duration" | "Exit" [hidden: shed by the width]   #header/<col>
+      │     │     = "ascending" | "descending" (the sorted one; default `#` descending, newest first) [selected: the sorted one]
+      │     │     {jobs.sort.<column> (agent=read)}
+      │     ├─ Row "#5" = «nmap · 10.0.0.7 (192.0.2.7)» — "running" [selected?, busy?]   #job:5   (from the first row on screen)
+      │     │    └─ Cell per column: "Status" = "running", "#" = "#5", "Action" = «nmap», "Target" = «10.0.0.7», "UTC", "Duration", "Exit"   #status, #id, …
+      │     └─ Paragraph "Empty" = "No jobs yet"                    #empty
+      ├─ Region "Output" | "Results" [focusable, focused?]          #lower
+      │  ├─ TabList "View" → Tab "Output" {jobs.output (agent=read)} | Tab "Results" {jobs.results (agent=read)} [selected]   #view/output, #view/results
+      │  ├─ Label "Job" = «#5 nmap · running · target»              #about
+      │  ├─ Code "Command" = «the exact command»                     #command
+      │  ├─ Log "Output" = «last line» count=lines                  #output     (Output)
+      │  ├─ List "Results" count={results, first drawn} → ListItem "Result" = «result line» [selected: the cursor]   #results/ordinal:i   (Results; at most 256 described)
+      │  ├─ Button "Show in Map" {jobs.show_in_services}            #show-in-map   (Results, a job filed in the Map)
+      │  ├─ Group "Find"                                            #find   (playtest F2, while open)
+      │  │  ├─ Button "Find" = «text» {nav.search (agent=read)}     #field
+      │  │  │    (TextInput "Find" [focused] ctx=text_input while typed)
+      │  │  ├─ Status "Matches" = "3 of 17" | "no match"            #count
+      │  │  └─ Button "Previous match" {jobs.find_prev} · "Next match" {jobs.find_next} · "Close find" {jobs.find_close} (agent=read)   #prev, #next, #close
+      │  └─ Paragraph "Empty" = "No job selected"                   #empty
+      ├─ Dialog "Run a tool" [modal, focused] ctx=text_input        #form
+      │  ├─ Paragraph "Note" = «the job being retyped»              #note
+      │  ├─ Field(choice) "Tool" = «nmap» → ListBoxOption "Tool" = «id» — "not installed"? [selected] {mouse.jobs_tool}   #tool/<id>
+      │  ├─ Field(text) "Target" = «typed» {mouse.jobs_field}         #target
+      │  ├─ Field(path) "Wordlist" = «typed» — «last Tab's names»? {mouse.jobs_field, field.complete}   #wordlist   (ffuf; rule 12)
+      │  ├─ Field(bool) "All sources" = on|off {mouse.jobs_check}   #sources   (subfinder)
+      │  ├─ Alert "Error" = «why Review refused»                    #error
+      │  └─ Toolbar "Buttons" → Button "Review" {nav.confirm (primary)} · Button "Cancel" {nav.cancel}   #buttons/review, #buttons/cancel
+      └─ Dialog "Edit command" [modal, focused] ctx=text_input      #edit   (PT-G2.3; its fields are map.md §26.1's, drawn by the Map's module)
+```
+
+The focused pane's node (the table's `List`, the lower `Region`), the find
+field while typed in, or an open dialog is the focus, so the chain is the
+view's own: `list · jobs` (table), `jobs` (Output / Results), `text_input ·
+jobs` (find typed in, the form, Edit command). A test over every tree
+scenario pins chain-from-tree = the view's own chain and every chord's
+dispatched action = the keymap's.
+
+**Keys.** Jobs are keyed by their id (`NodeKey::Job`), so a row keeps its
+id as jobs arrive above it; results have no id and are `Ordinal`s of the
+shown job's results; a form's tool chip is its tool id.
+
+**Agent exposure** (`Read`): Output | Results, focusing the find field
+and find next / previous / close. **Never**: Run a tool, the browser's
+buttons, Show in Map, the form's controls and its buttons (a run always
+ends in the run confirm, which is outside the agent surface).
+
+**Mouse (ST5).** Every click region the view draws is placed as its node
+(`HitMap::place_node`, rule 10): Run a tool, the strip's buttons, the view
+tabs, Show in Map, the find row and the form's controls press their
+node's action as the tree resolves it; result rows and panes keep the
+press they had (the result cursor, focus) as their node's gesture. **The
+jobs table is drawn by the `Table` role** (`ui/roles/table.rs`, lane A):
+rows keep `HitTarget::Row` beside their node, the scroll bar is the
+role's; the status cell is the glyph and word in the state's colour
+(bold, the table's status tone), a running job's target keeps its rate /
+ETA tail. The Output log and the result rows are still drawn by the view
+(no log role yet).
+
+**Wordlist completion (rule 12, 2026-12-20).** The wordlist is a
+`Field(Path)`: `Tab` on it completes the path (the role's
+`field.complete`, asked off the UI thread; the longest common prefix is
+typed, several names show on the help line until the next edit); a Tab
+that would change nothing (empty, no match, nothing more to add) moves to
+the next field as before. While it has focus the keys line reads `Enter
+shows the command · Tab completes · Esc cancels`. The focused field is
+`FOCUSED` in the tree (beside `SELECTED`) so the dispatcher reaches its
+role's key. The target stays `Field(text)` (a host, URL or CIDR).
+
+### Tutorial checklist: wordlist Tab completion (rule 12, 2026-12-20)
+- Main tutorial:  none (no tutorial step runs an external tool: the example project refuses them)
+- First visit:    none
+- Live tip:       none (the keys line says `Tab completes` while the wordlist has focus)
+- Practice:       none
+- Last card/help: none (help lists `Complete path` on `Tab` for the focused path field; no new chord)
+- Data and test:  not needed; tests `tools/jobs/tests.rs` (`tab_completes_the_wordlist_path`), `testkit/capture/vocabulary.rs`
+
+### Tutorial checklist: the Tools view's tree (ST5, 2026-12-19)
+- Main tutorial:  none (no new behaviour; the view is the same on screen and under the keys)
+- First visit:    none
+- Live tip:       none
+- Practice:       none
+- Last card/help: none (help and the palette group the Tools keys by node: `Jobs · Tools`, from the same bindings)
+- Data and test:  not needed; tests `tools/jobs/tests/tree_tests.rs` (tree snapshots per scenario, chain and key parity, every click region a node, a tab click through its node)
 
 ## Tutorial checklist
 - Main tutorial:  none (no tutorial step runs an external tool: the example

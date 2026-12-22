@@ -2,63 +2,63 @@
 source: crates/hexe-tui/src/tools/target/surface/tests/cert_names.rs
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                            
- ◆               │ surface  scope 3  creds     in scope hide:404 hide:static  3 │ 443 https on shop.acme.test                                service · in scope 
-                 │   ● in scope · ○ partly                      Req Status Sev. │─ Facts ───────────────────────────────────────────────────────────────────────
-  Traffic      – │ ● ▼ shop.acme.test  192.0.2.10                23 ▄▄▄▄▄▄      │ TLS         TLSv1.0 · TLSv1.2                                                 
-  Held         0 │       22 ssh  OpenSSH 9.7p1                                  │ TLS issue   High Heartbleed                                                   
-▸ Map          3 │       80 http  nginx · not browsed                           │ TLS issue   Medium Legacy protocol · TLSv1.0                                  
-  Findings     – │▸    ▼ 443 https  nginx 1.24.0                 23 ▄▄▄▄▄▄      │ TLS issue   Low Self-signed certificate                                       
-  Signals      0 │         /  GET                                 1 ▄▄▄▄▄▄      │─ Certificate names 22 ────────────────────────────────────────────────────────
-  Jobs         0 │         /account  GET                          2 ▄▄▄▄▄▄      │  shop.acme.test  subject                                                      
-                 │         /admin  GET                            1 ▄▄▄▄▄▄      │  h0.acme.test                                                                 
-                 │       ▼ /api/v1                               12 ▄▄▄▄▄▄      │  h1.acme.test                                                                 
-  Bench          │           cart  POST                           4 ▄▄▄▄▄▄ HIGH │  h2.acme.test                                                                 
-  Recast       0 │           debug  unseen · ffuf 403                           │  h3.acme.test                                                                 
-  Ritual       0 │           export  GET  ?fmt ?from              1 ▄▄▄▄▄▄ MED  │  h4.acme.test                                                                 
-  Scanner      0 │           orders  GET                          2 ▄▄▄▄▄▄      │  h5.acme.test                                                                 
-                 │         ▼ users                                5 ▄▄▄▄▄▄      │  h6.acme.test                                                                 
-                 │             1  GET                             1 ▄▄▄▄▄▄      │  h7.acme.test                                                                 
-                 │           ▶ 42  GET PUT DELETE                 3 ▄▄▄▄▄▄      │  h8.acme.test                                                                 
-                 │             9001  GET                          1 ▄▄▄▄▄▄      │  h9.acme.test                                                                 
-                 │         /backup  unseen · ffuf 200                           │  h10.acme.test                                                                
-                 │         /favicon.ico  GET                      1 ▄▄▄▄▄▄      │▸ h11.acme.test                                                                
-                 │         /login  POST                           1 ▄▄▄▄▄▄      │  h12.acme.test                                                                
-                 │         /search  GET  ?page ?q ?sort           3 ▄▄▄▄▄▄      │  h13.acme.test                                                                
-                 │       ▶ /static  2 files                       2 ▄▄▄▄▄▄      │  code.other.example                                                           
-                 │       8080 http  Jetty 11 · not browsed                      │  h14.acme.test                                                                
-                 │ ● ▼ fs01.corp.acme.test  192.0.2.20                          │  h15.acme.test                                                                
-                 │       445 smb  Windows Server 2016                      HIGH │  h16.acme.test                                                                
-                 │       3389 rdp                                               │  h17.acme.test                                                                
-                 │       5985 winrm                                             │  *.acme.test  wildcard                                                        
-                 │ × ▶ cdn.acme.test  443 https                  12 ▄▄▄▄▄▄      │  a';id;'  not a host name                                                     
-                 │                                                              │  show fewer                                                                   
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-  Apprentice   0 │                                                              │                                                                               
-  ○ off          │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-  Proxy          │                                                              │                                                                               
-  ○ 127.0.0.1    │                                                              │                                                                               
-    :8080        │                                                              │                                                                               
-  Intercept off  │                                                              │                                                                               
+ intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
+ ← Places            Map hosts │ / filter…       in scope hide:404 hide:static   3 │ 443 https on shop.acme.test                             service · in scope 
+                               │ all  • visited 14  ◌ found 2                      │ Traffic  Copy URL  × Exclude  Run…                                         
+ 3 hosts · 2 in scope          │     ssh 22  OpenSSH 9.7p1                         │─ Facts ────────────────────────────────────────────────────────────────────
+                               │     http 80  nginx · not browsed                  │ TLS         TLSv1.0 · TLSv1.2                                              
+ [x] http(s)                 4 │▸  ▼ https 443  nginx 1.24.0       23 2·3·4·5      │ TLS issue   High Heartbleed                                                
+ [x] smb                     1 │     • /  GET                       1 2xx          │ TLS issue   Medium Legacy protocol · TLSv1.0                               
+ [x] ssh                     1 │     • /account  GET                2 2xx          │ TLS issue   Low Self-signed certificate                                    
+ [x] rdp/vnc                 1 │     • /admin  GET                  1 4xx          │─ Certificate names 22 ─────────────────────────────────────────────────────
+ [x] other                   1 │     ▼ /api/v1                     12 2·4·5        │  shop.acme.test  subject                                                   
+                               │       • cart  POST                 4 2·4     HIGH │  h0.acme.test                                                              
+▸● shop.acme.test           23 │       ◌ debug  found by ffuf 403                  │  h1.acme.test                                                              
+ ● fs01.corp.acme.test         │       • export  GET  ?fmt ?from    1 5xx     MED  │  h2.acme.test                                                              
+ × cdn.acme.test            12 │       • orders  GET                2 2xx          │  h3.acme.test                                                              
+                               │       ▼ users                      5 2·4          │  h4.acme.test                                                              
+                               │         • 1  GET                   1 4xx          │  h5.acme.test                                                              
+                               │         ▶ 42  GET PUT DELETE       3 2xx          │  h6.acme.test                                                              
+                               │         • 9001  GET                1 4xx          │  h7.acme.test                                                              
+                               │     ◌ /backup  found by ffuf 200                  │  h8.acme.test                                                              
+                               │     • /favicon.ico  GET            1 4xx          │  h9.acme.test                                                              
+                               │     • /login  POST                 1 3xx          │  h10.acme.test                                                             
+                               │     • /search  GET  ?page ?q ?s…   3 2xx          │▸ h11.acme.test                                                             
+                               │     ▶ /static  2 files             2 2xx          │  h12.acme.test                                                             
+                               │     http 8080  Jetty 11 · not browsed             │  h13.acme.test                                                             
+                               │                                                   │  code.other.example                                                        
+                               │                                                   │  h14.acme.test                                                             
+                               │                                                   │  h15.acme.test                                                             
+                               │                                                   │  h16.acme.test                                                             
+                               │                                                   │  h17.acme.test                                                             
+                               │                                                   │  *.acme.test  wildcard                                                     
+                               │                                                   │  a';id;'  not a host name                                                  
+                               │                                                   │  show fewer                                                                
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+  Scope rules              3 › │                                                   │                                                                            
+  Credentials                › │                                                   │                                                                            
+                               │                                                   │                                                                            
+  Apprentice                 0 │                                                   │                                                                            
+  ○ off                        │                                                   │                                                                            
  Map › shop.acme.test:443 │ Intercept off                 Enter copy… · Esc back · . pivot · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

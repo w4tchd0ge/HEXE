@@ -2,51 +2,51 @@
 source: crates/hexe-tui/src/tools/target/surface/tests/methods.rs
 expression: "a.styled_at(Depth::None)"
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
-    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-80 text@surface
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0
+    · 0-1 @surface | 1-15 text_muted@surface u | 15-17 border@surface u | 17-22 text_muted@surface u | 22-35 text@surface u | 35-78 text_muted@surface u | 78-80 text@surface u
  Map ▾ surface  scope 3  creds   / filter…    in scope hide:404 hide:static   3
     · 0-1 @surface r | 1-5 accent@surface br | 5-7 text_muted@surface | 7-16 text@surface bu | 16-33 text_muted@surface | 33-35 key@surface b | 35-46 text_disabled@surface | 46-78 text_muted@surface | 78-80 text@surface b
-   Host, service, path   ● in scope · ○ partly                  Req Status Sev.
-    · 3-79 text_muted
-         /account  GET                                            2            │
-    · 9-17 text | 19-22 text_muted | 66-67 text | 79-80 border
-         /admin  GET                                              1 4xx        │
-    · 9-15 text | 17-20 text_muted | 66-71 text | 79-80 border
-       ▼ /api/v1                                                 12 5xx        │
-    · 7-8 text_muted | 9-71 text | 79-80 border
-           cart  POST                                             4 4xx    HIGH│
-    · 11-15 text | 17-21 text_muted | 66-71 text | 75-79 severity.high b | 79-80 border
-           debug  unseen · ffuf 403                                            █
-    · 11-35 text_disabled | 79-80 text_muted
-           export  GET  ?fmt ?from                                1 5xx    MED █
-    · 11-17 text | 19-34 text_muted | 66-71 text | 75-78 severity.medium b | 79-80 text_muted
-           orders  GET                                            2            █
-    · 11-17 text | 19-22 text_muted | 66-67 text | 79-80 text_muted
-         ▼ users                                                  5 4xx        █
-    · 9-10 text_muted | 11-71 text | 79-80 text_muted
-             1  GET                                               1 4xx        █
-    · 13-14 text | 16-19 text_muted | 66-71 text | 79-80 text_muted
-▸          ▼ 42  GET PUT DELETE                                   3            █
+ all  • visited 26  ◌ found 2                             ● in scope · ○ partly
+    · 1-4 text bu | 6-29 text | 58-79 text_muted
+       • /account  GET                                           2 2xx         │
+    · 7-8 text_muted | 9-17 text | 19-22 text_muted | 65-70 text | 79-80 border
+       • /admin  GET                                             1 4xx         │
+    · 7-8 text_muted | 9-15 text | 17-20 text_muted | 65-70 text | 79-80 border
+       ▼ /api/v1                                                12 2·4·5       │
+    · 7-8 text_muted | 9-68 text | 68-69 text_muted | 69-70 text | 70-71 text_muted | 71-72 text | 79-80 border
+         • cart  POST                                            4 2·4     HIGH│
+    · 9-10 text_muted | 11-15 text | 17-21 text_muted | 65-68 text | 68-69 text_muted | 69-70 text | 75-79 severity.high b | 79-80 border
+         ◌ debug  found by ffuf 403                                            █
+    · 9-10 text_muted | 11-35 text_disabled | 79-80 text_muted
+         • export  GET  ?fmt ?from                               1 5xx     MED █
+    · 9-10 text_muted | 11-17 text | 19-34 text_muted | 65-70 text | 75-78 severity.medium b | 79-80 text_muted
+         • orders  GET                                           2 2xx         █
+    · 9-10 text_muted | 11-17 text | 19-22 text_muted | 65-70 text | 79-80 text_muted
+         ▼ users                                                 5 2·4         █
+    · 9-10 text_muted | 11-68 text | 68-69 text_muted | 69-70 text | 79-80 text_muted
+           • 1  GET                                              1 4xx         █
+    · 11-12 text_muted | 13-14 text | 16-19 text_muted | 65-70 text | 79-80 text_muted
+▸          ▼ 42  GET PUT DELETE                                  3 2xx         █
     · 0-11 text br | 11-79 text r | 79-80 text_muted
-               GET                                                1            █
-    · 15-67 text | 79-80 text_muted
-               PUT                                                1            █
-    · 15-67 text | 79-80 text_muted
-               DELETE                                             1            █
-    · 15-67 text | 79-80 text_muted
-             9001  GET                                            1 4xx        █
-    · 13-17 text | 19-22 text_muted | 66-71 text | 79-80 text_muted
-         /backup  unseen · ffuf 200                                            █
-    · 9-35 text_disabled | 79-80 text_muted
-         /favicon.ico  GET                                        1 4xx        █
-    · 9-21 text | 23-26 text_muted | 66-71 text | 79-80 text_muted
-         /login  POST                                             1 3xx        █
-    · 9-15 text | 17-21 text_muted | 66-71 text | 79-80 text_muted
-         /search  GET  ?page ?q ?sort                             3            │
-    · 9-16 text | 18-37 text_muted | 66-67 text | 79-80 border
-       ▶ /static  2 files                                         2            │
-    · 7-8 text_muted | 9-16 text | 18-25 text_muted | 66-67 text | 79-80 border
-       8080 http  Jetty 11 · not browsed                                       │
+             • GET                                               1 2xx         █
+    · 13-14 text_muted | 15-70 text | 79-80 text_muted
+             • PUT                                               1 2xx         █
+    · 13-14 text_muted | 15-70 text | 79-80 text_muted
+             • DELETE                                            1 2xx         █
+    · 13-14 text_muted | 15-70 text | 79-80 text_muted
+           • 9001  GET                                           1 4xx         █
+    · 11-12 text_muted | 13-17 text | 19-22 text_muted | 65-70 text | 79-80 text_muted
+       ◌ /backup  found by ffuf 200                                            █
+    · 7-8 text_muted | 9-35 text_disabled | 79-80 text_muted
+       • /favicon.ico  GET                                       1 4xx         █
+    · 7-8 text_muted | 9-21 text | 23-26 text_muted | 65-70 text | 79-80 text_muted
+       • /login  POST                                            1 3xx         █
+    · 7-8 text_muted | 9-15 text | 17-21 text_muted | 65-70 text | 79-80 text_muted
+       • /search  GET  ?page ?q ?sort                            3 2xx         │
+    · 7-8 text_muted | 9-16 text | 18-37 text_muted | 65-70 text | 79-80 border
+       ▶ /static  2 files                                        2 2xx         │
+    · 7-8 text_muted | 9-16 text | 18-25 text_muted | 65-70 text | 79-80 border
+       http 8080  Jetty 11 · not browsed                                       │
     · 7-16 text | 18-40 text_muted | 79-80 border
  42 │ Intercept off            Enter open · ^R recast · ^P palette · Space menu
     · 0-1 @surface | 1-4 text@surface | 4-31 text_muted@surface | 31-37 key@surface b | 37-42 text@surface | 42-44 border@surface | 44-47 key@surface b | 47-54 text@surface | 54-56 border@surface | 56-59 key@surface b | 59-67 text@surface | 67-69 border@surface | 69-75 key@surface b | 75-80 text@surface

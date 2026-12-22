@@ -485,6 +485,11 @@ mod app_tests {
     struct Probe(PaneSet);
 
     impl ToolView for Probe {
+        fn tree(&self) -> crate::dispatch::LensTree {
+            // ST6.2: a test probe's tree stands for its pane chain.
+            crate::dispatch::chain_tree("probe", "Probe", &self.focus_chain())
+        }
+
         fn id(&self) -> ToolId {
             ToolId::Extensions
         }

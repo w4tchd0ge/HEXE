@@ -1,85 +1,84 @@
 ---
 source: crates/hexe-tui/src/tools/insertion/structural_tests.rs
-assertion_line: 71
 expression: c16
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
-    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-120 text@surface
- Recast ▾ 1 POST /api/users  to https://a.test:443
-    · 0-1 @surface r | 1-8 accent@surface br | 8-10 text_muted@surface | 10-29 text@surface bu | 29-32 text_muted@surface | 32-120 text@surface
- [ Cast ]  [ POST ▾ ]                                                          [ Group… ]  [ Cast Settings ]  [ + New ]
-    · 1-9 accent br | 11-119 accent
-━ ▸ Request · INSERTION · 6 + 13 points ━━ brief  raw  hex ━│─ Response ────────────────────────────────────────────────
-    · 0-1 border_focus | 2-11 accent b | 12-13 text_muted | 14-23 accent b | 24-39 text_muted | 40-42 border_focus | 43-48 text_muted | 50-53 text bu | 55-58 text_muted | 59-60 border_focus | 60-62 border | 63-71 text | 72-120 border
-  1 POST /api/users?q=1 HTTP/1.1                            │
-    · 2-3 text | 4-8 http.method bur | 9-10 plain | 10-13 text u | 13-14 plain | 14-19 text u | 19-20 http.delimiter | 20-21 http.query_name | 21-22 http.delimiter | 22-23 text u | 24-32 http.version | 60-61 border
-  2 Host: a.test                                            │
-    · 2-3 text_muted | 4-8 http.header_name | 8-9 http.header_separator | 10-16 text u | 60-61 border
-  3 Content-Type: application/json                          │
-    · 2-3 text_muted | 4-16 http.header_name | 16-17 http.header_separator | 18-34 http.header_value | 60-61 border
-  4 Content-Length: 27                                      │
-    · 2-3 text_muted | 4-18 http.header_name | 18-19 http.header_separator | 20-22 http.header_value | 60-61 border
-  5                                                         │
-    · 2-3 text_muted | 60-61 border
-  6 {"name":"al","u":{"ok":1}}                              │
-    · 2-3 text_muted | 4-5 json.punctuation | 5-11 json.key | 11-12 json.punctuation | 12-13 json.string | 13-15 text u | 15-16 json.string | 16-17 json.punctuation | 17-20 json.key | 20-22 json.punctuation | 22-26 json.key | 26-27 json.punctuation | 27-28 text u | 28-30 json.punctuation | 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │                      No response yet
-    · 60-61 border | 83-98 text b
-                                                            │            Appears after you send the request
-    · 60-61 border | 73-107 text_muted
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-  method  path  /suffix  +header  +param  +member ×2  ▸ 2   │
-    · 0-2 @surface | 2-8 text@surface r | 8-10 @surface | 10-50 text@surface | 50-60 text_muted@surface | 60-61 border
- method POST · replaces the method, body and framing kept   │
-    · 0-1 @surface | 1-13 accent@surface b | 13-60 text_muted@surface | 60-61 border
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
+    · 0-1 @surface | 1-15 text_muted@surface u | 15-17 border@surface u | 17-22 text_muted@surface u | 22-49 text@surface u | 49-118 text_muted@surface u | 118-120 text@surface u
+ ← Places                           │ Recast ▾ a.test
+    · 1-2 accent b | 3-9 text | 36-37 border | 37-38 @surface r | 38-45 accent@surface br | 45-47 text_muted@surface | 47-120 text@surface
+                                    │   ▶ Cast ^Space    POST ▾  redirects off  → Ritual   Group…  Cast Settings  + New
+    · 36-37 border | 38-40 r | 40-55 accent br | 57-88 text | 91-119 text_muted
+ / search tabs                      │━ ▸ Request ━━━━━━━━━━━━ brief  raw  hex ━│─ Response ─────────────────────────────
+    · 1-14 text_muted | 36-37 border | 37-38 border_focus | 39-48 accent b | 49-61 border_focus | 62-67 text_muted | 69-72 text bu | 74-77 text_muted | 78-79 border_focus | 79-81 border | 82-90 text | 91-120 border
+ 1 tab · a.test                     │  1 POST /api/users?q=1 HTTP/1.1          │
+    · 1-15 text_muted | 36-37 border | 39-40 text | 41-45 http.method bur | 46-47 plain | 47-50 text u | 50-51 plain | 51-56 text u | 56-57 http.delimiter | 57-58 http.query_name | 58-59 http.delimiter | 59-60 text u | 61-69 http.version | 79-80 border
+▸ 1 POST   /api/users?q=1           │  2 Host: a.test                          │
+    · 0-1 text_muted | 2-8 text b | 11-25 text | 36-37 border | 39-40 text_muted | 41-45 http.header_name | 45-46 http.header_separator | 47-53 text u | 79-80 border
+                                    │  3 Content-Type: application/json        │
+    · 36-37 border | 39-40 text_muted | 41-53 http.header_name | 53-54 http.header_separator | 55-71 http.header_value | 79-80 border
+                                    │  4 Content-Length: 27                    │
+    · 36-37 border | 39-40 text_muted | 41-55 http.header_name | 55-56 http.header_separator | 57-59 http.header_value | 79-80 border
+                                    │  5                                       │
+    · 36-37 border | 39-40 text_muted | 79-80 border
+                                    │  6 {"name":"al","u":{"ok":1}}            │
+    · 36-37 border | 39-40 text_muted | 41-42 json.punctuation | 42-48 json.key | 48-49 json.punctuation | 49-50 json.string | 50-52 text u | 52-53 json.string | 53-54 json.punctuation | 54-57 json.key | 57-59 json.punctuation | 59-63 json.key | 63-64 json.punctuation | 64-65 text u | 65-67 json.punctuation | 79-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │             No response yet
+    · 36-80 border | 93-108 text b
+                                    │                                          │   Appears after you send the request
+    · 36-80 border | 83-117 text_muted
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │  method  path  /suffix  +header  ▸ 4     │
+    · 36-37 border | 37-39 @surface | 39-45 text@surface r | 45-47 @surface | 47-71 text@surface | 71-79 text_muted@surface | 79-80 border
+  Apprentice                      0 │ method POST                              │
+    · 2-12 text | 34-35 text_disabled | 36-37 border | 37-38 @surface | 38-79 accent@surface b | 79-80 border
+  ○ off                             │ 124 B │ / find                           │
+    · 2-7 text_muted | 36-37 border | 38-43 text_muted | 44-45 border | 46-52 text_muted | 79-80 border
  INSERTION  7/19 method                  Tab next · Enter checks · palette › structural · s repeat · m mark · Esc leave
     · 0-1 @accent | 1-11 accent_fg@accent b | 11-12 @surface | 12-41 text_muted@surface | 41-45 key@surface b | 45-50 text@surface | 50-52 border@surface | 52-58 key@surface b | 58-65 text@surface | 65-67 border@surface | 67-77 key@surface b | 77-88 text@surface | 88-90 border@surface | 90-92 key@surface b | 92-99 text@surface | 99-101 border@surface | 101-103 key@surface b | 103-108 text@surface | 108-110 border@surface | 110-114 key@surface b | 114-120 text@surface

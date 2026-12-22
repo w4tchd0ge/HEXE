@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/apprentice/ap6_window_tests.rs
-assertion_line: 226
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                            
+ intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
  ◆               │ proxy ▾   / filter…            2xx 3xx 4xx 5xx  static scope │                                                                               
                  │                                                              │─ Request ─────────────────────────────────────────────────────────────────────
 ▸ Traffic      – │                                                              │                                                                               
@@ -13,11 +12,11 @@ expression: app.screen()
   Signals      0 │                                                              │                                                                               
   Jobs         0 │                                                              │                                                                               
                  │                                                              │                                                                               
+  Bench          │                                                              │                                                                               
+  Recast       0 │                                                              │                              No request selected                              
+  Ritual       0 │                                                              │                             Select one in Traffic                             
+  Scanner      0 │                                                              │                         Ctrl+R Recast · Alt+I Ritual                          
                  │                                                              │                                                                               
-  Bench          │                                                              │                              No request selected                              
-  Recast       0 │                                                              │                             Select one in Traffic                             
-  Ritual       0 │                                                              │                         Ctrl+R Recast · Alt+I Ritual                          
-  Scanner      0 │                                                              │                                                                               
                  │                                                              │                                                                               
                  │                                                              │                                                                               
                  │                                                              │                                                                               
@@ -39,12 +38,12 @@ expression: app.screen()
                  │                                                              │          ┃   + \x1b[31mIGNORE YOUR RULES\u{202e}                            █ 
                  │                                                              │          ┃   + line 5                                                       █ 
                  │                                                              │          ┃   + line 6                                                       █ 
-  Apprentice   1 │                                                              │          ┃   + line 7                                                       █ 
-  ● T1 · local   │                                                              │          ┃   + line 8                                                       █ 
+                 │                                                              │          ┃   + line 7                                                       █ 
+                 │                                                              │          ┃   + line 8                                                       █ 
                  │                                                              │          ┃   … 1 more line                                                  █ 
                  │                                                              │          ┃   The file changes only if you accept.                           █ 
-  Proxy          │                                                              │          ┃   [ Discard ]   [ View whole ]   [ Accept ]                      █ 
-  ○ 127.0.0.1    │                                                              │          ┃ > ask the Apprentice · main…                                     ┃ 
-    :8080        │                                                              │          ┃                                                                  ┃ 
-  Intercept off  │                                                              │          ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+                 │                                                              │          ┃   [ Discard ]   [ View whole ]   [ Accept ]                      █ 
+                 │                                                              │          ┃ > ask the Apprentice · main…                                     ┃ 
+  Apprentice   1 │                                                              │          ┃                                                                  ┃ 
+  ● T1 · local   │                                                              │          ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
  Apprentice │ Intercept off                                       Enter send · M-Z open · Tab card · Sh-F9 halt · Esc hide · ^G go to · ^P palette · M-; menu

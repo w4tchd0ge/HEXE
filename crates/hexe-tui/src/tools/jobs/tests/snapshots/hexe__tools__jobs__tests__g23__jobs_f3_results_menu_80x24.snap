@@ -1,12 +1,12 @@
 ---
 source: crates/hexe-tui/src/tools/jobs/tests/g23.rs
-assertion_line: 346
+assertion_line: 349
 expression: app.screen()
 ---
  intercept off │ held ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
  Jobs ▾ tools  scans  ┃  ↦   Send to Recast                             Ctrl+R █
 ─ Jobs ───────────────┃  ↦   Send to Ritual                              Alt+I █
-   Status        #   A┃      Create finding from this      no request selected █
+   Status        #▼  A┃      Create finding from this      no request selected █
  ▸ ✓ done        #7  f┃      Add as evidence to…           no request selected █
                       ┃  ↻   Run again from here…                              █
                       ┃────────────────────────────────────────────────────────█

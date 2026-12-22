@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/ritual/tests.rs
-assertion_line: 1312
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                
+ intercept off │ held 0            0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                         findings 0 
  Traffic ▾ proxy ▾   /    2xx 3xx 4xx 5xx  static scope │                                           
                                                         │─ Request ─────────────────────────────────
                                                         │                                           

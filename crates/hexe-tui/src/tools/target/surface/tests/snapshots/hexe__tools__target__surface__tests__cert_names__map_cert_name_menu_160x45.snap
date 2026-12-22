@@ -2,48 +2,48 @@
 source: crates/hexe-tui/src/tools/target/surface/tests/cert_names.rs
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                            
- ◆               │ surface  scope 3  creds     in scope hide:404 hide:static  3 │ 443 https on shop.acme.test                                service · in scope 
-                 │   ● in scope · ○ partly                      Req Status Sev. │─ Facts ───────────────────────────────────────────────────────────────────────
-  Traffic      – │ ● ▼ shop.acme.test  192.0.2.10                23 ▄▄▄▄▄▄      │ TLS         TLSv1.0 · TLSv1.2                                                 
-  Held         0 │       22 ssh  OpenSSH 9.7p1                                  │ TLS issue   High Heartbleed                                                   
-▸ Map          3 │       80 http  nginx · not browsed                           │ TLS issue   Medium Legacy protocol · TLSv1.0                                  
-  Findings     – │▸    ▼ 443 https  nginx 1.24.0                 23 ▄▄▄▄▄▄      │ TLS issue   Low Self-signed certificate                                       
-  Signals      0 │         /  GET                                 1 ▄▄▄▄▄▄      │─ Certificate names 4 ─────────────────────────────────────────────────────────
-  Jobs         0 │         /account  GET                          2 ▄▄▄▄▄▄      │  shop.acme.test  subject                                                      
-                 │         /admin  GET                            1 ▄▄▄▄▄▄      │  www.acme.test                                                                
-                 │       ▼ /api/v1                               12 ▄▄▄▄▄▄      │▸ *.acme.test  wildcard                                                        
-  Bench          │           cart  POST             ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                    
-  Recast       0 │           debug  unseen · ffuf 40┃  □ Copy hosts-file line     a wildcard names no host ┃                                                    
-  Ritual       0 │           export  GET  ?fmt ?from┃  □ Copy command to add it   a wildcard names no host ┃                                                    
-  Scanner      0 │           orders  GET            ┃▸ □ Copy name                                         ┃                                                    
-                 │         ▼ users                  ┃──────────────────────────────────────────────────────┃                                                    
-                 │             1  GET               ┃  ≡ Find subdomains of acme.test…                     ┃                                                    
-                 │           ▶ 42  GET PUT DELETE   ┃  Edit                                                ┃                                                    
-                 │             9001  GET            ┃    Tags…                             needs a project ┃                                                    
-                 │         /backup  unseen · ffuf 20┃    Note…                             needs a project ┃                                                    
-                 │         /favicon.ico  GET        ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                                    
-                 │         /login  POST                           1 ▄▄▄▄▄▄      │                                                                               
-                 │         /search  GET  ?page ?q ?sort           3 ▄▄▄▄▄▄      │                                                                               
-                 │       ▶ /static  2 files                       2 ▄▄▄▄▄▄      │                                                                               
-                 │       8080 http  Jetty 11 · not browsed                      │                                                                               
-                 │ ● ▼ fs01.corp.acme.test  192.0.2.20                          │                                                                               
-                 │       445 smb  Windows Server 2016                      HIGH │                                                                               
-                 │       3389 rdp                                               │                                                                               
-                 │       5985 winrm                                             │                                                                               
-                 │ × ▶ cdn.acme.test  443 https                  12 ▄▄▄▄▄▄      │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-  Apprentice   0 │                                                              │                                                                               
-  ○ off          │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-  Proxy          │                                                              │                                                                               
-  ○ 127.0.0.1    │                                                              │                                                                               
-    :8080        │                                                              │                                                                               
-  Intercept off  │                                                              │                                                                               
+ intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
+ ← Places            Map hosts │ / filter…       in scope hide:404 hide:static   3 │ 443 https on shop.acme.test                             service · in scope 
+                               │ all  • visited 14  ◌ found 2                      │ Traffic  Copy URL  × Exclude  Run…                                         
+ 3 hosts · 2 in scope          │     ssh 22  OpenSSH 9.7p1                         │─ Facts ────────────────────────────────────────────────────────────────────
+                               │     http 80  nginx · not browsed                  │ TLS         TLSv1.0 · TLSv1.2                                              
+ [x] http(s)                 4 │▸  ▼ https 443  nginx 1.24.0       23 2·3·4·5      │ TLS issue   High Heartbleed                                                
+ [x] smb                     1 │     • /  GET                       1 2xx          │ TLS issue   Medium Legacy protocol · TLSv1.0                               
+ [x] ssh                     1 │     • /account  GET                2 2xx          │ TLS issue   Low Self-signed certificate                                    
+ [x] rdp/vnc                 1 │     • /admin  GET                  1 4xx          │─ Certificate names 4 ──────────────────────────────────────────────────────
+ [x] other                   1 │     ▼ /api/v1                     12 2·4·5        │  shop.acme.test  subject                                                   
+                               │       • cart  POST                 4 2·4     HIGH │  www.acme.test                                                             
+▸● shop.acme.test           23 │       ◌ debug  foun┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                    
+ ● fs01.corp.acme.test         │       • export  GET┃  □ Copy hosts-file line     a wildcard names no host ┃                                                    
+ × cdn.acme.test            12 │       • orders  GET┃  □ Copy command to add it   a wildcard names no host ┃                                                    
+                               │       ▼ users      ┃▸ □ Copy name                                         ┃                                                    
+                               │         • 1  GET   ┃──────────────────────────────────────────────────────┃                                                    
+                               │         ▶ 42  GET P┃  ≡ Find subdomains of acme.test…                     ┃                                                    
+                               │         • 9001  GET┃  Edit                                                ┃                                                    
+                               │     ◌ /backup  foun┃    Tags…                             needs a project ┃                                                    
+                               │     • /favicon.ico ┃    Note…                             needs a project ┃                                                    
+                               │     • /login  POST ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                                    
+                               │     • /search  GET  ?page ?q ?s…   3 2xx          │                                                                            
+                               │     ▶ /static  2 files             2 2xx          │                                                                            
+                               │     http 8080  Jetty 11 · not browsed             │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+  Scope rules              3 › │                                                   │                                                                            
+  Credentials                › │                                                   │                                                                            
+                               │                                                   │                                                                            
+  Apprentice                 0 │                                                   │                                                                            
+  ○ off                        │                                                   │                                                                            
  Map › Menu │ Intercept off                                                                                                  Enter run · Esc close · ^P palette

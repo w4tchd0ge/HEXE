@@ -1,0 +1,35 @@
+---
+source: crates/hexe-tui/src/tools/plugin_tab/tests_st6.rs
+assertion_line: 17
+expression: "checked(app, id)"
+---
+Window "HEXE" #root
+  Place(plugin) plugin(host-notes)«Host notes» [focusable] {refresh plugin(host-notes)«Refresh» secondary, add_note plugin(host-notes)«Add note» secondary, plugin_view.actions "Plugin actions" secondary} ctx=plugin-host-notes-hosts #plugin:host-notes:hosts
+    Label "◇ plugin" = plugin(host-notes)«host-notes» #owner
+    Button "Lens menu" = plugin(host-notes)«Host notes» {shell.lens_menu "Open lens menu" primary agent=read} #chip
+    Status "Status" = plugin(host-notes)«5 hosts, 2 flagged» #status
+    Toolbar "Actions" #actions
+      Button plugin(host-notes)«Refresh» {refresh plugin(host-notes)«Refresh» primary} #plugin:host-notes:refresh
+      Button plugin(host-notes)«Add note» {add_note plugin(host-notes)«Add note» primary} #plugin:host-notes:add_note
+      Button plugin(host-notes)«Export» — plugin(host-notes)«nothing to export» [disabled] {export plugin(host-notes)«Export» primary} #plugin:host-notes:export
+      Button "⋯" {plugin_view.actions "Plugin actions" primary} #more
+    Split "Panes" #panes
+      Region plugin(host-notes)«Hosts» [focusable] ctx=list #ordinal:0
+        List "Rows" count=5@0 #rows
+          ListItem plugin(host-notes)«api.shop.test  3» [focusable, focused, selected] {nav.confirm "Confirm" primary} #ordinal:0
+          ListItem plugin(host-notes)«www.shop.test  1» [focusable] {nav.confirm "Confirm" primary} #ordinal:1
+          ListItem plugin(host-notes)«cdn.shop.test  0» [focusable] {nav.confirm "Confirm" primary} #ordinal:2
+          ListItem plugin(host-notes)«admin.shop.test  2» [focusable] {nav.confirm "Confirm" primary} #ordinal:3
+          ListItem plugin(host-notes)«mail.shop.test  0» [focusable] {nav.confirm "Confirm" primary} #ordinal:4
+      Region plugin(host-notes)«Notes» [focusable] ctx=list #ordinal:1
+        DescriptionList "Key/value pairs" count=5@0 #pairs
+          Term plugin(host-notes)«host» #term-0
+          Definition plugin(host-notes)«host» = plugin(host-notes)«api.shop.test» #def-0
+          Term plugin(host-notes)«scope» #term-1
+          Definition plugin(host-notes)«scope» = plugin(host-notes)«in scope» #def-1
+          Term plugin(host-notes)«notes» #term-2
+          Definition plugin(host-notes)«notes» = plugin(host-notes)«3» #def-2
+          Term plugin(host-notes)«owner» #term-3
+          Definition plugin(host-notes)«owner» = plugin(host-notes)«» #def-3
+          Term plugin(host-notes)«first» #term-4
+          Definition plugin(host-notes)«first» = plugin(host-notes)«token in the URL of /v1/export, seen twice on Monday and once more later» #def-4

@@ -1,26 +1,31 @@
 ---
 source: crates/hexe-tui/src/tools/recast/tree_tests.rs
-assertion_line: 35
 expression: snapshot(&t)
 ---
 Window "HEXE" #root
   Place(recast) "Recast" ctx=recast #recast
-    TabList "Recast tabs" {recast.tab_next "Next Recast tab" navigation agent=read, recast.tab_prev "Previous Recast tab" navigation agent=read, recast.tab_new "New Recast tab" secondary} #tabs
-      Tab "#1" = «POST /api/login» [focusable, selected] {nav.confirm "Select" primary agent=read, recast.tab_rename "Rename Recast tab" secondary, mouse.recast_tab_close "Close Recast tab" destructive} #recast-tab:1
+    Region "Tab list" #side
+      TabList "Recast tabs" [focusable] {mouse.recast_tabs_down "Next listed Recast tab" navigation, mouse.recast_tabs_up "Previous listed Recast tab" navigation, recast.tab_next "Next Recast tab" navigation agent=read, recast.tab_prev "Previous Recast tab" navigation agent=read, recast.tab_new "New Recast tab" secondary, recast.tabs_focus "Focus Recast tab list" secondary agent=read, nav.search "Search or filter" secondary} count=1@0 #recast-tabs
+        Tab "#1" = «POST /api/login» [focusable, selected] {nav.confirm "Select" primary agent=read, recast.tab_rename "Rename Recast tab" secondary, mouse.recast_tab_close "Close Recast tab" destructive} #recast-tab:1
     TabPanel "#1" #recast-tab:1
       EntityRef(host:shop.test) "Target" = «https://shop.test:443» [focusable] {graph.pivot_open "Pivot (next actions)" navigation agent=read, recast.edit_target "Edit target" secondary} #target
       Toolbar "Cast bar" #bar
         Button "Cast" {recast.cast "Cast request" primary} #cast
         Button "POST ▾" {recast.method_menu "Change method…" secondary} #method
+        Button "Follow redirects" = "off" {cast_settings.follow_redirects "Follow redirects on or off (this request)" secondary} #redirects
+        Button "Send to Ritual" {ritual.send_to "Send to Ritual (selection becomes a payload position)" secondary} #ritual
         Button "Group…" {recast.group_dialog "Group…" secondary} #group
         Button "Cast Settings" {cast_settings.toggle "Toggle Cast Settings" secondary agent=read} #settings
         Button "+ New" {recast.tab_new "New Recast tab" secondary} #new
+        Button "Tab list" {recast.tabs_focus "Focus Recast tab list" secondary} #tabs
       Split "Request | Response" = "auto (by width)" {recast.layout_next "Recast layout: next" secondary, recast.layout_auto "Recast layout: auto (by width)" secondary, recast.layout_side "Recast layout: side by side" secondary, recast.layout_stacked "Recast layout: stacked" secondary, layout.split_toggle "Toggle split orientation" secondary} #split
         RequestView(editable) "Request" = «POST /api/login HTTP/1.1 · 144 B» [focusable, focused] {insertion.toggle "Reveal insertion points" secondary, ritual.send_to "Send to Ritual (selection becomes a payload position)" secondary, recast.auto_content_length "Auto length: fix Content-Length on cast (this tab)" secondary} ctx=editor #request
           TabList "View" #view
             Tab "brief" [focusable] {view.brief "View: brief" primary agent=read} #brief
             Tab "raw" [focusable, selected] {view.raw "View: raw" primary agent=read} #raw
             Tab "hex" [focusable] {view.hex "View: hex" primary agent=read} #hex
+          SearchBox "Find" [focusable, collapsed] {find.open "Find in message" primary agent=read, find.next "Find: next match" navigation agent=read, find.prev "Find: previous match" navigation agent=read, find.mode "Find: mode…" secondary, find.case "Find: match case" secondary, find.selection "Find: selection only" secondary, find.replace_field "Find and replace in message" secondary, find.replace "Find: replace match" secondary, find.replace_all "Find: replace all" secondary, find.recipe "Find: pick recipe…" secondary, find.close "Find: close" secondary agent=read} ctx=text_input #find
+          Status "Size" = "144 B" #size
         Splitter "Divider" = "50%" {mode.resize "Mode: resize panes" secondary, layout.pane_grow "Grow focused pane" secondary, layout.pane_shrink "Shrink focused pane" secondary} #divider
         ResponseView "Response" = "not sent" [focusable, read-only] ctx=editor #response
       Region "Cast Settings" [focusable, hidden] {cast_settings.toggle "Toggle Cast Settings" secondary agent=read} ctx=cast_settings #settings

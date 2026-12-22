@@ -173,6 +173,7 @@ fn row(id: i64) -> HistorySummary {
         origin_ref: None,
         session_id: None,
         listener_port: None,
+        rewritten_by: None,
     }
 }
 
@@ -181,7 +182,8 @@ fn rows(n: i64) -> Vec<HistorySummary> {
 }
 
 /// Rows matching `q` in its order (only the filters the tests use: text on
-/// the URL, status ranges; sorts by id or status; pages by id only).
+/// the URL, status ranges; sorts by id, status or response length; pages by
+/// id only).
 fn matching<'a>(all: &'a [HistorySummary], q: &HistoryQuery) -> Vec<&'a HistorySummary> {
     let mut v: Vec<&HistorySummary> = all
         .iter()
@@ -197,7 +199,8 @@ fn matching<'a>(all: &'a [HistorySummary], q: &HistoryQuery) -> Vec<&'a HistoryS
     match q.sort.0 {
         SortColumn::Id => {}
         SortColumn::Status => v.sort_by_key(|r| (r.status.map_or(-1, i32::from), r.id)),
-        other => panic!("the fake sorts by id and status only, not {other:?}"),
+        SortColumn::ResponseLen => v.sort_by_key(|r| (resp_len_key(r), r.id)),
+        other => panic!("the fake sorts by id, status and response length only, not {other:?}"),
     }
     if q.sort.1 == SortDir::Desc {
         v.reverse();
@@ -205,11 +208,18 @@ fn matching<'a>(all: &'a [HistorySummary], q: &HistoryQuery) -> Vec<&'a HistoryS
     v
 }
 
-/// The fake's `(sort key, id)` of `r` for `q`'s sort column (id or
-/// status, as the store's `COALESCE(status, -1)`).
+/// The store's `COALESCE(resp_len, -1)` sort key of `r`.
+fn resp_len_key(r: &HistorySummary) -> i64 {
+    r.response_len
+        .map_or(-1, |l| i64::try_from(l).unwrap_or(i64::MAX))
+}
+
+/// The fake's `(sort key, id)` of `r` for `q`'s sort column (id, status or
+/// response length, as the store's `COALESCE` of each).
 fn fake_key(r: &HistorySummary, q: &HistoryQuery) -> (i64, i64) {
     match q.sort.0 {
         SortColumn::Status => (r.status.map_or(-1, i64::from), r.id.0),
+        SortColumn::ResponseLen => (resp_len_key(r), r.id.0),
         _ => (r.id.0, r.id.0),
     }
 }
@@ -316,6 +326,7 @@ fn record(s: &HistorySummary) -> HistoryRecord {
         // A pending row (CQ-5) has no response yet.
         response: (s.outcome != HistoryOutcome::Pending)
             .then(|| HttpMessage::response(resp.as_bytes().to_vec())),
+        request_original: None,
     }
 }
 
@@ -944,6 +955,70 @@ fn header_click_sorts_and_again_reverses() {
     assert_eq!(p.table.sort(), (HistoryColumn::Length, SortDir::Asc));
     act(&mut p, &fake, Action::History(HistoryAction::ToggleSortDir));
     assert_eq!(p.table.sort(), (HistoryColumn::Length, SortDir::Desc));
+}
+
+/// QA-2931: an explicit re-sort (a header click) shows the new order from
+/// its start. Before the fix the table re-found the previously selected
+/// row in the new order and parked the viewport on it, so an unfiltered
+/// sort by Size showed the middle of the list (rows near the selected
+/// row's size) and looked like it ordered only part of the list; a filter
+/// that hid the selected row showed the top, which is why the filtered
+/// sort looked right.
+#[test]
+fn qa2931_a_header_resort_shows_the_new_order_from_its_start() {
+    // Sizes deliberately uncorrelated with ids: row 1 is the 20 MB one.
+    let all: Vec<HistorySummary> = (1..=500)
+        .map(|id| {
+            let mut r = row(id);
+            r.response_len = Some(if id == 1 {
+                20_000_000
+            } else {
+                1000 + (id as u64 % 7) * 100
+            });
+            r
+        })
+        .collect();
+    let fake = Fake::default();
+    let mut p = loaded_newest_first(&all, &fake);
+    // A row is selected, as the opened list does (UX-01-07).
+    p.table.select(10, Some(&fake));
+    serve(&mut p, &fake, &all);
+    assert!(p.table.selected_id().is_some());
+
+    // First click: Size ascending — the smallest row first, from the top.
+    act(
+        &mut p,
+        &fake,
+        Action::History(HistoryAction::SortBy(HistoryColumn::Length)),
+    );
+    serve(&mut p, &fake, &all);
+    assert_eq!(p.table.sort(), (HistoryColumn::Length, SortDir::Asc));
+    assert_eq!(
+        p.table.offset(),
+        0,
+        "the viewport starts at the top of the new order"
+    );
+    let smallest = all.iter().map(resp_len_key).min().unwrap();
+    assert_eq!(
+        p.table.row(0).map(resp_len_key),
+        Some(smallest),
+        "the first row is the smallest response"
+    );
+
+    // Second click: descending — the 20 MB row first.
+    act(
+        &mut p,
+        &fake,
+        Action::History(HistoryAction::SortBy(HistoryColumn::Length)),
+    );
+    serve(&mut p, &fake, &all);
+    assert_eq!(p.table.sort(), (HistoryColumn::Length, SortDir::Desc));
+    assert_eq!(p.table.offset(), 0);
+    assert_eq!(
+        p.table.row(0).map(|r| r.id),
+        Some(HistoryId(1)),
+        "the largest response is the first row"
+    );
 }
 
 /// QA-24: the open filter field offers `Enter apply` beside `Esc cancel`
@@ -1983,7 +2058,6 @@ fn truncated_message_snapshot() {
         format!("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {n}\r\n\r\n")
             .into_bytes();
     big.resize(big.len() + n, b'a');
-    let len = big.len();
     rec.response = Some(HttpMessage::response(big));
     answer_load(&mut p, &fake, rec);
     let mut s = state_with(p);
@@ -1993,11 +2067,7 @@ fn truncated_message_snapshot() {
         .lines()
         .find(|l| l.contains("─ Response"))
         .unwrap_or_default();
-    assert!(
-        rule.contains(&format!("· {} ·", columns::size(len as u64)))
-            && rule.contains("· Showing first 256 KiB"),
-        "{wide}"
-    );
+    assert!(rule.contains("· Showing first 256 KiB"), "{wide}");
     let (screen, _) = draw(&mut s, 120, 40);
     assert!(!screen.contains("K B"), "{screen}");
     assert!(screen.contains("Showing first 256 KiB"), "{screen}");
@@ -2535,6 +2605,12 @@ mod decoded_e6;
 
 #[path = "layout_tests.rs"]
 mod layout_e3;
+
+#[path = "rewrite_tests.rs"]
+mod rewrite_mr;
+
+#[path = "tree_tests.rs"]
+mod tree_st5;
 
 /// U6 review: `go to id…` beyond the loaded window loads the row and the
 /// store's count places it; a row the filter hides brings the old

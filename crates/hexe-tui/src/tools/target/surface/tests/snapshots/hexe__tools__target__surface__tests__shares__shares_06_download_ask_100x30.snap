@@ -1,0 +1,34 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests/shares.rs
+expression: app.screen()
+---
+ intercept off │ held 0            0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                         findings 0 
+ ← Places     Map hosts │ / filter…                                                       7 entries 
+                        │ ← services  fs01.corp.acme.test  › Finance$  › Backups                    
+ 3 hosts · 2 in scope   │                                    Re-list  Find ^F  Download…  Copy path 
+                        │ all  changed 4  interesting 3  not opened 2     as CORP\svc_backup · read 
+ [x] http(s)          4 │     Name                                     Size  │ finance-vault.kdbx   
+ [x] smb              1 │     2025\                                       —  │                      
+ [x] ssh              1 │  ~  2026\                                 4 items  │ 38.1 KiB · 39102     
+ [x] rdp/vnc          1 │   ◆ ERP_2026-12-14.bak                    4.3 GiB  │ bytes                
+ [x] other            1 │  +◆ ERP_2026-12-21.bak                    4.5 GiB  │ 3 Oct 13:21 UTC      
+                        │ ▸ ◆ finance-vault.kdbx                   38.1 KiB  │ 18 Dec 14:40         
+ ● shop.acme.test    23 │  −  old-notes.txt                           911 B  │ ◆ creds · the name   
+▸● fs01.corp.acme.test  │  ~  restore-notes.txt                     1.8 KiB  │ looks like           
+ × cdn.acme.test     12 │                                                    │ credentials or keys  
+                        │                                                    │ not downloaded · a   
+                        │                                                    │ download asks, then  
+                        │                                                    │ keeps the file as    
+                        │                                                    │ evidence             
+                        │                                                    │                      
+                        │                                                    │ \\192.0.2.20\        
+                        │                                                    │ Finance$\Backups\    
+                        │                                                    │ finance-vault.kdbx   
+                        │                                                    │                      
+                        │                                                    │                      
+  Scope rules       3 › │                                                    │                      
+  Credentials         › │                                                    │                      
+                        │                                                    │                      
+  Apprentice          0 │                                                    │                      
+  ○ off                 │ 5 of 7   modified 3 Oct 13:21  listed 21 Dec 14:40 by nxc as corp\svc_ba… 
+ Map › \\fs01.corp.acme.test\Finance$\Backups │ Intercept off  · ^G go to · ^P palette · Space menu

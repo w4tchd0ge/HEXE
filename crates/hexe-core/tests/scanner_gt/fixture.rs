@@ -411,6 +411,13 @@ pub fn budget(check: &str) -> usize {
         "graphql-field-suggestions" => 2,
         "graphql-alias-batching" => 3,
         "upload-filename-reflection" | "upload-type-trust" => 4,
+        // SR2 (roadmap §5 M2): the baseline, the sibling controls (one per
+        // backup shape; two for the marker files) and the payloads; the
+        // policy files and the method probe send no controls.
+        "backup-file-probe" => 11,
+        "vcs-metadata-exposed" => 7,
+        "crossdomain-policy-probe" => 2,
+        "http-methods-probe" => 1,
         _ => usize::MAX,
     }
 }

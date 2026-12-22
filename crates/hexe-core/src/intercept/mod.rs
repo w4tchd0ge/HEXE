@@ -25,6 +25,7 @@
 //! ([`InterceptAction::ClientGone`]).
 
 mod controller;
+mod length;
 mod rules;
 
 use std::fmt;
@@ -32,6 +33,7 @@ use std::net::SocketAddr;
 use std::time::{Duration, SystemTime};
 
 pub use controller::{InterceptController, InterceptHandle};
+pub use length::{forward_length_update, update_forward_length, LengthUpdate};
 pub use rules::{
     AlwaysInScope, CompiledRules, Condition, Field, InterceptRule, InterceptRules, Join, MatchOp,
     RuleError, RuleInput, RuleList, ScopeCheck, STATIC_ASSET_PATTERN,
@@ -116,6 +118,9 @@ pub struct InterceptSummary {
     pub length: usize,
     /// When the item was queued.
     pub queued_at: SystemTime,
+    /// The match-and-replace rules that changed the request before it was
+    /// held (MR): the held bytes are already the rewrite.
+    pub rewritten_by: Vec<String>,
 }
 
 /// Intercept settings.
@@ -140,6 +145,10 @@ pub struct InterceptConfig {
     pub ws_to_client: bool,
     /// Only WebSocket connections whose handshake is in the target scope.
     pub ws_in_scope_only: bool,
+    /// Rewrite `Content-Length` of an edited HTTP message on forward (on by
+    /// default; user request 2026-12-15). Unedited forwards never change;
+    /// what is left alone is listed in `length.rs`.
+    pub update_content_length: bool,
 }
 
 impl Default for InterceptConfig {
@@ -153,6 +162,7 @@ impl Default for InterceptConfig {
             ws_to_server: false,
             ws_to_client: false,
             ws_in_scope_only: true,
+            update_content_length: true,
         }
     }
 }

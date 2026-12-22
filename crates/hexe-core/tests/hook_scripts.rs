@@ -42,6 +42,7 @@ fn shared(file: HookFile) -> SharedHooks {
     SharedHooks::new(HookSet {
         global: HookFile::default(),
         project: file,
+        ..HookSet::default()
     })
 }
 
@@ -432,6 +433,7 @@ async fn hostile_scripts_are_bounded_reported_and_do_not_stop_the_others() {
     hooks.set(HookSet {
         global: HookFile::default(),
         project: load(&path).unwrap(),
+        ..HookSet::default()
     });
     insert(&store, "app.test").await;
     let got = wait_for(&reports, |r| capped(r) == 2).await;

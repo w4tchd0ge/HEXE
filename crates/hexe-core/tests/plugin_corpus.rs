@@ -49,6 +49,16 @@
 //! A missing pin is created under `HEXE_PC_NEW_PINS=1` only when `CI` is
 //! not set; an existing pin is never written.
 //!
+//! **Entries after the 1.2 freeze.** A file whose stem ends in `-v<N>` is a
+//! later entry, written against the API minor its [`entry_api`] names, and
+//! loaded as that version (`rows-v2.rhai` and `limits-v2.rhai`: plugin API
+//! 1.9, ST6.3, the `rows` pane). Its file and pin are frozen like the 1.2
+//! ones from the commit that adds them. The corpus README is itself frozen,
+//! so these entries are described here. For a `rows` pane the event script
+//! adds the row events (`RowSelect`, `RowActivate`, `RowInvoke` for each
+//! row action of its first keyed row, and a key no row has); no 1.2 pin
+//! has such a pane, so theirs read as they always did.
+//!
 //! hexe-core has no `insta` (a hexe-tui dev-dependency only); the pins use
 //! this crate's own convention of golden files (`familiar_wire.rs`), with
 //! no new dependency.
@@ -141,6 +151,15 @@ const CORPUS: &[(&str, &str)] = &[
         "xor-key.rhai",
         "5ea20a8c4dc66c41927c5dcee19716f7c5c24756a8068e5fe5817e25690a852b",
     ),
+    // ST6.3, plugin API 1.9: the `rows` pane.
+    (
+        "rows-v2.rhai",
+        "1c9299b01e26dfc0927082705f56c11d6984ba3be9b37a385b7a763d450149a0",
+    ),
+    (
+        "limits-v2.rhai",
+        "60a8b90683859cc9bacef0b389077ec7a8be18639fe39111c60309a7a55e8c7f",
+    ),
 ];
 
 /// Every pin in `plugin_corpus_pins/` (without `.txt`). FROZEN like
@@ -157,10 +176,23 @@ const PINS: &[&str] = &[
     "selection-menu",
     "server-header",
     "xor-key",
+    // ST6.3, plugin API 1.9.
+    "rows-v2",
+    "limits-v2",
 ];
 
 /// The plugin API the corpus was written against: 1.2, for ever.
 const CORPUS_API: ApiVersion = ApiVersion::new(1, 2);
+
+/// The API an entry was written against: 1.2 for the frozen corpus, the
+/// version a later entry (`<stem>-v2`) names (the `rows` pane: 1.9).
+fn entry_api(stem: &str) -> ApiVersion {
+    if stem.ends_with("-v2") {
+        ApiVersion::new(1, 9)
+    } else {
+        CORPUS_API
+    }
+}
 
 /// All twelve surface kinds, in declaration order
 /// (`hexe-core/src/plugin/registry.rs`).
@@ -372,7 +404,8 @@ fn describe_steady(
     last
 }
 
-/// The corpus script `<stem>.rhai`, loaded as API 1.2 under
+/// The corpus script `<stem>.rhai`, loaded as the API it was written
+/// against ([`entry_api`]: 1.2 for the frozen corpus) under
 /// `script.<stem>`.
 fn script(stem: &str) -> (String, Arc<dyn Plugin>) {
     let source = std::fs::read_to_string(corpus_dir().join(format!("{stem}.rhai"))).unwrap();
@@ -381,7 +414,7 @@ fn script(stem: &str) -> (String, Arc<dyn Plugin>) {
         id: id.clone(),
         name: stem.to_owned(),
         version: "1".to_owned(),
-        api_version: CORPUS_API,
+        api_version: entry_api(stem),
         description: String::new(),
     };
     let budget = Budget {
@@ -408,8 +441,8 @@ fn every_corpus_script_is_as_pinned() {
         };
         checked += 1;
         let (id, first) = script(stem);
-        assert_eq!(first.meta().api_version, CORPUS_API);
-        let text = describe_steady(&id, || script(stem).1, Some(CORPUS_API));
+        assert_eq!(first.meta().api_version, entry_api(stem));
+        let text = describe_steady(&id, || script(stem).1, Some(entry_api(stem)));
         if let Err(e) = check_pin(stem, &text) {
             broken.push(e);
         }
@@ -661,6 +694,40 @@ fn view_model(out: &mut String, pad: &str, model: &ViewModel) {
             }
             PaneModel::Unsupported { kind, .. } => {
                 let _ = writeln!(out, "{}", head(&format!("Unsupported {kind:?}")));
+            }
+            // API 1.9 (ST6.3): field by field, like every boundary type.
+            PaneModel::Rows(r) => {
+                let _ = writeln!(out, "{}", head("Rows"));
+                let pad2 = format!("{pad}  ");
+                listed(out, &pad2, "columns", &r.columns, |c| {
+                    let align = c.align.map_or_else(|| "-".to_owned(), |a| format!("{a:?}"));
+                    format!("column: {:?}, align {align}", c.header)
+                });
+                listed(out, &pad2, "rows", &r.rows, |row| {
+                    let cells: Vec<String> = if row.cells.len() > SHOWN {
+                        vec![format!("{} cells", row.cells.len())]
+                    } else {
+                        row.cells.iter().map(line).collect()
+                    };
+                    let actions: Vec<&str> = row.actions.iter().map(|a| a.as_str()).collect();
+                    format!(
+                        "row {}: {} | entity {} | actions [{}]",
+                        quoted(&row.key),
+                        cells.join(" | "),
+                        opt(row.entity.as_deref()),
+                        actions.join(", ")
+                    )
+                });
+                let _ = writeln!(
+                    out,
+                    "{pad2}empty: {}",
+                    r.empty.as_ref().map_or_else(|| "-".to_owned(), line)
+                );
+                let _ = writeln!(
+                    out,
+                    "{pad2}rejected: keys {}, entities {}, actions {}",
+                    r.rejected.keys, r.rejected.entities, r.rejected.actions
+                );
             }
             other => {
                 let _ = writeln!(out, "{pad}pane {i}: not known to the corpus: {other:?}");
@@ -1079,6 +1146,49 @@ fn describe(id: &str, plugin: Arc<dyn Plugin>, loaded_as: Option<ApiVersion>) ->
                 ViewEvent::Select { pane: 0, row: 0 },
             ),
         ];
+        // API 1.9: a `rows` pane is told about rows by key. Its first keyed
+        // row is selected, activated and has each of its actions run; a
+        // key no row has is asked about too.
+        for (pane, p) in model.panes.iter().enumerate() {
+            let PaneModel::Rows(r) = p else {
+                continue;
+            };
+            let Some(row) = r.rows.iter().find(|row| row.is_keyed()) else {
+                continue;
+            };
+            let key = row.key.clone();
+            events.push((
+                format!("row_select pane {pane} {key:?}"),
+                ViewEvent::RowSelect {
+                    pane,
+                    key: key.clone(),
+                },
+            ));
+            events.push((
+                format!("row_activate pane {pane} {key:?}"),
+                ViewEvent::RowActivate {
+                    pane,
+                    key: key.clone(),
+                },
+            ));
+            for action in &row.actions {
+                events.push((
+                    format!("row_invoke pane {pane} {key:?} {}", action.as_str()),
+                    ViewEvent::RowInvoke {
+                        pane,
+                        key: key.clone(),
+                        action: action.clone(),
+                    },
+                ));
+            }
+            events.push((
+                format!("row_activate pane {pane} a key no row has"),
+                ViewEvent::RowActivate {
+                    pane,
+                    key: "no-such-row".to_owned(),
+                },
+            ));
+        }
         // Every action the model declared after the traffic, in its order.
         for action in &model.actions {
             events.push((

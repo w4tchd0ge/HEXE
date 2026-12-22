@@ -30,6 +30,15 @@ pub trait FindingsCalls {
         row: HistoryId,
         highlights: Vec<Highlight>,
     ) -> RequestId;
+    /// A new finding pinning history row `row`, then `extra` evidence
+    /// (BX7: a paired canary sighting's note and attachment).
+    fn create_from_history_with(
+        &self,
+        draft: FindingDraft,
+        row: HistoryId,
+        highlights: Vec<Highlight>,
+        extra: Vec<NewEvidence>,
+    ) -> RequestId;
     /// Replaces the editable fields if still at `version`.
     fn update(&self, id: FindingId, version: u64, draft: FindingDraft) -> RequestId;
     /// Deletes a finding.
@@ -84,6 +93,16 @@ impl FindingsCalls for EngineHandle {
         highlights: Vec<Highlight>,
     ) -> RequestId {
         self.findings().create_from_history(draft, row, highlights)
+    }
+    fn create_from_history_with(
+        &self,
+        draft: FindingDraft,
+        row: HistoryId,
+        highlights: Vec<Highlight>,
+        extra: Vec<NewEvidence>,
+    ) -> RequestId {
+        self.findings()
+            .create_from_history_with(draft, row, highlights, extra)
     }
     fn update(&self, id: FindingId, version: u64, draft: FindingDraft) -> RequestId {
         self.findings().update(id, version, draft)

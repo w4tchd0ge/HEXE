@@ -1,50 +1,49 @@
 ---
 source: crates/hexe-tui/src/tools/target/tests/g23.rs
-assertion_line: 146
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                            
- ◆               │ surface  scope 5  creds     in scope hide:404 hide:static  3 │ www.example                                               host · out of scope 
-                 │   ● in scope · ○ partly                      Req Status Sev. │                                                                               
-  Traffic      – │   ▼ Open Ports Identified  2 hosts                           │                                                                               
-  Held         0 │▸  ▶ www.example  192.0.2.10  22 ssh · 443 h…                 │                                                                               
-▸ Map          3 │ ● ▼ 192.0.2.20                                               │                                                                               
-  Findings     – │       25 smtp  Postfix smtpd                                 │                                                                               
-  Signals      0 │       53/udp domain                                          │                                                                               
-  Jobs         0 │   ▶ No Open Ports Identified  1 host                         │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-  Bench          │                                                              │                                                                               
-  Recast       0 │                                                              │                                                                               
-  Ritual       0 │                                                              │                                                                               
-  Scanner      0 │                                                              │                                                                               
-                 │           ┏ Edit command · nmap: Quick (top 1000) · 192.0.2.0/24 app.test ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓           
-                 │           ┃ ── ▾ Detection ───────────────────────────────────────────────────────────────────────────────────────────────────── ┃           
-                 │           ┃   [x] Service versions (-sV)     Intensity [  ]     [ ] OS detection (-O)     Scripts [None                 ▾]       ┃           
-                 │           ┃ ── ▾ Speed ───────────────────────────────────────────────────────────────────────────────────────────────────────── ┃           
-                 │           ┃   Timing [T4 aggressive    ▾]     Min rate [       ]     Retries [   ]     Host timeout [e.g. 30m  ]                 ┃           
-                 │           ┃ ── ▾ Ports ───────────────────────────────────────────────────────────────────────────────────────────────────────── ┃           
-                 │           ┃   Ports [Top 1000               ▾]     Port list [e.g. 22,80,443,8000-8100]                                          ┃           
-                 │           ┃ ── ▾ Discovery and output ────────────────────────────────────────────────────────────────────────────────────────── ┃           
-                 │           ┃   [ ] Treat hosts as up (-Pn)     [ ] Reason (--reason)     [ ] Open ports only (--open)                             ┃           
-                 │           ┃ ── Raw arguments (anything else) ─────────────────────────────────────────────────────────────────────────────────── ┃           
-                 │           ┃ [any other options, as you would type them                                                                         ] ┃           
-                 │           ┃ Service versions (-sV): Probes each open port for the service name and version.                                      ┃           
-                 │           ┃ ── Command ───────────────────────────────────────────────────────────────────────────────────────────────────────── ┃           
-                 │           ┃ /usr/bin/nmap -sV -T4 --top-ports 1000 -oX - 192.0.2.0/24 app.test                                                   ┃           
-                 │           ┃                                           [ Reset ]  [ Once ]  [ Cancel ]                                            ┃           
-                 │           ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛           
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-  Apprentice   0 │                                                              │                                                                               
-  ○ off          │                                                              │                                                                               
-                 │                                                              │                                                                               
-                 │                                                              │                                                                               
-  Proxy          │                                                              │                                                                               
-  ○ 127.0.0.1    │                                                              │                                                                               
-    :8080        │                                                              │                                                                               
-  Intercept off  │                                                              │                                                                               
+ intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
+ ← Places            Map hosts │ / filter…       in scope hide:404 hide:static   3 │ www.example                                            host · out of scope 
+                               │ all  • visited 0  ◌ found 0                       │ Traffic  ● Include  Run…                                                   
+ 3 hosts · 1 in scope          │     ssh 22  OpenSSH 9.7p1                         │                                                                            
+                               │     https 443  nginx 1.24.0 · not browsed · not … │                                                                            
+ [x] http(s)                 1 │                                                   │                                                                            
+ [x] ssh                     1 │                                                   │                                                                            
+ [x] mail                    1 │                                                   │                                                                            
+ [x] other                   2 │                                                   │                                                                            
+                               │                                                   │                                                                            
+ ▼ Open Ports Identified     2 │                                                   │                                                                            
+▸  www.example                 │                                                   │                                                                            
+ ● 192.0.2.20                  │                                                   │                                                                            
+ ▶ No Open Ports Identified  1 │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │    ┏ Edit command · nmap: Quick (top 1000) · 192.0.2.0/24 app.test ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓    
+                               │    ┃ ── ▾ Detection ───────────────────────────────────────────────────────────────────────────────────────────────────── ┃    
+                               │    ┃   [x] Service versions (-sV)     Intensity [  ]     [ ] OS detection (-O)     Scripts [None                 ▾]       ┃    
+                               │    ┃ ── ▾ Speed ───────────────────────────────────────────────────────────────────────────────────────────────────────── ┃    
+                               │    ┃   Timing [T4 aggressive    ▾]     Min rate [       ]     Retries [   ]     Host timeout [e.g. 30m  ]                 ┃    
+                               │    ┃ ── ▾ Ports ───────────────────────────────────────────────────────────────────────────────────────────────────────── ┃    
+                               │    ┃   Ports [Top 1000               ▾]     Port list [e.g. 22,80,443,8000-8100]                                          ┃    
+                               │    ┃ ── ▾ Discovery and output ────────────────────────────────────────────────────────────────────────────────────────── ┃    
+                               │    ┃   [ ] Treat hosts as up (-Pn)     [ ] Reason (--reason)     [ ] Open ports only (--open)                             ┃    
+                               │    ┃ ── Raw arguments (anything else) ─────────────────────────────────────────────────────────────────────────────────── ┃    
+                               │    ┃ [any other options, as you would type them                                                                         ] ┃    
+                               │    ┃ Service versions (-sV): Probes each open port for the service name and version.                                      ┃    
+                               │    ┃ ── Command ───────────────────────────────────────────────────────────────────────────────────────────────────────── ┃    
+                               │    ┃ /usr/bin/nmap -sV -T4 --top-ports 1000 -oX - 192.0.2.0/24 app.test                                                   ┃    
+                               │    ┃                                           [ Reset ]  [ Once ]  [ Cancel ]                                            ┃    
+                               │    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛    
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+                               │                                                   │                                                                            
+  Scope rules              5 › │                                                   │                                                                            
+  Credentials                › │                                                   │                                                                            
+                               │                                                   │                                                                            
+  Apprentice                 0 │                                                   │                                                                            
+  ○ off                        │                                                   │                                                                            
  Map › www.example │ Intercept off

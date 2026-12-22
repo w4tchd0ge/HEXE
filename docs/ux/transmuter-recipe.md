@@ -1083,6 +1083,109 @@ Design: `docs/design/transmutations-engine.md` §16. As built:
   only`; a payload picker's toast drops its `not for payloads ·` prefix
   so the step and the reason fit (QA-TX17-T8).
 
+## 17. Script steps on the flow canvas (PT-L2, PT-L3) — **build after ST5**
+
+Note, 2026-12-19, no redesign. The flow editor is **approved** as written
+in `docs/design/proposals/playtest-L1-flow-editor.md` (PT-L1.1 list
+builder, PT-L1.2a graph derivation, PT-L1.2b canvas; decisions 1–5 there).
+The python step (`playtest-L2-python-steps.md`, PT-L2.*) and the shell step
+(`playtest-L3-shell-step.md`, PT-L3.*) need nothing new from the canvas;
+this section only ties them together so the three lanes build one thing:
+
+- **A script step is an ordinary box.** `python` and `shell` are recipe
+  steps like any other, so the canvas derives their boxes from `[[steps]]`
+  exactly as for `HMAC` (L1 §5: one step = one box, nothing stored). Title
+  and meta follow §3.3's rule (defining arguments in the title): `Python ·
+  sign.py`, `Shell · jq -r .token` (the command cut in the middle, escaped,
+  `Origin::Target`-style untrusted text, since a recipe arrives by share
+  string or file), the output size in the box's meta as every box.
+- **Its state is a box state, not a new glyph.** The states the L2/L3 rows
+  carry (`runs a script`, `not isolated on this machine`, `off · not
+  approved` for a step imported from a share string, `needs confirmation`
+  before its first run, `untrusted project`) are drawn in the box's meta
+  line with the existing tokens (`warn` for not isolated / needs
+  confirmation, `text_disabled` for off), and the box keeps the list row's
+  `✓ ✗ ○` status glyph. A script box is never `payload-safe` (L2 §4.6).
+- **Editing stays in the Step pane.** The canvas edits nothing inside a box
+  (L1 §5); the Step pane under the canvas is §3.4's argument form, so the
+  L2 §4.7 fields (`Source`, `Timeout`, `Network`, the interpreter line,
+  `log · 1 line · show`) and the L3 command field appear there unchanged,
+  with `transmuter.recipe.edit_script` and `show_log` on the box's node.
+- **Baking.** A canvas with a script box bakes only on
+  `transmuter.recipe.bake` (L2 §4.6), and the first run of a new command
+  line or changed code opens L3 §4.5's `Run this command?` confirm
+  (`[ Cancel ]` default) from the canvas exactly as from the list. Moving a
+  script box (drag onto a wire, `canvas.*` actions) is a step move like any
+  other and changes no approval: approvals are keyed by the command's
+  bytes, not its position.
+- **Wires.** A script step has one data input and one output like every
+  step (L1 §5 "What does not fit": no second input); a register it reads is
+  a dashed wire to its argument field, as for any step.
+- **Tree schema.** The box is the canvas's `TreeItem step:<n>` (L1 §5) with
+  the L2 §4.7 `Field` children and the `Link log` child (`Log`, untrusted
+  text) in the Step pane's region; actions: the step actions,
+  `transmuter.recipe.edit_script`, `show_log`, the `canvas.*` moves. None
+  is on the agent surface (`Never`): a script runs code on the user's
+  machine, and the Apprentice can neither list, cook nor run one (L3 §4.5).
+- **Order.** Build after ST5 (user, 2026-12-19: every UI change waits for
+  the semantic-tree redesign): PT-L1.2b's canvas and the script steps' UI
+  (PT-L2.3, the L3 step's confirm and row from PT-L3.3) land as tree
+  builders plus role renderers. The engines (PT-L2.1, PT-L2.2, PT-L3.1,
+  PT-L3.3 engine part) are not UI and are not held.
+- **Tutorial checklist (script steps on the canvas):** main tutorial none
+  · first visit none · live tip none · practice none (the tutorial never
+  runs code on the user's machine) · last card/help none (help lists the
+  step and canvas actions with their live keys) · data and test not
+  needed; the PT-L1.2b canvas brings its own checklist when it is built.
+
+## Tree schema [ST5, built]
+
+The recipe workbench's semantic tree (`docs/arch/semantic-tree.md`, D13,
+WP-T5; builder `crates/hexe-tui/src/tools/transmuter/recipe/tree.rs`, pinned
+by the `tree__transmuter__recipe-*` snapshots in
+`tools/transmuter/snapshots/`). Ported as the workbench is (user,
+2026-12-17). Nothing here is agent-exposed: every action edits the recipe or
+its input. `«…»` is the user's text (an argument, a step summary, a dialog
+field).
+
+```text
+Window "HEXE"                                                     #root
+└─ Place(transmuter) "Transmuter" = "recipe" ctx=transmuter_recipe   #transmuter
+   ├─ Region "Operations" = "146 of 146" ctx=transmuter_catalog   #catalog
+   │  │   (Dialog [modal] instead while the picker is open in a narrow layout)
+   │  ├─ TextInput "Search" = «query»                             #search
+   │  └─ ListBox "Operations" count={total, first on screen}      #operations
+   │     └─ ListBoxOption "Operation" = "Find & replace" [selected?]   #<op id>   (rows on screen)
+   ├─ Region "Recipe" = "2 steps"                                 #recipe
+   │  ├─ Button "Description" / "Show input" {mouse.transmuter_recipe}   #description, #show-input
+   │  ├─ Group "Steps" ctx=transmuter_steps                       #steps
+   │  │  └─ List "Steps" ctx=list count=…                         #list
+   │  │     └─ ListItem "Step N" = "Base64 decode" — «summary» [selected?, expanded?]   #ordinal:i
+   │  │        ├─ Button "Move", CheckBox "On", Button "Edit", Button "Problem"
+   │  │        │    {mouse.transmuter_recipe}                     #move, #switch, #edit, #problem
+   │  │        └─ Button "Delete" (selected step only)            #delete
+   │  └─ Group "Arguments" = "step N" ctx=transmuter_args          #args
+   │     └─ Field(<kind>) "Find" = «value» [invalid: fill in] {mouse.transmuter_recipe}   #field-k
+   │        └─ Button "Previous"/"Next"/"Format"/"Reveal"/"Random"   #prev, #next, #format, #reveal, #random
+   ├─ MultilineTextInput "Input" = "8 B" ctx=editor               #input
+   │  └─ Button "Show recipe" (decks)                             #show-recipe
+   ├─ Document "Output" = "5 B" [read-only] ctx=editor            #output
+   │  └─ Toolbar "Output actions" → Cancel | Bake | ‹ | Branch | › | Final | Text | Hex   #bar/<key>
+   ├─ Dialog "Dialog" = «Save recipe as» [modal] ctx=text_input    #dialog   (save, open, rename …)
+   │  ├─ TextInput «field» {mouse.transmuter_recipe}               #field-n
+   │  ├─ ListItem per library row                                  #rows/ordinal:i
+   │  └─ Button "Save" | "Cancel" | CheckBox                       #confirm, #cancel, #check
+   └─ Dialog "Suggest recipe" [modal] ctx=text_input               #suggest
+      ├─ ListItem per candidate «steps» [selected?]                #candidates/ordinal:i
+      └─ Button "Insert" [disabled: none chosen] | "Close" | CheckBox "Intensive" | TextInput "Crib"
+```
+
+Chain: the holder (dialog, then suggest, then picker, then the focused
+pane) gives the contexts the pane chain already had. Every click target is
+placed as its node with its old press; the picker, dialog and suggest
+overlays keep their raw `Overlay` region too (the app finds an open
+overlay's rectangle from the raw regions).
+
 ## Tutorial checklist
 
 - Main tutorial:  none (the mission teaches Traffic, Recast, insertion points and Scan; Transmuter stays outside it, as today; the tour, tip and practice task below cover the recipe view). TX-T9 adds none: `Transmute with recipe…` is a selection verb found where Pipe to shell… is (the editor menus' `Selection ▸`, the Quick Cast menu's last row, the palette); the Ritual `Saved recipe` rule and the insertion dropdown's `Checks with recipe ▸` sit in surfaces whose tour and steps already teach them, and the mission uses no recipe. TX-T10 adds none: a plugin operation is one more picker row (marked `◇ <plugin>`) and only exists once the user loads a plugin from Extensions; no tour card, tip, practice task or last-card row

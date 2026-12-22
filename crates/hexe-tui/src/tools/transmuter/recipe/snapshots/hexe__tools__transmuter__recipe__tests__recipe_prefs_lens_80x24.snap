@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/transmuter/recipe/tests.rs
-assertion_line: 133
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
  Transmuter ▾ │ panels  recipe · Untitled •       payload-safe  open save share 
 ━ ▸ Recipe · 3 steps ━━━━━━━━━━━━━━━━━━━│─ Input · 24 B ────────────────────────
  ≡ 1 [x] ✓ Base64 decode         17 B   │ eyJ0aGVtZSI6ImxpZ2h0In0=              

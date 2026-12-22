@@ -103,6 +103,8 @@ pub(super) struct Step {
     pub(super) target: Option<(usize, usize)>,
     /// A build-time note shown on the row (`!`).
     pub(super) note: Option<&'static str>,
+    /// A process step (`shell`, `python`): run by the executor itself.
+    pub(super) process: bool,
 }
 
 /// One node of a block.
@@ -275,6 +277,7 @@ pub(super) fn compile(
             plugin: false,
             target: None,
             note: None,
+            process: false,
         };
         let Some(def) = ops.op(&op.op) else {
             if crate::ops::plugin_of(&op.op).is_some() {
@@ -309,6 +312,7 @@ pub(super) fn compile(
         let title = meta.title.to_owned();
         step.title = Arc::from(meta.title);
         step.plugin = meta.plugin;
+        step.process = crate::ops::process::is_process_op(meta.id);
         if meta.plugin && !budgets.plugins {
             errs.push(RecipeError::PluginOperation {
                 position,
@@ -353,7 +357,9 @@ pub(super) fn compile(
         // Arguments: built now, or when the step runs if they hold a
         // register reference.
         let raw = Value::Object(op.args.clone());
-        let late = if step.enabled {
+        // A process step's command and code are never interpolated: `$R0`
+        // in them is text (PT-L3.3).
+        let late = if step.enabled && !step.process {
             match reference_keys(meta.args, &op.args, kind, in_scope, any_register) {
                 Ok(keys) => keys,
                 Err(n) => {
@@ -464,6 +470,17 @@ pub(super) fn compile(
                     continue;
                 }
             };
+            // A process step runs in the workbench only, whatever the
+            // budgets (no config key lifts it; PT-L3.3, PT-L2.2).
+            if built.class() == OpClass::Process && profile != Profile::Workbench {
+                errs.push(RecipeError::NotAllowed {
+                    position,
+                    title: title.clone(),
+                    what: OpClass::Process.label(),
+                });
+                steps.push(step);
+                continue;
+            }
             // Key derivation and brute force are refused outright where the
             // profile admits none, whatever their parameters.
             if !budgets.heavy && built.class() != OpClass::Plain {

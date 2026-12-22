@@ -1,6 +1,6 @@
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+ intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
  ◆               │ all ▾     from proxy recast ritual ffuf  2xx 3xx 4xx 5xx  24 │ #23 · ritual · 11-14 22:13 UTC
-                 │   #▼ Tool    Method Host             Path       Status  Size │─ Request · 72 B ──────────────────────────────────────────────────────────────────────────────────── brief  raw  hex ─
+                 │   #▼ Tool    Method Host             Path       Status  Size │─ Request ─────────────────────────────────────────────────────────────────────────────────────────── brief  raw  hex ─
 ▸ Traffic      – │   24 Proxy   GET    shop.test        /             200   524 │  1 GET /search?q=x HTTP/1.1
   Held         0 │▸  23 Ritual  GET    api.shop.test    /search?q=x   500   523 │  2 Host: api.shop.test
   Map          0 │   22 Recast  GET    shop.test        /api/users/42 404   522 │  3 User-Agent: hexe-test
@@ -8,11 +8,11 @@
   Signals      0 │   20 Ritual  POST   shop.test        /             200   520 │  5
   Jobs         0 │   19 Recast  GET    api.shop.test    /search?q=x   500   519 │
                  │   18 Proxy   GET    shop.test        /api/users/42 404   518 │
-                 │   17 Ritual  GET    api.shop.test    /login        302   517 │
-  Bench          │   16 Recast  GET    shop.test        /             200   516 │
-  Recast       0 │   15 Proxy   POST   api.shop.test    /search?q=x   500   515 │
-  Ritual       0 │   14 Ritual  GET    shop.test        /api/users/42 404   514 │
-  Scanner      0 │   13 Recast  GET    api.shop.test    /login        302   513 │
+  Bench          │   17 Ritual  GET    api.shop.test    /login        302   517 │
+  Recast       0 │   16 Recast  GET    shop.test        /             200   516 │
+  Ritual       0 │   15 Proxy   POST   api.shop.test    /search?q=x   500   515 │
+  Scanner      0 │   14 Ritual  GET    shop.test        /api/users/42 404   514 │
+                 │   13 Recast  GET    api.shop.test    /login        302   513 │
                  │   12 Proxy   GET    shop.test        /             200   512 │
                  │   11 Ritual  GET    api.shop.test    /search?q=x   500   511 │
                  │   10 Recast  POST   shop.test        /api/users/42 404   510 │
@@ -27,8 +27,8 @@
                  │    1 Recast  GET    api.shop.test    /login        302   501 │
                  │                                                              │
                  │                                                              │
-                 │                                                              │
-                 │                                                              │─ Response · 65 B · 53 ms ────────────────────────────────────────────────────────────────────────────── raw  decoded ─
+                 │                                                              │ 72 B │ / find
+                 │                                                              │─ Response ───────────────────────────────────────────────────────────────────────────────────────────── raw  decoded ─
                  │                                                              │  1 HTTP/1.1 200 OK
                  │                                                              │  2 Content-Type: text/html
                  │                                                              │  3 Content-Length: 2
@@ -49,12 +49,12 @@
                  │                                                              │
                  │                                                              │
                  │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
   Apprentice   0 │                                                              │
-  ○ off          │                                                              │
-                 │                                                              │
-                 │                                                              │
-  Proxy          │                                                              │
-  ○ 127.0.0.1    │                                                              │
-    :8080        │                                                              │
-  Intercept off  │                                                              │
+  ○ off          │                                                              │ 65 B · 53 ms │ / find
  Traffic › 2/24 │ Intercept off                               Enter open · ^R recast · M-I ritual · F9 points · . pivot · / filter · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

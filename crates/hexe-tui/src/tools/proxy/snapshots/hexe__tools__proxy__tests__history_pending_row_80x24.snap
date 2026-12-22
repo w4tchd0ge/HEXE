@@ -1,11 +1,10 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/tests.rs
-assertion_line: 1640
 expression: screen
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
  Traffic ▾ ‹ back │ #5 · proxy · 11-14 22:13 UTC                                
-━ ▸ Request · 89 B ━━━ brief  raw  hex ━│─ Response ────────────────────────────
+━ ▸ Request ━━━━━━━━━━ brief  raw  hex ━│─ Response ────────────────────────────
   1 POST / HTTP/1.1                     │                                       
   2 Host: www.example.com               │                                       
   3 User-Agent: hexe-test               │                                       
@@ -25,5 +24,5 @@ expression: screen
                                         │                                       
                                         │                                       
                                         │                                       
-                                        │                                       
+ 89 B │ / find                          │                                       
  5/5 │ Intercept off  ^R recast · Esc back · ^G go to · ^P palette · M-; menu

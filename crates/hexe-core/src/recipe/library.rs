@@ -199,7 +199,10 @@ pub fn load_with(
 /// reading, unlike the library).
 pub fn import(path: &Path) -> Result<Recipe, LibraryError> {
     let bytes = read(path)?;
-    Recipe::from_toml(&bytes).map_err(LibraryError::Invalid)
+    // A process step from a file arrives off and unapproved (PT-L3.3).
+    Recipe::from_toml(&bytes)
+        .map(|r| r.with_process_steps_off())
+        .map_err(LibraryError::Invalid)
 }
 
 /// Whether `name` is a library file name: `*.toml`, not hidden, no path
@@ -503,6 +506,9 @@ pub fn export_with(
     secrets: super::Secrets,
 ) -> Result<(), LibraryError> {
     recipe.validate_with(ops).map_err(LibraryError::Invalid)?;
+    // An export writes process steps switched off (PT-L3.3).
+    let off = recipe.with_process_steps_off();
+    let recipe = &off;
     let stripped;
     let recipe = match secrets {
         super::Secrets::Strip => {

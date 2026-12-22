@@ -139,7 +139,7 @@ pub fn bar_items(panel: &Panel, cells: u16) -> Vec<BarItem> {
 }
 
 /// The panel's title: `Output 2 · Base64 decode · 12 B`, plus its state.
-fn title(d: &Transmuter, i: usize, p: &Panel) -> String {
+pub(super) fn title(d: &Transmuter, i: usize, p: &Panel) -> String {
     let name = d.panes.specs().get(i).map_or("Output", |s| s.title);
     let made_by = i
         .checked_sub(1)
@@ -299,6 +299,16 @@ pub fn render(
     let theme = cx.theme;
     let stack = layout(d, area);
     let chain = d.pane_chain(0);
+    // ST5: the frame's tree; every panel, button and row below is placed
+    // as its node (a bar's width decides which buttons it shows).
+    let bar_w = |i: usize| {
+        stack
+            .panels
+            .iter()
+            .find(|(k, _)| *k == i)
+            .map_or(0, |(_, r)| r.width.saturating_sub(3))
+    };
+    let nodes = super::tree::build(d, cx.show_focus, area.height, Some(&bar_w), None).nodes();
     for (i, rect) in &stack.panels {
         let (i, rect) = (*i, *rect);
         let Some(p) = d.panels.get(i) else {
@@ -306,7 +316,16 @@ pub fn render(
         };
         let focused = cx.show_focus && d.focus() == i;
         let title_room = rect.width.saturating_sub(6 + width(REMOVE));
-        let title = ellipsize(&title(d, i, p), title_room);
+        // The rule is the panel node's name and value
+        // (`Output 2 · Base64 decode · 12 B`).
+        let title = nodes.get(super::tree::Ids::panel(i)).map_or_else(
+            || title(d, i, p),
+            |n| match &n.value {
+                Some(v) => format!("{} · {}", n.label.text, v.text),
+                None => n.label.text.clone(),
+            },
+        );
+        let title = ellipsize(&title, title_room);
         // Lens (QA-2103, shell.md L9): the focused editor's status is in
         // the status line, an unfocused panel's caveat the `!` on its rule.
         let status = p.editor().status();
@@ -323,8 +342,10 @@ pub fn render(
             hits,
             theme,
         );
-        hits.push(
+        nodes.place_as(
+            hits,
             rect,
+            super::tree::Ids::panel(i),
             HitTarget::Pane {
                 tool: index,
                 pane: i,
@@ -339,12 +360,13 @@ pub fn render(
             let x = rect.right().saturating_sub(w + 1);
             let r = Rect::new(x, rect.y, w, 1);
             frame.render_widget(Paragraph::new(Span::styled(REMOVE, theme.muted())), r);
-            hits.push(
+            // Removing fires on release inside the `✕` (dragging off
+            // cancels): the node keeps that gesture.
+            nodes.place_as(
+                hits,
                 r,
-                HitTarget::ReleaseButton(Box::new(Action::Transmuter(TransmuterCmd::On {
-                    panel: u8::try_from(i).unwrap_or(u8::MAX),
-                    cmd: PanelCmd::Remove,
-                }))),
+                super::tree::Ids::remove(i),
+                HitTarget::ReleaseButton(Box::new(super::tree::on(i, PanelCmd::Remove))),
             );
         }
         // Bar: chips pad their labels by a cell, so their text starts in
@@ -366,13 +388,7 @@ pub fn render(
             let w = width(&item.text);
             let r = Rect::new(bar.x.saturating_add(item.x), bar.y, w, 1);
             frame.render_widget(Paragraph::new(Span::styled(item.text, style)), r);
-            hits.push(
-                r,
-                HitTarget::Button(Box::new(Action::Transmuter(TransmuterCmd::On {
-                    panel: u8::try_from(i).unwrap_or(u8::MAX),
-                    cmd: item.action,
-                }))),
-            );
+            nodes.place(hits, r, super::tree::Ids::bar_button(i, item.action));
         }
         if inner.height < 2 {
             continue;
@@ -433,23 +449,18 @@ pub fn render(
             );
         }
     }
-    let n = d.panels.len();
-    let w = stack.window;
-    for (row, text, panel) in [
-        (
-            stack.above,
-            format!("▲ {} more above", w.start),
-            w.start.checked_sub(1),
-        ),
-        (
-            stack.below,
-            format!("▼ {} more below", n.saturating_sub(w.start + w.count)),
-            Some(w.start + w.count),
-        ),
+    for (row, arrow, id) in [
+        (stack.above, "▲", super::tree::Ids::above()),
+        (stack.below, "▼", super::tree::Ids::below()),
     ] {
-        let (Some(row), Some(panel)) = (row, panel) else {
+        let (Some(row), Some(node)) = (row, nodes.get(id)) else {
             continue;
         };
+        // The row's text is its node's value (`3 more above`).
+        let Some(value) = node.value.as_ref() else {
+            continue;
+        };
+        let text = format!("{arrow} {}", value.text);
         let text = format!(" {text} ");
         let r = Rect {
             width: width(&text).min(row.width),
@@ -462,12 +473,6 @@ pub fn render(
             )),
             r,
         );
-        hits.push(
-            r,
-            HitTarget::Button(Box::new(Action::Transmuter(TransmuterCmd::On {
-                panel: u8::try_from(panel).unwrap_or(u8::MAX),
-                cmd: PanelCmd::Focus,
-            }))),
-        );
+        nodes.place(hits, r, id);
     }
 }

@@ -157,7 +157,7 @@ settled (see [`docs/KEYBINDINGS.md`](docs/KEYBINDINGS.md)).
 The tools:
 
 - **Proxy** — the MITM proxy's HTTP history, the intercept queue
-  (`Ctrl+T` toggles interception; `Ctrl+F`/`Ctrl+D` forward/drop), and the
+  (`Ctrl+T` toggles interception; `Ctrl+Space`/`Ctrl+D` forward/drop), and the
   WebSocket history.
 - **Recast** — multi-tab request editor and replayer. Send with
   `Ctrl+Space`; send a request here from any tool with `Ctrl+R`.

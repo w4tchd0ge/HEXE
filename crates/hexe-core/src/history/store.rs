@@ -9,7 +9,9 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use bytes::Bytes;
 use rusqlite::types::Value;
-use rusqlite::{params, params_from_iter, Connection, OpenFlags, Row, TransactionBehavior};
+use rusqlite::{
+    params, params_from_iter, Connection, OpenFlags, OptionalExtension, Row, TransactionBehavior,
+};
 use tokio::sync::broadcast;
 
 use super::entry::{derive, Derived, NewEntry};
@@ -352,8 +354,8 @@ const SUMMARY_COLS: &str = "e.id, e.source, e.exchange_id, e.started_us, e.compl
      e.method, e.url, e.http_version, e.status, e.req_len, e.resp_len, e.mime, e.media_type, \
      e.title, e.has_params, e.tls, e.outcome, e.error, e.req_truncated, e.resp_truncated, \
      e.oversize, e.comment, e.highlight, e.uuid, e.parent_id, e.origin_ref, e.session_id, \
-     e.listener_port";
-const SUMMARY_COL_COUNT: usize = 36;
+     e.listener_port, (SELECT w.rules FROM rewrites w WHERE w.entry_id = e.id)";
+const SUMMARY_COL_COUNT: usize = 37;
 
 const INSERT_ENTRY: &str = "INSERT INTO entries (source, exchange_id, started_us, completed_us, \
      connect_us, tls_us, ttfb_us, total_us, client_addr, scheme, host, port, method, url, \
@@ -385,6 +387,17 @@ impl HistoryStore {
     /// The packer's job is asked to hand free pages back.
     pub(crate) fn reclaim_wanted(&self) -> bool {
         self.inner.packer.reclaim.load(Ordering::SeqCst)
+    }
+
+    /// The packer's job is scheduled or running (it clears this as its
+    /// last act, after its final checkpoint).
+    pub(crate) fn packer_busy(&self) -> bool {
+        *self
+            .inner
+            .packer
+            .scheduled
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
     }
 
     /// Rows in the head map, `None` when it is not built or past its caps.
@@ -1096,6 +1109,15 @@ impl Inner {
                     };
                     ins_msg.execute(params![id, request, response])?;
                     ins_fts.execute(params![id, d.url, e.target.host])?;
+                    // MR: the request as the client sent it, beside the
+                    // bytes sent (inline: rewrites are rare and small).
+                    if let (Some(orig), Some(rules)) = (&e.request_original, rules_text(e)) {
+                        tx.prepare_cached(
+                            "INSERT OR REPLACE INTO rewrites (entry_id, rules, original) \
+                             VALUES (?, ?, ?)",
+                        )?
+                        .execute(params![id, rules, orig.as_bytes()])?;
+                    }
                     summaries.push(summary_of(HistoryId(id), e, d, oversize, uuid.clone()));
                 }
             }
@@ -1887,10 +1909,24 @@ impl Inner {
             )?),
             None => None,
         };
+        drop(rows);
+        drop(stmt);
+        let request_original = if summary.rewritten_by.is_some() {
+            conn.query_row(
+                "SELECT original FROM rewrites WHERE entry_id = ?",
+                [id.0],
+                |r| r.get::<_, Vec<u8>>(0),
+            )
+            .optional()?
+            .map(|b| HttpMessage::request(Bytes::from(b)))
+        } else {
+            None
+        };
         Ok(Some(HistoryRecord {
             summary,
             request: HttpMessage::request(Bytes::from(request)),
             response: response.map(|r| HttpMessage::response(Bytes::from(r))),
+            request_original,
         }))
     }
 
@@ -2415,7 +2451,15 @@ fn summary_of(
         origin_ref: e.origin_ref.clone(),
         session_id: e.session_id.clone(),
         listener_port: e.listener_port,
+        rewritten_by: rules_text(e),
     }
+}
+
+/// The `rewrites.rules` text of `e` (MR): its rule ids, comma-separated,
+/// when it has an original.
+fn rules_text(e: &NewEntry) -> Option<String> {
+    e.request_original.as_ref()?;
+    Some(e.rewritten_by.join(","))
 }
 
 /// Decodes a row selected with [`SUMMARY_COLS`]. Unknown tags degrade to
@@ -2493,6 +2537,7 @@ fn summary_from_row(r: &Row<'_>) -> rusqlite::Result<HistorySummary> {
         listener_port: r
             .get::<_, Option<i64>>(35)?
             .and_then(|p| u16::try_from(p).ok()),
+        rewritten_by: r.get(36)?,
     })
 }
 

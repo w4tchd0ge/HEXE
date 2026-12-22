@@ -2,43 +2,43 @@
 source: crates/hexe-tui/src/menu/tests.rs
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
- Recast ▾ 1 GET /a  to https://a.test:443                                                                               
- [ Cast ]  [ GET ▾ ]                                                           [ Group… ]  [ Cast Settings ]  [ + New ] 
-─ Request · 54 B ───────────────────────── brief  raw  hex ─│─ Response ────────────────────────────────────────────────
-  1 G┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓              │                                                           
-  2 H┃  ↻   Cast request          Ctrl+Space ┃              │                                                           
-  3 C┃      Change method             GET  ▸ ┃              │                                                           
-  4  ┃───────────────────────────────────────┃              │                                                           
-  5  ┃  ↦   Send to Recast            Ctrl+R ┃              │                                                           
-     ┃  ↦   Send to Ritual             Alt+I ┃              │                                                           
-     ┃  ↦   Send to Transmuter   Alt+Shift+D ┃              │                                                           
-     ┃      Quick Cast…                      ┃              │                                                           
-     ┃      Selection                      ▸ ┃              │                                                           
-     ┃  ↦   Send to Scry                     ┃              │                                                           
-     ┃      Create finding from this   Alt+F ┃              │                                                           
-     ┃      Add as evidence to…              ┃              │                                                           
-     ┃───────────────────────────────────────┃              │                                                           
-     ┃  −   Cut                       Ctrl+X ┃              │                                                           
-     ┃  □   Copy                      Ctrl+C ┃              │                                                           
-     ┃  ▣   Paste                     Ctrl+V ┃              │                                                           
-     ┃      Select all                Ctrl+A ┃              │                      No response yet                      
-     ┃      Expand selection    Ctrl+Shift+↑ ┃              │            Appears after you send the request             
-     ┃  −   Delete line                      ┃┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                            
-     ┃▸     Convert selection              ▸ ┃┃▸ URL-decode                ┃                                            
-     ┃      Insert Oracle payload          ▸ ┃┃  URL-encode key characters ┃                                            
-     ┃───────────────────────────────────────┃┃  Base64-decode             ┃                                            
-     ┃  □   Copy URL                         ┃┃  Base64-encode             ┃                                            
-     ┃  □   Copy as curl command             ┃┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                            
-     ┃  □   Copy as HTTP request             ┃              │                                                           
-     ┃───────────────────────────────────────┃              │                                                           
-     ┃  ↓   Save to file                   ▸ ┃              │                                                           
-     ┃───────────────────────────────────────┃              │                                                           
-     ┃    ✓ Line wrap                  Alt+Z ┃              │                                                           
-     ┃    ✓ Line numbers               Alt+L ┃              │                                                           
-     ┃───────────────────────────────────────┃              │                                                           
-     ┃      Edit decoded…                    ┃              │                                                           
-     ┃      Transmute selection…             ┃              │                                                           
-     ┃  □   Copy decoded value               ┃              │                                                           
-     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛              │                                                           
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+ ← Places                           │ Recast ▾ a.test                                                                   
+                                    │   ▶ Cast ^Space    GET ▾  redirects off  → Ritual    Group…  Cast Settings  + New 
+ / search tabs                      │─ Request ────────────── brief  raw  hex ─│─ Response ─────────────────────────────
+ 1 tab · a.test                     │  1 G┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                     
+▸ 1 GET    /a?q=1                   │  2 H┃  ↻   Cast request          Ctrl+Space ┃                                     
+                                    │  3 C┃      Change method             GET  ▸ ┃                                     
+                                    │  4  ┃───────────────────────────────────────┃                                     
+                                    │  5  ┃  ↦   Send to Recast            Ctrl+R ┃                                     
+                                    │     ┃  ↦   Send to Ritual             Alt+I ┃                                     
+                                    │     ┃  ↦   Send to Transmuter   Alt+Shift+D ┃                                     
+                                    │     ┃      Quick Cast…                      ┃                                     
+                                    │     ┃      Selection                      ▸ ┃                                     
+                                    │     ┃  ↦   Send to Scry                     ┃                                     
+                                    │     ┃      Create finding from this   Alt+F ┃                                     
+                                    │     ┃      Add as evidence to…              ┃                                     
+                                    │     ┃───────────────────────────────────────┃                                     
+                                    │     ┃  −   Cut                       Ctrl+X ┃                                     
+                                    │     ┃  □   Copy                      Ctrl+C ┃                                     
+                                    │     ┃  ▣   Paste                     Ctrl+V ┃                                     
+                                    │     ┃      Select all                Ctrl+A ┃          No response yet            
+                                    │     ┃      Expand selection    Ctrl+Shift+↑ ┃Appears after you send the request   
+                                    │     ┃  −   Delete line                      ┃┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓       
+                                    │     ┃▸     Convert selection              ▸ ┃┃▸ URL-decode                ┃       
+                                    │     ┃      Insert Oracle payload          ▸ ┃┃  URL-encode key characters ┃       
+                                    │     ┃───────────────────────────────────────┃┃  Base64-decode             ┃       
+                                    │     ┃  □   Copy URL                         ┃┃  Base64-encode             ┃       
+                                    │     ┃  □   Copy as curl command             ┃┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛       
+                                    │     ┃  □   Copy as HTTP request             ┃                                     
+                                    │     ┃───────────────────────────────────────┃                                     
+                                    │     ┃  ↓   Save to file                   ▸ ┃                                     
+                                    │     ┃───────────────────────────────────────┃                                     
+                                    │     ┃    ✓ Line wrap                  Alt+Z ┃                                     
+                                    │     ┃    ✓ Line numbers               Alt+L ┃                                     
+                                    │     ┃───────────────────────────────────────┃                                     
+                                    │     ┃      Edit decoded…                    ┃                                     
+                                    │     ┃      Transmute selection…             ┃                                     
+  Apprentice                      0 │     ┃  □   Copy decoded value               ┃                                     
+  ○ off                             │ 54 B┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                     
  Recast │ Intercept off                                                      ✓ Sent to Recast #1 · Alt+Shift+R shows it

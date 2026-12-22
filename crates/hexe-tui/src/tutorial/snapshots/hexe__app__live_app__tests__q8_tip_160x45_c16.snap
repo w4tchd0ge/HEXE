@@ -1,10 +1,9 @@
 ---
 source: crates/hexe-tui/src/tutorial/live_tests.rs
-assertion_line: 681
 expression: app.styled_at(depth)
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
-    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-160 text@surface
+ intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0
+    · 0-1 @surface | 1-15 text_muted@surface u | 15-17 border@surface u | 17-22 text_muted@surface u | 22-69 text@surface u | 69-158 text_muted@surface u | 158-160 text@surface u
  ◆               │ proxy ▾   / filter…   2xx 3xx 4xx 5xx  static scope ● assets │
     · 0-1 @surface | 1-17 text_muted@surface | 17-18 border | 18-19 @surface | 19-25 text@surface bu | 25-29 text_muted@surface | 29-31 key@surface b | 31-41 text_disabled@surface | 41-71 text_muted@surface | 71-79 key@surface br | 79-80 @surface | 80-81 border
                  │                                                              │─ Request ─────────────────────────────────────────────────────────────────────
@@ -23,16 +22,16 @@ expression: app.styled_at(depth)
     · 2-6 text | 15-16 text_disabled | 17-81 border
                  │                                                              │
     · 17-81 border
-                 │                                                              │                              No request selected
-    · 17-81 border | 111-130 text b
-  Bench          │                                                              │                             Select one in Traffic
-    · 2-7 text_muted | 17-81 border | 110-131 text_muted
-  Recast       0 │                                                              │                         Ctrl+R Recast · Alt+I Ritual
+  Bench          │                                                              │                              No request selected
+    · 2-7 text_muted | 17-81 border | 111-130 text b
+  Recast       0 │                                                              │                             Select one in Traffic
+    · 2-8 text | 15-16 text_disabled | 17-81 border | 110-131 text_muted
+  Ritual       0 │                                                              │                         Ctrl+R Recast · Alt+I Ritual
     · 2-8 text | 15-16 text_disabled | 17-81 border | 106-112 key b | 113-121 text_muted | 122-127 key b | 128-134 text_muted
-  Ritual       0 │                                                              │
-    · 2-8 text | 15-16 text_disabled | 17-81 border
   Scanner      0 │                                                              │
     · 2-9 text | 15-16 text_disabled | 17-81 border
+                 │                                                              │
+    · 17-81 border
                  │                                                              │
     · 17-81 border
                  │                                                              │
@@ -69,22 +68,22 @@ expression: app.styled_at(depth)
     · 17-81 border | 110-131 text_muted
                  │                                                              │
     · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
   Apprentice   0 │                                                              │
     · 2-12 text | 15-16 text_disabled | 17-81 border
   ○ off          │                                                              │
     · 2-7 text_muted | 17-81 border
-                 │                                                              │
-    · 17-81 border
-                 │                                                              │
-    · 17-81 border
-  Proxy          │                                                              │
-    · 2-7 text_muted | 17-81 border
-  ○ 127.0.0.1    │                                                              │
-    · 2-3 text_muted | 4-13 text | 17-81 border
-    :8080        │                                                              │
-    · 4-9 text | 17-81 border
-  Intercept off  │                                                              │
-    · 2-15 text | 17-81 border
 ─ Tip ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
     · 0-1 border | 2-5 text b | 6-160 border
  Select bytes and Cast Settings decodes them. Press . to pivot on them.

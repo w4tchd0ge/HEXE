@@ -36,6 +36,14 @@ pub enum SourceExchange {
         /// The raw response, if any.
         response: Option<HttpMessage>,
     },
+    /// A paired canary sighting (BX7, G6): the page's history row first
+    /// (when HEXE has one), then the prepared note and attachment.
+    Paired {
+        /// The page's (or the canary's first hit's) history row.
+        row: Option<HistoryId>,
+        /// The evidence after it.
+        extra: Vec<hexe_core::findings::NewEvidence>,
+    },
     /// A job run (Phase S, S5): pinned by id as job-run evidence.
     Job {
         /// The job.

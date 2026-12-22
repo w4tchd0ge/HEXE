@@ -173,22 +173,34 @@ async fn a_simulated_hit_reaches_the_ui_and_is_persisted() {
         }
         other => panic!("{other:?}"),
     }
-    let req = h.oast_payloads(0, 0);
-    match rig
-        .wait_for(
-            "payloads",
-            |n| matches!(n, EngineNotice::OastPayloads { request, .. } if *request == req),
-        )
-        .await
-    {
-        EngineNotice::OastPayloads {
-            result: Ok(list), ..
-        } => {
-            assert_eq!(list.len(), 1);
-            assert_eq!(list[0].record.payload, p);
-            assert_eq!(list[0].hits, 1);
+    // The payload itself is recorded in the background
+    // (PollerHandle::generate_payload), so this list can answer before the
+    // record lands (QA-2608): re-ask until the payload and its stored hit
+    // are both there, within the usual bound.
+    let deadline = tokio::time::Instant::now() + WAIT;
+    loop {
+        let req = h.oast_payloads(0, 0);
+        match rig
+            .wait_for(
+                "payloads",
+                |n| matches!(n, EngineNotice::OastPayloads { request, .. } if *request == req),
+            )
+            .await
+        {
+            EngineNotice::OastPayloads {
+                result: Ok(list), ..
+            } => {
+                if list.len() == 1 && list[0].record.payload == p && list[0].hits == 1 {
+                    break;
+                }
+                assert!(
+                    tokio::time::Instant::now() < deadline,
+                    "the payload was never listed: {list:?}"
+                );
+            }
+            other => panic!("{other:?}"),
         }
-        other => panic!("{other:?}"),
+        tokio::time::sleep(Duration::from_millis(50)).await;
     }
     let oast = DataPaths::under(dir.path()).oast_dir;
     assert!(oast.join(CLIENT_FILE).exists() && oast.join(DB_FILE).exists());
@@ -1007,6 +1019,113 @@ async fn unloading_the_provider_drops_its_backend() {
     assert!(
         handle.inner.oast.backend.lock().unwrap().is_none(),
         "the unloaded provider's backend outlived it"
+    );
+    rig.stop().await;
+}
+
+// ---- BX7 (G6): a canary paired with an Oracle payload ---------------------------
+
+/// Pairs a new canary with a new payload; the rig's Oracle is up.
+async fn paired_canary(rig: &mut Rig) -> (hexe_core::canary::CanaryId, hexe_core::oast::Payload) {
+    rig.health(OastHealth::Ok).await;
+    let h = rig.handle();
+    let p = h
+        .oast_generate_payload(None)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let c = h.canary_create("probe").unwrap_or_else(|e| panic!("{e}"));
+    assert!(h.canary_pair(&c.id, Some(p.id().clone())));
+    (c.id, p)
+}
+
+async fn pairing_state(
+    rig: &mut Rig,
+    id: hexe_core::canary::CanaryId,
+) -> hexe_core::canary::pairing::PairState {
+    let req = rig.handle().canary_pairing(id);
+    match rig
+        .wait_for(
+            "pairing",
+            |n| matches!(n, EngineNotice::CanaryPairing { request, .. } if *request == req),
+        )
+        .await
+    {
+        EngineNotice::CanaryPairing { result: Ok(r), .. } => r.state(),
+        other => panic!("{other:?}"),
+    }
+}
+
+/// A blind callback nobody in HEXE loaded: ready to draft one finding; the
+/// pairing is kept in `canary.toml`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_paired_canarys_blind_callback_is_ready_for_a_finding() {
+    use hexe_core::canary::pairing::PairState;
+    let dir = tempfile::tempdir().unwrap_or_else(|e| panic!("{e}"));
+    let backend = MemoryBackend::default();
+    let mut rig = start(dir.path(), memory(&backend)).await;
+    let (id, p) = paired_canary(&mut rig).await;
+    assert_eq!(
+        pairing_state(&mut rig, id.clone()).await,
+        PairState::NoCallback
+    );
+    backend.simulate(&p, InteractionKind::Http);
+    rig.handle().oast_poll_now();
+    rig.interaction().await;
+    assert_eq!(
+        pairing_state(&mut rig, id.clone()).await,
+        PairState::Ready {
+            callbacks: 1,
+            elsewhere: 1
+        }
+    );
+    // Written off the UI thread: wait for it, bounded.
+    let file = DataPaths::under(dir.path()).canary_file();
+    let deadline = tokio::time::Instant::now() + WAIT;
+    loop {
+        let toml = std::fs::read_to_string(&file).unwrap_or_default();
+        if toml.contains(p.id().as_str()) {
+            break;
+        }
+        assert!(
+            tokio::time::Instant::now() < deadline,
+            "not paired in canary.toml: {toml}"
+        );
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    rig.stop().await;
+}
+
+/// The tester's own load of the payload's host (any HEXE listener) just
+/// before the callback: self-triggered, no finding.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_callback_after_hexes_own_load_is_self_triggered() {
+    use hexe_core::canary::pairing::PairState;
+    use hexe_core::history::{NewEntry, ToolSource};
+    use hexe_core::http::HttpMessage;
+    use hexe_core::net::{Scheme, Target};
+    let dir = tempfile::tempdir().unwrap_or_else(|e| panic!("{e}"));
+    let backend = MemoryBackend::default();
+    let mut rig = start(dir.path(), memory(&backend)).await;
+    let (id, p) = paired_canary(&mut rig).await;
+    let host = format!("{}.oast.example", p.id().as_str());
+    let mut e = NewEntry::new(
+        ToolSource::Proxy,
+        Target::new(Scheme::Http, host.clone(), 80),
+        HttpMessage::request(format!("GET / HTTP/1.1\r\nHost: {host}\r\n\r\n").into_bytes()),
+        None,
+    );
+    e.started = std::time::SystemTime::now() - Duration::from_secs(10);
+    let h = rig.handle();
+    h.history()
+        .unwrap_or_else(|| panic!("no history"))
+        .insert(vec![e])
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    backend.simulate(&p, InteractionKind::Dns);
+    h.oast_poll_now();
+    rig.interaction().await;
+    assert_eq!(
+        pairing_state(&mut rig, id).await,
+        PairState::SelfTriggered { callbacks: 1 }
     );
     rig.stop().await;
 }

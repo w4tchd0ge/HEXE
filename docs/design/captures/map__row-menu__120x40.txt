@@ -1,40 +1,40 @@
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
- Map ▾ surface  scope 3  creds      in scope hide:404  3 │ 22 ssh on shop.acme.test                  service · in scope
-   ● in scope · ○ partly                 Req Status Sev. │
- ● ▼ shop.acme.test  192.0.2.10           23 ▄▄▄▄▄▄      │
-▸      22 ssh  OpenSSH 9.7p1                             │
-       80 http  nginx · not browsed                      │
-     ▼ 443 https  nginx 1.24.0  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-         /  GET                 ┃▸ ● Include in scope                               a ┃
-         /account  GET          ┃  × Exclude from scope                             e ┃
-         /admin  GET            ┃  − Remove from scope…              no item selected ┃
-       ▼ /api/v1                ┃    Undo scope change                nothing to undo ┃
-           cart  POST           ┃─────────────────────────────────────────────────────┃
-           debug  unseen · ffuf ┃  ↻ Run                              engine starting ┃
-           export  GET  ?fmt ?fr┃  ↗ Show these requests in Traffic   no requests yet ┃
-           orders  GET          ┃─────────────────────────────────────────────────────┃
-         ▼ users                ┃  □ Copy URL                              for a path ┃
-             1  GET             ┃  □ Copy address                                     ┃
-           ▶ 42  GET PUT DELETE ┃─────────────────────────────────────────────────────┃
-             9001  GET          ┃  − Remove from the Map                            ▸ ┃
-         /backup  unseen · ffuf ┃─────────────────────────────────────────────────────┃
-         /favicon.ico  GET      ┃    Expand everything below            nothing below ┃ading…
-         /login  POST           ┃    Collapse the whole map                           ┃
-         /search  GET  ?page ?q ┃  Edit                                               ┃
-       ▶ /static  2 files       ┃    Tags…                            needs a project ┃
-       8080 http  Jetty 11 · not┃    Note…                            needs a project ┃
- ● ▼ fs01.corp.acme.test  192.0.┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-       445 smb  Windows Server 2016                 HIGH │
-       3389 rdp                                          │
-       5985 winrm                                        │
- × ▶ cdn.acme.test  443 https             12 ▄▄▄▄▄▄      │
-                                                         │
-                                                         │
-                                                         │
-                                                         │
-                                                         │
-                                                         │
-                                                         │
-                                                         │
-                                                         │
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
+ ← Places     Map hosts │ /   in scope hide:404 hide:static  3 │ 22 ssh on shop.acme.test            service · in scope
+                        │ all  • visited 14  ◌ found 2         │ Traffic  × Exclude  Run…
+ 3 hosts · 2 in scope   │▸    ssh 22  OpenSSH 9.7p1            │
+                        │     http 80  nginx · not browsed     │
+ [x] http(s)          4 │   ▼ https 443  nginx 1.24.0  23      │
+ [x] smb              1 │     • ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+ [x] ssh              1 │     • ┃▸ ● Include in scope                               a ┃
+ [x] rdp/vnc          1 │     • ┃  × Exclude from scope                             e ┃
+ [x] other            1 │     ▼ ┃  − Remove from scope…              no item selected ┃
+                        │       ┃    Undo scope change                nothing to undo ┃
+▸● shop.acme.test    23 │       ┃─────────────────────────────────────────────────────┃
+ ● fs01.corp.acme.test  │       ┃  ↻ Run                              engine starting ┃
+ × cdn.acme.test     12 │       ┃  ↗ Show these requests in Traffic   no requests yet ┃
+                        │       ┃─────────────────────────────────────────────────────┃
+                        │       ┃  □ Copy URL                              for a path ┃
+                        │       ┃  □ Copy address                                     ┃
+                        │       ┃─────────────────────────────────────────────────────┃
+                        │     ◌ ┃  − Remove from the Map                            ▸ ┃
+                        │     • ┃─────────────────────────────────────────────────────┃
+                        │     • ┃    Expand everything below            nothing below ┃ Loading…
+                        │     • ┃    Collapse the whole map                           ┃
+                        │     ▶ ┃  Edit                                               ┃
+                        │     ht┃    Tags…                            needs a project ┃
+                        │       ┃    Note…                            needs a project ┃
+                        │       ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+                        │                                      │
+                        │                                      │
+                        │                                      │
+                        │                                      │
+                        │                                      │
+                        │                                      │
+                        │                                      │
+                        │                                      │
+  Scope rules       3 › │                                      │
+  Credentials         › │                                      │
+                        │                                      │
+  Apprentice          0 │                                      │
+  ○ off                 │                                      │
  Map › Menu │ Intercept off                                                          Enter run · Esc close · ^P palette

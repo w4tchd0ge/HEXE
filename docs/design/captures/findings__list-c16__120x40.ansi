@@ -1,15 +1,15 @@
- [0m[90mintercept off │ held [0m0[0m[90m │ [0m0.0[0m[90m Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings [0m0                                                    [0m
+[4m [0m[4;90mintercept off │ held [0m[4m0                      0.0[0m[4;90m Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁[0m[4m                                   [0m[4;90mfindings [0m[4m0 [0m
 [1;7;96m Findings [0m[90m▾[0m                                                                                                  [0m[1m5[0m[90m findings[0m [0m
 [96m━[0m[1;96m ▸ Findings[0m[90m · 5[0m[1;96m [0m[96m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[0m[90m│─[0m Detail[0m[90m · F-5 · v1[0m [0m[90m───────────────────────────────────────[0m
  [0m[90m/ filter[0m                                                   [0m[90m│[0m [0m[7mTitle       [0m[1;7mMissing HSTS header[0m[7m                           [0m
  [0m[90mcrit[0m [0m[90mhigh[0m [0m[90mmed[0m [0m[90mlow[0m [0m[90minfo[0m [0m[90mnone[0m                                [0m[90m│[0m [0m[90mStatus       Draft  Confirmed [0m[1m[False positive][0m[90m Fixed [0m     [0m
  [0m[90mdraft[0m [0m[90mconf[0m [0m[90mfp[0m [0m[90mfixed[0m [0m[90mretest[0m                                 [0m[90m│[0m [0m[90mSeverity     None  Info [0m[1m[Low][0m[90m Medium  High  Critical [0m     [0m
-   [0m[1;96m#▼    [0m [0m[1;90mSev     [0m [0m[1;90mStatus        [0m [0m[1;90mTitle               [0m [0m[1;90mCVSS[0m [0m[90m│[0m [0m[90mCVSS 4.0    not set · Enter sets one[0m                      [0m
- [0m[7m▸ F-5    Low      False positive Missing HSTS header       [0m[90m│[0m [0m[90mAsset       [0mshop.test                                     [0m
-   F-4    [0m[1;4;91mCritical[0m Retest         Default credentials…      [0m[90m│[0m [0m[90m            + add asset[0m                                   [0m
-   F-3    [0m[1;4;91mCritical[0m Draft          SQL injection in lo…  9.3 [0m[90m│[0m [0m[90m            + add reference[0m                               [0m
-   F-2    [0m[1;33mMedium  [0m Confirmed      Reflected XSS in se…      [0m[90m│[0m [0m[90mTags        none[0m                                          [0m
-   F-1    [0m[90mInfo    [0m Draft          Verbose error page …      [0m[90m│[0m [0m[90mDescription empty · Enter writes it[0m                       [0m
+ [0m[1;90m  [0m[1m#▼[0m[1;90m     Sev      Status         Title                CVSS [0m[90m│[0m [0m[90mCVSS 4.0    not set · Enter sets one[0m                      [0m
+ [0m[1;7m▸[0m[7m F-5    [0m[1;7mLow     [0m[7m False positive Missing HSTS header      [0m [0m[90m│[0m [0m[90mAsset       [0mshop.test                                     [0m
+ [0m[1;96m [0m F-4    [0m[1;91mCritical[0m Retest         Default credentials…      [0m[90m│[0m [0m[90m            + add asset[0m                                   [0m
+ [0m[1;96m [0m F-3    [0m[1;91mCritical[0m Draft          SQL injection in lo…  9.3 [0m[90m│[0m [0m[90m            + add reference[0m                               [0m
+ [0m[1;96m [0m F-2    [0m[1;33mMedium  [0m Confirmed      Reflected XSS in se…      [0m[90m│[0m [0m[90mTags        none[0m                                          [0m
+ [0m[1;96m [0m F-1    [0m[1;90mInfo    [0m Draft          Verbose error page …      [0m[90m│[0m [0m[90mDescription empty · Enter writes it[0m                       [0m
                                                             [0m[90m│[0m [0m[90mRisk        empty · Enter writes it[0m                       [0m
                                                             [0m[90m│[0m [0m[90mRemediation empty · Enter writes it[0m                       [0m
                                                             [0m[90m│[0m                                                           [0m

@@ -1,18 +1,17 @@
 ---
 source: crates/hexe-tui/src/tools/target/tests/l5.rs
-assertion_line: 348
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
  Map ▾ surf┏ Run ffuf: common paths? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓   3 hosts 
-   Host, se┃                                                        ┃tatus Sev. 
+ all  • vis┃                                                        ┃l in scope 
    ▼ Open P┃  Active action on www.example:443/tcp.                 ┃           
    ▼ www.ex┃  This exact command runs:                              ┃           
-       22 s┃  $ /usr/bin/ffuf -u https://www.example/FUZZ -w /usr/  ┃           
-▸      443 ┃    share/seclists/Discovery/Web-Content/common.txt     ┃           
+       ssh ┃  $ /usr/bin/ffuf -u https://www.example/FUZZ -w /usr/  ┃           
+▸      http┃    share/seclists/Discovery/Web-Content/common.txt     ┃           
    ▼ 192.0.┃    -ac -t 40 -rate 100 -of json -o                     ┃           
-       25 s┃    /tmp/hexe-job-XXXXXX/output -noninteractive         ┃           
-       53/u┃  -ac filters soft 404s · 40 threads · ≤ 100 req/s      ┃           
+       smtp┃    /tmp/hexe-job-XXXXXX/output -noninteractive         ┃           
+       doma┃  -ac filters soft 404s · 40 threads · ≤ 100 req/s      ┃           
    ▼ No Ope┃  hexe-job-XXXXXX: the job's private folder, made when  ┃           
    ▶ intern┃  it starts                                             ┃           
            ┃                                                        ┃           

@@ -221,7 +221,7 @@ impl BrowserPanel {
                 self.planning = false;
                 Reaction::Toast("HEXE's browser is already open".into(), L::Info)
             }
-            BrowserNotice::Started { port } => {
+            BrowserNotice::Started { port, .. } => {
                 self.status = Some(BrowserStatus {
                     port: *port,
                     pid: 0,
@@ -414,6 +414,14 @@ pub fn plan_dialog(plan: &BrowserPlanView) -> Dialog {
     if !plan.extension.is_empty() && !grouped {
         message.push(format!("Extension {}", plan.extension));
     }
+    // BX-E: the user's extensions, one line each (names and versions are
+    // the extension's own text: escaped).
+    for line in &plan.user_extensions {
+        message.push(format!(
+            "Extension {}",
+            crate::ui::escape::escaped_text(line)
+        ));
+    }
     let mut warn = None;
     // The upstream-verification warning leads (QA-1773): it is the one
     // that hides errors the tester would otherwise see.
@@ -483,6 +491,9 @@ mod tests {
                     .into(),
                 group: None,
             },
+            user_extensions: vec![],
+            user_loaded: 0,
+            waiting: vec![],
         }
     }
 
@@ -572,7 +583,10 @@ mod tests {
             Reaction::Confirm(_)
         ));
         assert_eq!(p.strip(), None);
-        p.on_notice(&BrowserNotice::Started { port: 41873 });
+        p.on_notice(&BrowserNotice::Started {
+            port: 41873,
+            extensions: 0,
+        });
         assert!(p.running());
         p.on_notice(&BrowserNotice::Status(Box::new(status())));
         assert_eq!(

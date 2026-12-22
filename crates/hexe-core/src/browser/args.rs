@@ -7,10 +7,14 @@
 //! harmless; the listener's rule is the enforcement, the flags only reduce
 //! what it has to refuse.
 //!
-//! Extensions: `--disable-extensions`, or, with Hexglass (`docs/design/hexglass.md`
-//! §4), exactly one `--disable-extensions-except`/`--load-extension` pair
-//! naming `<P>/hexglass`, and the bridge's `127.0.0.1:<port>` on the proxy
-//! bypass list (the managed listener refuses HEXE's own ports).
+//! Extensions: `--disable-extensions`, or exactly one
+//! `--disable-extensions-except`/`--load-extension` pair (Chromium reads
+//! only one of each) naming, comma-separated, `<P>/hexglass` first when
+//! Hexglass is on (`docs/design/hexglass.md` §4) and then each allowed user
+//! extension's copy `<P>/extensions/<name>` (BX-E, [`super::user_ext`]).
+//! With Hexglass the bridge's `127.0.0.1:<port>` is on the proxy bypass
+//! list (the managed listener refuses HEXE's own ports); user extensions
+//! add nothing to it.
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -100,8 +104,35 @@ pub struct ArgsSpec {
     pub start_url: String,
     /// Hexglass's bridge port: `Some` loads the extension from
     /// `<profile>/hexglass` (the path is derived here, never configured) and
-    /// puts the port on the bypass list; `None` disables extensions.
+    /// puts the port on the bypass list; `None`: no Hexglass.
     pub bridge_port: Option<u16>,
+    /// Allowed user extensions (BX-E), by catalogue name, loaded from
+    /// `<profile>/extensions/<name>` (names checked by the guard). With
+    /// neither these nor Hexglass, extensions are disabled.
+    pub user_extensions: Vec<String>,
+}
+
+/// The one value both extension flags carry for `spec`: Hexglass's
+/// directory first (when on), then each user extension's, joined by `,`.
+/// `None` when nothing is loaded.
+pub fn extension_list(spec: &ArgsSpec) -> Option<OsString> {
+    let mut dirs: Vec<PathBuf> = Vec::new();
+    if spec.bridge_port.is_some() {
+        dirs.push(super::extension::dir(&spec.profile));
+    }
+    dirs.extend(
+        spec.user_extensions
+            .iter()
+            .map(|n| super::user_ext::loaded_dir(&spec.profile, n)),
+    );
+    let mut out = OsString::new();
+    for (i, d) in dirs.iter().enumerate() {
+        if i > 0 {
+            out.push(",");
+        }
+        out.push(d.as_os_str());
+    }
+    (!dirs.is_empty()).then_some(out)
 }
 
 /// The browser's arguments for `spec`, in a fixed order: profile, proxy,
@@ -114,20 +145,19 @@ pub fn browser_args(spec: &ArgsSpec) -> Vec<OsString> {
     out.push(format!("--proxy-server=http://127.0.0.1:{}", spec.port).into());
     out.push(format!("--ignore-certificate-errors-spki-list={}", spec.pin).into());
     out.extend(FLAGS.iter().map(OsString::from));
-    match spec.bridge_port {
-        Some(port) => {
-            let dir = super::extension::dir(&spec.profile);
+    match extension_list(spec) {
+        Some(list) => {
             for flag in ["--disable-extensions-except=", "--load-extension="] {
                 let mut a = OsString::from(flag);
-                a.push(dir.as_os_str());
+                a.push(&list);
                 out.push(a);
             }
-            out.push(format!("--proxy-bypass-list={}", bypass_with_bridge(port)).into());
         }
-        None => {
-            out.push("--disable-extensions".into());
-            out.push(format!("--proxy-bypass-list={BYPASS}").into());
-        }
+        None => out.push("--disable-extensions".into()),
+    }
+    match spec.bridge_port {
+        Some(port) => out.push(format!("--proxy-bypass-list={}", bypass_with_bridge(port)).into()),
+        None => out.push(format!("--proxy-bypass-list={BYPASS}").into()),
     }
     let mut features: Vec<&str> = DISABLED_FEATURES.to_vec();
     for f in &spec.extra_disable_features {
@@ -153,7 +183,7 @@ pub fn command_line(
     guard::check_extra_flags(&spec.extra_flags)?;
     guard::check_extra_features(&spec.extra_disable_features)?;
     let args = browser_args(spec);
-    guard::check_managed_argv(&args)?;
+    guard::check_managed_argv_with(&args, &spec.user_extensions)?;
     Ok(match setpriv {
         Some(sp) => {
             let mut v: Vec<OsString> = ["--pdeathsig", "KILL", "--"]
@@ -191,18 +221,24 @@ pub struct GroupedArgv {
     pub group: Option<ArgvGroup>,
 }
 
-/// Where Hexglass's three flags sit in `args` (the extension pair naming
-/// `<profile>/hexglass` and the bypass list naming the bridge's port, in the
-/// order [`browser_args`] pushes them): the index of the first. Only those
-/// exact arguments, adjacent, ever form the group; a user's extra flag never
-/// does.
+/// Where Hexglass's three flags sit in `args` (the extension pair whose
+/// list starts with `<profile>/hexglass`, and the bypass list naming the
+/// bridge's port, in the order [`browser_args`] pushes them): the index of
+/// the first. Only those exact arguments, adjacent, ever form the group; a
+/// user's extra flag never does. User extensions share the pair (Chromium
+/// reads one of each): the confirm dialog names them on lines of their own.
 pub fn hexglass_group(profile: &Path, args: &[OsString]) -> Option<usize> {
     let dir = super::extension::dir(profile);
-    let mut except = OsString::from("--disable-extensions-except=");
-    except.push(dir.as_os_str());
-    let mut load = OsString::from("--load-extension=");
-    load.push(dir.as_os_str());
-    let i = args.iter().position(|a| *a == except)?;
+    let dir = dir.as_os_str().as_encoded_bytes();
+    let names_hexglass_first = |a: &OsString, flag: &str| {
+        a.as_encoded_bytes()
+            .strip_prefix(flag.as_bytes())
+            .and_then(|v| v.strip_prefix(dir))
+            .is_some_and(|rest| rest.is_empty() || rest.starts_with(b","))
+    };
+    let i = args
+        .iter()
+        .position(|a| names_hexglass_first(a, "--disable-extensions-except="))?;
     let next = args.get(i + 1)?;
     let bypass = args.get(i + 2)?.to_str()?;
     let port = bypass
@@ -210,8 +246,18 @@ pub fn hexglass_group(profile: &Path, args: &[OsString]) -> Option<usize> {
         .and_then(|b| b.strip_prefix(BYPASS))
         .and_then(|b| b.strip_prefix(";127.0.0.1:"))
         .and_then(|p| p.parse::<u16>().ok())?;
-    (*next == load && bypass == format!("--proxy-bypass-list={}", bypass_with_bridge(port)))
-        .then_some(i)
+    let same_list = args.get(i).and_then(|a| {
+        a.as_encoded_bytes()
+            .strip_prefix(b"--disable-extensions-except=".as_slice())
+            .map(<[u8]>::to_vec)
+    }) == next
+        .as_encoded_bytes()
+        .strip_prefix(b"--load-extension=".as_slice())
+        .map(<[u8]>::to_vec);
+    (same_list
+        && names_hexglass_first(next, "--load-extension=")
+        && bypass == format!("--proxy-bypass-list={}", bypass_with_bridge(port)))
+    .then_some(i)
 }
 
 /// [`display`] with the three arguments from `group` (an index into `args`,
@@ -291,6 +337,7 @@ mod tests {
             extra_disable_features: vec![],
             start_url: super::super::START_URL.into(),
             bridge_port: None,
+            user_extensions: vec![],
         }
     }
 
@@ -426,6 +473,56 @@ mod tests {
         assert!(!off.iter().any(|x| x.contains("hexglass")));
         // A refused flag in extra_flags still blocks it.
         s.extra_flags = vec!["--load-extension=/p/browser/profile/hexglass".into()];
+        assert!(command_line(Path::new("/c"), None, &s).is_err());
+    }
+
+    /// BX-E: Hexglass and user extensions share the one pair (Chromium
+    /// reads only one `--load-extension` and one
+    /// `--disable-extensions-except`), Hexglass first; the bypass still
+    /// names only the bridge.
+    #[test]
+    fn user_extensions_join_hexglass_in_the_one_pair() {
+        let mut s = spec();
+        s.bridge_port = Some(42001);
+        s.user_extensions = vec!["cookie-editor".into(), "b".into()];
+        let (_, args) = command_line(Path::new("/c"), None, &s).unwrap();
+        let a = strings(&args);
+        let list = "/p/browser/profile/hexglass,/p/browser/profile/extensions/cookie-editor,\
+                    /p/browser/profile/extensions/b";
+        let except: Vec<_> = a
+            .iter()
+            .filter(|x| x.starts_with("--disable-extensions-except"))
+            .collect();
+        let load: Vec<_> = a
+            .iter()
+            .filter(|x| x.starts_with("--load-extension"))
+            .collect();
+        assert_eq!(except, [&format!("--disable-extensions-except={list}")]);
+        assert_eq!(load, [&format!("--load-extension={list}")]);
+        assert!(!a.iter().any(|x| x == "--disable-extensions"));
+        assert!(a
+            .iter()
+            .any(|x| x == "--proxy-bypass-list=<-loopback>;127.0.0.1:42001"));
+        // The Hexglass group still forms; the dialog names the user's ones.
+        assert!(hexglass_group(&s.profile, &args).is_some());
+        // Hexglass off: the pair holds the user extensions only, and the
+        // bypass is the plain one.
+        s.bridge_port = None;
+        let (_, args) = command_line(Path::new("/c"), None, &s).unwrap();
+        let a = strings(&args);
+        assert!(a.iter().any(|x| x
+            == "--load-extension=/p/browser/profile/extensions/cookie-editor,\
+                /p/browser/profile/extensions/b"));
+        assert!(a.iter().any(|x| x == "--proxy-bypass-list=<-loopback>"));
+        assert!(hexglass_group(&s.profile, &args).is_none());
+        // A name that is not a catalogue name never reaches the argv.
+        s.user_extensions = vec!["../x".into()];
+        assert!(command_line(Path::new("/c"), None, &s).is_err());
+        s.user_extensions = vec!["a,b".into()];
+        assert!(command_line(Path::new("/c"), None, &s).is_err());
+        // `extra_flags` still may not name an extension.
+        s.user_extensions = vec!["a".into()];
+        s.extra_flags = vec!["--load-extension=/p/browser/profile/extensions/a".into()];
         assert!(command_line(Path::new("/c"), None, &s).is_err());
     }
 

@@ -21,11 +21,17 @@ sends (rule 9). History entries are immutable. Editing one makes a
 ## 2. Layout
 
 ```
- Recast ▾ 1 POST /api/login  to https://shop.test:443            attempts 1 200   ← context line: tab (§3), target (§4), attempts (A.5)
- [ Cast ]                              [ Group… ]  [ Cast Settings ]  [ + New ]   ← action bar (A)
-─ Request · 144 B ──── brief  raw  hex ─│─ Response · 97 B ─────── raw  render ─
-   1 POST /api/login HTTP/1.1            │   1 HTTP/1.1 200 OK
+ ← Places                           │ Recast ▾ shop.test                                               ← context line: the target (§4)
+ / search tabs                      │   ▶ Cast ^Space      ‹  1 200   2 401  ›  POST ▾  redirects off  → Ritual      Group…  Cast Settings  + New
+ 32 tabs · shop.test                │─ Request ─────────── brief  raw  hex ─│─ Response ──────────── raw  render ─
+▸  1 POST   /api/login          200 │   1 POST /api/login HTTP/1.1          │   1 HTTP/1.1 401 Unauthorized
+   2 GET    /api/cart        ×3 200 │
 ```
+
+**Redesigned 2026-12-21** (the user's feedback F1–F9, F14 and her pick of the
+prototype's "bar on the left"): the tab list is Recast's page on the left
+bar (§H), the action row is weighted by use (§A), and each fact is on
+screen once: no tab strip, no `3/3`, no size or time in two places.
 
 - `Cols` 50/50, stacking to `Rows` below 80 columns (R10, verified at
   79×24): the `auto` layout, the default. Playtest E3 adds a choice
@@ -105,8 +111,11 @@ choice, `[ui] recast_layout`:
 
 ## 3. Tabs
 
-The context line's item switcher (`Recast ▾`, `shell.md` L7) names the
-shown tab and lists the others.
+From 100 cells the tabs are the **tab list** on the left bar (§H); the
+context line then names only the target. Under 100 cells, and while `←
+Places` shows the places, the context line's item switcher (`Recast ▾`,
+`shell.md` L7) names the shown tab and lists the others, as described
+here.
 
 - Label: ` <id> <title><marker> `. The title is the request line, cut at
   24 cells, or the user's name for the tab. Markers, one at a time, by
@@ -432,83 +441,86 @@ a `follow redirect` control; (d) `[ + New ]` lives in the action bar only
 §C/§D in Q4.
 Sections below are lettered so other specs can cite them.
 
-## A. Action bar and attempts strip [Q2, built]
+## A. Action row [Q2; redesigned 2026-12-21, built]
 
 ### A.1 Where it is
 
 One row directly under the context line, full width of the Recast area, on
-`bg`. It is not a pane and takes no focus (exactly one focus cue stays). The
-context line keeps the item switcher, the target and the attempts strip
-(A.5); the bar holds the verbs. Chrome at 80×24: context line, bar, header
-rule, status line = 4 rows, so **content is 20 rows (was 21)**. At 60×16:
-12. Rows are hit regions in the existing hit map.
+`bg`. It is not a pane and takes no focus (exactly one focus cue stays).
+The context line keeps the target; the row holds the verbs **and the
+attempts**. Chrome at 80×24: context line, row, header rule, status line =
+4 rows, so content is 20 rows. Rows are hit regions in the hit map.
 
-### A.2 Buttons
+The user's feedback (2026-12-20): *"the most important buttons are not the
+ones which are the easiest to click"*. The row is weighted by how often a
+control is used:
 
-Q2: `[ Cast ]` on the left; `[ Cast Settings ]  [ + New ]` right-aligned.
-Q3 adds `[ Cast group ]`, the group chip and `[ Group… ]` in the places of
-mock 3 (`bar.rs` gives every button a drop rank, so they slot in).
+```text
+   ▶ Cast ^Space      ‹  1 200   2 401  ›  POST ▾  redirects off  → Ritual        Group…  Cast Settings  + New
+```
 
-| Button | Action | Key | State and copy |
-|---|---|---|---|
-| `[ Cast ]` | `recast.cast` | `Ctrl+Space`, `F5` | default button: `button(false, true)`. Sending: it reads `[ Cancel ]` (`recast.cancel`, as the `↻` click). No tab: disabled (`text_disabled`), a click toasts `No request yet · … sends one here` (as the key does). No target: the click opens the target field and toasts `Set the target first · Enter sets it` (as the key does) |
-| `[ Follow redirect ]` | `recast.follow_redirect` | none (palette) | Q4, §C.10: only while the shown attempt is a `3xx` with a usable `Location` and Follow redirects is off |
-| `[ Cast group ]` | `recast.cast_group` | `Shift+F5` (`F18`) | Q3 (not built). **drawn only when the shown item is in a group**. Reads `[ Cast group · at once · 3 ]` in the `at once` mode; `[ Cancel ]` while a group cast runs |
-| group chip | `recast.group_mode_menu` | none (palette) | Q3 (not built), B.3 |
-| `[ Group… ]` | `recast.group_dialog` | `Ctrl+F5` | Q3 (not built), B.4 |
-| `[ Cast Settings ]` | `cast_settings.toggle` | `Shift+F7` (`F19`), provisional | plain; **bold + underlined while the pane is open** (`none`: also bold + underlined; the bold is the cue) |
-| `[ + New ]` | `recast.tab_new` | `Ctrl+N` | the only `+` under the lens shell (decision d) |
-| `[ POST ▾ ]` | `recast.method_menu` | none (palette, request menu) | playtest K1, §F: the request's own method (escaped, cut at 8 cells), last of the left group; a click opens the method picker. Not drawn for a request with no request line. The first whole button to give way |
+### A.2 Controls
 
-- **Same `Action` as its key, one hit region each, `hovered()` on hover**
-  (underline in 16 colours and `none`). A click runs on press, as buttons
-  do (`hit.rs`); a destructive confirm is never behind a bar button.
-- **The cast spot (QA-1843, fix round).** `[ Cast ]` becomes `[ Cancel ]`
-  in the same cells on press (and `[ Cast group ]` too), so a double click
-  used to cast and cancel at once. Both are a `HitTarget::Label` whose
-  press is the key's action and whose double and middle presses do nothing
-  (`bar::spot_hit`); the pointer counts the flipped label as the same
-  control (`hit::same_spot`), so the second press of a double click is
-  swallowed. A later, separate click on `[ Cancel ]` cancels as usual; the
-  keys are unchanged.
-- `Esc` while sending cancels; the bar's `[ Cancel ]` is the same.
-- Tokens: `button(false, true)` for the default, `button(false, false)` for
-  the rest, `text_muted` labels in the chip, values `text`, `▾` `text_muted`
-  (brief §7). No new colour.
+| Control | Action | State and copy |
+|---|---|---|
+| `▶ Cast <key>` | `recast.cast` | The widest control (20 cells) and the only filled one (`button(false, true)`), at the left edge; it names its live key. Sending: the same block reads `↻ Cancel <key>` (`recast.cancel`). No tab: disabled (`text_disabled`, reverse), a click toasts as the key does. No target: the click opens the target field |
+| `[ Follow redirect ]` | `recast.follow_redirect` | §C.10: only while the shown attempt is a `3xx` with a usable `Location` and Follow redirects is off; right beside Cast |
+| `[ Cast group ]` | `recast.cast_group` | only when the shown item is in a group. `[ Cast group · at once · 3 ]` in the `at once` mode; `[ Cancel ]` while a group cast runs |
+| group chip | `recast.group_mode_menu` | B.3 |
+| `‹` · attempts · `›` | `recast.history_prev` · `recast.history_select` · `recast.history_next` | A.5: after the first cast |
+| `POST ▾` | `recast.method_menu` | §F: the request's own method (escaped, cut at 8 cells); a click opens the picker |
+| `redirects on` / `redirects off` | `cast_settings.follow_redirects` | the tab's Follow redirects switch (§C.10), said as its state; a click flips it |
+| `→ Ritual` | `ritual.send_to` | the shown request to Ritual (never sends, rule 9) |
+| `Group…` | `recast.group_dialog` | muted, right. B.4 |
+| `Cast Settings` | `cast_settings.toggle` | muted, right; **bold + underlined while the pane is open** |
+| `+ New` | `recast.tab_new` | muted, right |
+| `Tab list` | `recast.tabs_focus` | muted, right, **only while the page is not drawn** (under 100 cells, or after `← Places`): the visible way to the list and its search (§H.5) |
+
+- **Three weights** (the `Toolbar` role's `Weight`, `ui/roles/toolbar.rs`):
+  the filled block; plain `text` without a frame for the loop's controls
+  (attempts, method, redirects, Ritual); `text_muted` without a frame for
+  the rare three at the right. `[ label ]` stays for the two conditional
+  buttons (Follow, Cast group), so they stand out while they are offered.
+- **Same `Action` as its key, one hit region each, `hovered()` on hover.**
+  Every control is a node action of the `Toolbar "Cast bar"` (rule 11): a
+  shell that draws no row still has them, and none has a chord of its own.
+- **The cast spot (QA-1843).** Cast becomes Cancel in the same cells on
+  press, so its double and middle presses do nothing (`dispatch::gesture`
+  with `spot`); a later, separate click on Cancel cancels.
+- Tokens: `button(false, true)`, `text`, `text_muted`, `http.status_*`,
+  `danger`, `warn`, `accent`. No new colour.
 
 ### A.3 Give-way (when the row is short)
 
-Buttons give way **from the right**, each as a whole; `[ Cast ]` never
-drops. Q2 order: (1) `[ + New ]`, (2) `[ Cast Settings ]`; with Q3: (1) the
-chip's mode text (`· sequence, one connection`), (2) the chip's `· 3 of 3`,
-(3) `[ + New ]`, (4) `[ Cast Settings ]`, (5) `[ Group… ]`, (6) the chip's
-name (`group login flow` → `group …`, not below 8 cells), (7) the chip, then
-`[ Cast group ]`. A dropped button's action stays in the palette and its
-key. The give-way is a pure function of the width (`bar::layout`, no stored
-state); at Q2 every button fits from 32 cells.
+Controls give way as wholes, the rare ones first; **Cast never drops**.
+Order (`bar::rank`): the chip's mode text, the chip's position, the cast
+block's padding, `Group…`, `+ New`, `Cast Settings`, `→ Ritual`, `redirects …`, the method, the
+attempts' older cells one by one (down to the shown attempt), the chip's
+name, `‹ ›`, `[ Follow redirect ]`, the chip, `scope not enforced`, the
+shown attempt, `[ Cast group ]`. A dropped control's action stays in the
+palette and on its key. The give-way is a pure function of the width
+(`toolbar::layout`).
 
 ### A.4 Mouse
 
-Click runs; hover lights; a click on empty bar does nothing. Every button
-is also a palette row (`Cast request`, `Toggle Cast Settings`, `New Recast
-tab`). Keyboard-only users reach the verbs by their keys (A.2 column) and
-the palette; the bar is a pointer affordance and a legend.
+Click runs; hover lights; a click on empty row does nothing. Every control
+is also a palette row.
 
-### A.5 Attempts strip (right edge of the context line)
+### A.5 Attempts (beside Cast)
 
-Replaces the `3/3` history position of U2 (shell.md L7): `attempts 1 200  2
-200  3 201`, one item per cast kept in the tab's history (each cast is
-kept). `attempts` `text_muted`; each item `n status` with the status in its
-`http.status_*` colour, bold; the shown one bold + underlined. `✗` replaces
-a failed attempt's status (`danger`), `↻` the one in flight (a click
-cancels it), `draft` the unsent draft (`warn`, drawn last, underlined when
-the draft is shown). A click selects that attempt
-(`Action::RecastHistorySelect`, id `recast.history_select`, a runtime
-mouse action like `RecastSelectTab`, palette-exempt); `Alt+←/→` and the
-history keys step as today. **Give-way** (after the active tab title is
-cut): older attempts first (`‹ 4 more`, a click steps back), then the word
-`attempts`, then everything but the shown attempt (`3 201`), then the old
-`3/3`. The target never drops (L7).
+One cell per cast kept in the tab's history, between `‹` (older) and `›`
+(newer): ` 1 200 `, the number `text_muted`, the status in its
+`http.status_*` colour, bold. **The shown attempt is filled** (its status
+colour reversed; reverse video also in 16 colours and `none`), which is
+what the old `3/3` said. `✗` is a failed attempt (`danger`), `↻` the one
+in flight (`accent`; a click cancels it), `draft` the unsent draft
+(`warn`, last). Scry's anchor is ` 2 200 A `. A click on a cell shows
+that attempt (`recast.history_select`); `‹ ›` and the history keys step.
+At most the newest eight cells are drawn, the shown one always; when the
+row is short the oldest cell that is not the shown one goes first.
+
+Each cell is its `ListItem` under `List "Attempts"`, which is a child of
+the toolbar (the `Toolbar` role's strip, `Hint::strips`).
 
 **Change marks** (`▎` in the gutter for lines that differ from the captured
 request) **[Q3, built]:** a tab keeps `original`, the bytes it was created
@@ -528,11 +540,10 @@ land (a result for a buffer edited meanwhile starts the job for the buffer
 shown now). Display only: the bytes are never touched. `original` is saved with the tab (`recast.json` v2). In
 `none` and 16 colours the mark is the `▎` glyph itself, not only its colour.
 
-### A.6 `[ + New ]`
+### A.6 `+ New`
 
-`recast.tab_new` (`Ctrl+N`). Under the lens shell the bar's `[ + New ]` is
-the only `+` (decision d: the context line's tab switcher has no `+`); it
-gives way first, and `Ctrl+N` and the palette always reach it.
+`recast.tab_new`. The row's `+ New` is the only `+` (decision d); it gives
+way first, and its key and the palette always reach it.
 
 ## B. Groups [Q0; Q3 built]
 
@@ -1157,6 +1168,170 @@ rows use `+`; a change mark is the `▎` glyph (snapshot
    too-small state; the Cast Settings is a deck tab at 60×16.
 
 
+## H. Tab list and history search [F6, F7, F9, F14; built 2026-12-21]
+
+### H.1 What it is
+
+Recast's **page on the left bar** (`docs/arch/semantic-tree.md` §8.2): while
+Recast is shown, the left bar lists the Recast tabs instead of the places.
+One readable row per tab, a search over everything Recast ever sent and
+received, and the way back to the places.
+
+```text
+ ← Places                            back to the lenses and the bench
+ / hunter2                           the search: every tab, every attempt
+ 2 of 32 · 5 hits                    what is listed
+   1 POST   /api/login      ×3 200   a tab: number, method, path, casts, last status
+▸ 28 POST   /api/session       401   the shown tab
+      req #1 …"pass":"hunter2"…      where the search found its text
+```
+
+- **Width**: 36 cells, clamped by the shell to a third of the frame; shown
+  from 100 cells (decision with the bar-slot lane, 2026-12-21).
+- **Under 100 cells, or with the left bar hidden** (`shell.rail_toggle`)
+  the page is not beside the panes: the context line keeps the item
+  switcher (§3), and while the list or its search has the keys the page
+  stands **in place of the panes** (the one-column form, `shell.md` L3);
+  `Enter` or `Esc` returns to the panes. The row's `Tab list` button and
+  `recast.tabs_focus` / `recast.search` open it. The shell tells the view
+  whether its page is drawn (`RenderCx::side_page`).
+- With the page beside the panes at 100 to 149 cells the two panes share
+  what is left (41 cells each at 120); a pane's rule then says less (its
+  title shrinks in steps, §3). Hiding the left bar gives the panes the
+  whole width.
+- **`← Places`** (`recast.places`) puts the places back until Recast is
+  shown again or `recast.tabs_show` / `recast.tabs_focus` / the row's `Tab
+  list` button brings the list back. While the places show, the context
+  line has the switcher, so the tabs are never unreachable (the prototype
+  lost the way back below 150 cells; here the list has its own page from
+  100 and the switcher below).
+  Picking Recast again on the rail (it is still the active view) brings
+  the list back too (`Lifecycle::on_reselect`).
+- **Menus beside the list.** While the page is drawn the context line has
+  no switcher; a menu that anchored there (the method picker, the group
+  menu) opens under the view's chip, beside the list, never over it.
+- **The list fills its rows.** A search that shortens the list shows its
+  results from the top; a snippet cut out of a longer line carries `…` at
+  the cut end(s). The status line's position reads `Recast › Tab list` /
+  `Recast › Search` while the list or its box has the keys.
+
+### H.2 A row
+
+`<mark><number> <method> <path> <casts> <status>`, one line:
+
+- `▸` the shown tab (accent while the list has the keys, `text_muted`
+  otherwise; the row is on `selection`, reverse + bold in 16 colours and
+  `none`); `+` a marked tab (Mark rows); `•` unsent edits.
+- `▶ (3)` before the path: the row stands for its folded group of three
+  (`recast.group_collapse`, §B); `·A` before the casts: the tab holds
+  Scry's anchor A while another is shown.
+- the tab's **number** (its id, right-aligned), the **method** (6 cells,
+  `text_muted`), the **path** of the request shown (or the tab's name, when
+  the user or the Apprentice named it), cut with `…`;
+- `×3` the casts kept, from the second on (`text_muted`);
+- the **last status** in its `http.status_*` colour, right-aligned; `✗` a
+  failed cast (`danger`), `↻` one in flight (`accent`), nothing before the
+  first cast.
+- When the tabs go to **different hosts** each row leads its path with the
+  host (`text_muted`); when they all go to one, the count line says it
+  once (`32 tabs · shop.test:8443`).
+- Target text (paths, names, hosts) is escaped like every other target
+  text: a control or invisible character is `·`, an invalid byte `\xNN`.
+
+Only the rows in view are read from the tabs (a frame costs the same with
+30 or 3 000 tabs).
+
+### H.3 Mouse and keys
+
+| Input | Does |
+|---|---|
+| click a row | shows that tab (`mouse.recast_tab`); in a search, opens the result (H.4) |
+| double click / middle click a row | rename / close that tab, as on every tab label; right click: the tab's menu (§B.6 with a group) |
+| wheel over the list | steps to the next / previous tab and stops at the ends (`mouse.recast_tabs_down` / `_up`; the `TabList` role's wheel, rule 12: every tab list drawn from the tree) |
+| click `/ …` | the search box takes the keys (`recast.search`) |
+| click `← Places` | `recast.places` |
+| `{focus.next}` / `{focus.prev}` | list → request → response (→ Cast Settings) → list |
+| `{recast.tabs_focus}` | the list takes the keys |
+| `{shell.rail_focus}` (on Recast's node while the page is on the left bar: `Tab` at the view's edge stays in the view) | the list takes the keys |
+| `{nav.search}` (on the list node; the find chord `find.open` arrives through it) | the search box takes the keys |
+| list keys (`[list]`: `{nav.up}` `{nav.down}` `{nav.page_up}` `{nav.page_down}` `{nav.top}` `{nav.bottom}`) | walk the tabs; the shown tab follows (the shared `ListNav`, `tools/list_nav.rs`) |
+| `{nav.search}` in the list | the search box |
+| `{nav.confirm}` / `{nav.cancel}` in the list | on to the request shown |
+
+No default chord is new: `recast.tabs_focus`, `recast.search`,
+`recast.places`, `recast.tabs_show`, `recast.hit_next` and
+`recast.hit_prev` are unbound (suggestions in `keybindings.md` §3.11).
+
+### H.4 Search
+
+Typing in the box searches **every tab and every attempt**: request and
+response bytes (head and body), the path, the host, the status and the
+tab's name. ASCII case-insensitive, literal (no regex), at most 512 bytes
+of needle.
+
+- **Off the UI thread** (rule 5): the tool hands the engine a snapshot of
+  the set (reference-counted buffers, no copy) and the text
+  (`EngineHandle::search_recast`); the scan runs on the blocking pool,
+  reads a response kept by reference from the history store, and streams
+  its hits back in batches (`EngineNotice::RecastSearch`). A newer query
+  cancels the older one. The old rows stay until the first hits of the new
+  query land; the count line says `searching…` meanwhile.
+- **The list narrows** to the tabs that hold the text, in tab order, and
+  the count line reads `2 of 32 · 5 hits` (`no tab of 32 holds it`).
+- **Where it hit is highlighted in the row (F14)**: in the path, the host
+  or the tab's name the matched text is drawn as a search hit; a status
+  match marks the status; a match inside a request or a response adds a
+  second line under the row: `req #1 …"pass":"hunter2"…`, the match
+  highlighted in its line of context, `+4` when the tab holds more.
+- `{nav.down}` / `{nav.up}` in the box walk the results (each opens as it
+  is reached); `{nav.confirm}` opens the result and moves the keys to its
+  match; `{nav.cancel}` clears the text first, then leaves the box.
+- **Opening a result** shows its tab and the attempt of its first hit;
+  every match is highlighted in the request and the response pane, the
+  first one scrolled into view and drawn as the current hit.
+  `{recast.hit_next}` / `{recast.hit_prev}` step through the hits of the
+  pane (wrapping; the other pane when the focused one has none). While a
+  search is on, whichever tab and attempt is shown has its matches marked.
+- A cast that lands, or a tab opened or closed, runs the search again.
+- Nothing here sends anything (rule 9).
+
+**One highlight (F14.3).** The marks in a pane are the editor's find
+hits: `Editor::set_hits(&[Span], current)`, drawn with `Theme::find_hit`
+(the search-hit colours; the current one bold and underlined, reversed
+without colour). It is the layer the message role's find bar sets, so
+there is one highlight: while a pane's find bar is open the layer is that
+find's, and the tab search leaves it alone. The row uses the same token
+(`Theme::search_hit`). Read-time only: no byte changes (rule 2), and the
+hits follow edits. `find.open` with the keys in the tab list opens the
+list's search box (the list node offers `nav.search`); in a pane it opens
+that pane's find bar.
+
+### H.5 States
+
+| State | Looks like |
+|---|---|
+| no tab | no page: the places stay on the left bar, the body is the empty state (§3) |
+| the rail has the keys | no page yet (walking the places never swaps them away under the selection); it comes when the keys leave the rail |
+| the left bar is hidden | no page beside the panes: the switcher and `Tab list` (H.1) |
+| searching, nothing yet | `searching 32 tabs …` |
+| no match | `no tab of 32 holds it`, the list reads `No tab holds that text` |
+| a response kept by reference | searched in the history store; when the row is gone its body is skipped |
+| the shown tab is not a result | no row is selected; `{nav.down}` enters the list at its first row |
+
+### H.6 Eye candy
+
+Opt-in (`[ui] eyecandy`), nothing when idle: the row the selection moved
+to fades from the accent to its colours in 240 ms (`Kind::TabShift`),
+never on arriving in Recast (the view switch has its own effect).
+
+### H.7 Tutorial checklist (tab list and search)
+- Main tutorial:  chapter 4 step 6 changes its anchor and copy: the attempts are beside Cast, not on the context line (`button:recast.history_select`; "Click 1 in the attempts beside Cast"). No new step: the chapter works on one tab.
+- First visit:    Recast's tour gains nothing (it stays about casting); the list explains itself (`← Places`, the search prompt).
+- Live tip:       none (the search box names itself: `/ search tabs`).
+- Practice:       none.
+- Last card/help: none (`recast.search` and `recast.tabs_focus` are on the list's nodes, so help and the palette list them under *Recast*).
+- Data and test:  chapter 4 step 6 is changed in `assets/tutorial/chapters.toml`; the tutorial test passes.
+
 ## Tree schema [ST2, built]
 
 Recast's semantic tree (`docs/arch/semantic-tree.md` §17, D13; builder
@@ -1169,27 +1344,39 @@ layout may hide a node (`HIDDEN`), never remove it.
 ```text
 Window "HEXE"                                                    #root
 └─ Place(recast) "Recast"                                ctx=recast  #recast
-   ├─ TabList "Recast tabs" {recast.tab_next, recast.tab_prev (agent=read), recast.tab_new}   #tabs
-   │  └─ Tab "#3" = «GET /login» — «group login flow» [focusable, selected, hidden?, busy?, invalid?]
-   │       {nav.confirm "Select" (agent=read) → RecastSelectTab, recast.tab_rename, mouse.recast_tab_close}   #recast-tab:3
+   ├─ Region "Tab list"                                              #side   (§H: the view's page on the left bar)
+   │  ├─ Button "Places" {recast.places (agent=read)}                    #recast-back    (while the page is drawn)
+   │  ├─ TextInput "Search tabs" = "<the user's text>" [focusable, focused?, busy while a scan runs] ctx=text_input
+   │  │    {recast.search (agent=read), recast.search_clear (agent=read)}   #recast-search   (while the page is drawn)
+   │  ├─ Status "Tabs listed" = «32 tabs · shop.test»                    #recast-count   (while the page is drawn)
+   │  └─ TabList "Recast tabs" count=n [focusable, focused?] ctx=list
+   │     │    {recast.tab_next, recast.tab_prev (agent=read), recast.tab_new, recast.tabs_focus (agent=read)}   #recast-tabs
+   │     └─ Tab "#3" = «GET /login» — «group login flow» | "edited" | "5 hits"
+   │          [focusable, selected, hidden? (folded into its group; in a search: no hit), busy?, invalid?]
+   │          {nav.confirm "Select" (agent=read) → RecastSelectTab, recast.tab_rename, mouse.recast_tab_close}   #recast-tab:3
    ├─ TabPanel "#3"                                                  #recast-tab:3
    │  ├─ Label "Template" = «Template: #12 GET /a …» {recast.template_change}   #template   (L7 tabs only)
    │  ├─ EntityRef(host:<host>) "Target" = «https://host» {graph.pivot_open (agent=read), recast.edit_target}   #target
    │  │    (Button "Set target" = "not set" while unset; TextInput "Target" [focused] ctx=text_input {recast.edit_target} while edited)
-   │  ├─ List "Attempts" count=n {recast.history_prev, recast.history_next}   #attempts   (after the first cast)
-   │  │  ├─ ListItem "#1" = «200» [selected?] {recast.history_select}   #ordinal:0
-   │  │  ├─ ListItem "Sending" [busy] {recast.cancel}                  #sending
-   │  │  └─ ListItem "Draft" [selected?] {recast.history_select}       #draft
-   │  ├─ Toolbar "Cast bar"                                           #bar
+   │  ├─ Toolbar "Cast bar"                                           #bar   (§A: the action row)
    │  │  ├─ Button "Cast" | "Cancel" {recast.cast primary | recast.cancel primary}   #cast
+   │  │  ├─ Button "Follow redirect" {recast.follow_redirect}           #follow
    │  │  ├─ Button "Cast group" | "Cancel" {recast.cast_group | recast.cancel}       #cast-group   (group member)
    │  │  ├─ ComboBox "Group" = «group login flow · 3 of 3 · …» {recast.group_mode_menu}   #group-chip
-   │  │  ├─ Button "Follow redirect" {recast.follow_redirect}           #follow
+   │  │  ├─ Button "Older attempt" {recast.history_prev}                #older   (after the first cast)
+   │  │  ├─ List "Attempts" count=n {recast.history_prev, recast.history_next}   #attempts   (after the first cast)
+   │  │  │  ├─ ListItem "#1" = «200» [selected?] {recast.history_select}   #ordinal:0
+   │  │  │  ├─ ListItem "Sending" [busy] {recast.cancel}                  #sending
+   │  │  │  └─ ListItem "Draft" [selected?] {recast.history_select}       #draft
+   │  │  ├─ Button "Newer attempt" {recast.history_next}                #newer
    │  │  ├─ Button "POST ▾" {recast.method_menu}                        #method   (K1: the method picker)
+   │  │  ├─ Button "Follow redirects" = "on" | "off" {cast_settings.follow_redirects}   #redirects
+   │  │  ├─ Button "Send to Ritual" {ritual.send_to}                    #ritual
    │  │  ├─ Label "scope not enforced" {settings.section…}              #scope-note
    │  │  ├─ Button "Group…" [disabled?] {recast.group_dialog}           #group
    │  │  ├─ Button "Cast Settings" [expanded?] {cast_settings.toggle (agent=read)}   #settings
-   │  │  └─ Button "+ New" {recast.tab_new}                             #new
+   │  │  ├─ Button "+ New" {recast.tab_new}                             #new
+   │  │  └─ Button "Tab list" {recast.tabs_focus (agent=read)}          #tabs   (while the page is not drawn)
    │  ├─ Split "Request | Response" = "auto (by width)" | "side by side" | "stacked"
    │  │    {recast.layout_next, recast.layout_auto, recast.layout_side, recast.layout_stacked, layout.split_toggle}   #split
    │  │  ├─ RequestView(editable) "Request" = «POST /login HTTP/1.1 · 312 B» [focusable, focused?, read-only in brief]
@@ -1258,8 +1445,17 @@ chord's dispatched action = the keymap's.
 Settled in ST2 (spec left open, `docs/design/decisions.md`): the shown item's
 parts hang under a `TabPanel` keyed by its tab id (`#recast-tab:3/bar`, §17's
 `RT(3)/bar`), so a part's id names its item; with no item the bar hangs under
-`Place(recast)`. The target and the attempts are panel children, not toolbar
-children (the bar draws only its buttons). Header lines, attempts and Cast
+`Place(recast)`. The target is a panel child; the attempts are the toolbar's
+`List` child since the 2026-12-21 redesign (the row draws them as cells).
+**The tab list (§H)** hangs under `Region "Tab list"` (`#side`), Recast's own
+child: the left bar's interim host draws the view's page from the view's tree
+(`ToolView::side_page` / `side_draw`). When the bar-slot lane lands (§8.2 of
+the tree spec) the four entries (`recast-back`, `recast-search`,
+`recast-count`, `recast-tabs`: `tabs::entry(id, at, …)`) move under the left
+bar's slots through `side_entry` / `side_item`; their keys stay. Agent
+exposure: showing a tab, the places, the list or the search box is `Read`
+(navigation); the search text is the user's own (`Origin::Hexe`), row values
+are target text. Header lines, attempts and Cast
 Settings rows have no domain id and use `Ordinal`. `nav.confirm` on a tab
 resolves to `RecastSelectTab(i)`; every other action uses its keymap id and
 resolves through the builder's table (`RecastTree::resolve`). Agent-exposed
@@ -1505,3 +1701,330 @@ Dialog "Custom method"                                     #recast/method-custom
 - Last card/help: none (`recast.method_menu` is in the palette and the
   help overlay, unbound; the bar and the request menu show it).
 - Data and test:  not needed; the tutorial test runs unchanged.
+
+## G. Convert the request: body format and method [D6 UI] — **build after ST5**
+
+Status: spec, 2026-12-19; engine built (D6, §G.8), UI not. The engine is on
+`feat/recast-conversions-core` as **D6** (`hexe_core::recast::convert`:
+`BodyFormat`, `convert_body`, `change_method_to`, `ConvertError`,
+`ConvertNote`); its doc comments point here for the mapping table (§G.1)
+and the method/body matrix (§G.2). The UI is **built after ST5** (user,
+2026-12-19), as tree nodes drawn by the existing role renderers (rule 10:
+no new `HitTarget` kind, no private focus enum); lens shell only. Keys are
+`{action.id}` placeholders; suggestions in `keybindings.md` §3.11 ("Post-ST
+UI specs"). Checklist: **D6 UI** (`depends: D6, ST5`).
+
+"Turn this form into JSON", "make this a file upload", "send this GET as a
+POST": edits of the shown draft only. **Nothing is sent** (rule 9), every
+conversion is **one undo step** in the request editor, every byte outside
+the body, the `Content-Type` header and (with Auto length) `Content-Length`
+stays as written (rule 2), and a refused conversion leaves the request
+exactly as it was and says why.
+
+### G.1 Body formats and what converts
+
+Four formats, in this order everywhere (menus, palette, the bar's chip):
+`URL-encoded form`, `multipart form`, `JSON`, `XML` (`BodyFormat::ALL`,
+labels from `BodyFormat::label`). All four go through one model, an ordered
+list of named fields (a value or a file); JSON is one object of scalars or
+arrays of scalars, XML one root element of leaf elements.
+
+| From → to | What happens | Refused when (reason as the core words it) |
+|---|---|---|
+| any → the same format | nothing; toast `The body is already JSON` | — |
+| form → multipart | one text part per field, in order; random boundary (`----HexeFormBoundary…`, never in the content) | a name that cannot be a part name (`"…" cannot be a multipart name …`) |
+| form → JSON | one member per field, values as strings; repeated names become one array (`DuplicatesGrouped`) | a name or value that is not UTF-8 |
+| form → XML | `<root>` with one child per field | a name that is no XML element name; text XML 1.0 cannot carry |
+| multipart → form / JSON / XML | text parts become fields | a **file part** (`"avatar" is a file; only multipart holds files`); a part with extra headers (`part "x" has headers only multipart keeps`); a part with no name; too many parts |
+| JSON → form / multipart / XML | members become fields; numbers, booleans and `null` become text (`TypesFlattened`); an array becomes repeated fields | a nested object or array (`"user" holds a nested object or array`); an empty array (the field would vanish) |
+| XML → form / multipart / JSON | leaf children become fields | attributes, mixed content, comments, processing instructions, a DOCTYPE (`the XML has attributes, which the other formats cannot hold`) |
+| any source | — | an empty body (`the body is empty`); a `Transfer-Encoding` body (`framed`); a `Content-Encoding` body (`encoded (gzip)`); several different `Content-Type` headers; a charset other than UTF-8; a body that is none of the four; a malformed body (`the JSON body is malformed: …`) |
+
+Normalisations that lose no value are named in the toast, not refused:
+`TypesFlattened` → `numbers and true/false are text now`,
+`DuplicatesGrouped` → `repeated names became one array`, `BareKey` → `a
+field without = reads as empty`, `EmptySegments` → `empty & segments
+dropped`.
+
+### G.2 Method changes that move parameters
+
+The K1 method picker (§F) keeps its rows and copy; `change_method_to`
+replaces `change_method` under it. What is new is **which format a query
+becomes** when it moves into a body:
+
+| From → to | Effect |
+|---|---|
+| query method → body method (`GET HEAD OPTIONS DELETE` → `POST PUT PATCH`), empty body, non-empty query | the query becomes a body **in the chosen format** (default `URL-encoded form`, which takes the query bytes verbatim); the query is removed; one `Content-Type` |
+| body method → query method, non-empty body in one of the four formats | the body's fields are appended to the query; body and `Content-Type` removed. Refused for a file part, a nested JSON value, or a target with a `#fragment` |
+| body method → query method, empty body | every `Content-Type` removed |
+| anything else (a body already there on the way to a body method, nothing in the query, same class, a custom method, a `Transfer-Encoding` request) | the token only |
+
+The picker gains **one row above the methods**, shown only when the change
+would move a non-empty query into an empty body (a query method with a
+query): `Query becomes  ‹ URL-encoded form ›`, a choice field cycled by
+`{recast.method_body_format}`, `←`/`→` on the row, or a click on `‹ ›`. It is
+remembered per tab for the session. The muted line over the rows becomes
+`Parameters move between query and body`.
+
+```text
+  Parameters move between query and body       (muted, not a row)
+  Query becomes  ‹ JSON ›                      (choice row)
+✓ GET
+  POST
+  …
+  Custom…
+```
+
+### G.3 Where: the bar, the request menu, the palette
+
+- **The bar**: after `[ POST ▾ ]` a body chip **`[ JSON ▾ ]`** (the body's
+  format as `source_format` reads it: `form`, `multipart`, `JSON`, `XML`;
+  `no body` muted when empty; `other` muted for a body none of the four
+  formats). A click opens the **Convert body** menu (`recast.body_menu`). Give-way
+  rank: right after the method button (the second whole button to go);
+  hidden by a narrow bar it stays in the tree (`HIDDEN`) and the request
+  menu carries the same rows.
+- **The request pane's menu**: after `Change method ▸`, a row `Convert
+  body ▸` with the current format beside it; its submenu is the Convert
+  body menu (one submenu level, `interaction.md` §8 rule 2).
+- **The palette**: `Convert body to URL-encoded form`, `… to multipart form`,
+  `… to JSON`, `… to XML` (`recast.body_to_form`, `.body_to_multipart`,
+  `.body_to_json`, `.body_to_xml`), `Add a file part…`
+  (`recast.body_add_file`), `Convert body…` (`recast.body_menu`). Typing
+  `json`, `xml`, `multipart`, `upload`, `file` finds them. No default keys.
+
+**The Convert body menu:**
+
+```text
+  Body is JSON · 3 fields                       (muted, not a row)
+  URL-encoded form
+  multipart form
+✓ JSON
+  XML                  "user" holds a nested object or array
+  ─────────────
+  Add a file part…
+```
+
+- The current format is ticked; Enter on it toasts `The body is already
+  JSON`.
+- **Rows are checked when the menu opens.** The menu opens at once with
+  every row enabled and a muted `checking…` in the key column; a dry run
+  of `convert_body` per format runs on the blocking pool (rule 5: a body
+  can be megabytes) and each row then shows either nothing (it converts),
+  its notes muted (`numbers become text`), or, **disabled**, the core's
+  reason (a run-time reason, so the list may grow to 96 cells,
+  `interaction.md` §8, QA-TX9-T6; the status line shows the whole reason
+  while the row is highlighted). A stale answer (the request changed) is
+  dropped. Choosing a row before its check returned runs the conversion:
+  the real call decides and refuses with the same words.
+- Reasons are target text (field names): escaped, cut at 40 cells by the
+  core and in the middle by the menu, never a label.
+- `Add a file part…` is disabled with a reason on a query method (`no body
+  on GET · change the method first`) and on a `Transfer-Encoding` or
+  `Content-Encoding` body (the core's reason).
+
+### G.4 The file-upload example: `Add a file part…`
+
+The entry point for "make this request upload a file" (the example the
+user asked for). From the Convert body menu, the request menu's submenu or
+the palette (`recast.body_add_file`). A form dialog (the `form` and
+`field` role renderers, as Recast's group dialog):
+
+```text
+┏ Add a file part ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃  Field name    file▏                                               ┃
+┃  Content       ‹ a file › · typed text                             ┃
+┃  File          ~/work/probe.png                  Tab completes     ┃
+┃  Filename      probe.png                                           ┃
+┃  Content-Type  image/png ▾                                         ┃
+┃  The body becomes a multipart form · 3 fields kept · nothing sent  ┃
+┃                                    [ Add part ]   [ Cancel ]       ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+```
+
+- **Field name** (text, default `file`, or the name of the request's only
+  existing file part). **Content**: `a file` (default) or `typed text` (a
+  multi-line field for small hand-made content, at most 64 KiB).
+- **File**: a path field with the save prompt's path completion
+  (`message-views.md` §2.3: Tab completes, off the UI thread, `~` kept,
+  names listed on the note row). The file is read on the blocking pool
+  when `[ Add part ]` is pressed, at most **8 MiB** (`Not added · the file is
+  over 8 MiB`); `Not added · no such file`, `not permitted`, `is a folder`
+  keep the dialog open with the reason on the note row.
+- **Filename**: defaults to the path's last part and follows it until the
+  user edits it; it is **sent to the target as written** (that is the
+  point of the test: `../x.php`, `a.png.php` are allowed), so it is the
+  user's text, not cleaned; only what no header can hold is refused by the
+  core (`"…" cannot be a multipart name (quote, backslash or control
+  byte)`), shown under the field in `danger` (`Field` `INVALID`).
+- **Content-Type**: a choice guessed from the file name
+  (`application/octet-stream` when unknown) with an editable `Other…`
+  (control bytes refused by the core: `part "file" has a content type with
+  control bytes`).
+- **The note row** says what happens before it happens: `The body becomes
+  a multipart form · 3 fields kept · nothing sent` (form, JSON or XML body:
+  converted first by §G.1, refusals shown here and `[ Add part ]`
+  disabled); `Adds a part to the multipart body · nothing sent`; `The
+  empty body becomes a multipart form · nothing sent` (body method, empty
+  body).
+- `[ Add part ]` (primary) writes the conversion and the new part as **one
+  undo step**; toast `File part probe.png added · 12.4 KiB`. `[ Cancel ]`,
+  `Esc` or a click outside change nothing. The new part is appended last.
+- **Engine need (D6):** an `add_file_part(request, Field::file(…),
+  ConvertOptions)` entry next to `convert_body` (convert to multipart by
+  §G.1 if needed, append the part, one result); `Field::file` and
+  `build_multipart` exist on the lane already.
+
+### G.5 Results and errors (copy)
+
+Toasts (≤ 44 cells; the level glyph first):
+
+| Case | Toast |
+|---|---|
+| converted | `✓ Body is JSON now · 3 fields` |
+| converted with a note | `✓ Body is JSON now · numbers became text` (first note; all notes in the toast's detail and the status line) |
+| already that format | `✓ The body is already JSON` |
+| refused | `✗ Not converted · <short reason>`: `nested object in "user"`, `"avatar" is a file`, `the body is empty`, `body is gzip-encoded`, `body is chunked`, `not UTF-8 text`, `XML has attributes`, `malformed JSON` (the full core reason in the status line while the toast shows and in the Convert body menu row) |
+| method moved a query into JSON | `✓ Method POST · query is now a JSON body` (§F's toasts gain the format word) |
+| method refused for a fragment | `✗ Method not changed · the target has a #fragment` |
+| file part added | `✓ File part probe.png added · 12.4 KiB` |
+| no tab | the bar's `No request yet · …` toast |
+
+Nothing is ever converted partially: a refusal changes no byte, so there is
+nothing to undo. `Content-Length` follows the tab's Auto length (on by
+default); off, the pane's length cue says what is wrong, as after any edit.
+
+### G.6 Tree schema (rule 10)
+
+Format of `docs/arch/semantic-tree.md` §17; under `#recast/recast-tab:<t>`.
+
+```text
+Toolbar "Cast bar"                                            #bar
+   MenuButton "Method" = «POST» {recast.method_menu}           #bar/method     (§F.1)
+   MenuButton "Body" = "JSON" | "no body" | "other" {recast.body_menu}   #bar/body
+Menu "Change method"                                          #method-menu    (§F.1, plus:)
+   Field(Choice) "Query becomes" = "URL-encoded form" | "multipart form" | "JSON" | "XML"
+      [hidden unless a query would move] {recast.method_body_format}     #method-menu/body-format
+Menu "Convert body" description="Body is JSON · 3 fields"     #body-menu
+   MenuItemRadio "URL-encoded form" [checked?, busy (checking)?, disabled?]
+      description=«reason» {recast.body_to_form}               #body-menu/form
+   MenuItemRadio "multipart form" … {recast.body_to_multipart} · "JSON" … {recast.body_to_json} · "XML" … {recast.body_to_xml}
+   MenuItem "Add a file part…" [disabled?] description=«reason» {recast.body_add_file}   #body-menu/add-file
+Dialog "Add a file part" [modal] ctx=recast_file_part          #file-part
+   Field(Text) "Field name" = «file»                           #file-part/name
+   Field(Choice) "Content" = "a file" | "typed text"           #file-part/content
+   Field(Path) "File" = «~/work/probe.png» {SetValue, nav.focus_next (complete)}   #file-part/path
+   MultilineTextInput "Text" [hidden unless typed text]       #file-part/text
+   Field(Text) "Filename" = «probe.png» [invalid?] description=«reason»   #file-part/filename
+   Field(Choice) "Content-Type" = «image/png»                  #file-part/type
+   Status "Note" = "The body becomes a multipart form · …" | «Not added · …»   #file-part/note
+   Toolbar "Buttons" → Button "Add part" (Primary, disabled?) {nav.confirm} · Button "Cancel" {nav.cancel}
+```
+
+- **Keys**: fixed slot names; menu rows keyed by the format's id (`form`,
+  `multipart`, `json`, `xml`). No domain id (they act on the shown item).
+- **Target-controlled text**: the method and body-format values on the bar
+  (`Origin::Target`, the format word is HEXE's but derived from the
+  target's `Content-Type`), every refusal reason that quotes a field name,
+  the default field name taken from an existing part. The path, file name,
+  typed text and content type are the user's.
+- **Actions and exposure**: every action here edits the draft only and
+  sends nothing; `recast.body_add_file` also **reads a local file**. Per
+  `semantic-tree.md` §12 they are **`Never`** for agents through the tree
+  (a draft edit through `ui.act` is not on the reviewed `Act` table; the
+  Apprentice changes a request only through its domain tools). Opening the
+  menus is `Read`.
+- **Layout**: the body chip is one give-way unit of the bar; the dialog is
+  `min(72, W−4)` wide, its note row the first to go at 16 rows; every field
+  stays in the tree.
+- **No new hit-target kind**: the chip is a `Toolbar` button, the menus are
+  `Menu` nodes in the menu role renderer, the dialog the `form`/`field`
+  roles (QA-2777).
+
+### G.7 Tutorial checklist (D6 UI)
+
+- Main tutorial:  none (chapter 4 edits one value and casts; no step converts a body, and adding steps to the Recast chapter is not wanted for an advanced edit).
+- First visit:    none (the Recast tour stays about casting; the body chip names itself).
+- Live tip:       `recast-body-convert`: the first time the user pastes or types a JSON object over a form body in Recast (the request's `Content-Type` and its body's sniffed format disagree after an edit) → "The body chip converts between form, multipart, JSON and XML · `{recast.body_menu}`". Look only, nothing is sent. Once a session, three showings in all.
+- Practice:       none (the tutorial never asks for a file to be read from the user's disk).
+- Last card/help: none on the last card (QA-2305: no chapter teaches it); help lists `recast.body_menu`, `recast.body_to_*`, `recast.body_add_file`, `recast.method_body_format` with their live keys or `no key`.
+- Data and test:  the tip's moment and words are tutorial data; the headless tutorial test resolves `{recast.body_menu}` and plays the moment. Built in D6 UI.
+
+### G.8 Engine semantics (D6, built; UI waits for ST5)
+
+`hexe_core::recast::convert`. Pure functions on an `HttpMessage`, no I/O,
+linear in the body; the UI calls them off the UI thread for large bodies
+(§G.3 dry runs).
+
+| Function | Does |
+|---|---|
+| `source_format(msg)` | the body's `BodyFormat`: `Content-Type` first (several must agree; `+json`/`+xml` suffixes and `text/json`/`text/xml` count), else sniffed JSON, XML or form; refuses framed, encoded and non-UTF-8 bodies |
+| `read_fields(msg)` | the format, the fields and the notes (what the chip's `3 fields` counts) |
+| `convert_body(msg, to, &ConvertOptions)` | §G.1; `ConvertOptions { fix_length, boundary, xml_root }` (defaults: on, random, `root`) |
+| `change_method_to(msg, method, body_format, fix_length)` | §G.2; returns the new request, the `MethodChange` and the notes of the move (`TypesFlattened` when JSON numbers went into the query, for §G.5's toast). A body none of the four formats hold (plain text, encoded, another charset), and an `OPTIONS *` target, give `BodyKept`: token only, the body stays, as in §F |
+| `add_file_part(msg, Field::file(…), &ConvertOptions)` | §G.4; returns `PartAdded { before, notes }` (`before: None` = the body was empty) |
+| `build_multipart(fields, boundary)`, `new_boundary()`, `valid_boundary()`, `form_encode()`, `form_decode()` | the building blocks, public for Ritual and plugins later |
+
+Details the tables above leave open:
+
+- **Encodings.** Form: WHATWG urlencoded (letters, digits and `*-._` as
+  they are, space as `+`, the rest `%XX`; reading, `+` is a space and a
+  broken `%` stays). JSON: `"`, `\` and controls escaped (`\n`-style or
+  `\u00XX`), everything else raw UTF-8; numbers keep their literal text
+  (`-1.50e+3`), `null` becomes empty. XML: `&`, `<`, `>` escaped, CR as
+  `&#13;`, other C0 controls and U+FFFE/U+FFFF refused; element names are a
+  letter or `_` then letters, digits, `-_.`, not `xml…`, no `:`; reading
+  normalises CRLF and lone CR to LF before resolving references, as an XML
+  processor does.
+- **Multipart.** CRLF everywhere; each part `Content-Disposition:
+  form-data; name="…"` (plus `; filename="…"` and `Content-Type`,
+  `application/octet-stream` when none is given, for a file), a blank line,
+  the value bytes as they are (binary, NUL, CRLF and `--…` lines included).
+  A name or filename with `"`, `\`, CR, LF or NUL is refused rather than
+  escaped (servers disagree on escapes). The boundary is
+  `----HexeFormBoundary` + 24 random letters/digits and is checked never to
+  occur in the content; a boundary given in the options must be 1–70 token
+  characters and is refused if it occurs. Reading refuses a body without a
+  close delimiter, a part without a header block or a name, `filename*`,
+  other parameters or headers, and a text part with a `Content-Type`; the
+  preamble and epilogue are not read (servers ignore them).
+- **Headers.** Exactly one `Content-Type` after a conversion: the first one
+  keeps its place and spelling, later ones are removed. A request left
+  without a body (a body method turned query method) loses **every**
+  `Content-Type`. `Content-Length` is set (duplicates removed) when
+  `fix_length` is on, removed with the body, and otherwise left as written.
+  Every other byte is untouched; the parsed view is recomputed from the new
+  bytes, so every span is valid.
+- **Refused, not converted:** see `ConvertError` (one variant per reason
+  in §G.1/§G.5; field names in reasons are cut at 40 characters and are
+  target text).
+
+**The file-upload example** (`crates/hexe-core/src/recast/convert/testdata/upload.http`,
+used by the tests). "`$_FILE`" in the request is PHP's `$_FILES`: for
+this request PHP fills `$_POST['user']` with `alïce` and
+`$_FILES['avatar']` with `name` `me.png`, `type` `image/png` and the
+uploaded bytes:
+
+```http
+POST /profile/upload.php HTTP/1.1
+Host: shop.example
+Content-Type: multipart/form-data; boundary=----hexeFixtureBoundary7MA4YWxkTrZu0gW
+Content-Length: 335
+
+------hexeFixtureBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="user"
+
+alïce
+------hexeFixtureBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="avatar"; filename="me.png"
+Content-Type: image/png
+
+‹PNG header bytes, a NUL, CRLF, a "--not-the-boundary" line, 0xFF 0xFE›
+------hexeFixtureBoundary7MA4YWxkTrZu0gW--
+```
+
+(every line break is CRLF). `add_file_part` with
+`Field::file("avatar2", "../x.png.php", Some(b"image/png".to_vec()), bytes)`
+appends a third part before the close delimiter, leaving the first two and
+the boundary byte for byte; converting this body to a form, JSON or XML is
+refused with `"avatar" is a file; only multipart holds files`.

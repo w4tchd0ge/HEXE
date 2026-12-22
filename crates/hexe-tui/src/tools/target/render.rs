@@ -79,7 +79,7 @@ pub fn render(
     index: TabId,
     area: Rect,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut crate::tools::target::nodes::Placer<'_>,
     cx: &RenderCx,
 ) {
     let (_, body) = split(area);
@@ -115,7 +115,11 @@ pub fn render(
         let hidden = matches!(m, Modal::Path(_)) && t.origins.is_some();
         if !hidden {
             let (_, body) = split(area);
+            // The modal's regions are adopted as its nodes after it drew
+            // (its frame and the shared Edit command dialog push them).
+            let from = hits.mark();
             render_modal(m, &t.scans.nmap, index, body, frame, hits, cx);
+            hits.adopt_since(from);
         }
     }
 }
@@ -126,14 +130,18 @@ pub(super) fn render_modal_only(
     index: TabId,
     area: Rect,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut crate::tools::target::nodes::Placer<'_>,
     cx: &RenderCx,
 ) {
     if let Some(m) = &t.modal {
         let hidden = matches!(m, Modal::Path(_)) && t.origins.is_some();
         if !hidden {
             let (_, body) = split(area);
+            // The modal's regions are adopted as its nodes after it drew
+            // (its frame and the shared Edit command dialog push them).
+            let from = hits.mark();
             render_modal(m, &t.scans.nmap, index, body, frame, hits, cx);
+            hits.adopt_since(from);
         }
     }
 }
@@ -169,7 +177,7 @@ pub(super) fn context_line<'a>(t: &'a Target, _cx: &RenderCx) -> ContextLine<'a>
 // ---- scope ------------------------------------------------------------------
 
 /// One rule row: `[x] text  # comment`.
-fn rule_line(r: &ScopeRule, selected: bool, width: u16, theme: &Theme) -> Line<'static> {
+pub(super) fn rule_line(r: &ScopeRule, selected: bool, width: u16, theme: &Theme) -> Line<'static> {
     let base = if selected {
         theme.selected()
     } else {
@@ -224,7 +232,7 @@ fn render_rules(
     index: TabId,
     rect: Rect,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut crate::tools::target::nodes::Placer<'_>,
     cx: &RenderCx,
 ) {
     let theme = cx.theme;
@@ -415,7 +423,7 @@ fn render_creds(
     index: TabId,
     rect: Rect,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut crate::tools::target::nodes::Placer<'_>,
     cx: &RenderCx,
 ) {
     let theme = cx.theme;
@@ -640,7 +648,7 @@ fn render_cred_form(
     form: &super::creds::CredForm,
     area: Rect,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut crate::tools::target::nodes::Placer<'_>,
     theme: &Theme,
 ) {
     let fields = form.fields();
@@ -827,7 +835,7 @@ fn buttons(
     inner: Rect,
     y: u16,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut crate::tools::target::nodes::Placer<'_>,
     theme: &Theme,
 ) {
     buttons_with(confirm, "Cancel", true, inner, y, frame, hits, theme);
@@ -843,7 +851,7 @@ fn buttons_with(
     inner: Rect,
     y: u16,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut crate::tools::target::nodes::Placer<'_>,
     theme: &Theme,
 ) {
     let texts = [format!("[ {confirm} ]"), format!("[ {cancel} ]")];
@@ -885,7 +893,7 @@ fn render_args_editor(
     e: &super::args::ArgsEditor,
     area: Rect,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut crate::tools::target::nodes::Placer<'_>,
     theme: &Theme,
 ) {
     use super::args::{ArgsFocus, KEYS, PLACEHOLDERS};
@@ -1019,7 +1027,7 @@ fn render_scan_form(
     nmap: &super::scan::Nmap,
     area: Rect,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut crate::tools::target::nodes::Placer<'_>,
     theme: &Theme,
 ) {
     use super::scan::{Nmap, ScanFocus, CHECKING, KEYS, NEXT, TITLE};
@@ -1159,7 +1167,7 @@ fn render_remove_form(
     f: &super::remove_form::RemoveForm,
     area: Rect,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut crate::tools::target::nodes::Placer<'_>,
     theme: &Theme,
 ) {
     use super::remove_form::{Count, Rule, KEYS, STAYS, TITLE};
@@ -1361,7 +1369,7 @@ fn render_origins(
     ask: &super::origins::OriginAsk,
     area: Rect,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut crate::tools::target::nodes::Placer<'_>,
     theme: &Theme,
 ) {
     let n = ask.origins.len();
@@ -1517,7 +1525,7 @@ fn render_modal(
     index: TabId,
     area: Rect,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut crate::tools::target::nodes::Placer<'_>,
     cx: &RenderCx,
 ) {
     let theme = cx.theme;
@@ -1697,7 +1705,7 @@ fn render_modal(
                 ),
                 (None, Some(_)) => (vec![Line::from("Working…")], theme.muted()),
                 // L8: what the last Tab found, until the next edit.
-                (None, None) => match &p.matches {
+                (None, None) => match p.matches() {
                     Some(m) => (vec![Line::from(m.line(help.width))], theme.muted()),
                     None => (vec![Line::from(p.help().to_owned())], theme.muted()),
                 },

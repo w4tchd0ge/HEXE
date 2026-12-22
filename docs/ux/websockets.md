@@ -336,3 +336,43 @@ Open folds, carried as B5 follow-ups (none blocks):
 - #13 `original` / `edited` switch for edited messages.
 - #14 disabled Send to Recast / Ritual / copy-as rows with the reason
   `WebSocket message` in the Intercept editor menu.
+
+## 9. Tree schema [ST5, built]
+
+Traffic › sockets on the semantic tree (`docs/arch/semantic-tree.md` §16 WP-T5,
+D13; builder `crates/hexe-tui/src/tools/proxy/websockets/view.rs`, pinned by
+`tree__traffic__sockets` in `tools/proxy/snapshots/` and the
+`tree__traffic__sockets*.txt` captures). The tree drives the drawing (the header
+from the visible `ColumnHeader`s, the rows from the `Row` nodes, the viewer
+through the rule and the message role), the dispatcher's chain, help and palette
+by node. Keys after `#`, `«…»` is target-written text. No node action: the
+view's keys stay the keymap's (`[websockets]`, `[websocket_message]`), nothing is
+offered to agents.
+
+```text
+Window "HEXE"                                                              #root
+└─ Lens(traffic) "Traffic" = "sockets"  ctx=proxy                           #traffic
+   ├─ Region "Messages" ctx=websockets                                      #list
+   │  └─ Table "WebSockets history" count={rows, first shown} [focusable, focused while no row is] ctx=list   #table
+   │     ├─ Row "Columns"                                                   #header
+   │     │  └─ ColumnHeader "#" | "Conn" | "Dir" | "Type" | "Length" | "UTC" | "Flags" | "URL"
+   │     │       = "ascending" | "descending" (the sorted one; default `#` ascending, oldest first)
+   │     │       [selected: the sorted one, hidden when the width sheds it]
+   │     │       {websockets.sort.<column> (agent=read)}                    #id | #conn | … | #url
+   │     ├─ Row "5" — «protocol note» [selected?, focused while the list has the keys]   #ws-message:5
+   │     │  └─ Cell "#" = "5" … Cell "URL" = «wss://app.test/chat»          #<column>
+   │     └─ TextInput "Filter" [focused] ctx=text_input                     #field  (while typed)
+   └─ Region "Message" [hidden while the peek is closed] ctx=websocket_message   #message
+      └─ Document "Message 5 → server · text · 31 B · edited" = «text · 31 B»
+            — «edited · original 12 B» | «! note» | «close 1000 normal closure»
+            [focusable, read-only, focused?] ctx=editor                     #viewer
+```
+
+- **Keys:** a row is its message id (`ws-message:<id>`, new `NodeKey` variant,
+  additive), wherever it scrolls; the table holds the rows drawn and the `Count`.
+- **Chain (pinned):** list `list` → `websockets` → `proxy` (`text_input` first
+  while the filter is typed); viewer `editor` → `websocket_message` → `proxy`.
+
+**Tutorial checklist (ST5 port).** Steps: none new. First-visit tour: none.
+Tip: none. Practice task: none. Last-card row: none.
+

@@ -1,0 +1,4 @@
+Window "HEXE" #root
+  Lens(apprentice) "Apprentice" = "cage" ctx=apprentice #apprentice
+    Region "Cage" = "your pentest data never leaves this box" [focusable] ctx=list #list
+      Document "Cage" = "Apprentice off" [focusable, focused, read-only] ctx=apprentice_inbox #rows

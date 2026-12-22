@@ -1,4 +1,4 @@
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+ intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
  ◆               │ proxy ▾   / api/v1   2xx 3xx 4xx 5xx ● assets clear  9 of 20 │
                  │   #▼ Method Path                           Status  Size      │─ Request ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 ▸ Traffic     20 │   18 GET    /api/v1/orders                    200  2299 ████ │
@@ -8,11 +8,11 @@
   Signals      0 │ ● 11 POST   /api/v1/cart                      201   193 ▍    │
   Jobs         0 │   10 GET    /api/v1/orders                    200  2299 ████ │
                  │    9 GET    /api/v1/users/9001                404   196 ▍    │
-                 │    8 GET    /api/v1/users/1                   403   219 ▍    │
-  Bench          │    7 GET    /api/v1/users/42                  200   266 ▌    │
-  Recast       0 │                                                              │
+  Bench          │    8 GET    /api/v1/users/1                   403   219 ▍    │
+  Recast       0 │    7 GET    /api/v1/users/42                  200   266 ▌    │
   Ritual       0 │                                                              │
   Scanner      0 │                                                              │
+                 │                                                              │
                  │                                                              │                                                  No request selected
                  │                                                              │                                                 Select one in Traffic
                  │                                                              │                                             Ctrl+R Recast · Alt+I Ritual
@@ -49,12 +49,12 @@
                  │                                                              │
                  │                                                              │
                  │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
+                 │                                                              │
   Apprentice   0 │                                                              │
-  ○ off          │                                                              │
-                 │                                                              │
-                 │                                                              │
-  Proxy          │                                                              │
-  ○ 127.0.0.1    │                                                              │
-    :8080        │                                                              │
-  Intercept off  │ assets hides images, media, CSS, fonts, source maps          │
+  ○ off          │ assets hides images, media, CSS, fonts, source maps          │
  Traffic › 0/9 │ Intercept off                                            Enter open · ^R recast · M-I ritual · . pivot · / filter · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

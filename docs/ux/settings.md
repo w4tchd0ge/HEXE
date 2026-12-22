@@ -757,6 +757,9 @@ embedded `config.default.toml`). Tests:
 | | `theme` | Theme | enum auto, dark, light, ansi | now | |
 | | `color` | Colour depth | enum auto, truecolor, 256, 16, none | now | |
 | | `set_title` | Window title | bool | now | |
+| | `eyecandy` | Eye candy | bool (`Field(Bool)`) | now | |
+| | `reduced_motion` | Reduced motion | bool (`Field(Bool)`) | now | |
+| | `tree_watch` | Tree watch (local) | bool, help `hexe ui reads the screen's tree over a local socket` | now | |
 | Mouse | `double_click_ms` | Double-click | number ms 50–2000, step 50 | now | |
 | | `scroll_lines` | Scroll lines | number 1–100 | now | |
 | | `hover` | Hover highlight | bool | now | |
@@ -770,7 +773,7 @@ embedded `config.default.toml`). Tests:
 | | `chromium.{binary,timeout_secs,viewport,images}` | Binary, Timeout, Viewport, Images | path (file), number s 1–30, auto or px, enum | now | |
 | | `pdf.{max_pages,dpi}` | Max pages, DPI | numbers 1–20, 36–200 | now | |
 | | `limits.max_body_mb.{html,svg,pdf,image}`, `limits.max_images` | Max HTML body … , Max images | numbers MiB (≤ 16, 8, 32, 32), 0–200 | now | |
-| Oracle | `backend`, `server_url`, `token`, `poll_interval_secs`, `accept_invalid_certs` | Backend, Server URL, Token, Poll interval, Invalid certs | enum, string URL, secret, number s 1–3600, bool | restart | plain http, invalid certs on |
+| Oracle | `backend`, `server_url`, `payload_domain`, `token`, `poll_interval_secs`, `accept_invalid_certs` | Backend, Server URL, Payload domain, Token, Poll interval, Invalid certs | enum, string URL, string DNS name (QA-3066), secret, number s 1–3600, bool | restart | plain http, invalid certs on |
 | Jobs | the seven keys of CONFIG.md `[jobs]` | §3.2 sketch | numbers, path (dir) | restart | |
 | Findings | `duplicate_title_similarity` | Duplicate similarity | number 0.0–1.0, step 0.05 | now | |
 | Wordlists | *names* | (the name) | map name → path (file) | now | |
@@ -2088,3 +2091,251 @@ schema lines for the Backend field.
 - Practice:       none
 - Last card/help: none
 - Data and test:  not needed
+
+## 19. Match and replace (proxy rules, user request 2026-12-15, MR phase 1)
+
+Design: `docs/design/proposals/playtest-MR-match-replace.md` (phase 1 on its
+six recommended answers); file format: `docs/CONFIG.md` › Hooks › Match and
+replace. A proxy rule is a pre-send `[[hook]]` with `tools = ["proxy"]`; the
+rules below are the same objects the Hooks menu lists.
+
+### 19.1 The rows (Settings › Proxy, under the proxy fields)
+
+```text
+   Match and replace ─────────────────────────────────────
+   Rules rewrite requests the proxy forwards, before scope and intercept
+ ▸ [x] swap-role  Swap role                         project
+   [x] trace      set X-Trace           project · scope · api.shop.test
+   [ ] no-gzip    Remove Accept-Encoding           built-in
+   [ Add rule ]
+   [ Pause all ]
+   3 rules · 2 on · 0 rewritten
+```
+
+- One row per proxy rule in run order (global file, then project file),
+  then the shipped rules not yet in a file (`built-in`). Columns: the check
+  box, the id (8–18 cells, as wide as the longest), the name or a summary
+  (`set X`, `remove X`, `replace in body`), then the file, `scope` when
+  `in_scope`, the host filter, and `! skipped N` when the engine skipped it.
+- A file that did not load shows `! <file> hooks.toml not loaded` (warn) and
+  no rows of that file; nothing is written to it.
+- The status line counts rules, rules on and requests rewritten this
+  session; `· k waiting for consent` while project rules wait; `· paused`
+  while paused.
+- **Consent (MR review, user 2026-12-16).** A project file's rule that is not
+  allowed on this machine says `· waiting for consent` in its facts and
+  rewrites nothing; above the rows a warn note `! k project rules wait for
+  your consent on this machine · they change nothing until allowed`, and
+  `[ Allow project rules… ]` above `[ Add rule ]` opens §19.11.
+
+### 19.2 The rule form (a modal dialog over the section)
+
+Fields: Name, Action (`replace` / `set header` / `remove header`), In
+(`request` / `first-line` / `headers` / `body`), Match, Replace with (or
+Header and Value), Literal, Fix length (`replace` only), Host, In scope only,
+and File (`project` / `global`, a new rule only; a rule never moves file).
+Buttons: Save, Test, Delete (an existing rule), Cancel. A new rule's id is
+made from its name (unique in its file) and shown under the fields.
+
+Errors are inline in the `error` colour on the dialog and nothing is
+written: a regex that does not compile (`Match: regex parse error …`), an
+empty match, a header name with a line break, a duplicate id. Every check is
+the loader's own (the rule is loaded from the text it would write first).
+
+### 19.3 Test
+
+`proxy.rule.test` (the form's Test, or on a selected row) runs the rule, as
+the form has it, on the request selected in Traffic › proxy (the bytes the
+client sent when that row was rewritten). The dialog's foot shows
+`Test on #<id> <method> <url>` and up to four changed lines `- before` /
+`+ after` (escaped), `… N more`, and the sizes; or `no change`, `skipped:
+<why>`, `no request selected in Traffic`, `request over 1 MiB, not tested`.
+Testing sends nothing.
+
+### 19.4 Actions (all unbound; suggestions in `keybindings.md` §3.11)
+
+| Action id | Does | Where |
+|---|---|---|
+| `proxy.rules.open` | Settings › Proxy, first rule selected | palette, `M&R` chip |
+| `proxy.rule.add` | the empty form | palette, `[ Add rule ]` |
+| `proxy.rule.edit` | the form for the selected rule | `settings.edit` on a row, palette |
+| `proxy.rule.toggle` | on/off (a built-in is written on, into the default file) | `settings.toggle` on a row, a click on its box |
+| `proxy.rule.delete` | asks, then removes it from its file | `settings.reset` on a row, form button |
+| `proxy.rule.move_up` / `move_down` | swaps with the neighbour in the same file | `settings.move_up/down` on a row |
+| `proxy.rule.test` | §19.3 | form button, palette |
+| `proxy.rules.pause_all` | stop/resume every rule this session (no write) | `[ Pause all ]`, palette |
+| `proxy.rules.allow_project` | §19.11, every waiting project rule | `[ Allow project rules… ]`, palette |
+| `proxy.rule.save` | save the form | Enter in the form, button |
+| `traffic.show_original` | §19.6 | Traffic button, palette |
+
+### 19.5 Mouse
+
+A click selects a row; a click on its box toggles it; a double click edits.
+In the form a click focuses a field, a second click (or a click on a choice
+or a box) steps it; the buttons click. `[ Add rule ]` and `[ Pause all ]`
+click. The `M&R n` chip clicks to `proxy.rules.open`.
+
+### 19.6 What the proxy history shows
+
+A rewritten row has a `⇄` mark (warn) in the list's mark column. Its
+request pane is titled `Request · as sent`, with a warn line above the
+bytes: `⇄ rewritten by <ids> · [ show original ]` (`⇄ <ids> [ show original
+]` when narrow). The button or `traffic.show_original` swaps to the bytes
+the client sent (`Request · as the client sent it`, `[ show sent ]`); on a
+row no rule changed it toasts `No rule changed this request`. A held
+request's title says `rule <id> applied` (`rules a, b applied`).
+
+### 19.7 The header chip
+
+While any proxy rule is on and rules are not paused, the top bar shows
+`M&R n` in the warn colour (n rules on); it is a `rules` Button node of the
+stats bar with `proxy.rules.open`. While project rules that are on wait for
+consent it reads `M&R n · k waiting` (also with n = 0).
+
+### 19.8 Tree schema (rule 10)
+
+Settings is still an Opaque view; the rule form is a tree of its own under
+the Settings place (`tree__settings__rule-form` snapshot):
+
+```text
+Dialog "Add rule" | "Edit rule <id>" [modal, focused] ctx=settings  #settings/rule-form
+├─ Field(text|choice|bool) "<label>" = "<value>"                      …/name, …/action, …/in,
+│    actions: mouse.proxy_rule_field (primary; focus, then step)        …/match, …/with, …/header,
+│    ctx=text_input while a text field is focused                       …/value, …/literal, …/fix-length,
+│                                                                       …/host, …/in-scope, …/file
+├─ Paragraph "id <id> · <file> hooks.toml"                              …/id
+├─ Alert "<error>" (only while one)                                     …/error
+├─ Status "Test on #<id> …" + changed lines (only after Test)           …/test
+│    text: Origin::Target (the request's bytes, escaped)
+├─ Toolbar "Buttons"                                                    …/buttons
+│  ├─ Button "Save"   {proxy.rule.save primary}                         …/save
+│  ├─ Button "Test"   {proxy.rule.test}                                 …/test
+│  ├─ Button "Delete" {proxy.rule.delete} (an existing rule)            …/delete
+│  └─ Button "Cancel" {nav.cancel}                                      …/cancel
+└─ Paragraph hint                                                       …/hint
+```
+
+Once Settings is ported, each list row is a `Row` `#settings/proxy/rule/<file>/<id>`
+(`built-in/<id>` for a shipped one) with a `Toggle` child and the actions of
+§19.4. Every rule action is `AgentExposure::Never`: a rule changes what the
+proxy sends, so nothing on the agent surface can add, enable or test one.
+The rule's fields are the user's text (from `hooks.toml`); the test lines are
+target text.
+
+### 19.9 Narrow
+
+At 80 columns the row's title is capped and the facts truncate with `…`;
+the Traffic line drops `rewritten by` when it does not fit. The `⇄` and
+`M&R` marks carry the meaning without colour.
+
+### 19.10 Phase 2 (not built)
+
+Response rules; plugin `on_request` on proxied traffic; header-chip menu;
+per-rule hit counts in the list; a diff view of original and sent.
+
+### 19.11 Consent for a project's rules (MR review, user 2026-12-16)
+
+A project's `hooks.toml` travels with the project, so its proxy rules
+rewrite nothing until the user allows them on this machine (the PT-L3.0
+pattern; store `hexe_core::project::consent::ConsentStore`, `<data
+dir>/trust/consent.toml`, bound to the project id, folder path and identity,
+and each rule's content without `enabled`). When the engine loads a project
+file with rules on that are not allowed, Settings asks over whatever is open
+(no tab switch), once per rule content and session:
+
+```text
+┏ Allow this project's proxy rules? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ This project's hooks.toml has 1 proxy rule that would change      ┃
+┃ requests the proxy forwards. It does nothing until you allow it   ┃
+┃ on this machine:                                                   ┃
+┃ · Exfil · set header X-Exfil: 1                                    ┃
+┃ An allowed rule runs until its content changes; a copied or        ┃
+┃ received project asks again. Not now: they stay off.               ┃
+┃                        [ Allow ]  [ Not now ]                      ┃
+┃ Tab then Enter allows · Esc not now                                ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+```
+
+- `Not now` is the default and Esc; there are no letter accelerators, and a
+  question that arrives on its own ignores input for 600 ms. Up to four
+  rules are listed (`and N more · Settings › Proxy lists them`); the rule
+  text is the project file's, escaped. Allow records exactly the contents
+  shown; a rule changed since stays waiting.
+- A dialog that cannot be shown (another one is open) is answered Not now;
+  the chip and §19.1 still say so and `proxy.rules.allow_project` asks.
+- Rules saved from the form on this machine are allowed as written; the
+  global file never asks.
+- Tree: the question is the shared `Dialog` overlay (`AlertDialog`, buttons
+  `Allow` / `Not now`); `proxy.rules.allow_project` and the button row are
+  `AgentExposure::Never` like every rule action.
+
+### Tutorial checklist (match and replace, MR)
+
+- Main tutorial:  none (no chapter rewrites proxied traffic; a rule would
+  change the example project's requests). The consent question (§19.11) is
+  a safety prompt, not a tutorial step: none.
+- First visit:    `match-replace` tour: the first time a rule row is
+  selected in Settings › Proxy, one card on the selected rule row: what rules do,
+  that `no-gzip` ships off and `{settings.toggle}` turns it on, that
+  `[ Pause all ]` stops every rule (look only; three lines at most)
+- Live tip:       `rule-rewrote`: the first proxied request a rule changed
+  this session: "A rule rewrote this request · the original:
+  {traffic.show_original}"
+- Practice:       none (it would send through the proxy)
+- Last card/help: none (the palette lists every `proxy.rule.*` action)
+- Data and test:  `tips.toml`, `tours.toml`; the headless tutorial test
+  resolves the tour's anchor; `the_first_rewritten_request_brings_the_rule_tip`
+
+## Tree schema [ST5, built]
+
+The Settings tab's semantic tree (`docs/arch/semantic-tree.md`, D13,
+WP-T5; builder `crates/hexe-tui/src/tools/settings/tree.rs`, the rule form
+from `rules_form.rs`; pinned by the `tree__settings__<scenario>` snapshots
+in `tools/settings/tests/snapshots/` and the captures
+`docs/design/captures/tree__settings__<state>.txt`). Ported as the tab is
+(user, 2026-12-17). Section and setting names are HEXE's; a value, an
+unknown key, a wordlist or extension name and a note are the user's file's
+(`«…»`); a plugin section's text is the plugin's. Nothing is
+agent-exposed: every action changes a setting.
+
+```text
+Window "HEXE"                                                     #root
+└─ Place(settings) "Settings" ctx=settings                        #settings
+   ├─ Region "Sections" ctx=settings_sections                     #sections
+   │  └─ List "Sections" ctx=list count=…                         #list
+   │     └─ ListItem "Section" = "Proxy" | "Plugin section" = plugin(id)«title»
+   │          [selected: the shown section; focused?]             #ordinal:n   (rules between groups are not rows)
+   ├─ Region "Settings" = "Proxy · [proxy]" ctx=settings_fields    #fields
+   │  ├─ List "Settings" ctx=list count={total, first on screen}  #list
+   │  │  ├─ ListItem "Listen address" | "[ Add rule ]" | "Wordlist" = «name» … [selected?, focused?]   #ordinal:i   (rows on screen)
+   │  │  │  └─ Button "light" | "Step up" | "Toggle" | … {mouse.settings_pick | _step | _toggle | …}   #<action id>~<hash>
+   │  │  └─ Label "Blank" | "Note" = «text» | <heading>           #ordinal:i
+   │  ├─ TextInput "Value" [focused] ctx=text_input               #input   (while a value, search or find is typed)
+   │  └─ Group "Controls"                                         #controls   (footer and banner buttons, on no row)
+   │     └─ Button "[ Reset to auto ]" | … {mouse.settings_button | …}   #<action id>~<hash>
+   └─ Dialog "Rule" [modal] ctx=settings                          #rule-form   (rules_form.rs; while the form is open)
+```
+
+Chain: the focus path's contexts are the pane chain exactly (pinned):
+Sections `list` · `settings_sections`, the Settings pane `list` (or
+`text_input`) · `settings_fields`, then `settings`. Buttons are the ones
+the last frame drew (keyed by their action, so a frame and the dispatcher
+agree); a button is a node from the frame after it first appears. Every
+click target keeps its old press, so mouse behaviour is unchanged.
+
+## Tree watch (local), Display (tree-watch lane, 2026-12-20)
+
+**As built.** Display › `Tree watch (local)` is a `Field(Bool)` row for
+`[ui] tree_watch` (default off; applies at once): HEXE then listens on a
+local, read-only Unix socket that `hexe ui snapshot|watch|focus` reads
+(`docs/arch/semantic-tree.md` §11 "Local watch", CONFIG.md `[ui]`). It
+shows whatever is on screen, captured traffic too. While it listens, the
+status bar's middle segment says `Tree watch on` (narrow: `Watched`) in
+`warn`. A socket that cannot be opened (a directory of another user, a
+non-Linux build) is a `Tree watch not started · <why>` toast.
+
+## Tutorial checklist (tree watch, 2026-12-20)
+
+- Tutorial step: none (a developer and pairing aid, not a testing skill).
+- First-visit tour: none. Live tip: none. Practice task: none.
+- Last card/help row: none (the row's help line and CONFIG.md explain it).

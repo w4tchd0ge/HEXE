@@ -17,6 +17,9 @@ traffic	peek-brief	200x60	view-brief	ok
 traffic	exchange-open	80x24	traffic-exchange	ok	
 traffic	exchange-open	120x40	traffic-exchange	ok	
 traffic	exchange-open	200x60	traffic-exchange	ok	
+traffic	find-open	80x24	message-bottom-bar	ok	
+traffic	find-open	120x40	message-bottom-bar	ok	
+traffic	find-open	200x60	message-bottom-bar	ok	
 traffic	filter-typing	80x24	traffic-filter	ok	
 traffic	filter-typing	120x40	traffic-filter	ok	
 traffic	filter-typing	200x60	traffic-filter	ok	
@@ -46,6 +49,9 @@ traffic	sockets-empty	200x60	traffic-sockets	ok
 held	parked-response	80x24	held	ok	
 held	parked-response	120x40	held	ok	
 held	parked-response	200x60	held	ok	
+held	find-replace	80x24	message-bottom-bar	ok	
+held	find-replace	120x40	message-bottom-bar	ok	
+held	find-replace	200x60	message-bottom-bar	ok	
 held	empty	80x24	held	ok	
 held	empty	120x40	held	ok	
 held	empty	200x60	held	ok	
@@ -139,6 +145,12 @@ recast	attempts	200x60	recast-attempts, recast-tabs	ok
 recast	group-dialog	80x24	dlg-recast-group	ok	
 recast	group-dialog	120x40	dlg-recast-group	ok	
 recast	group-dialog	200x60	dlg-recast-group	ok	
+recast	rename-dialog	80x24	dlg-recast-rename	ok	
+recast	rename-dialog	120x40	dlg-recast-rename	ok	
+recast	rename-dialog	200x60	dlg-recast-rename	ok	
+recast	method-dialog	80x24	dlg-recast-method	ok	
+recast	method-dialog	120x40	dlg-recast-method	ok	
+recast	method-dialog	200x60	dlg-recast-method	ok	
 recast	cast-settings	80x24	cast-settings	ok	
 recast	cast-settings	120x40	cast-settings	ok	
 recast	cast-settings	200x60	cast-settings	ok	
@@ -235,6 +247,9 @@ signals	oracle-interaction	200x60	signals-oracle	ok
 signals	canary-empty	80x24	signals-canary	ok	
 signals	canary-empty	120x40	signals-canary	ok	
 signals	canary-empty	200x60	signals-canary	ok	
+signals	canary-field-dialog	80x24	signals-canary	ok	
+signals	canary-field-dialog	120x40	signals-canary	ok	
+signals	canary-field-dialog	200x60	signals-canary	ok	
 settings	sections	80x24	settings	ok	
 settings	sections	120x40	settings	ok	
 settings	sections	200x60	settings	ok	
@@ -349,6 +364,16 @@ colours	nightshade-berry	200x60	Your colours	ok
 colours	custom-accent	80x24	Your colours	ok	
 colours	custom-accent	120x40	Your colours	ok	
 colours	custom-accent	200x60	Your colours	ok	
+plugin	header-tally	80x24	plugin tab (corpus)	ok	
+plugin	header-tally	120x40	plugin tab (corpus)	ok	
+plugin	native-demo	80x24	plugin tab (corpus)	ok	
+plugin	native-demo	120x40	plugin tab (corpus)	ok	
+plugin	limits	80x24	plugin tab (corpus)	ok	
+plugin	limits	120x40	plugin tab (corpus)	ok	
+plugin	rows-v2	80x24	plugin tab (corpus)	ok	
+plugin	rows-v2	120x40	plugin tab (corpus)	ok	
+plugin	limits-v2	80x24	plugin tab (corpus)	ok	
+plugin	limits-v2	120x40	plugin tab (corpus)	ok	
 shell	hover	-	shell-hover	skipped	the hover highlight shows in the .ansi of any capture with a pointer; no dedicated state
 held	parked-request	-	held	skipped	parking a request needs the intercept view's private API (intercept tests' park()); held__parked-response uses the public fixture
 external-editor	running	-	external-editor	skipped	hexe draws nothing while $EDITOR runs

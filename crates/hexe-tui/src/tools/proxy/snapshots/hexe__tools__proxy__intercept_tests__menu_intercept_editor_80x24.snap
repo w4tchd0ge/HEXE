@@ -1,10 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/intercept_tests.rs
-assertion_line: 2572
 expression: screen
 ---
- int┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓▁▁▁▁▁ │ findings 0             
- Hel┃      Forward                       Ctrl+F █                     1 pending 
+ int┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓▁▁▁▁▁               findings 0 
+ Hel┃      Forward                   Ctrl+Space █                     1 pending 
  [ F┃  −   Drop                          Ctrl+D █cept is on ] [ Responses off ] 
 ─ In┃      Forward all                          █───────────────────────────────
  → P┃───────────────────────────────────────────█:50001 · 22:13:21              
@@ -22,7 +21,7 @@ expression: screen
     ┃      Convert selection   nothing selected █                               
     ┃      Insert Oracle payload              ▸ █                               
     ┃───────────────────────────────────────────█                               
-    ┃  □   Copy URL                             │                               
+ 75 ┃  □   Copy URL                             │                               
 ─ Pe┃  □   Copy as curl command                 │───────────────────────────────
  ▸  ┃  □   Copy as HTTP request                 │                       22:13:21
     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ▾ 3 more ┛                               

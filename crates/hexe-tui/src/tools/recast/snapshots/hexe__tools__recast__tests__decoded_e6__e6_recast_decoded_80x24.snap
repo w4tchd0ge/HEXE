@@ -1,12 +1,11 @@
 ---
 source: crates/hexe-tui/src/tools/recast/decoded_tests.rs
-assertion_line: 119
 expression: screen
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
- Recast ▾ 1 POST /api/login  to https://shop.test:443            attempts 1 200 
- [ Cast ]  [ POST ▾ ]                  [ Group… ]  [ Cast Settings ]  [ + New ] 
-━ ▸ Request · 144 B ━━ brief  raw  hex ━│─ Response · decoded view ≠ wire  raw ─
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
+ Recast ▾ 1 POST /api/login  shop.test                                          
+   ▶ Cast ^Space    ‹   1 200   ›  POST ▾  redirects off  → Ritual     Tab list 
+━ ▸ Request ━━━━━━━━━━ brief  raw  hex ━│─ Response · decoded view ≠ wire  raw ─
   1 POST /api/login HTTP/1.1            │  1 HTTP/1.1 200 OK                    
   2 Host: shop.test                     │  2 Content-Type: application/json     
   3 Content-Type: application/json      │  3 Content-Encoding: gzip             
@@ -25,5 +24,5 @@ expression: screen
                                         │                                       
                                         │                                       
                                         │                                       
-                                        │                                       
+ 144 B │ / find                         │ 153 B · 87 ms │ / find                
  Recast    Decoded view · a view, the stored bytes stay · ^G go to · ^P palette

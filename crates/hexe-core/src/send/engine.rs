@@ -269,10 +269,13 @@ impl SendEngine {
         let Some((hooks, tool)) = &self.hooks else {
             return (request.clone(), Vec::new());
         };
+        let scope = self.vars.as_ref().map(|v| v.scope().get());
         let cx = crate::hooks::HookCx {
             tool,
             target,
             vars: self.vars.as_ref().map(crate::vars::UserVars::store),
+            scope: scope.as_deref(),
+            streamed: false,
         };
         let out = hooks.pre_send(request, &cx);
         (out.request, out.applied)

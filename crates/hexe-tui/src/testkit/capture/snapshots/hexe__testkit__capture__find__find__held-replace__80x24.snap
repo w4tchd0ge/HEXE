@@ -1,0 +1,43 @@
+---
+source: crates/hexe-tui/src/testkit/capture/find.rs
+expression: app.styled()
+---
+ intercept on │ held 1   0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁               findings 0
+    · 0-1 @surface | 1-14 accent@surface bu | 14-16 border@surface u | 16-25 accent@surface bu | 25-29 text@surface u | 29-78 text_muted@surface u | 78-80 text@surface u
+ Held ▾ proxy 127.0.0.1:8080                                          1 pending
+    · 0-1 @accent | 1-6 accent_fg@accent b | 6-8 text_muted@surface | 8-70 text@surface | 70-72 text@surface b | 72-80 text_muted@surface
+ [ Forward ] [ Drop ] [ Forward all ]     [ Intercept is on ] [ Responses off ]
+    · 1-12 accent b | 13-21 danger b | 22-37 text | 42-61 warn b | 62-79 text_muted
+─ Intercept ! · response 1 of 1 ────────────────────────────────────────────────
+    · 0-1 border | 2-11 text | 12-13 warn | 14-31 text_muted | 32-80 border
+ ← 200 for GET http://example.com/a · from 127.0.0.1:50001 · 22:13:21
+    · 1-2 accent b | 3-14 text b | 15-35 text | 36-69 text_muted
+  1 HTTP/1.1 200 OK
+    · 2-3 text_muted | 4-12 match_fg@match bu | 13-16 http.status_2xx b | 17-19 http.reason
+  2 Content-Type: text/plain
+    · 2-3 text_muted | 4-16 http.header_name | 16-17 http.header_separator | 18-28 http.header_value
+  3 Content-Length: 38
+    · 2-3 text_muted | 4-18 http.header_name | 18-19 http.header_separator | 20-22 http.header_value
+  4
+    · 2-3 text_muted
+  5 {"id":42,"name":"Alice","role":"user"}
+    · 2-3 text_muted | 4-42 plain
+
+
+
+
+
+
+
+
+  Regex  ▾  / (\w+)/1\.1                              1/1 ‹ ›  Aa  sel    103 B
+    · 1-2 @accent | 2-11 accent_fg@accent b | 12-13 text_muted | 14-24 text u | 54-57 text_muted | 58-61 text | 63-79 text_muted
+            → ${1}/1.0                                 Replace  All
+    · 12-13 accent b | 14-22 text u | 55-67 text
+─ Pending · 1 ──────────────────────────────────────────────────────────────────
+    · 0-1 border | 2-13 text_muted | 14-80 border
+ ▸  1 ← 200     http://example.com/a                                    22:13:21
+    · 0-1 @selection | 1-4 accent@selection b | 4-8 text_muted@selection | 8-16 text_muted@selection b | 16-80 text_muted@selection
+
+ Held │ Intercept on · 1 pending            ^Space forward · ^D drop · ^G go to
+    · 0-1 @surface | 1-6 text@surface | 6-8 text_muted@surface | 8-21 warn@surface b | 21-23 text_muted@surface | 23-44 warn@surface b | 44-51 key@surface b | 51-59 text@surface | 59-61 border@surface | 61-64 key@surface b | 64-69 text@surface | 69-71 border@surface | 71-74 key@surface b | 74-80 text@surface

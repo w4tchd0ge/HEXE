@@ -408,6 +408,7 @@ each is as closed as the five above):
 | `edit applied` | an edit made through the named tool changed the request (`cast settings`) | practice 5 |
 | `a withheld variable fills` | the shown Recast item has an attempt that left a `{{name}}` as typed and a later one that filled its variables and left none (P0.2, `variables.md`) | practice 7 |
 | `recipe output is` | the Transmuter recipe view's last completed bake (final output, not a step preview) equals the named bytes [TX-T8, `transmuter-recipe.md`] | practice 8 |
+| `row expanded` | a visible row of the named path is open (the Map tree's row expanded into its methods, EG5 §10 item 14) | Map step 3a |
 
 A step may combine: `A then C` (a Press whose action must be followed by a
 state, e.g. `leader.open` then `view is no overlay`, the callout adds `Esc
@@ -505,7 +506,7 @@ offer none), so step 4 names no badge and step 6 names no grey row.
 | 1 | Look | `region(map tree)` | Every host HEXE has seen or scanned is here: host, then service, then path. | `tutorial.next` |
 | 2 | Press | `row(selected)` (the host, collapsed by the setup `target.show_site_map`, `nav.top`, `target.collapse`; the first gives the tree the focus, QA-EG5-9) | `{target.expand}` opens a row; the ▶ arrow does too. | `target.expand` or the arrow (`mouse.target_toggle`) |
 | 3 | Look | `region(unseen row)`, else `region(map tree)` | A dim row was found by a tool and nobody has requested it yet: it says unseen. | `tutorial.next` |
-| 3a | Press [EG5] | `row(/api/v1/users/42)` (that path's own tree row), else `region(map tree)`; setup opens `/api/v1` and what is below it, never `/static` | This path was sent with several methods: `{target.expand}` opens one row per method. | `target.expand` or the arrow |
+| 3a | Press [EG5] | `row(/api/v1/users/42)` (that path's own tree row), else `region(map tree)`; setup opens `/api/v1` and what is below it, never `/static` | This path was sent with several methods: `{target.expand}` opens one row per method. | `target.expand` or the arrow, then `row expanded /api/v1/users/42` (EG5 §10 item 14: another folder's expand does not complete it) |
 | 4 | Do | `region(map tree)` | Select cart: the path where the shop takes an amount. | `selection is path /api/v1/cart` |
 | 5 | Press | `row(selected)`, `region(map card)` | `{nav.confirm}` opens the card: everything HEXE knows about this path. | `nav.confirm` (a double click on the leaf opens it too) |
 | 5a | Look [EG5] | `region(card facts)`, else `region(map card)` | Facts: when HEXE saw this, which tools reported it and which scope rule covers it. | `tutorial.next` |
@@ -520,10 +521,10 @@ Learned · `{target.expand}` expand · `{nav.confirm}` open the card · `{map.pe
 |---|---|---|---|---|
 | 1 | Do | `row(POST /api/v1/cart)` | The cart takes an amount. Select this request. | `selection is #<cart>` (in Traffic) |
 | 2 | Press | `row(selected)` | `{recast.send_to}` makes it yours to change. Nothing is sent yet. | `recast.send_to` (Recast opens) |
-| 3 | Press | `button(recast.cast)` (`[ Cast ]`) | Cast it once as it is, to see a normal answer. | `recast.cast` then `attempt count is 1` |
+| 3 | Press | `button(recast.cast)` (the row's `▶ Cast`) | Cast it once as it is, to see a normal answer. | `recast.cast` then `attempt count is 1` |
 | 4 | Do | `region(request body line)` | Ask for a negative amount: change `3` to `-3`. Then cast. | all of: `body contains "qty":-3` · `attempt count is 2` (storyboard B) |
 | 5 | Look | `pane(response, body)` | The shop accepted -3 items. Second lead. | `tutorial.next` · leads 2 of 3 |
-| 6 | Press | `context(attempts › 1)` | Every cast is kept. Step back to the first one to compare. | `recast.history_select.1` (or `recast.history_prev`) |
+| 6 | Press | `button(recast.history_select)` (the attempts beside Cast, `recast.md` §A.5) | Every cast is kept, beside Cast. Step back to the first one to compare. | `recast.history_select.1` (or `recast.history_prev`) |
 | 7 | Look | `region(change marks)` | These marks show what you changed from the captured request. | `tutorial.next` |
 | 8 | Do | `hint(app.palette)` (`findings.create_from` has no default key) | Write it down: open the palette and choose Create finding from selection. | `finding count is +1` |
 
@@ -696,7 +697,7 @@ in the request are the change marks (§15, a dependency of chapter 4).
    ┏ Tutorial · Recast ━━━━▲━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4 of 8 ━┓
    ┃ Ask the shop for a negative amount.                        ┃
    ┃ ✓ change 3 to -3 in the body                               ┃
-   ┃ ○ cast it · Ctrl+Space, or click [ Cast ]                  ┃
+   ┃ ○ cast it · Ctrl+Space, or click Cast                      ┃
    ┃                                                            ┃
    ┃ [ Show me ]                             [ Back ]  [ Skip ] ┃
    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
@@ -811,7 +812,7 @@ panes above give up its rows), so nothing is covered.
 
 | Grid | Default text | Reads from |
 |---|---|---|
-| B | `Ctrl+Space, or click [ Cast ]` | `{recast.cast}` |
+| B | `Ctrl+Space, or click Cast` | `{recast.cast}` |
 | D | `^G` `Space` `?` `^R` `F9`, `/` `v` `Enter` `^Space` `F8` | `{shell.go_menu}` `{leader.open}` `{app.help}` `{recast.send_to}` `{insertion.toggle}` · `{nav.search}` `{traffic.peek}` `{nav.confirm}` `{recast.cast}` `{shell.mode_menu}` |
 | E | `F7 don't show again`, `^Space cast · F9 points · ^I ritual · Space menu` | `{tip.dismiss_forever}`; the status line's own hints |
 
@@ -862,7 +863,7 @@ held that way runs the next time its lens is opened.
 | Jobs | first visit | run a tool on a target (look only) · HEXE shows the command first · output stays here, scans are listed under Jobs › scans |
 | Bench | the second item is pinned | what lands here · groups · casting a group (look only) |
 | Ritual | first visit with a request | mark a position · choose payloads · start is always your decision (look) · the progress bar fills as it runs and the status chips pick out odd answers |
-| Recast | first visit, if chapter 4 was skipped | **`[ Cast ]` sends only when you press it (look)** · where attempts appear · `{recast.tab_new}` new item |
+| Recast | first visit, if chapter 4 was skipped | **Cast sends only when you press it (look)** · the attempts beside it · `{recast.tab_new}` new item |
 | Transmuter | first visit | paste or send a value · smart decode · build a chain |
 | Transmuter, recipe view [TX-T8] | the first time the recipe view is shown (`transmuter-recipe`) | a recipe is steps that bake on every change · `{transmuter.recipe.add_op}` adds, `{transmuter.recipe.preview_step}` shows one step · `{transmuter.recipe.save}` keeps it, `{transmuter.recipe.on_selection}` runs it on a selection (`transmuter-recipe.md`, Tutorial checklist) |
 | Apprentice | the first time its lens or window opens (owned by `apprentice.md`) | the tier · what it may and may not do · cards and the inbox |
@@ -1161,6 +1162,10 @@ order is clear (a chapter's data ships with the last item it needs).
 | The **attempts strip** (`attempts 1 200  2 201`, click an attempt, `recast.history_select`) | `recast.md` §A.5 | **built** (Q2): each attempt is a `HitTarget::Button(Action::RecastHistorySelect(Some(n)))` on the context line (row 0); step 6 completes on that action or `recast.history_prev` |
 | **Change marks** (`▎` on request lines that differ from the captured request) | **Q3** (`recast.md` §A.5) | **built** (Q3): a tab keeps `original` (the captured or pasted bytes, persisted in `recast.json` v2); under the lens the request editor draws `▎` in `warn` in the gutter's last column on every changed or inserted line. Anchor for step 7: the request editor's gutter (`LayoutNote::Editor` → `EditorView::gutter`, slot 0 of Recast); state check `request differs from original` = `RecastTab::original` ≠ the shown request. Tabs saved before Q3 have no original and show no marks |
 | Making a finding from what is on screen | `findings.create_from` (exists) | exists |
+
+(2026-12-21 redesign, `recast.md` §A: the attempts moved from the context
+line to the action row beside Cast; step 6's anchor is
+`button:recast.history_select`, the copy says `beside Cast`.)
 
 Q2 delivered the attempts strip and Q3 the change marks, so chapter 4's steps 6
 and 7 can go into the data (the tutorial engine adds them); the build never

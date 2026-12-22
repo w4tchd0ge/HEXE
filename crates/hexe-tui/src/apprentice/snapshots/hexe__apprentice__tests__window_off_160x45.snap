@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/apprentice/tests.rs
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                            
+ intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
  ◆               │ proxy ▾   / filter…            2xx 3xx 4xx 5xx  static scope │                                                                               
                  │                                                              │─ Request ─────────────────────────────────────────────────────────────────────
 ▸ Traffic      – │                                                              │                                                                               
@@ -12,11 +12,11 @@ expression: app.screen()
   Signals      0 │                                                              │                                                                               
   Jobs         0 │                                                              │                                                                               
                  │                                                              │                                                                               
+  Bench          │                                                              │                                                                               
+  Recast       0 │                                                              │                              No request selected                              
+  Ritual       0 │                                                              │                             Select one in Traffic                             
+  Scanner      0 │                                                              │                         Ctrl+R Recast · Alt+I Ritual                          
                  │                                                              │                                                                               
-  Bench          │                                                              │                              No request selected                              
-  Recast       0 │                                                              │                             Select one in Traffic                             
-  Ritual       0 │                                                              │                         Ctrl+R Recast · Alt+I Ritual                          
-  Scanner      0 │                                                              │                                                                               
                  │                                                              │                                                                               
                  │                                                              │                                                                               
                  │                                                              │                                                                               
@@ -38,12 +38,12 @@ expression: app.screen()
                  │                                                              │          ┃ Tier 3 (autonomous run): palette › Tier 3 run panel.             ┃ 
                  │                                                              │          ┃                                                                  ┃ 
                  │                                                              │          ┃                                                                  ┃ 
+                 │                                                              │          ┃                                                                  ┃ 
+                 │                                                              │          ┃                                                                  ┃ 
+                 │                                                              │          ┃                                                                  ┃ 
+                 │                                                              │          ┃                                                                  ┃ 
+                 │                                                              │          ┃                                                                  ┃ 
+                 │                                                              │          ┃ > Apprentice is off · ^P › Start the Apprentice                  ┃ 
   Apprentice   0 │                                                              │          ┃                                                                  ┃ 
-  ○ off          │                                                              │          ┃                                                                  ┃ 
-                 │                                                              │          ┃                                                                  ┃ 
-                 │                                                              │          ┃                                                                  ┃ 
-  Proxy          │                                                              │          ┃                                                                  ┃ 
-  ○ 127.0.0.1    │                                                              │          ┃ > Apprentice is off · ^P › Start the Apprentice                  ┃ 
-    :8080        │                                                              │          ┃                                                                  ┃ 
-  Intercept off  │                                                              │          ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+  ○ off          │                                                              │          ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
  Apprentice │ Intercept off                                                                Enter start · z open · Esc hide · ^G go to · ^P palette · M-; menu

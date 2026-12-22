@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/extensions/tests_pc6.rs
-assertion_line: 364
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
+ intercept off │ held 0   0.0 Mb/s               findings 0 
  E┏ Enable b.asks? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  
 ─ ┃  Acme OAST 0.3.0 · api 1.6                           █──
   ┃  Oracle provider for Acme's interaction server       █ █

@@ -2,13 +2,13 @@
 source: crates/hexe-tui/src/tools/target/surface/tests/offthread.rs
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
+ intercept off │ held 0   0.0 Mb/s               findings 0 
  Map ▾ surface  scope 3  creds   in scope hide:404  3 hosts 
-   ● in scope · ○ partly                  Req Status Sev.   
-       ▶ /static  2 files                   2 ▄▄▄▄▄▄       ▀
-       8080 http  Jetty 11 · not browsed                   ▀
+ all  • visited 26  ◌ found 2         ● in scope · ○ partly 
+       ▶ /static  2 files                  2 2xx           ▀
+       http 8080  Jetty 11 · not browsed                   ▀
  ● ▼ fs01.corp.acme.test  192.0.2.20                       ▀
-▸      445 smb  Windows Server 2016                  HIGH  ▀
+▸      smb 445  Windows Server 2016                  HIGH  ▀
 ─ 445 smb on fs01.corp.acme.test ────── service · in scope ─
                                                             
                                                             

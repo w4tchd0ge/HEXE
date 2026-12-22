@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/recast/tests.rs
-assertion_line: 1281
 expression: "draw(&s, w, h)"
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
  Recast ▾                                                                                                               
                                                                                                                         
                                                                                                                         

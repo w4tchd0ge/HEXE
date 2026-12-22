@@ -692,11 +692,11 @@ async fn replay_checks_and_pins_the_resolved_address() {
 /// the replay after five failures in a row, not after 500 timeouts.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn replay_gives_up_after_five_failures_in_a_row() {
-    // A port nothing listens on: bind, note it, close it.
-    let port = {
-        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        l.local_addr().unwrap().port()
-    };
+    // A port nothing listens on, and held for the whole test: bound but not
+    // listening, so connecting is refused and no other test can get it.
+    let held = tokio::net::TcpSocket::new_v4().unwrap();
+    held.bind("127.0.0.1:0".parse().unwrap()).unwrap();
+    let port = held.local_addr().unwrap().port();
     let client = Client::new(ClientConfig::default()).unwrap();
     let urls: Vec<_> = (0..20)
         .map(|i| hit(format!("http://127.0.0.1:{port}/{i}")))

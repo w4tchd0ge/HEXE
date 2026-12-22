@@ -3,6 +3,7 @@
 //! tests run the whole server on loopback).
 
 use std::net::SocketAddr;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
@@ -28,6 +29,11 @@ const MAX_TCP_QUERIES: usize = 64;
 const MAX_DNS_RECORD: usize = 4096;
 /// Concurrent UDP queries being answered.
 const MAX_UDP_INFLIGHT: usize = 256;
+/// How long past `session_timeout_secs` a TCP handler may run to finish
+/// (write its last reply, record the session).
+pub const SESSION_GRACE: Duration = Duration::from_secs(5);
+/// Pause after a failed `accept` (descriptor exhaustion).
+const ACCEPT_BACKOFF: Duration = Duration::from_millis(50);
 
 /// State every connection handler reads.
 pub struct Shared {
@@ -39,6 +45,10 @@ pub struct Shared {
     pub hit_limit: RateLimiter,
     /// API calls per source address.
     pub api_limit: RateLimiter,
+    /// Full DNS answers over UDP per source address.
+    pub dns_limit: RateLimiter,
+    /// Queries over the DNS limit so far (every other one gets a slip).
+    dns_over: AtomicU64,
     /// The TLS acceptor, when a certificate is configured.
     pub tls: Option<TlsAcceptor>,
 }
@@ -153,6 +163,8 @@ pub async fn start_with_tls(
     let shared = Arc::new(Shared {
         hit_limit: RateLimiter::new(l.hits_per_sec_per_ip, l.hit_burst_per_ip),
         api_limit: RateLimiter::new(l.api_per_sec_per_ip, l.api_burst_per_ip),
+        dns_limit: RateLimiter::new(l.dns_per_sec_per_ip, l.dns_burst_per_ip),
+        dns_over: AtomicU64::new(0),
         store,
         tls: acceptor,
         config,
@@ -210,6 +222,11 @@ pub async fn start_with_tls(
             .map_err(bind_err("smtps", addr))?;
         bound.smtps = l.local_addr().ok();
         tasks.spawn(accept_loop(shared.clone(), l, Service::Smtps));
+    }
+    if shared.config.api_token.is_none() && bound.https.is_some() {
+        tracing::warn!(
+            "no api_token_file: anyone who reaches the API can register and use this server"
+        );
     }
     tasks.spawn(sweeper(shared.clone()));
     tracing::info!(domain = %shared.config.domain, ?bound, "hexe-oracle listening");
@@ -276,15 +293,20 @@ async fn answer_dns(
     let (reply, outcome, query) = dns::respond(packet, &shared.config.zone, &acme, max_len)?;
     if let Some(q) = query {
         let name = q.name();
-        tracing::info!(
-            %remote,
-            proto,
-            qtype = q.qtype,
-            qtype_name = qtype_name(q.qtype),
-            name = %name,
-            ?outcome,
-            "dns query"
-        );
+        if outcome == dns::Outcome::Answered {
+            tracing::info!(
+                %remote,
+                proto,
+                qtype = q.qtype,
+                qtype_name = qtype_name(q.qtype),
+                name = %name,
+                "dns query"
+            );
+        } else {
+            // Internet background noise (open-resolver scans): not worth a
+            // line each at the default level.
+            tracing::debug!(%remote, proto, qtype = q.qtype, name = %name, ?outcome, "dns query");
+        }
         if outcome == dns::Outcome::Answered {
             let lower = q.name_lower();
             let cands = correlate::candidates(lower.as_bytes(), 8);
@@ -340,11 +362,27 @@ async fn dns_udp(shared: Arc<Shared>, socket: UdpSocket) {
                 continue;
             }
         };
+        let packet = buf.get(..n).unwrap_or_default();
+        if !shared.dns_limit.allow(remote.ip()) {
+            // Response rate limiting: a flood (or a spoofed victim) gets a
+            // truncated empty answer for every other query and nothing for
+            // the rest; a real resolver retries over TCP.
+            if shared
+                .dns_over
+                .fetch_add(1, Ordering::Relaxed)
+                .is_multiple_of(2)
+            {
+                if let Some(reply) = dns::slip(packet) {
+                    let _ = socket.try_send_to(&reply, remote);
+                }
+            }
+            continue;
+        }
         let Ok(permit) = inflight.clone().try_acquire_owned() else {
             // Overloaded: drop (the resolver retries).
             continue;
         };
-        let packet = buf.get(..n).unwrap_or_default().to_vec();
+        let packet = packet.to_vec();
         let shared = shared.clone();
         let socket = socket.clone();
         tokio::spawn(async move {
@@ -359,8 +397,15 @@ async fn dns_udp(shared: Arc<Shared>, socket: UdpSocket) {
 async fn dns_tcp(shared: Arc<Shared>, listener: TcpListener) {
     let conns = conn_limiter(&shared);
     loop {
-        let Ok((stream, remote)) = listener.accept().await else {
-            continue;
+        let (stream, remote) = match listener.accept().await {
+            Ok(x) => x,
+            Err(e) => {
+                // Out of descriptors and the like: back off instead of
+                // spinning on the error.
+                tracing::debug!(error = %e, "dns/tcp accept failed");
+                tokio::time::sleep(ACCEPT_BACKOFF).await;
+                continue;
+            }
         };
         let Some(slot) = conns.acquire(remote.ip()) else {
             continue;
@@ -422,7 +467,7 @@ async fn accept_loop(shared: Arc<Shared>, listener: TcpListener, service: Servic
             Ok(x) => x,
             Err(e) => {
                 tracing::debug!(error = %e, ?service, "accept failed");
-                tokio::time::sleep(Duration::from_millis(50)).await;
+                tokio::time::sleep(ACCEPT_BACKOFF).await;
                 continue;
             }
         };
@@ -433,7 +478,11 @@ async fn accept_loop(shared: Arc<Shared>, listener: TcpListener, service: Servic
         let shared = shared.clone();
         tokio::spawn(async move {
             let _slot = slot;
-            let total = Duration::from_secs(shared.config.limits.session_timeout_secs.max(1));
+            // The SMTP session ends itself at `session_timeout_secs` and
+            // then records what it saw; this outer bound only catches a
+            // handler that hangs past that, so it must not fire first.
+            let total = Duration::from_secs(shared.config.limits.session_timeout_secs.max(1))
+                + SESSION_GRACE;
             let _ = tokio::time::timeout(total, connection(&shared, stream, remote, service)).await;
         });
     }

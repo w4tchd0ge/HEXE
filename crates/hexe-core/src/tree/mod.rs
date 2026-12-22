@@ -22,7 +22,7 @@ use serde::{Deserialize, Serialize};
 
 pub use action::{ActionKind, ActionName, AgentExposure, ContextName, NodeAction};
 pub use key::{decode_path, encode_path, KeyError, NodeId, NodeKey, MAX_PLUGIN_KEY};
-pub use role::Role;
+pub use role::{BarEdge, Role, SlotPos};
 pub use state::NodeState;
 pub use text::{Origin, TreeText, MAX_TEXT_BYTES};
 
@@ -42,6 +42,28 @@ pub struct Count {
     pub total: u64,
     /// Index of the first row present as a child.
     pub first_shown: u64,
+}
+
+/// The direction a table is sorted in: one type shared by every table and
+/// store (docs/design/roles/tables.md §2.1; `history::SortDir` and
+/// `findings::SortDir` re-export it).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum SortDir {
+    /// Smallest first.
+    #[default]
+    Asc,
+    /// Largest first.
+    Desc,
+}
+
+impl SortDir {
+    /// The opposite direction.
+    pub fn flip(self) -> Self {
+        match self {
+            Self::Asc => Self::Desc,
+            Self::Desc => Self::Asc,
+        }
+    }
 }
 
 /// One node as a builder or a plugin describes it, with its children.
@@ -71,6 +93,12 @@ pub struct NodeSpec {
     /// For a virtualised list: its total and first shown row.
     #[serde(default)]
     pub count: Option<Count>,
+    /// The graph entity the node stands for (ST6, §6): a row of a plugin's
+    /// `Rows` pane, any node a builder links. The dispatcher's finishing
+    /// pass gives every node with one HEXE's pivot. Serialised as its ref
+    /// text.
+    #[serde(default, with = "role::entity_text_opt")]
+    pub entity: Option<crate::graph::view::EntityRef>,
     /// Its children, in order.
     #[serde(default)]
     pub children: Vec<NodeSpec>,
@@ -89,8 +117,15 @@ impl NodeSpec {
             actions: Vec::new(),
             context: None,
             count: None,
+            entity: None,
             children: Vec::new(),
         }
+    }
+
+    /// Sets the entity the node stands for.
+    pub fn entity(mut self, entity: crate::graph::view::EntityRef) -> Self {
+        self.entity = Some(entity);
+        self
     }
 
     /// Adds a child.
@@ -102,6 +137,13 @@ impl NodeSpec {
     /// Sets the value.
     pub fn value(mut self, value: TreeText) -> Self {
         self.value = Some(value);
+        self
+    }
+
+    /// Sets the description (an untrusted text goes here or in the
+    /// value, never in the label, §12).
+    pub fn description(mut self, description: TreeText) -> Self {
+        self.description = Some(description);
         self
     }
 
@@ -278,7 +320,8 @@ mod tests {
                 .count(Count {
                     total: 10,
                     first_shown: 2,
-                }),
+                })
+                .entity("host:a.example".parse().unwrap_or_else(|_| unreachable!())),
         );
         let json = serde_json::to_string(&spec).unwrap_or_default();
         assert_eq!(serde_json::from_str::<NodeSpec>(&json).ok(), Some(spec));

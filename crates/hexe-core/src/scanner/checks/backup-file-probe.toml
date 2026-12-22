@@ -1,0 +1,71 @@
+# backup-file-probe — an old or backup copy of a known file is served (SR2,
+# roadmap §3 WSTG-CONF-04, CWE-530/CWE-538). From a GET row whose path names
+# a file (`/app/index.php`), a few backup-name shapes are appended to the
+# path (`/app/index.php.bak`, `/app/index.php~`, …).
+#
+# False positives are the risk on real hosts, so a probe is never judged
+# against the page it came from. `control = "sibling"` first asks for one
+# random name per payload shape (`/app/index.php.cbl`, …), and every probe is
+# judged against those: it must answer 2xx where they did not, or with a
+# body unlike theirs, and must not be an error page. A catch-all that
+# answers every name with the home page, a 200 "no such page" that echoes
+# the path, a redirect to a login page, or a router that drops an unknown
+# suffix answers the random names the same way and stays quiet.
+#
+# Safe: GET only, no body, nothing changes. The name shapes are templates,
+# not a list; a longer list of your own goes in a copy with
+# `payloads = "@file"`.
+[check]
+id = "backup-file-probe"
+name = "Unreferenced backup file served"
+kind = "single"
+severity = "medium"
+tags = ["surface", "backup-file", "information-disclosure"]
+class = "active"
+contexts = ["path.suffix"]
+payloads = [".bak", ".old", ".orig", ".save", "~"]
+description = "A backup or old copy of a file the site serves (its name with a backup suffix) answers with content that a random name of the same shape does not get: the copy is downloadable, and may disclose source code, credentials or code paths the live file no longer has."
+verify = "Open the probe's response: confirm it is a copy of the file (source, configuration or an older version), not a page the server builds for any name."
+remediation = "Remove backup, old and editor copies from the web root, and deny backup suffixes at the server so a copy left behind is never served."
+references = ["CWE-530", "CWE-538", "WSTG-CONF-04"]
+
+[check.when]
+method = ["GET"]
+status = [200]
+# The last path segment names a file (a stem and an extension).
+path = '/[^/?#]*[^/.?#]\.[A-Za-z0-9]{1,8}\z'
+
+[check.detect]
+mode = "all"
+  # The copy is served.
+  [[check.detect.of]]
+  type = "signature"
+  body_only = false
+  max_confidence = 0.8
+  patterns = ["^HTTP/[0-9.]+ 2[0-9][0-9]"]
+  # Unlike what a random name of the same shape gets.
+  [[check.detect.of]]
+  type = "diff"
+  dimensions = ["status", "body_similarity"]
+  # And not an error page under a 200.
+  [[check.detect.of]]
+  type = "signature"
+  negate = true
+  case_insensitive = true
+  patterns = ['<title>[^<]{0,80}\b(?:not found|404|error|no such|unavailable)\b']
+
+# Server-side source in the copy: the code itself is disclosed.
+[[check.raise]]
+severity = "high"
+confidence = 0.95
+  [check.raise.if]
+  type = "signature"
+  patterns = ['<\?php\b', '<%[@=]?\s', '\A#!/', '(?m)^\s*(?:import|package|using|require)\s+[A-Za-z_][\w.:\\/]*;?\s*$']
+
+[check.run]
+calibrate = true
+control = "sibling"
+# One random name per payload shape, so a catch-all that echoes the name
+# shows its own variation across lengths and spellings.
+control_samples = 5
+max_requests = 11

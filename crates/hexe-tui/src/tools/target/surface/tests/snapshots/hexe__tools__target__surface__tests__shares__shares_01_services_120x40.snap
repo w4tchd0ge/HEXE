@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests/shares.rs
+expression: app.screen()
+---
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+ ← Places     Map hosts │ /   in scope hide:404 hide:static  3 │ Finance$        share · fs01.corp.acme.test · in scope 
+                        │ all  • visited 0  ◌ found 0          │  Browse Enter                                          
+ 3 hosts · 2 in scope   │   ▼ smb 445  Windows Serve…     HIGH │                                                        
+                        │       ADMIN$  no access              │ Access      READ  as corp\svc_backup                   
+ [x] http(s)          4 │▸    • Finance$  read                 │ Type        DISK                                       
+ [x] smb              1 │       IPC$  not a disk share · IPC   │ Remark      “Finance department”                       
+ [x] ssh              1 │     • IT  read · write               │ Listing     in the store · opening it sends nothing    
+ [x] rdp/vnc          1 │     ◌ Scans  read                    │ Not opened  2 folders                                  
+ [x] other            1 │     rdp 3389                         │ Interesting 3 names                                    
+                        │     winrm 5985                       │ Changed     4 entries                                  
+ ● shop.acme.test    23 │                                      │                                                        
+▸● fs01.corp.acme.test  │                                      │ UNC         \\fs01.corp.acme.test\Finance$             
+ × cdn.acme.test     12 │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+  Scope rules       3 › │                                      │                                                        
+  Credentials         › │                                      │                                                        
+                        │                                      │                                                        
+  Apprentice          0 │                                      │                                                        
+  ○ off                 │                                      │                                                        
+ Map › Finance$ │ Intercept off         Enter open · a include · e exclude · r run · ^G go to · ^P palette · Space menu

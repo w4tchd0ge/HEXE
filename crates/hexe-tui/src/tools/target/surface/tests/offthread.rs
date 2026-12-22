@@ -261,7 +261,7 @@ fn slash_look_alikes_in_a_segment_are_escaped() {
     );
 }
 
-fn many_hosts(n: i64) -> Target {
+pub(super) fn many_hosts(n: i64) -> Target {
     let view = ScopeView::default();
     let mut map = SiteMap::new();
     for i in 0..n {

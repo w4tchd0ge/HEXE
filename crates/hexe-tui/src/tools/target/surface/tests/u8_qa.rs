@@ -66,7 +66,7 @@ fn an_ffuf_import_shows_its_unseen_rows_at_once() {
     );
     let hidden = row(&t, "/hidden");
     assert!(hidden.unseen);
-    assert_eq!(hidden.detail, "unseen · ffuf import 403");
+    assert_eq!(hidden.detail, "found by ffuf import 403");
     assert_eq!(
         api.calls()[before..]
             .iter()
@@ -218,7 +218,8 @@ fn details_keep_the_status_and_the_filtered_note() {
         ],
     );
     t.surface_refresh();
-    let a = lens_app(t, 120, 40);
+    // One column (under 100 cells): every host's rows, at full width.
+    let a = lens_app(t, 90, 40);
     let screen = a.screen();
     let line = |s: &str| {
         screen
@@ -228,10 +229,10 @@ fn details_keep_the_status_and_the_filtered_note() {
             .to_owned()
     };
     assert!(
-        line("/backup").contains("unseen · ffuf import 200"),
+        line("/backup").contains("found by ffuf import 200"),
         "{screen}"
     );
-    let filtered = line("8443 https");
+    let filtered = line("https 8443");
     assert!(filtered.contains("· filtered"), "{filtered}");
 }
 

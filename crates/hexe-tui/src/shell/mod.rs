@@ -23,6 +23,7 @@
 //! cell: the rectangles a tool's pane maths reads without a drawn frame
 //! (its `pane_rects`, the resize steps) have always been these.
 
+pub mod bars;
 pub mod bench;
 pub mod context_line;
 pub mod dim;
@@ -182,6 +183,8 @@ pub fn draw_separators(buf: &mut Buffer, cols: &[Rect], theme: &Theme) {
     }
 }
 
+#[cfg(test)]
+mod bars_tests;
 #[cfg(test)]
 mod bench_tests;
 #[cfg(test)]

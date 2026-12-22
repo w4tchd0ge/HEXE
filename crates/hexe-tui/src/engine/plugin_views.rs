@@ -386,7 +386,9 @@ impl State {
             self.enqueue(job);
             return true;
         };
-        let select = matches!(event, ViewEvent::Select { .. });
+        // A selection (by index or, in a `Rows` pane, by key) may be
+        // replaced by a newer one; nothing else may.
+        let select = !event.must_arrive();
         let at = self.workers.iter().position(|w| w.plugin == job.plugin);
         let worker = at.and_then(|at| self.workers.get_mut(at));
         let mut waiting = 0;
@@ -398,7 +400,7 @@ impl State {
                     .rev()
                     .find(|q| q.view == job.view && q.is_event());
                 if let Some(q) = last {
-                    if matches!(q.ask, Ask::Event(ViewEvent::Select { .. })) {
+                    if matches!(&q.ask, Ask::Event(e) if !e.must_arrive()) {
                         *q = job;
                         return true;
                     }

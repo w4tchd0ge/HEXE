@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/ritual/qc3_tests.rs
-assertion_line: 460
 expression: out
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0      14:00 
+ intercept off │ held 0    0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁     findings 0 │ 14:00 
  Ritual ▾ 1 Quick Cast: Byte range …  +                             256 results 
  Positions  Payloads  Options  Results 256         256/256 finished  ▶ Start F4 
 ━ ▸ Results · 5 of 256 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -16,14 +15,14 @@ expression: out
  ▌  68 %43              200         338     30     5 ≠   r    3ms               
  ▌  69 %44              200         310     26     4 =      450ms               
                                                                                 
-─ Request ──────────────────────────────│─ Response · Δ ≠ differs 100% · 26 W… ─
+─ Request ──────────── brief  raw  hex ─│─ Response · Δ ≠ differs 100% · 26 W… ─
   1 GET /?q=%41 HTTP/1.1                │  1 HTTP/1.1 500 Internal Server Error█
   2 Host: shop.test                     │  2 Content-Type: text/html           █
   3                                     │  3 Content-Length: 226               █
-  4                                     │  4 Connection: close                 █
+  4                                     │  4 Connection: close                 │
                                         │  5                                   │
                                         │  6 <html><head><title>Shop</title></h│
                                         │    ead><body><h1>Welcome to the shop<│
                                         │    /h1>                              │
-                                        │  7 <p>Browse our catalogue of fine go│
+ 41 B │ / find                          │ 329 B · # ms │ / find                 
  Ritual │ Intercept off     o outlier · b vs baseline · ^P palette · Space menu

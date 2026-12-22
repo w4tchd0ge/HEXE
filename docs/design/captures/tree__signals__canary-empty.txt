@@ -1,0 +1,15 @@
+Lens(signals) "Signals" = "canary" ctx=canary #signals
+  Region "Canaries" ctx=canary_list #canaries
+    List "Canary list" [focusable, focused] ctx=list count=0@0 #list
+  Region "Forms" [focusable] ctx=canary_forms #forms
+  Region "Hits" = "Hits (0) · src all" ctx=canary_hits #hits
+    Table "Hit list" [focusable] ctx=list count=0@0 #table
+      Row "Columns" #header
+        ColumnHeader "#" = "descending" [selected] {canary.sort.id "Sort hits by #" primary agent=read} #id
+        ColumnHeader "Source" {canary.sort.source "Sort hits by source" primary agent=read} #source
+        ColumnHeader "Side" {canary.sort.side "Sort hits by side" primary agent=read} #side
+        ColumnHeader "Form" {canary.sort.form "Sort hits by form" primary agent=read} #form
+        ColumnHeader "Request" {canary.sort.request "Sort hits by request" primary agent=read} #request
+        ColumnHeader "Time" {canary.sort.time "Sort hits by time" primary agent=read} #time
+  Region "Hit detail" #detail
+    Document "Hit detail" = "Hit detail · response" [focusable, read-only] ctx=editor #viewer

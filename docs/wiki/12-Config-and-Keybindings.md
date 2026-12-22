@@ -166,7 +166,8 @@ The most-used actions (shipped defaults in
 | Next / previous pane | `Tab` / `Shift+Tab` |
 | Context menu | `Shift+F10`, `Menu`, `Alt+M` |
 | Toggle intercept | `Ctrl+T` |
-| Forward / drop (in Intercept) | `Ctrl+F` / `Ctrl+D` |
+| Forward / drop (in Intercept) | `Ctrl+Space` / `Ctrl+D` |
+| Find (a message's bottom bar, a list's filter) | `Ctrl+F` |
 | Send to Recast / Go to Recast | `Ctrl+R` / `Ctrl+Shift+R` (`Alt+Shift+R`) |
 | Send to Ritual | `Ctrl+I` (kitty), `Alt+I` |
 | Send to Transmuter | `Ctrl+Shift+T` (`Alt+Shift+D`) |

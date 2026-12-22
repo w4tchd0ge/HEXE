@@ -1,22 +1,21 @@
 ---
 source: crates/hexe-tui/src/tools/settings/tests/plugin.rs
-assertion_line: 258
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
  Settings ▾ / filter…                                                           
 ─ Sections ─────────│━ ▸ Proxy · [proxy] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-   Render           │ ▸ Listen address        127.0.0.1:8080            ip:port 
-   Oracle           │   Intercept on start    [ ] off                           
-   Apprentice       │   Verify upstream TLS ! [ ] off                      asks 
-   Scanner          │   History hides         image, media, cs…                 
-   Jobs            █│                                                           
+   Render           │ ▸ Listen address             127.0.0.1:8080       ip:port 
+   Oracle           │   Intercept on start         [ ] off                      
+   Apprentice       │   Verify upstream TLS      ! [ ] off                 asks 
+   Scanner          │   Update length on forward   [x] on                       
+   Jobs            █│   History hides              image, medi…                 
    Findings        █│                                                           
-   Target          █│                                                           
-   Wordlists       █│                                                           
-   Startup         █│                                                           
-     Tutorial      █│                                                           
-   Logging         █│                                                           
+   Target          █│   Match and replace ───────────────────────────────────── 
+   Wordlists       █│   Rules rewrite requests the proxy forwards, before scope…
+   Startup         █│   [ Add rule ]                                            
+     Tutorial      █│   [ Pause all ]                                           
+   Logging         █│   0 rules · 0 on · 0 rewritten                            
    Keymap          █│                                                           
  ── read-only ──   █│                                                           
    Editors         █│                                                           

@@ -2,10 +2,10 @@
 source: crates/hexe-tui/src/tools/recast/tests.rs
 expression: stacked
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0           
- Recast ▾ 1 POST /api/login  to https://shop.test:443           attempts 1 200 
- [ Cast ]  [ POST ▾ ]                 [ Group… ]  [ Cast Settings ]  [ + New ] 
-━ ▸ Request · 144 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁        findings 0 
+ Recast ▾ 1 POST /api/login  shop.test                                         
+   ▶ Cast ^Space    ‹   1 200   ›  POST ▾  redirects off  → Ritual    Tab list 
+━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━
   1 POST /api/login HTTP/1.1                                                   
   2 Host: shop.test                                                            
   3 Content-Type: application/json                                             
@@ -14,8 +14,8 @@ expression: stacked
   6                                                                            
   7 {"user":"alice","pass":"x"}                                                
                                                                                
-                                                                               
-─ Response · 97 B · 87 ms ────────────────────────────── raw  decoded  render ─
+ 144 B │ / find                                                                
+─ Response ───────────────────────────────────────────── raw  decoded  render ─
   1 HTTP/1.1 200 OK                                                            
   2 Content-Type: application/json                                             
   3 Content-Length: 27                                                         
@@ -24,5 +24,5 @@ expression: stacked
                                                                                
                                                                                
                                                                                
-                                                                               
+ 97 B · 87 ms │ / find                                                         
  Recast │ Intercept off  1:1  ^Space cast · ^G go to · ^P palette · M-; menu

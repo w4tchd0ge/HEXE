@@ -13,7 +13,7 @@ use super::model::Row;
 use super::Settings;
 use crate::action::{Action, SettingsCmd};
 use crate::config::KEYMAP_FILE;
-use crate::hit::{HitMap, HitTarget};
+use crate::hit::HitTarget;
 use crate::keymap::label::Labeler;
 use crate::keymap::{Context, KeyChord};
 use crate::theme::Theme;
@@ -136,7 +136,7 @@ pub fn row_spans(
     label_w: u16,
     wide: bool,
     r: Rect,
-    hits: &mut HitMap,
+    hits: &mut super::tree::Hits<'_>,
     theme: &Theme,
     labels: &Labeler,
     spans: &mut Vec<Span<'static>>,
@@ -158,7 +158,7 @@ pub fn row_spans(
                 };
                 if let Some(forward) = step {
                     if x < r.x + r.width {
-                        hits.push(
+                        hits.control(
                             Rect::new(x, r.y, w.min(r.x + r.width - x), 1),
                             HitTarget::Button(Box::new(Action::Settings(
                                 SettingsCmd::KeyContextStep(forward),
@@ -226,7 +226,7 @@ fn binding_spans(
     label_w: u16,
     wide: bool,
     r: Rect,
-    hits: &mut HitMap,
+    hits: &mut super::tree::Hits<'_>,
     theme: &Theme,
     labels: &Labeler,
     spans: &mut Vec<Span<'static>>,
@@ -361,7 +361,7 @@ fn binding_spans(
             break;
         }
         if let Some(h) = it.2 {
-            hits.push(Rect::new(x, r.y, w, 1), h);
+            hits.control(Rect::new(x, r.y, w, 1), h);
         }
         x = x.saturating_add(w);
         spans.push(Span::styled(it.0, it.1));
@@ -393,7 +393,7 @@ pub fn draw_footer(
     f: Rect,
     deck: bool,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut super::tree::Hits<'_>,
     theme: &Theme,
     labels: &Labeler,
 ) {
@@ -462,7 +462,7 @@ pub fn draw_footer(
         spans.push(Span::styled(sep, theme.muted()));
         let x = f.x + 1 + width(&text) + width(sep);
         spans.push(Span::styled(b.clone(), Style::default().fg(theme.accent)));
-        hits.push(
+        hits.control(
             Rect::new(
                 x,
                 f.y + 2,
@@ -567,7 +567,7 @@ pub fn draw_capture(
     t: &Settings,
     f: Rect,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut super::tree::Hits<'_>,
     theme: &Theme,
     labels: &Labeler,
 ) {
@@ -706,7 +706,7 @@ pub fn draw_capture(
         if x.saturating_add(w) > f.x + f.width {
             break;
         }
-        hits.push(Rect::new(x, by, w, 1), HitTarget::Button(Box::new(action)));
+        hits.control(Rect::new(x, by, w, 1), HitTarget::Button(Box::new(action)));
         x = x.saturating_add(w);
         spans.push(Span::styled(label, st));
     }

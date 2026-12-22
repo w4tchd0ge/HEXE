@@ -5,6 +5,9 @@
 
 export const VERSION = 1;
 export const MAX_ID = 2 ** 53 - 1;
+/** Largest frame HEXE takes, in bytes (crates/hexe-core/src/bridge/protocol.rs MAX_FRAME);
+ * a larger one would close the connection, so it is never sent. */
+export const MAX_FRAME = 1 << 20;
 export const CLIENT_LABEL = "hexe-bridge-v1 client";
 export const SERVER_LABEL = "hexe-bridge-v1 server";
 export const KEY_LEN = 32;
@@ -12,7 +15,7 @@ export const KEY_LEN = 32;
 /** Every request type, in protocol-table order (bridge/protocol.rs RequestType::ALL). */
 export const REQUEST_TYPES = Object.freeze([
   "hello", "ping", "status", "scope.check", "scope.add_host", "intercept.set", "hexe.go",
-  "history.find", "traffic.show", "recast.open", "ritual.open", "capture.state",
+  "history.find", "traffic.show", "recast.open", "ritual.open", "capture.state", "credential.offer",
   "canary.watchlist", "canary.sighting",
 ]);
 

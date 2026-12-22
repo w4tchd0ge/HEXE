@@ -54,6 +54,11 @@ pub struct ProxyExchange {
     /// The request as forwarded (after hooks). Origin-form for plain HTTP
     /// proxying; synthesised text for HTTP/2.
     pub request: HttpMessage,
+    /// The request as the client sent it, when a match-and-replace rule
+    /// changed it (MR); `None` otherwise.
+    pub request_original: Option<HttpMessage>,
+    /// The ids of the rules that changed it, in order (empty when none).
+    pub rewritten_by: Vec<String>,
     /// The response as returned to the client (after hooks), if any.
     pub response: Option<HttpMessage>,
     /// How the exchange ended.
@@ -71,6 +76,14 @@ pub struct ProxyExchange {
     /// rows ([`ProxyConfig::tag_listener_port`](super::ProxyConfig), the
     /// managed browser's, Q10); `None` on the main listener.
     pub listener_port: Option<u16>,
+}
+
+impl ProxyExchange {
+    /// The request as the client sent it: the original when a rule
+    /// rewrote it (MR), else the request.
+    pub fn received(&self) -> &HttpMessage {
+        self.request_original.as_ref().unwrap_or(&self.request)
+    }
 }
 
 /// Classification of a proxy failure.

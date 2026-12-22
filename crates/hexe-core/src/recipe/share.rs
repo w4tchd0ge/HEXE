@@ -68,6 +68,8 @@ pub fn encode_recipe(recipe: &Recipe) -> String {
 /// [`encode_recipe`] against the operations `ops` holds; `Secrets::Include`
 /// keeps the secrets (the operator's explicit choice).
 pub fn encode_recipe_with(recipe: &Recipe, ops: &dyn OpLookup, secrets: Secrets) -> String {
+    // A process step travels switched off (PT-L3.3).
+    let recipe = recipe.with_process_steps_off();
     match secrets {
         Secrets::Strip => encode(&recipe.without_secrets(ops).to_toml()),
         Secrets::Include => encode(&recipe.to_toml()),
@@ -108,7 +110,11 @@ pub fn decode_recipe(share: &str) -> Result<Recipe, DecodeError> {
 /// [`decode_recipe`] against the operations `ops` holds.
 pub fn decode_recipe_with(share: &str, ops: &dyn OpLookup) -> Result<Recipe, DecodeError> {
     let bytes = decode(share).map_err(DecodeError::Share)?;
-    Recipe::from_toml_with(&bytes, ops).map_err(DecodeError::Recipe)
+    // A process step arrives off and unapproved, however it was written
+    // (PT-L3.3).
+    Recipe::from_toml_with(&bytes, ops)
+        .map(|r| r.with_process_steps_off())
+        .map_err(DecodeError::Recipe)
 }
 
 /// Either the share framing or the recipe content was rejected.

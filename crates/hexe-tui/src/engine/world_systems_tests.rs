@@ -461,6 +461,7 @@ async fn a_rule_change_is_marked_in_chunks_and_readers_are_let_in_between() {
         assets: None,
         findings: None,
         creds: Vec::new(),
+        browser: Vec::new(),
     };
     task.work(&sources).await;
     assert!(!task.has_work());
@@ -595,6 +596,7 @@ fn history_only(history: &HistoryStore) -> Sources {
         assets: None,
         findings: None,
         creds: Vec::new(),
+        browser: Vec::new(),
     }
 }
 

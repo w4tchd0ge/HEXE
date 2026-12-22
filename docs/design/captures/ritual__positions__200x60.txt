@@ -1,4 +1,4 @@
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+ intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
  ◆               │ Ritual ▾ 1 POST /api/v1/cart  +
                  │ Positions  Payloads  Options  Results                                                                                                                         0 requests  ▶ Start F4
   Traffic      – │ Target http://127.0.0.1:9000                                                                                                                                                 ^L edit
@@ -8,11 +8,17 @@
   Signals      0 │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0                                                │  [Add point] [Clear points] [Auto points]
   Jobs         0 │  4 Accept: */*                                                                                              │  1 sku JSON · encode ‹ JSON string ›
                  │  5 Cookie: sid=c0ffee1234                                                                                   │  2 coupon JSON · encode ‹ JSON string ›
-                 │  6 Content-Type: application/json                                                                           │
-  Bench          │  7 Content-Length: 45                                                                                       │
-  Recast       0 │  8                                                                                                          │
-▸ Ritual       1 │  9 {"sku":"A-1001","qty":3,"coupon":"WELCOME10"}                                                            │
-  Scanner      0 │                                                                                                             │
+  Bench          │  6 Content-Type: application/json                                                                           │
+  Recast       0 │  7 Content-Length: 45                                                                                       │
+▸ Ritual       1 │  8                                                                                                          │
+  Scanner      0 │  9 {"sku":"A-1001","qty":3,"coupon":"WELCOME10"}                                                            │
+                 │                                                                                                             │
+                 │                                                                                                             │
+                 │                                                                                                             │
+                 │                                                                                                             │
+                 │                                                                                                             │
+                 │                                                                                                             │
+                 │                                                                                                             │
                  │                                                                                                             │
                  │                                                                                                             │
                  │                                                                                                             │
@@ -50,11 +56,5 @@
                  │                                                                                                             │
                  │                                                                                                             │
   Apprentice   0 │                                                                                                             │
-  ○ off          │                                                                                                             │
-                 │                                                                                                             │
-                 │                                                                                                             │
-  Proxy          │                                                                                                             │
-  ○ 127.0.0.1    │                                                                                                             │
-    :8080        │                                                                                                             │
-  Intercept off  │                                                                                                             │
- Ritual › Template │ Intercept off  Ln 9, Col 15 · 214/245 B   JSON · ascii · CRLF        M-A add point · F4 start · M-Right view · ^N new tab · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu
+  ○ off          │ 245 B │ / find                                                                                              │
+ Ritual › Template │ Intercept off  Ln 9, Col 15 · offset 214   JSON · ascii · CRLF       M-A add point · F4 start · M-Right view · ^N new tab · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu

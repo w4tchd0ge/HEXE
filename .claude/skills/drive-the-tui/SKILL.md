@@ -60,8 +60,11 @@ not a retry.
 
 Only loopback targets: `scripts/qa/b7_origin.py PORT` (`/echo`, `/slow`,
 `/huge`, `/resp`), `python3 -m http.server`, or the tutorial's demo shop. Send
-through the proxy with `curl -x http://127.0.0.1:<port> …` (`--cacert` with the
-exported CA for HTTPS). Never point HEXE at an external host.
+through the proxy with `curl --noproxy '' -x http://127.0.0.1:<port> …`
+(`--cacert` with the exported CA for HTTPS). The `--noproxy ''` matters: the dev
+shell exports `no_proxy=127.0.0.1,localhost,::1`, so without it curl goes
+straight to a loopback target and Traffic stays empty. Never point HEXE at an
+external host.
 
 ## What to check
 

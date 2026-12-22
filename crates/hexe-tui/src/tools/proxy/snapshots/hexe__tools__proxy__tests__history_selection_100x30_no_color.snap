@@ -1,13 +1,12 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/tests.rs
-assertion_line: 1717
 expression: none
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
-    · 1-68 default
+ intercept off │ held 0            0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                         findings 0
+    · 1-99 default u
  Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx scope  20 flows │ #2 · proxy · 11-14 22:13 UTC
     · 0-1 r | 1-9 default br | 9-10 default | 11-16 default bu | 17-18 default | 21-22 default b | 24-45 default | 47-49 default b | 50-57 default | 58-60 default b | 61-86 default
-   #▲ Method Host             Path         Status  Size │─ Request · 103 B ─────── brief  raw  hex ─
+   #▲ Method Host             Path         Status  Size │─ Request ─────────────── brief  raw  hex ─
     · 3-55 default b | 56-88 default | 90-93 default bu | 95-100 default
     1 POST   www.example.com  /login?next=/a… 302  1037 │  1 GET /api/v1/users/42 HTTP/1.1
     · 4-5 default | 6-10 default b | 13-45 default | 46-49 default b | 51-60 default | 61-64 default b | 65-90 default
@@ -31,10 +30,10 @@ expression: none
     · 3-5 default | 6-9 default b | 13-31 default | 46-49 default b | 51-57 default
    11 GET    www.example.com  /login?next=/a… 302  1407 │
     · 3-5 default | 6-9 default b | 13-45 default | 46-49 default b | 51-57 default
-   12 GET    api.example.com  /api/v1/users/… 404  1444 │
-    · 3-5 default | 6-9 default b | 13-45 default | 46-49 default b | 51-57 default
-   13 POST   www.example.com  /static/app.js  500  1481 │─ Response · 101 B ───── raw  hex  render ─
-    · 3-5 default | 6-10 default b | 13-44 default | 46-49 default b | 51-81 default | 82-85 default bu | 87-100 default
+   12 GET    api.example.com  /api/v1/users/… 404  1444 │ 103 B │ / find
+    · 3-5 default | 6-9 default b | 13-45 default | 46-49 default b | 51-72 default
+   13 POST   www.example.com  /static/app.js  500  1481 │─ Response ──── raw  decoded  hex  render ─
+    · 3-5 default | 6-10 default b | 13-44 default | 46-49 default b | 51-72 default | 73-76 default bu | 78-100 default
    14 GET    www.example.com  /search?q=hexe  200  1518 │  1 HTTP/1.1 200 OK
     · 3-5 default | 6-9 default b | 13-44 default | 46-49 default b | 51-69 default | 70-73 default b | 74-76 default
    15 GET    api.example.com  /               200  1555 │  2 Content-Type: text/html
@@ -59,7 +58,7 @@ expression: none
     · 56-57 default
                                                         │
     · 56-57 default
-                                                        │
-    · 56-57 default
+                                                        │ 101 B · 32 ms │ / find
+    · 56-80 default
  2/20 │ Intercept off      Enter open · ^R recast · M-I ritual · ^G go to · ^P palette · Space menu
     · 1-21 default | 27-32 default b | 33-39 default | 40-42 default b | 43-51 default | 52-55 default b | 56-64 default | 65-67 default b | 68-75 default | 76-78 default b | 79-88 default | 89-94 default b | 95-99 default

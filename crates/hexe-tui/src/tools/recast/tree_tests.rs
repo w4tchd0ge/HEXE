@@ -17,6 +17,9 @@ fn tcx() -> tree::TreeCx<'static> {
         show_focus: true,
         scope_enforced: true,
         points_key: None,
+        cast_keys: [None, None],
+        page: false,
+        rail: false,
     }
 }
 
@@ -39,9 +42,7 @@ fn assert_tree(scenario: &str, r: &Recast) {
 /// the user: the chain from the focus path is the chain Recast's state
 /// says, and every chord bound along it dispatches what the keymap says.
 fn dispatches_as_before(r: &Recast) {
-    let Some(lens) = r.tree() else {
-        panic!("Recast is ported")
-    };
+    let lens = r.tree();
     let view = crate::dispatch::View::ported(lens);
     let chain = view.chain();
     assert_eq!(chain, r.focus_chain(), "chain from the focus path");
@@ -80,19 +81,21 @@ fn invariants(b: &tree::RecastTree, t: &Tree) {
             assert!(act.is_some(), "{} on {:?} does not resolve", a.name, n.key);
             if a.agent != AgentExposure::Never {
                 assert!(
-                    matches!(
-                        act,
-                        Some(
-                            Action::RecastSelectTab(_)
-                                | Action::RecastTabNext
-                                | Action::RecastTabPrev
-                                | Action::View(_)
-                                | Action::Render(_)
-                                | Action::ResponseDecoded(_)
-                                | Action::CastSettings(_)
-                                | Action::PivotOpen
+                    matches!(&act, Some(Action::RecastList(c)) if !c.is_mouse())
+                        || matches!(
+                            act,
+                            Some(
+                                Action::RecastSelectTab(_)
+                                    | Action::RecastTabNext
+                                    | Action::RecastTabPrev
+                                    | Action::View(_)
+                                    | Action::Render(_)
+                                    | Action::ResponseDecoded(_)
+                                    | Action::CastSettings(_)
+                                    | Action::PivotOpen
+                            )
                         )
-                    ),
+                        || crate::ui::roles::message::find::agent_readable(a.name.as_str()),
                     "{} is agent-exposed",
                     a.name
                 );
@@ -127,7 +130,7 @@ fn tree_one_tab() {
     assert_eq!(req.role, Role::RequestView { editable: true });
     assert!(req.state.contains(NodeState::FOCUSED));
     assert_eq!(req.value.as_ref().map(|v| &v.origin), Some(&Origin::Target));
-    let tab = node_at(&t, &format!("root/recast/tabs/recast-tab:{id}"));
+    let tab = node_at(&t, &format!("root/recast/side/recast-tabs/recast-tab:{id}"));
     assert!(tab.state.contains(NodeState::SELECTED));
 }
 
@@ -281,6 +284,7 @@ async fn the_bar_and_panes_are_in_the_layout_map() {
         level: Default::default(),
         now: crate::tools::wall_now(),
         scope_enforced: true,
+        side_page: false,
     };
     let mut term = match Terminal::new(TestBackend::new(120, 40)) {
         Ok(t) => t,
@@ -342,7 +346,7 @@ fn ids_survive_tabs_opening_and_switching() {
     let mut r = one_tab();
     let first = active(&r).id().0;
     let (_, before) = built(&r);
-    let path = format!("root/recast/tabs/recast-tab:{first}");
+    let path = format!("root/recast/side/recast-tabs/recast-tab:{first}");
     let id = node_at(&before, &path).id;
     let req = AppRequest::SendToRecast {
         request: request("/other"),
@@ -381,6 +385,7 @@ async fn budget_build_and_draw() {
         level: Default::default(),
         now: crate::tools::wall_now(),
         scope_enforced: true,
+        side_page: false,
     };
     let builds: Vec<u128> = (0..21)
         .map(|_| {

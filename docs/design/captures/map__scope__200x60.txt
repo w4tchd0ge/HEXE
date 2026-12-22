@@ -1,4 +1,4 @@
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+ intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
  ◆               │ surface  scope  creds                                                                                                                                                        3 rules
                  │━ ▸ Scope · 2 include · 1 exclude ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   Traffic      – │ + Include  + Exclude  Edit  Remove  Import…  Export…
@@ -8,8 +8,7 @@
   Signals      0 │   [x] *.acme.test
   Jobs         0 │
                  │ Exclude (1)
-                 │   [x] cdn.acme.test
-  Bench          │
+  Bench          │   [x] cdn.acme.test
   Recast       0 │
   Ritual       0 │
   Scanner      0 │
@@ -49,12 +48,13 @@
                  │
                  │
                  │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
   Apprentice   0 │
   ○ off          │
-                 │
-                 │
-  Proxy          │
-  ○ 127.0.0.1    │
-    :8080        │
-  Intercept off  │
  Scope │ Intercept off                                                           a include · e exclude · Space toggle · Del remove · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu

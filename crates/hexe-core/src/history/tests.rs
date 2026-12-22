@@ -56,6 +56,8 @@ fn exchange_raw(
         request_truncated: false,
         response_truncated: false,
         listener_port: None,
+        request_original: None,
+        rewritten_by: Vec::new(),
     }
 }
 

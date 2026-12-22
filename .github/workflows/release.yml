@@ -2,7 +2,8 @@
 #
 # STATUS: SCAFFOLD. This builds the default-feature `hexe` binary for the
 # common targets and, on a version tag, attaches the archives to a GitHub
-# Release. It has NOT been exercised against a real tagged release yet, and it
+# Release draft. On v0.3.1 the Linux and Windows builds passed; the macOS jobs
+# never ran (GitHub had retired macos-13/macos-14), so nothing was attached. It
 # does NOT sign or notarize anything (see the TODOs). Treat the produced
 # binaries as unsigned build artifacts until signing is wired up. Do not claim
 # "official prebuilt binaries" on the strength of this file alone.
@@ -46,9 +47,9 @@ jobs:
             os: ubuntu-latest
             cross_cc: gcc-aarch64-linux-gnu
           - target: x86_64-apple-darwin
-            os: macos-13
+            os: macos-15-intel
           - target: aarch64-apple-darwin
-            os: macos-14
+            os: macos-15
           - target: x86_64-pc-windows-msvc
             os: windows-latest
     steps:

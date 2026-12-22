@@ -52,6 +52,8 @@ pub enum RequestType {
     RitualOpen,
     /// Record captured cookies, storage and endpoints.
     CaptureState,
+    /// Offer one token for HEXE's credential form (asks the operator).
+    CredentialOffer,
     /// The active canary ids.
     CanaryWatchlist,
     /// A canary seen in the DOM.
@@ -60,7 +62,7 @@ pub enum RequestType {
 
 impl RequestType {
     /// Every request type, in protocol-table order.
-    pub const ALL: [RequestType; 14] = [
+    pub const ALL: [RequestType; 15] = [
         Self::Hello,
         Self::Ping,
         Self::Status,
@@ -73,6 +75,7 @@ impl RequestType {
         Self::RecastOpen,
         Self::RitualOpen,
         Self::CaptureState,
+        Self::CredentialOffer,
         Self::CanaryWatchlist,
         Self::CanarySighting,
     ];
@@ -92,6 +95,7 @@ impl RequestType {
             Self::RecastOpen => "recast.open",
             Self::RitualOpen => "ritual.open",
             Self::CaptureState => "capture.state",
+            Self::CredentialOffer => "credential.offer",
             Self::CanaryWatchlist => "canary.watchlist",
             Self::CanarySighting => "canary.sighting",
         }
@@ -125,6 +129,7 @@ impl RequestType {
                 | Self::RecastOpen
                 | Self::RitualOpen
                 | Self::CaptureState
+                | Self::CredentialOffer
         )
     }
 }
@@ -234,13 +239,29 @@ impl DecodeError {
 pub fn decode(frame: &str) -> Result<Request, DecodeError> {
     if frame.len() > MAX_FRAME {
         return Err(DecodeError::new(
-            None,
+            recover_id(frame),
             ErrorCode::TooLarge,
             "frame over 1 MiB",
         ));
     }
-    let value: Value = serde_json::from_str(frame)
-        .map_err(|_| DecodeError::new(None, ErrorCode::BadBody, "not JSON"))?;
+    let value: Value = match serde_json::from_str(frame) {
+        Ok(v) => v,
+        // A browser's JSON.stringify writes a lone UTF-16 surrogate (a
+        // string any page can make) as `\udXXX`, which is not Unicode and
+        // serde_json refuses. It becomes U+FFFD, what the browser's own
+        // UTF-8 encoder makes of it, so one odd string does not cost the
+        // whole request (BX6 review).
+        Err(_) => match repair_lone_surrogates(frame).map(|f| serde_json::from_str(&f)) {
+            Some(Ok(v)) => v,
+            _ => {
+                return Err(DecodeError::new(
+                    recover_id(frame),
+                    ErrorCode::BadBody,
+                    "not JSON",
+                ))
+            }
+        },
+    };
     let Value::Object(mut obj) = value else {
         return Err(DecodeError::new(
             None,
@@ -304,6 +325,119 @@ pub fn decode(frame: &str) -> Result<Request, DecodeError> {
     };
 
     Ok(Request { id, kind, body })
+}
+
+/// Four hex digits at `at`, as a number.
+fn hex4(b: &[u8], at: usize) -> Option<u32> {
+    let d = b.get(at..at.checked_add(4)?)?;
+    d.iter()
+        .try_fold(0u32, |n, &c| char::from(c).to_digit(16).map(|v| n * 16 + v))
+}
+
+/// `frame` with every lone surrogate escape inside a string (`\ud800` not
+/// followed by a low one, or a low one alone) written as `\ufffd`; `None`
+/// when there is none. A scan of the bytes: it slices only at ASCII bytes,
+/// so it never splits a character.
+fn repair_lone_surrogates(frame: &str) -> Option<String> {
+    const HIGH: std::ops::Range<u32> = 0xD800..0xDC00;
+    const LOW: std::ops::Range<u32> = 0xDC00..0xE000;
+    let b = frame.as_bytes();
+    let mut out = String::new();
+    let mut copied = 0;
+    let mut in_str = false;
+    let mut i = 0;
+    while i < b.len() {
+        match b[i] {
+            b'"' => {
+                in_str = !in_str;
+                i += 1;
+            }
+            b'\\' if in_str => {
+                let unit = (b.get(i + 1) == Some(&b'u'))
+                    .then(|| hex4(b, i + 2))
+                    .flatten();
+                let Some(u) = unit else {
+                    // Any other escape: skip the escaped byte.
+                    i += 2;
+                    continue;
+                };
+                let paired = HIGH.contains(&u)
+                    && b.get(i + 6) == Some(&b'\\')
+                    && b.get(i + 7) == Some(&b'u')
+                    && hex4(b, i + 8).is_some_and(|l| LOW.contains(&l));
+                if paired {
+                    i += 12;
+                } else if HIGH.contains(&u) || LOW.contains(&u) {
+                    out.push_str(&frame[copied..i]);
+                    out.push_str("\\ufffd");
+                    i += 6;
+                    copied = i;
+                } else {
+                    i += 6;
+                }
+            }
+            _ => i += 1,
+        }
+    }
+    if copied == 0 {
+        return None;
+    }
+    out.push_str(&frame[copied..]);
+    Some(out)
+}
+
+/// The top-level `"id"` of a frame that does not decode, when it can still
+/// be read, so the error reply names its request and the caller does not
+/// wait for a timeout. A bounded scan, never a parse.
+fn recover_id(frame: &str) -> Option<u64> {
+    let b = frame.as_bytes();
+    if b.iter().find(|c| !c.is_ascii_whitespace()) != Some(&b'{') {
+        return None;
+    }
+    let skip_ws = |mut j: usize| {
+        while b.get(j).is_some_and(u8::is_ascii_whitespace) {
+            j += 1;
+        }
+        j
+    };
+    let mut depth = 0usize;
+    let mut i = 0;
+    while i < b.len() {
+        match b[i] {
+            b'"' => {
+                let start = i + 1;
+                i = start;
+                while i < b.len() && b[i] != b'"' {
+                    i += if b[i] == b'\\' { 2 } else { 1 };
+                }
+                let key = b.get(start..i.min(b.len()));
+                i += 1;
+                if depth == 1 && key == Some(b"id".as_slice()) {
+                    let j = skip_ws(i);
+                    if b.get(j) != Some(&b':') {
+                        continue;
+                    }
+                    let d0 = skip_ws(j + 1);
+                    let mut d1 = d0;
+                    while b.get(d1).is_some_and(u8::is_ascii_digit) {
+                        d1 += 1;
+                    }
+                    let n: u64 = frame.get(d0..d1.min(d0 + 16))?.parse().ok()?;
+                    return (d1 - d0 <= 16 && (1..=MAX_ID).contains(&n)).then_some(n);
+                }
+            }
+            b'{' | b'[' => {
+                depth += 1;
+                i += 1;
+            }
+            b'}' | b']' => {
+                depth = depth.saturating_sub(1);
+                i += 1;
+            }
+            _ => i += 1,
+        }
+    }
+    None
 }
 
 fn envelope(re: Option<u64>, kind: &str, body: Value) -> String {
@@ -383,7 +517,8 @@ mod tests {
                 "traffic.show",
                 "recast.open",
                 "ritual.open",
-                "capture.state"
+                "capture.state",
+                "credential.offer"
             ]
         );
     }
@@ -465,10 +600,56 @@ mod tests {
         assert_eq!(e["body"]["code"], "busy");
     }
 
+    #[test]
+    fn a_lone_surrogate_is_replaced_not_fatal() {
+        // JSON.stringify of a page's string with a lone surrogate (BX6 review).
+        let frame = r#"{"v":1,"id":21,"type":"capture.state","body":{"origin":"https://a.example","storage":{"local":[{"key":"bad\ud800","size":1},{"key":"ok","size":2}]},"pair":"\ud83d\ude00","low":"\udc00x","esc":"\\ud800"}}"#;
+        let r = decode(frame).unwrap();
+        assert_eq!(r.id, 21);
+        let local = &r.body["storage"]["local"];
+        assert_eq!(local[0]["key"], "bad\u{fffd}");
+        assert_eq!(local[1]["key"], "ok", "the rest of the frame survives");
+        assert_eq!(r.body["pair"], "\u{1f600}", "a real pair is kept");
+        assert_eq!(r.body["low"], "\u{fffd}x");
+        assert_eq!(r.body["esc"], "\\ud800", "an escaped backslash is text");
+        assert_eq!(repair_lone_surrogates(r#"{"a":"\u0041"}"#), None);
+    }
+
+    #[test]
+    fn a_frame_that_does_not_parse_still_names_its_id() {
+        let e = err(r#"{"v":1,"type":"capture.state","id": 42,"body":{"x": nope}}"#);
+        assert_eq!((e.re, e.code), (Some(42), ErrorCode::BadBody));
+        assert_eq!(
+            err(r#"{"v":1,"body":{"id":5},"type":"x" oops"#).re,
+            None,
+            "only the top level"
+        );
+        assert_eq!(
+            err(r#"{"v":1,"note":"\"id\":7","x" oops"#).re,
+            None,
+            "not inside a string"
+        );
+        assert_eq!(err(r#"[{"id":3} oops"#).re, None);
+        assert_eq!(err(r#"{"id":0 oops"#).re, None);
+        assert_eq!(err(r#"{"id":99999999999999999999 oops"#).re, None);
+        let big = format!(
+            r#"{{"v":1,"id":3,"type":"ping","body":{{"x":"{}"}}}}"#,
+            "a".repeat(MAX_FRAME)
+        );
+        assert_eq!(err(&big).re, Some(3));
+    }
+
     proptest! {
         #[test]
         fn decode_never_panics(s in ".{0,512}") {
             let _ = decode(&s);
+        }
+
+        #[test]
+        fn decode_never_panics_on_escapes(s in r#"(\\|\\u[0-9a-fA-FxX]{0,4}|"|\{|\}|\[|:|id|[a-z0-9 ]|é){0,64}"#) {
+            let _ = decode(&s);
+            let _ = repair_lone_surrogates(&s);
+            let _ = recover_id(&s);
         }
 
         #[test]

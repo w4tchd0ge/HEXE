@@ -10,6 +10,7 @@
 //! label = "admin-id-probe"
 //! active = true
 //! match = ["defaults", "base64 -> url-encode"]
+//! oast = "c9tq…"   # optional (BX7): the Oracle payload planted with it
 //! ```
 //!
 //! The `match` list names match-set forms: the `defaults` preset (the eight
@@ -29,6 +30,7 @@ use crate::transmuter::{
 };
 
 use super::{preset_forms, Canary, CanaryId, MatchForm};
+use crate::oast::PayloadId;
 
 /// File name in the project directory.
 pub const CANARY_FILE: &str = "canary.toml";
@@ -54,6 +56,10 @@ pub struct CanaryConfig {
     /// Match-set form specs (`defaults`, chain strings).
     #[serde(rename = "match", default)]
     pub match_specs: Vec<String>,
+    /// The Oracle payload id paired with it (BX7, G6), if any. A value that
+    /// is not a payload id is dropped with a log line when loading.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub oast: Option<String>,
 }
 
 fn default_true() -> bool {
@@ -104,6 +110,7 @@ impl CanaryConfig {
             label: canary.label.clone(),
             active: canary.active,
             match_specs: specs,
+            oast: canary.oast.as_ref().map(|p| p.as_str().to_owned()),
         }
     }
 
@@ -130,6 +137,16 @@ impl CanaryConfig {
             // A canary read from `canary.toml` is a user canary; scan-owned
             // tracer canaries (SC8.c) are never written there.
             owner: None,
+            oast: self
+                .oast
+                .as_deref()
+                .and_then(|p| match PayloadId::parse(p) {
+                    Ok(id) => Some(id),
+                    Err(_) => {
+                        tracing::warn!("canary: `oast` is not an Oracle payload id, unpaired");
+                        None
+                    }
+                }),
         })
     }
 }

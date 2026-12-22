@@ -54,6 +54,7 @@ fn summary(
         origin_ref: None,
         session_id: None,
         listener_port: None,
+        rewritten_by: None,
     }
 }
 
@@ -393,68 +394,10 @@ fn the_column_toggle_under_lens() {
     assert_eq!(entries.len(), 2 + PROXY_SET.extras.len());
 }
 
-// ---- rows: glyphs and hostile text ------------------------------------------
-
-fn text_of(line: &Line) -> String {
-    line.spans.iter().map(|s| s.content.as_ref()).collect()
-}
-
-fn cols_at(width: u16) -> Vec<(Col, u16)> {
-    layout(width, 3, &CORE, &OPTIONAL)
-}
-
-#[test]
-fn rows_draw_the_mock_cells() {
-    let theme = Theme::dark();
-    let r = summary(11, "POST", "/api/v1/cart?x=1", Some(201), Some(193));
-    let line = row_line(&r, true, true, &cols_at(79), Some(3784), &theme);
-    let text = text_of(&line);
-    assert_eq!(
-        text,
-        "▸  11 POST   /api/v1/cart?x=1                         201   193 ▎    json  2 ms"
-    );
-    // The query is muted, the path is not.
-    let q = line.spans.iter().find(|s| s.content.as_ref() == "?x=1");
-    assert!(q.is_some(), "{:?}", line.spans);
-    // Plain glyphs: `#` per started cell.
-    let plain = theme.with_glyphs(Glyphs::Plain);
-    let line = row_line(&r, false, true, &cols_at(79), Some(3784), &plain);
-    assert!(
-        text_of(&line).contains("193 #    json"),
-        "{}",
-        text_of(&line)
-    );
-    // No facets yet: a blank bar.
-    let line = row_line(&r, false, true, &cols_at(79), None, &theme);
-    assert!(
-        text_of(&line).contains("193      json"),
-        "{}",
-        text_of(&line)
-    );
-}
-
-/// Hostile content: a very long path, invalid UTF-8 (already lossy in the
-/// summary), wide characters and controls never overflow the cells.
-#[test]
-fn hostile_paths_are_cut_to_cells() {
-    let theme = Theme::dark();
-    let cols = cols_at(79);
-    let long = format!("/{}", "a".repeat(100_000));
-    let lossy = String::from_utf8_lossy(b"/\xff\xfe\x00\x1b[31mevil").into_owned();
-    for url in [
-        long.as_str(),
-        lossy.as_str(),
-        "/日本語日本語日本語日本語日本語日本語日本語日本語日本語",
-        "/\u{202e}gpj.exe",
-    ] {
-        let r = summary(1, "GET\x1b", url, Some(200), Some(1));
-        let line = row_line(&r, false, true, &cols, Some(1), &theme);
-        assert_eq!(cells(&text_of(&line)), 79, "{url:.40}");
-        assert!(!text_of(&line).contains('\x1b'));
-    }
-    let r = summary(1, "GET", &long, Some(200), Some(1));
-    assert!(text_of(&row_line(&r, false, true, &cols, Some(1), &theme)).contains('…'));
-}
+// ---- rows ---------------------------------------------------------------------
+// (ST5: rows and headings draw through the Table role; their glyphs,
+// hostile text and sort arrows are pinned in `ui/roles/table_tests.rs`,
+// `lens_tests.rs` and `tree_tests.rs`.)
 
 /// QA-1663 (U3 review): the 5-cell Size column never cuts a number.
 #[test]
@@ -474,9 +417,6 @@ fn sizes_fit_five_cells_up_to_u64_max() {
         n = n.saturating_mul(3);
     }
     assert!(cells(&size_text(u64::MAX)) <= 5, "{}", size_text(u64::MAX));
-    let r = summary(1, "GET", "/", Some(200), Some(1_200_000_000));
-    let line = row_line(&r, false, true, &cols_at(79), None, &Theme::dark());
-    assert!(text_of(&line).contains(" 1.1G "), "{}", text_of(&line));
 }
 
 #[test]
@@ -490,58 +430,6 @@ fn short_formats() {
     assert_eq!(
         origin_text(Scheme::Https, "2001:db8::1", 443),
         "[2001:db8::1]"
-    );
-}
-
-/// The header line `render_header` draws for `sort`, in `theme`.
-fn header_text_with(sort: (HistoryColumn, hexe_core::history::SortDir), theme: &Theme) -> String {
-    let cols = cols_at(79);
-    let mut term = ratatui::Terminal::new(ratatui::backend::TestBackend::new(80, 1))
-        .unwrap_or_else(|e| panic!("{e}"));
-    let mut hits = HitMap::new();
-    let _ = term.draw(|f| render_header(&cols, sort, Rect::new(0, 0, 80, 1), f, &mut hits, theme));
-    let buf = term.backend().buffer();
-    (0..80u16).map(|x| buf[(x, 0)].symbol()).collect()
-}
-
-/// The header line `render_header` draws for `sort` (dark theme).
-fn header_text(sort: (HistoryColumn, hexe_core::history::SortDir)) -> String {
-    header_text_with(sort, &Theme::dark())
-}
-
-/// QA-2755: the sorted column's header always carries its arrow, the
-/// default order (`#` ascending, the Logger's) included; plain glyphs draw
-/// `^`/`v`.
-#[test]
-fn the_sort_arrow_marks_every_sort() {
-    use hexe_core::history::SortDir::{Asc, Desc};
-    let home = header_text((HistoryColumn::Id, Asc));
-    assert!(home.contains("#▲") && !home.contains('▼'), "{home}");
-    assert!(header_text((HistoryColumn::Id, Desc)).contains("#▼"));
-    assert!(header_text((HistoryColumn::Status, Asc)).contains("Status▲"));
-    assert!(header_text((HistoryColumn::Status, Desc)).contains("Status▼"));
-    assert!(header_text((HistoryColumn::Url, Asc)).contains("Path▲"));
-    let s = header_text((HistoryColumn::Length, Desc));
-    assert!(s.contains("Size▼") && !s.contains('▲'), "{s}");
-    let plain = Theme::dark().with_glyphs(crate::shell::glyphs::Glyphs::Plain);
-    assert!(header_text_with((HistoryColumn::Id, Asc), &plain).contains("#^"));
-    assert!(header_text_with((HistoryColumn::Status, Desc), &plain).contains("Statusv"));
-}
-
-/// Playtest B3 and its review: in a newest-first table (the Proxy history)
-/// `#` descending is the default and says so (`#▼`); `#` ascending is `#▲`.
-#[test]
-fn a_newest_first_table_marks_the_ascending_order() {
-    use hexe_core::history::SortDir::{Asc, Desc};
-    let home = HistoryTable::default().newest_first().default_sort();
-    assert_eq!(home, (HistoryColumn::Id, Desc));
-    let plain = header_text(home);
-    assert!(plain.contains("#▼") && !plain.contains('▲'), "{plain}");
-    assert!(header_text((HistoryColumn::Id, Asc)).contains("#▲"));
-    assert_eq!(
-        HistoryTable::default().default_sort(),
-        (HistoryColumn::Id, Asc),
-        "the Logger and Target's contents keep # ascending"
     );
 }
 

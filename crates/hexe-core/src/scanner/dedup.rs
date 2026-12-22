@@ -92,13 +92,20 @@ impl IssueKeyBase {
             ),
             None => (String::new(), String::new()),
         };
+        // A host-level flaw (`dedup = "host"`, SR2) is one issue per host
+        // whichever request it was probed from.
+        let (method, path_template) = if check.dedup_host() {
+            (String::new(), HOST_PATH.to_owned())
+        } else {
+            (method, path_template(&path))
+        };
         Self {
             scheme: target.target.scheme,
             // RFC 3986 §3.2.2: host names are case-insensitive.
             host: target.target.host.to_ascii_lowercase(),
             port: target.target.port,
             method,
-            path_template: path_template(&path),
+            path_template,
             point_name: target
                 .point
                 .as_ref()
@@ -127,6 +134,10 @@ impl IssueKeyBase {
         }
     }
 }
+
+/// The path of an active host-level key (`dedup = "host"`, SR2): the flaw
+/// is the host's, not one path's.
+pub const HOST_PATH: &str = "*";
 
 /// The `point` of every passive key ([`IssueKey::passive`]): a passive
 /// issue has no insertion point.

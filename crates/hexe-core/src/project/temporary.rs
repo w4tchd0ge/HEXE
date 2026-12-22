@@ -145,6 +145,16 @@ fn forget_trust(data_dir: &Path, dir: &Path) {
     if let Err(e) = store.forget(&canonical) {
         tracing::warn!(dir = %dir.display(), error = %e, "trust entries of a deleted project kept");
     }
+    // The consent given to its proxy rules goes too (MR review).
+    let consent = crate::project::consent::ConsentStore::in_data_dir(data_dir);
+    if let Err(e) = consent.forget(&canonical) {
+        tracing::warn!(dir = %dir.display(), error = %e, "consent entries of a deleted project kept");
+    }
+    // So does its project trust (PT-L3.1).
+    let trust = crate::project::trust::ProjectTrustStore::in_data_dir(data_dir);
+    if let Err(e) = trust.forget(&canonical) {
+        tracing::warn!(dir = %dir.display(), error = %e, "project trust of a deleted project kept");
+    }
 }
 
 /// Deletes `dir` while `lock` (its lock) is held where the platform allows
@@ -328,6 +338,11 @@ pub fn save_as(
     let mut m = project.manifest().clone();
     m.name = manifest::clean_name(name);
     write_manifest(&dir, &m)?;
+    // Saved here by hexe: trusted in its new folder (PT-L3.1).
+    let trust = crate::project::trust::ProjectTrustStore::in_data_dir(data_dir);
+    if let Err(e) = trust.trust_created(&dir) {
+        tracing::warn!(dir = %target.display(), error = %e, "saved project not recorded as trusted");
+    }
     Ok(target)
 }
 

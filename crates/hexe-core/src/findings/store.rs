@@ -323,15 +323,8 @@ pub enum FindingSort {
     Created,
 }
 
-/// Sort direction.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
-pub enum SortDir {
-    /// Smallest first.
-    #[default]
-    Asc,
-    /// Largest first.
-    Desc,
-}
+/// Sort direction (the one every table shares).
+pub use crate::tree::SortDir;
 
 /// Filter, sort and page of [`FindingsStore::list`].
 #[derive(Debug, Clone, PartialEq, Eq)]

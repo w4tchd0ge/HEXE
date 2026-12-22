@@ -1,28 +1,27 @@
 ---
 source: crates/hexe-tui/src/tools/settings/tests.rs
-assertion_line: 1035
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
  Settings ▾ / filter…                                                           
-─ Sections ─────────│━ ▸ Display · [ui] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- !   Problems     1█│ ▸ Key labels            [physical]  produced       1 of 2 
-   Proxy           █│   Theme               ! [sepia]  auto  dark  light  ansi  
-   Scope           █│                      [ui] theme `sepia` is not auto, gra… 
-   Browser         █│   Colour depth          ‹ auto ›                   1 of 5 
- ▸ Display       •1█│   Accent                default           name or #rrggbb 
-   Mouse         •1█│   [ Choose your colours… ]                                
-   Clipboard       █│   Glyphs                [auto]  unicode  plain     1 of 3 
-   Render          █│   Terminal              ‹ auto ›                  1 of 14 
-   Oracle          █│   Inside                ‹ auto ›                   1 of 5 
-   Apprentice      █│   [ Choose your terminal… ]                               
-   Scanner         █│   Brief folds           Host, Us…r, Sec-*                 
-   Jobs            █│   Traffic layout        [auto]  side  bottom       1 of 3 
-   Findings        █│   Recast layout         [auto]  side  stacked      1 of 3 
-   Target          █│   Window title          [x] on                            
-   Wordlists       █│   Dim unfocused panes   [x] on                            
-   Startup         █│   Menu icons            [x] on                            
-     Tutorial       │                                                           
+─ Sections ─────────│━ ▸ Display · [ui] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ↓ 2 more ━
+ !   Problems     1█│ ▸ Key labels            [physical]  produced       1 of 2█
+   Proxy           █│   Theme               ! [sepia]  auto  dark  light  ansi █
+   Scope           █│                      [ui] theme `sepia` is not auto, gra…█
+   Browser         █│   Colour depth          ‹ auto ›                   1 of 5█
+ ▸ Display       •1█│   Accent                default           name or #rrggbb█
+   Mouse         •1█│   [ Choose your colours… ]                               █
+   Clipboard       █│   Glyphs                [auto]  unicode  plain     1 of 3█
+   Render          █│   Terminal              ‹ auto ›                  1 of 14█
+   Oracle          █│   Inside                ‹ auto ›                   1 of 5█
+   Apprentice      █│   [ Choose your terminal… ]                              █
+   Scanner         █│   Brief folds           Host, Us…r, Sec-*                █
+   Jobs            █│   Traffic layout        [auto]  side  bottom       1 of 3█
+   Findings        █│   Recast layout         [auto]  side  stacked      1 of 3█
+   Target          █│   Window title          [x] on                           █
+   Wordlists       █│   Eye candy             [ ] off                          █
+   Startup         █│   Reduced motion        [ ] off                          │
+     Tutorial       │   Dim unfocused panes   [x] on                           │
    Logging          │ [ui] key_labels ──────────────────────────────────────────
    Keymap           │ How chords are labelled in the palette, help, menus       
  ── read-only ──    │ Default physical · not in config.toml · applies now       

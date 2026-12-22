@@ -160,10 +160,16 @@ async fn read_some<S: AsyncRead + Unpin>(
 pub async fn read_request<S: AsyncRead + Unpin>(s: &mut S, cap: usize, idle: Duration) -> Read {
     let cap = cap.max(MAX_HEAD);
     let mut raw = Vec::new();
+    // Where the terminator search resumes: rescanning the whole buffer after
+    // every read made a head sent in one-byte segments quadratic in CPU.
+    let mut scanned = 0usize;
     loop {
-        if head_end(&raw).is_some() {
+        // A terminator is at most 4 bytes, so it can start 3 bytes back.
+        let from = scanned.saturating_sub(3);
+        if raw.get(from..).and_then(head_end).is_some() {
             break;
         }
+        scanned = raw.len();
         if raw.len() >= MAX_HEAD {
             return Read {
                 raw,
@@ -390,6 +396,48 @@ mod tests {
         let (_a, mut b) = tokio::io::duplex(1024);
         let r = read_request(&mut b, 1 << 20, Duration::from_millis(50)).await;
         assert!(r.raw.is_empty());
+    }
+
+    /// A reader that hands out one byte per read.
+    struct Trickle(Vec<u8>, usize);
+
+    impl AsyncRead for Trickle {
+        fn poll_read(
+            mut self: std::pin::Pin<&mut Self>,
+            _cx: &mut std::task::Context<'_>,
+            buf: &mut tokio::io::ReadBuf<'_>,
+        ) -> std::task::Poll<std::io::Result<()>> {
+            if let Some(&b) = self.0.get(self.1) {
+                buf.put_slice(&[b]);
+                self.1 += 1;
+            }
+            std::task::Poll::Ready(Ok(()))
+        }
+    }
+
+    // Regression (K3 review): the head terminator was searched from the
+    // start of the buffer after every read. The incremental search must
+    // still find a terminator split across reads, in either form.
+    #[tokio::test]
+    async fn a_head_arriving_byte_by_byte_is_read_once() {
+        for head in [
+            &b"GET /x HTTP/1.1\r\nHost: a\r\n\r\n"[..],
+            &b"GET /x HTTP/1.0\nHost: a\n\n"[..],
+        ] {
+            let mut r = Trickle(head.to_vec(), 0);
+            let read = read_request(&mut r, 1 << 20, Duration::from_secs(1)).await;
+            assert!(!read.truncated);
+            assert_eq!(read.raw, head);
+            assert_eq!(read.head.unwrap().header("host"), Some(&b"a"[..]));
+        }
+        // A full 64 KiB of head without a terminator, one byte per read,
+        // ends as truncated (and in linear time).
+        let mut big = b"GET / HTTP/1.1\r\nX: ".to_vec();
+        big.resize(MAX_HEAD + 10, b'a');
+        let mut r = Trickle(big, 0);
+        let read = read_request(&mut r, 1 << 20, Duration::from_secs(1)).await;
+        assert!(read.truncated && read.head.is_none());
+        assert_eq!(read.raw.len(), MAX_HEAD);
     }
 
     proptest! {

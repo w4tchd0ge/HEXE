@@ -13,11 +13,12 @@
 //! re-registers it.
 
 use std::collections::HashMap;
-use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, PoisonError, Weak};
 
 use crate::contain::contained;
 
-use super::registry::{PluginRegistry, Registrar, Registration};
+use super::registry::{PluginRegistry, Registrar, Registration, ToolCohort};
 use super::{Plugin, PluginError, PluginFault, PluginMeta, PluginSource, Surface, API_VERSION};
 
 /// Live state of a loaded plugin, for the Extensions tab (I2).
@@ -131,14 +132,234 @@ pub struct PluginHost {
 /// first loaded past the cap is listed last, as before QA-2591.
 const ORDER_CAP: usize = 4096;
 
-/// A plugin whose `register` is running.
+/// The single result payload and run claim shared by one host ticket.
+///
+/// Keeping the payload here, rather than only in `Registered`, lets a
+/// mismatched `finish` reject the pair without dropping the newer operation's
+/// handles. External pending/result owners retain this share; host entries
+/// hold only a weak origin key so abandonment does not extend resource lifetimes.
+#[derive(Debug, Default)]
+struct RegistrationShare {
+    claimed: AtomicBool,
+    state: Mutex<RegistrationState>,
+}
+
+#[derive(Debug, Default)]
+struct RegistrationState {
+    phase: RegistrationPhase,
+    outcome: Option<RegistrationOutcome>,
+    /// Original registration error retained when an owner abandons it.
+    failure: Option<PluginError>,
+}
+
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+enum RegistrationPhase {
+    #[default]
+    Idle,
+    Running,
+    Ready,
+    Taken,
+    Accepted,
+    Cleaned,
+}
+
+type RegistrationOutcome = Result<(Vec<Registration>, Vec<Surface>), PluginError>;
+
+enum OutcomeTake {
+    Ready(RegistrationOutcome),
+    Running,
+    Cleaned,
+}
+
+fn lock_state(share: &RegistrationShare) -> std::sync::MutexGuard<'_, RegistrationState> {
+    share.state.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Takes a payload only from `Ready`; an empty slot is never an empty success.
+fn take_outcome(share: &RegistrationShare) -> OutcomeTake {
+    let mut state = lock_state(share);
+    match state.phase {
+        RegistrationPhase::Ready => match state.outcome.take() {
+            Some(outcome) => {
+                state.phase = RegistrationPhase::Taken;
+                OutcomeTake::Ready(outcome)
+            }
+            None => {
+                state.phase = RegistrationPhase::Cleaned;
+                OutcomeTake::Cleaned
+            }
+        },
+        RegistrationPhase::Idle | RegistrationPhase::Running => OutcomeTake::Running,
+        RegistrationPhase::Taken | RegistrationPhase::Accepted | RegistrationPhase::Cleaned => {
+            OutcomeTake::Cleaned
+        }
+    }
+}
+
+/// Marks a cancelled operation cleaned and takes any payload not already taken.
+/// Ok handles return to the caller for dropping outside the lock; an Err is
+/// retained so a later current-ticket finish can report the original failure.
+fn clean_outcome(share: &RegistrationShare) -> Option<RegistrationOutcome> {
+    let mut state = lock_state(share);
+    state.phase = RegistrationPhase::Cleaned;
+    match state.outcome.take() {
+        Some(Err(error)) => {
+            state.failure = Some(error);
+            None
+        }
+        outcome => outcome,
+    }
+}
+
+fn take_failure(share: &RegistrationShare) -> Option<PluginError> {
+    lock_state(share).failure.take()
+}
+
+/// Completes a run without holding the state lock during plugin code or drops.
+/// A cohort cancelled by unload still publishes its late payload until finish;
+/// only explicit owner cleanup (`Cleaned`) discards it at completion.
+fn complete_run(share: &RegistrationShare, outcome: RegistrationOutcome) {
+    let mut state = lock_state(share);
+    if state.phase == RegistrationPhase::Running {
+        state.outcome = Some(outcome);
+        state.phase = RegistrationPhase::Ready;
+        return;
+    }
+    let previous = state.outcome.take();
+    state.phase = RegistrationPhase::Cleaned;
+    drop(state);
+    drop((outcome, previous));
+}
+
+/// Cancels a cohort unless its host operation reports a validity decision.
 #[derive(Debug)]
+struct CohortLife {
+    registry: PluginRegistry,
+    cohort: ToolCohort,
+    handled: bool,
+    /// Only the pending value and first result may cancel on abandonment.
+    /// Duplicate run handles share the ticket but are non-owning on drop.
+    cancel_on_drop: bool,
+    share: Arc<RegistrationShare>,
+}
+
+impl CohortLife {
+    fn new(registry: PluginRegistry, cohort: ToolCohort) -> Self {
+        Self {
+            registry,
+            cohort,
+            handled: false,
+            cancel_on_drop: true,
+            share: Arc::new(RegistrationShare::default()),
+        }
+    }
+
+    fn fork(&self, cancel_on_drop: bool) -> Self {
+        Self {
+            registry: self.registry.clone(),
+            cohort: self.cohort.clone(),
+            handled: false,
+            cancel_on_drop,
+            share: Arc::clone(&self.share),
+        }
+    }
+
+    fn accept(&mut self) -> bool {
+        let accepted = self.registry.accept_tool_cohort(&self.cohort);
+        if accepted {
+            let mut state = lock_state(&self.share);
+            if state.phase == RegistrationPhase::Taken {
+                state.phase = RegistrationPhase::Accepted;
+            }
+        }
+        self.handled = true;
+        accepted
+    }
+
+    fn cancel(&mut self) {
+        self.handled = true;
+        // Accepted is terminal for result-drop cancellation. In particular,
+        // a stale duplicate must not erase the cohort another result finished.
+        if !self.registry.cancel_tool_cohort(&self.cohort) {
+            return;
+        }
+        // The cohort transition wins before cleanup. A running completion sees
+        // `Cleaned` and drops its late payload instead of publishing it.
+        drop(clean_outcome(&self.share));
+    }
+
+    fn mark_handled(&mut self) {
+        self.handled = true;
+    }
+}
+
+impl Drop for CohortLife {
+    fn drop(&mut self) {
+        if !self.handled && self.cancel_on_drop {
+            self.cancel();
+        }
+    }
+}
+
+/// Marks a claimed run cleaned if unwinding prevents it from publishing a result.
+struct RunCompletion {
+    registry: PluginRegistry,
+    cohort: ToolCohort,
+    share: Arc<RegistrationShare>,
+    armed: bool,
+}
+
+impl RunCompletion {
+    fn new(life: &CohortLife) -> Self {
+        Self {
+            registry: life.registry.clone(),
+            cohort: life.cohort.clone(),
+            share: Arc::clone(&life.share),
+            armed: true,
+        }
+    }
+
+    fn complete(mut self, outcome: RegistrationOutcome) {
+        self.armed = false;
+        complete_run(&self.share, outcome);
+    }
+}
+
+impl Drop for RunCompletion {
+    fn drop(&mut self) {
+        if !self.armed {
+            return;
+        }
+        if self.registry.cancel_tool_cohort(&self.cohort) {
+            drop(clean_outcome(&self.share));
+        }
+    }
+}
+
+/// A plugin whose `register` is running.
 struct Registering {
     ticket: u64,
     meta: PluginMeta,
     source: PluginSource,
     /// True for a first load (the plugin is not in `loaded` yet).
     load: bool,
+    /// The ticketed tool validity cancelled if this pending load is unloaded.
+    cohort: ToolCohort,
+    /// Weak origin identity: external pending/result handles own the payload,
+    /// plugin and saved error, so ordinary abandonment does not retain them here.
+    share: Weak<RegistrationShare>,
+}
+
+impl std::fmt::Debug for Registering {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Registering")
+            .field("ticket", &self.ticket)
+            .field("meta", &self.meta)
+            .field("source", &self.source)
+            .field("load", &self.load)
+            .field("tool_cohort", &self.cohort.id())
+            .finish_non_exhaustive()
+    }
 }
 
 /// A `register` call that was started on the host and runs **outside**
@@ -153,6 +374,8 @@ pub struct PendingRegister {
     meta: PluginMeta,
     source: PluginSource,
     registry: PluginRegistry,
+    /// Cancels this ticket if its pending operation is abandoned.
+    life: CohortLife,
     /// A reload: the plugin forgets its state before it registers.
     reload: bool,
 }
@@ -161,15 +384,35 @@ impl std::fmt::Debug for PendingRegister {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("PendingRegister")
             .field("ticket", &self.ticket)
+            .field("tool_cohort", &self.life.cohort.id())
+            .field("cohort_ticket", &self.life.cohort.ticket())
             .field("id", &self.meta.id)
             .finish_non_exhaustive()
     }
 }
 
 /// What a plugin's `register` produced ([`PendingRegister::run`]).
-#[derive(Debug)]
+///
+/// The outcome lives in the ticket's shared `RegistrationShare`. Every handle
+/// carries the cohort ticket, so `finish` can validate origin before taking the
+/// payload or changing any registry generation.
 pub struct Registered {
-    outcome: Result<(Vec<Registration>, Vec<Surface>), PluginError>,
+    /// Cancels the cohort when the owning result is abandoned without acceptance.
+    life: CohortLife,
+    /// A result is also a strong plugin owner. After a mismatched finish consumes
+    /// one pending/result pair, the other result and pending value still keep both
+    /// operations' plugins and payloads alive without strong host-entry ownership.
+    plugin: Arc<dyn Plugin>,
+}
+
+impl std::fmt::Debug for Registered {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Registered")
+            .field("ticket", &self.life.cohort.ticket())
+            .field("tool_cohort", &self.life.cohort.id())
+            .field("id", &self.life.cohort.plugin_id())
+            .finish_non_exhaustive()
+    }
 }
 
 impl PendingRegister {
@@ -178,12 +421,25 @@ impl PendingRegister {
         &self.meta.id
     }
 
-    /// Runs the plugin's `register`, contained: a panic is a
+    /// Runs the plugin's `register` once, contained: a panic is a
     /// [`PluginError::Registration`]. May take as long as the plugin
     /// does, so call it with no lock held and never on a thread that must
     /// not wait. A `register` that fails leaves nothing registered.
+    ///
+    /// Later calls return a non-owning handle to the same ticket payload; they
+    /// never repeat plugin code or registration side effects. Any handle with
+    /// the matching ticket may finish the still-pending operation.
     pub fn run(&self) -> Registered {
-        if self.reload {
+        if self.life.share.claimed.swap(true, Ordering::SeqCst) {
+            return Registered {
+                life: self.life.fork(false),
+                plugin: Arc::clone(&self.plugin),
+            };
+        }
+        lock_state(&self.life.share).phase = RegistrationPhase::Running;
+        let completion = RunCompletion::new(&self.life);
+        // No operation or registry lock is held while untrusted plugin code runs.
+        if self.reload && !self.life.cohort.is_cancelled() {
             // A reload starts from scratch (a script's store is emptied
             // also when its file is gone and the same code registers
             // again). Contained: a panic here must not stop the reload.
@@ -193,6 +449,7 @@ impl PendingRegister {
             &self.registry,
             self.meta.id.clone(),
             Some(Arc::clone(&self.plugin)),
+            self.life.cohort.clone(),
         );
         let outcome = match contained(|| self.plugin.register(&registrar)) {
             Ok(Ok(())) => Ok(registrar.into_parts()),
@@ -202,7 +459,11 @@ impl PendingRegister {
                 "register panicked: {message}"
             ))),
         };
-        Registered { outcome }
+        completion.complete(outcome);
+        Registered {
+            life: self.life.fork(true),
+            plugin: Arc::clone(&self.plugin),
+        }
     }
 }
 
@@ -249,6 +510,7 @@ impl PluginHost {
     /// [`finish`](Self::finish) is called with what
     /// [`PendingRegister::run`] produced.
     pub fn begin_load(&mut self, plugin: Arc<dyn Plugin>) -> Result<PendingRegister, PluginError> {
+        self.reap_abandoned();
         let meta = plugin.meta();
         let source = plugin.source();
         if !meta.api_version.compatible_with(API_VERSION) {
@@ -273,6 +535,7 @@ impl PluginHost {
     /// nothing is left to run: there is no such plugin, or its handlers
     /// are still registered.
     pub fn begin_enable(&mut self, id: &str) -> Result<Option<PendingRegister>, PluginError> {
+        self.reap_abandoned();
         if self.is_busy(id) {
             return Err(PluginError::Busy(id.to_owned()));
         }
@@ -300,6 +563,7 @@ impl PluginHost {
         id: &str,
         replacement: Option<Arc<dyn Plugin>>,
     ) -> Result<Option<PendingRegister>, PluginError> {
+        self.reap_abandoned();
         if self.is_busy(id) {
             return Err(PluginError::Busy(id.to_owned()));
         }
@@ -336,6 +600,32 @@ impl PluginHost {
         Ok(Some(pending))
     }
 
+    /// Retires an entry when its last external payload owner disappears. Late
+    /// handles keep it finishable; an ownerless pending cohort is cancelled so
+    /// plugin-keyed access cannot be stranded. An ownerless enable/reload is
+    /// faulted before its entry disappears, never left falsely Enabled.
+    fn reap_abandoned(&mut self) {
+        let registry = self.registry.clone();
+        let mut failed = Vec::new();
+        self.registering.retain(|entry| {
+            if entry.share.upgrade().is_some() {
+                return true;
+            }
+            if !entry.cohort.is_cancelled() {
+                registry.cancel_tool_cohort(&entry.cohort);
+            }
+            if !entry.load {
+                failed.push(entry.meta.id.clone());
+            }
+            false
+        });
+        for id in failed {
+            let error =
+                PluginError::Registration("registration was abandoned before finish".to_owned());
+            self.register_failed(&id, &error);
+        }
+    }
+
     fn pending(
         &mut self,
         plugin: Arc<dyn Plugin>,
@@ -345,11 +635,15 @@ impl PluginHost {
     ) -> PendingRegister {
         self.next_ticket = self.next_ticket.wrapping_add(1);
         let ticket = self.next_ticket;
+        let cohort = self.registry.new_tool_cohort(&meta.id, ticket);
+        let life = CohortLife::new(self.registry.clone(), cohort.clone());
         self.registering.push(Registering {
             ticket,
             meta: meta.clone(),
             source,
             load,
+            cohort,
+            share: Arc::downgrade(&life.share),
         });
         PendingRegister {
             ticket,
@@ -357,6 +651,7 @@ impl PluginHost {
             meta,
             source,
             registry: self.registry.clone(),
+            life,
             reload: false,
         }
     }
@@ -370,30 +665,114 @@ impl PluginHost {
     /// failed answers the error and leaves the plugin
     /// [`PluginState::Faulted`] with the reason; a first load that failed
     /// leaves nothing.
+    ///
+    /// The result's ticket, plugin, registry and shared origin must match the
+    /// pending operation before its payload is taken or its cohort changes. A
+    /// mismatched pair answers `Err` without accepting or cancelling the
+    /// result's generation; a ticketless pending operation cleans only itself.
     pub fn finish(
         &mut self,
-        pending: PendingRegister,
+        mut pending: PendingRegister,
         registered: Registered,
     ) -> Result<(), PluginError> {
-        let Some(at) = self
+        self.reap_abandoned();
+        let Registered {
+            mut life,
+            plugin: _plugin,
+        } = registered;
+        let at = self
             .registering
             .iter()
-            .position(|r| r.ticket == pending.ticket)
-        else {
-            // Unloaded while it registered: its handles drop with
-            // `registered`.
+            .position(|r| r.ticket == pending.ticket);
+        let origin_matches = self.registry.same_registry(&life.registry)
+            && life.cohort.ticket() == pending.ticket
+            && life.cohort.plugin_id() == pending.meta.id.as_str()
+            && Arc::ptr_eq(&pending.life.share, &life.share);
+        let entry_matches = at.is_none_or(|at| {
+            let entry = &self.registering[at];
+            entry.cohort.ptr_eq(&life.cohort)
+                && entry
+                    .share
+                    .upgrade()
+                    .is_some_and(|share| Arc::ptr_eq(&share, &life.share))
+        });
+        if !origin_matches || !entry_matches {
+            // The consuming signature must not drop either payload here. The
+            // unconsumed result/pending owners retain shares and plugin Arcs.
+            life.mark_handled();
+            if at.is_some() {
+                pending.life.mark_handled();
+            } else {
+                // An unloaded old pending may clean only its own ticket.
+                pending.life.cancel();
+            }
+            return Err(PluginError::Registration(
+                "registration result ticket, plugin or registry does not match the pending operation"
+                    .to_owned(),
+            ));
+        }
+        let Some(at) = at else {
+            // Unloaded while it registered: cancel only this matching ticket.
+            life.cancel();
+            pending.life.cancel();
             return Ok(());
         };
+        let outcome = match take_outcome(&life.share) {
+            OutcomeTake::Ready(outcome) => outcome,
+            OutcomeTake::Running => {
+                // A duplicate can arrive before the first run publishes. Leave
+                // the entry and payload untouched rather than blocking the host.
+                life.mark_handled();
+                pending.life.mark_handled();
+                return Err(PluginError::Registration(
+                    "registration is still running".to_owned(),
+                ));
+            }
+            OutcomeTake::Cleaned => {
+                // Another handle consumed or abandoned this ticket. Never turn
+                // that into a successful enable/reload with no live handlers.
+                let entry = self.registering.remove(at);
+                life.cancel();
+                pending.life.cancel();
+                let error = take_failure(&life.share).unwrap_or_else(|| {
+                    PluginError::Registration(
+                        "registration result was abandoned or cancelled before finish".to_owned(),
+                    )
+                });
+                if !entry.load {
+                    self.register_failed(&pending.meta.id, &error);
+                }
+                return Err(error);
+            }
+        };
         let entry = self.registering.remove(at);
-        let (handles, surfaces) = match registered.outcome {
+        let (handles, surfaces) = match outcome {
             Ok(parts) => parts,
             Err(e) => {
+                life.cancel();
+                pending.life.cancel();
                 if !entry.load {
                     self.register_failed(&pending.meta.id, &e);
                 }
                 return Err(e);
             }
         };
+        if !life.accept() {
+            // Cancellation won after the payload was taken. Do not report a
+            // successful enable/reload with no handlers or stale surfaces.
+            life.cancel();
+            pending.life.cancel();
+            drop(handles);
+            drop(surfaces);
+            let error = take_failure(&life.share).unwrap_or_else(|| {
+                PluginError::Registration("registration was cancelled before acceptance".to_owned())
+            });
+            if !entry.load {
+                self.register_failed(&pending.meta.id, &error);
+            }
+            return Err(error);
+        }
+        pending.life.mark_handled();
         if entry.load {
             let at = self.place_of(&pending.meta.id);
             self.loaded.insert(
@@ -470,9 +849,14 @@ impl PluginHost {
         );
     }
 
-    /// True while a `register` of the plugin with `id` is running.
+    /// True while a `register` of the plugin with `id` is running. A cancelled
+    /// enable/reload stays busy until finish/unload so an old ticket cannot
+    /// fault a newer generation; an abandoned first load stops being busy.
     pub fn is_busy(&self, id: &str) -> bool {
-        self.registering.iter().any(|r| r.meta.id == id)
+        self.registering.iter().any(|r| {
+            r.meta.id == id
+                && (!r.load || (!r.cohort.is_cancelled() && r.share.upgrade().is_some()))
+        })
     }
 
     /// Unloads the plugin with `id`, dropping all its handles (deregistering
@@ -480,7 +864,19 @@ impl PluginHost {
     /// `register` is still running is removed too (see
     /// [`finish`](Self::finish)).
     pub fn unload(&mut self, id: &str) -> bool {
+        self.reap_abandoned();
         let before = self.loaded.len() + self.registering.len();
+        // Mark pending tickets cancelled before any late `run` can create
+        // access or slots. Cancellation also destroys slots already produced.
+        let cohorts: Vec<ToolCohort> = self
+            .registering
+            .iter()
+            .filter(|registering| registering.meta.id == id)
+            .map(|registering| registering.cohort.clone())
+            .collect();
+        for cohort in cohorts {
+            self.registry.cancel_tool_cohort(&cohort);
+        }
         self.loaded.retain(|p| p.meta.id != id);
         // A `register` still running is forgotten: `finish` drops what it
         // registered when it returns (it cannot be stopped before).
@@ -618,7 +1014,7 @@ impl PluginHost {
         out.extend(
             self.registering
                 .iter()
-                .filter(|r| r.load)
+                .filter(|r| r.load && !r.cohort.is_cancelled() && r.share.upgrade().is_some())
                 .map(|r| PluginView {
                     meta: r.meta.clone(),
                     source: r.source,

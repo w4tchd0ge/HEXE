@@ -1,0 +1,33 @@
+---
+source: crates/hexe-tui/src/tools/plugin_tab/corpus_tree_pins.rs
+assertion_line: 351
+expression: "checked(& app, id)"
+---
+Window "HEXE" #root
+  Place(plugin) plugin(script.rows-v2)«Hosts seen» [focusable] {refresh plugin(script.rows-v2)«Refresh» secondary, forget plugin(script.rows-v2)«Forget» secondary, plugin_view.actions "Plugin actions" secondary} ctx=plugin-script-rows-v2-hosts #plugin:script.rows-v2:hosts
+    Label "◇ plugin" = plugin(script.rows-v2)«script.rows-v2» #owner
+    Button "Lens menu" = plugin(script.rows-v2)«Hosts seen» {shell.lens_menu "Open lens menu" primary agent=read} #chip
+    Status "Status" = plugin(script.rows-v2)«3 hosts» #status
+    Toolbar "Actions" #actions
+      Button plugin(script.rows-v2)«Refresh» {refresh plugin(script.rows-v2)«Refresh» primary} #plugin:script.rows-v2:refresh
+      Button plugin(script.rows-v2)«Scan» — plugin(script.rows-v2)«mark a host first» [disabled] {scan plugin(script.rows-v2)«Scan» primary} #plugin:script.rows-v2:scan
+      Button plugin(script.rows-v2)«Forget» {forget plugin(script.rows-v2)«Forget» primary} #plugin:script.rows-v2:forget
+      Button "⋯" {plugin_view.actions "Plugin actions" primary} #more
+    Split "Panes" #panes
+      Region plugin(script.rows-v2)«Hosts» [focusable] ctx=list #ordinal:0
+        Table "Rows" count=3@0 #rows
+          Row "Header row" #header
+            ColumnHeader plugin(script.rows-v2)«Host» #ordinal:0
+            ColumnHeader plugin(script.rows-v2)«Marked» #ordinal:1
+          Row plugin(script.rows-v2)«a.example» [focusable, focused, selected] {nav.confirm "Confirm" primary, forget plugin(script.rows-v2)«Forget» secondary, graph.pivot_open "Pivot (next actions)" navigation agent=read} entity=host:a.example #plugin:script.rows-v2:a.example
+            Cell plugin(script.rows-v2)«Host» = plugin(script.rows-v2)«a.example» #ordinal:0
+            Cell plugin(script.rows-v2)«Marked» = plugin(script.rows-v2)«» #ordinal:1
+          Row plugin(script.rows-v2)«b.example» [focusable] {nav.confirm "Confirm" primary, forget plugin(script.rows-v2)«Forget» secondary, graph.pivot_open "Pivot (next actions)" navigation agent=read} entity=host:b.example #plugin:script.rows-v2:b.example
+            Cell plugin(script.rows-v2)«Host» = plugin(script.rows-v2)«b.example» #ordinal:0
+            Cell plugin(script.rows-v2)«Marked» = plugin(script.rows-v2)«» #ordinal:1
+          Row plugin(script.rows-v2)«c.example» [focusable] {nav.confirm "Confirm" primary, forget plugin(script.rows-v2)«Forget» secondary, graph.pivot_open "Pivot (next actions)" navigation agent=read} entity=host:c.example #plugin:script.rows-v2:c.example
+            Cell plugin(script.rows-v2)«Host» = plugin(script.rows-v2)«c.example» #ordinal:0
+            Cell plugin(script.rows-v2)«Marked» = plugin(script.rows-v2)«» #ordinal:1
+      Region plugin(script.rows-v2)«Notes» [focusable] ctx=list #ordinal:1
+        List "Rows" count=1@0 #rows
+          ListItem plugin(script.rows-v2)«Pick a host and press Enter to mark it» [focusable, selected] {nav.confirm "Confirm" primary} #plugin:script.rows-v2:n1

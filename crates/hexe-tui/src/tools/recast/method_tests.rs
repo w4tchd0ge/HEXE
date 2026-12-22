@@ -239,7 +239,7 @@ fn method_toasts_fit() {
 #[test]
 fn the_bar_button_opens_the_picker_and_a_click_on_a_row_sets_the_method() {
     let mut app = lens_at(tab_with(FORM), 120, 40);
-    let (x, y) = app.find_text("[ POST ▾ ]");
+    let (x, y) = app.find_text("POST ▾");
     assert_eq!(y, 2, "the action bar");
     assert_eq!(
         app.hits().hit(x + 2, y),
@@ -254,7 +254,7 @@ fn the_bar_button_opens_the_picker_and_a_click_on_a_row_sets_the_method() {
         "{}",
         request(recast(&app))
     );
-    assert!(app.screen().contains("[ OPTIONS ▾ ]"), "{}", app.screen());
+    assert!(app.screen().contains("OPTIONS ▾"), "{}", app.screen());
     // By keyboard: the action, then the menu's own keys. QA K1: the
     // picker opens on the request's own method, so Enter keeps it.
     app.act(Action::RecastMethodMenu);
@@ -279,7 +279,7 @@ fn the_bar_button_opens_the_picker_and_a_click_on_a_row_sets_the_method() {
 #[test]
 fn the_picker_and_the_custom_field_at_80x24() {
     let mut app = lens_at(tab_with(FORM), 80, 24);
-    assert!(app.screen().contains("[ POST ▾ ]"), "{}", app.screen());
+    assert!(app.screen().contains("POST ▾"), "{}", app.screen());
     app.act(Action::RecastMethodMenu);
     insta::assert_snapshot!("recast_method_picker_80x24", app.screen());
     let (x, y) = app.find_text("Custom…");
@@ -294,22 +294,30 @@ fn the_picker_and_the_custom_field_at_80x24() {
     );
 }
 
-/// The button is the first whole button to go: `[ Cast ]` and the right
-/// group stay; the menu row and the palette still reach the picker.
+/// The method is a frequent control: the rare ones on the right give way
+/// before it does (§A.3); the menu row and the palette still reach the
+/// picker when it is gone.
 #[test]
-fn the_method_button_gives_way_first() {
+fn the_method_button_outlasts_the_rare_controls() {
     let r = tab_with(FORM);
-    let buttons = super::bar::buttons(&r, true);
+    let buttons = super::bar::buttons(&r, true, None, None, true);
     let kept = |w: u16| -> Vec<String> {
         super::bar::layout(w, &buttons)
             .into_iter()
             .map(|(_, _, l)| l)
             .collect()
     };
-    assert!(kept(80).contains(&"[ POST ▾ ]".to_owned()));
-    let narrow = kept(52);
-    assert!(!narrow.contains(&"[ POST ▾ ]".to_owned()), "{narrow:?}");
-    assert!(narrow.contains(&"[ + New ]".to_owned()), "{narrow:?}");
+    let has = |k: &[String], l: &str| k.iter().any(|x| x == l);
+    assert!(has(&kept(80), "POST ▾"), "{:?}", kept(80));
+    assert!(!has(&kept(12), "POST ▾"), "{:?}", kept(12));
+    for w in 10..=160 {
+        let k = kept(w);
+        if !has(&k, "POST ▾") {
+            for rare in ["+ New", "Cast Settings", "Group…"] {
+                assert!(!has(&k, rare), "{w}: {rare} outlasted the method: {k:?}");
+            }
+        }
+    }
     // A method the request holds is shown escaped and cut.
     let odd = tab_with(b"VERYLONGMETHODNAME / HTTP/1.1\r\n\r\n");
     assert_eq!(odd.method_button().as_deref(), Some("VERYLON… ▾"));

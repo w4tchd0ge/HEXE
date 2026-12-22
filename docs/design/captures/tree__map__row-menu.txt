@@ -1,0 +1,61 @@
+Window "HEXE" #root
+  Lens(map) "Map" = "services" ctx=target #map
+    Toolbar "Paths shown" #seen
+      Button "all" [expanded] {map.seen.all "Map: list every path" secondary} #all
+      Button "visited" = "26" {map.seen.visited "Map: list visited paths only" secondary} #visited
+      Button "found" = "2" {map.seen.found "Map: list found paths only" secondary} #found
+    Region "Map" [focusable] ctx=services #tree
+      Group "Map" ctx=sitemap #sitemap
+        Group "Map" ctx=list #list
+          Tree "Map tree" [focusable] ctx=map_tree count=27@0 #rows
+            TreeItem «shop.acme.test» = «192.0.2.10» [expanded] #row-dfa55886c0382604
+              Button "Collapse" {mouse.target_toggle "Expand or collapse" primary} #toggle
+            TreeItem «ssh 22» = «OpenSSH 9.7p1» [focusable, focused, selected] #row-76919bc29e6acb09
+            TreeItem «http 80» = «nginx · not browsed» #row-df5240dde5cc73a5
+            TreeItem «https 443» = «nginx 1.24.0» [expanded] #row-5aa30122eb00fe96
+              Button "Collapse" {mouse.target_toggle "Expand or collapse" primary} #toggle
+            TreeItem «/» = «GET» [visited] #row-81c9eadbcef5d7f1
+            TreeItem «/account» = «GET» [visited] #row-112b3f05483810ed
+            TreeItem «/admin» = «GET» [visited] #row-9826238372306535
+            TreeItem «/api/v1» [expanded] #row-d88da45225fc37e2
+              Button "Collapse" {mouse.target_toggle "Expand or collapse" primary} #toggle
+            TreeItem «cart» = «POST» [visited] #row-a3aa3c65754177c9
+            TreeItem «debug» = «found by ffuf 403» #row-3dd6698d7f4d4cd6
+            TreeItem «export» = «GET  ?fmt ?from» [visited] #row-b73952a02db9b411
+            TreeItem «orders» = «GET» [visited] #row-21c1daa11554bf70
+            TreeItem «users» [expanded] #row-9436b6745c28556f
+              Button "Collapse" {mouse.target_toggle "Expand or collapse" primary} #toggle
+            TreeItem «1» = «GET» [visited] #row-23bd0d86d65a662f
+            TreeItem «42» = «GET PUT DELETE» [collapsed, visited] #row-e280cfe140d87cba
+              Button "Expand" {mouse.target_toggle "Expand or collapse" primary} #toggle
+            TreeItem «9001» = «GET» [visited] #row-0f763780e9fdc6ca
+            TreeItem «/backup» = «found by ffuf 200» #row-77be53c945acfff4
+            TreeItem «/favicon.ico» = «GET» [visited] #row-d61f3dde7940cab9
+            TreeItem «/login» = «POST» [visited] #row-1207187513069e77
+            TreeItem «/search» = «GET  ?page ?q ?sort» [visited] #row-c9965c79677e97da
+            TreeItem «/static» = «2 files» [collapsed] #row-54fd34b7b7553c78
+              Button "Expand" {mouse.target_toggle "Expand or collapse" primary} #toggle
+            TreeItem «http 8080» = «Jetty 11 · not browsed» #row-7239edafeef53ecd
+            TreeItem «fs01.corp.acme.test» = «192.0.2.20» [expanded] #row-809a9a949511f61f
+              Button "Collapse" {mouse.target_toggle "Expand or collapse" primary} #toggle
+            TreeItem «smb 445» = «Windows Server 2016» #row-05139a023dd5a955
+            TreeItem «rdp 3389» #row-7ac57128d76c31b9
+            TreeItem «winrm 5985» #row-6f300a22b1c757ed
+            TreeItem «cdn.acme.test» = «443 https» [collapsed] #row-d589bfbdb821f980
+              Button "Expand" {mouse.target_toggle "Expand or collapse" primary} #toggle
+    Toolbar "Actions" #actions
+      Button "Traffic" [disabled] #traffic
+      Button "Exclude" {target.scope.exclude "Exclude from scope" secondary} #scope
+      Button "Run…" {target.run_action "Run action on service…" secondary} #run
+    Region "Card" [focusable] ctx=list #card
+      Article "Card" [focusable, read-only] ctx=map_card #lines
+    Region "Preview" [focusable] ctx=list #preview
+      Document "Request preview" [focusable, read-only] ctx=map_card #request
+    Toolbar "Controls" #controls
+      Button "Show site map" {target.show_site_map "Show site map" primary} #target.show_site_map-b4aaaddf
+      Button "Show scope rules" {target.show_scope "Show scope rules" primary} #target.show_scope-e3c113ea
+      Button "Show credentials" {target.show_credentials "Show credentials" primary} #target.show_credentials-414c59fc
+      Button "Search or filter" {nav.search "Search or filter" primary} #nav.search-619ac0c9
+      Button "Toggle site map filter: only in scope" {target.filter.in_scope "Toggle site map filter: only in scope" primary} #target.filter.in_scope-67f52d51
+      Button "Toggle site map filter: hide not found" {target.filter.hide_404 "Toggle site map filter: hide not found" primary} #target.filter.hide_404-0885f990
+      Button "Toggle site map filter: hide static" {target.filter.hide_static "Toggle site map filter: hide static" primary} #target.filter.hide_static-bdded472

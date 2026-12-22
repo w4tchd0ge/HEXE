@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/ritual/tests.rs
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
  Ritual ▾ 1 POST /login?q=abc  +                                                
  Positions  Payloads  Options  Results                 no positions  ▶ Start F4 
  Target https://a.test:443                                              ^L edit 
@@ -24,5 +24,5 @@ expression: app.screen()
                                                 │                               
                                                 │                               
                                                 │                               
-                                                │                               
+ 141 B │ / find                                 │                               
  Ritual │ Intercept off      M-A add point · ^G go to · ^P palette · M-; menu

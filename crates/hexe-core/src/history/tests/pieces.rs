@@ -2864,11 +2864,26 @@ async fn big_rows(store: &HistoryStore, rng: &mut Rng, n: usize) -> Vec<HistoryI
     ids
 }
 
-/// The main file's size once its log is folded in.
+/// The main file's size once its log is folded in: a `TRUNCATE`
+/// checkpoint, retried while another connection (the packer's own
+/// checkpoint, a reader) keeps it from folding in the whole log. A busy
+/// checkpoint leaves the file at whatever size an earlier one cut it to
+/// (QA-3000).
 fn main_file_bytes(conn: &rusqlite::Connection, path: &Path) -> u64 {
-    conn.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()))
-        .unwrap();
-    std::fs::metadata(path).unwrap().len()
+    let deadline = Instant::now() + Duration::from_secs(60);
+    loop {
+        let busy: i64 = conn
+            .query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |r| r.get(0))
+            .unwrap();
+        if busy == 0 {
+            return std::fs::metadata(path).unwrap().len();
+        }
+        assert!(
+            Instant::now() < deadline,
+            "the log was never folded into the main file"
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    }
 }
 
 /// A pragma's value.
@@ -2877,13 +2892,15 @@ fn pragma_of(conn: &rusqlite::Connection, name: &str) -> i64 {
         .unwrap()
 }
 
-/// Waits (at most a minute) until the file has no free page.
-async fn wait_until_no_free_pages(conn: &rusqlite::Connection) {
+/// Waits (at most a minute) until the background packer's job has ended
+/// and the file has no free page: the job's last step is its checkpoint,
+/// so the file has shrunk as far as the job takes it (QA-3000).
+async fn wait_until_handed_back(store: &HistoryStore, conn: &rusqlite::Connection) {
     let deadline = Instant::now() + Duration::from_secs(60);
-    while pragma_of(conn, "freelist_count") > 0 {
+    while store.packer_busy() || pragma_of(conn, "freelist_count") > 0 {
         assert!(
             Instant::now() < deadline,
-            "the free pages were never handed back"
+            "the packer never finished handing the free pages back"
         );
         tokio::time::sleep(Duration::from_millis(20)).await;
     }
@@ -2917,11 +2934,11 @@ async fn deleting_rows_hands_their_space_back_without_new_traffic() {
     let raw = rusqlite::Connection::open(&path).unwrap();
     let ids = big_rows(&store, &mut Rng(0x5eed_de1e), 120).await;
     store.set_background_packing(true);
-    wait_until_no_free_pages(&raw).await;
+    wait_until_handed_back(&store, &raw).await;
     let before = main_file_bytes(&raw, &path);
     let (gone, kept) = ids.split_at(100);
     assert_eq!(store.delete(gone.to_vec()).await.unwrap(), 100);
-    wait_until_no_free_pages(&raw).await;
+    wait_until_handed_back(&store, &raw).await;
     let after = main_file_bytes(&raw, &path);
     assert!(
         after < before / 2,
@@ -2930,7 +2947,7 @@ async fn deleting_rows_hands_their_space_back_without_new_traffic() {
     assert_eq!(stored(&store).await.len(), kept.len());
     // A clear too.
     assert_eq!(store.clear().await.unwrap(), kept.len());
-    wait_until_no_free_pages(&raw).await;
+    wait_until_handed_back(&store, &raw).await;
     assert!(main_file_bytes(&raw, &path) < after);
     assert_piece_integrity(&raw);
 }
@@ -2962,7 +2979,7 @@ async fn a_file_opened_with_many_free_pages_hands_them_back() {
         .unwrap();
     assert!(store.reclaim_wanted(), "due");
     store.set_background_packing(true);
-    wait_until_no_free_pages(&raw).await;
+    wait_until_handed_back(&store, &raw).await;
     let after = main_file_bytes(&raw, &path);
     assert!(
         after < before / 2,

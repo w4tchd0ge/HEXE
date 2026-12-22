@@ -879,8 +879,9 @@ pub fn confirm_dialog(plan: &BatchPlan, job_root: &std::path::Path) -> Dialog {
             ));
             let mut after = Vec::new();
             // The note's `· E edits` is the single run's key: a batch has
-            // no editor.
-            if let Some(note) = p.note() {
+            // no editor. QA-2997: an edited command's confirm leaves the
+            // definition's note out (it describes the definition's args).
+            if let Some(note) = p.note().filter(|_| !p.edited()) {
                 let note = note.strip_suffix(" · E edits").unwrap_or(note);
                 after.push(escaped_text(note));
             }

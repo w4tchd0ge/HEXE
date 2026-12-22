@@ -36,8 +36,8 @@ use crate::surface::DiscoveredNode;
 use super::derive::CredRef;
 use super::world::components::finding::{FindingTarget, FindingTargets};
 use super::world::components::{
-    AssetHost, AssetService, Credential, Discovered, Endpoint, Finding, Host, HostName, Os, Param,
-    Port, Provenance, Seen, Service, SourceSpan,
+    AssetHost, AssetService, BrowserCookie, ClientStorage, Credential, Discovered, Endpoint,
+    Finding, Host, HostName, Os, Param, Port, Provenance, Seen, Service, SourceSpan, StorageKey,
 };
 use super::world::systems::Ingest;
 use super::world::{
@@ -893,6 +893,125 @@ pub fn credentials_mirrored(world: &World, creds: &[CredRef]) -> bool {
         && have.iter().zip(creds).all(|(have, want)| {
             have.key == want.key && have.label == want.label && have.hosts == want.hosts
         })
+}
+
+// ---- browser observations (BX6) -------------------------------------------
+
+/// The source name of what HEXE's browser captured ([`Provenance`],
+/// [`Discovered`]).
+pub const BROWSER: &str = "browser";
+
+/// `s` cut to `max` chars.
+fn cut_chars(s: &str, max: usize) -> String {
+    s.chars().take(max).collect()
+}
+
+/// The commands that fold the browser-observation store into the world
+/// (G4, `docs/ux/hexglass.md` §9.4), for every stored origin:
+///
+/// - each cookie → `Param(Cookie)` under the port's root endpoint `(*, "/")`
+///   (the same natural key as traffic's), with [`Provenance`] `browser` and
+///   a [`BrowserCookie`] (no [`Seen`]: the browser sent no request);
+/// - the storage → a [`ClientStorage`] on the port;
+/// - each endpoint → an endpoint (`GET`, like the tools' discovered URLs)
+///   with [`Discovered`] by `browser` and [`Provenance`] `browser`.
+///
+/// Idempotent: a re-sync of the same rows changes nothing. An origin or a
+/// name that has no key is left out.
+pub fn browser(origins: &[crate::bridge::observations::OriginObs]) -> Commands {
+    use super::world::components::browser_cookie::MAX_VALUE_CHARS;
+    let mut c = Commands::new();
+    for o in origins {
+        let Some(url) = o.url() else {
+            continue;
+        };
+        let (Ok(key), Some(number)) = (HostKey::parse(&url.host), NonZeroU16::new(url.port)) else {
+            continue;
+        };
+        let at = o.captured_ms;
+        let host = c.host(key);
+        c.set(host, Provenance::once(BROWSER, at));
+        let port = c.port(host, Proto::Tcp, number);
+        c.set(
+            port,
+            Port {
+                number: url.port,
+                proto: Proto::Tcp,
+                state: None,
+            },
+        );
+        c.set(port, Provenance::once(BROWSER, at));
+        if !o.local.is_empty() || !o.session.is_empty() {
+            let keys = |items: &[crate::bridge::capture::StorageObs]| -> Vec<StorageKey> {
+                items
+                    .iter()
+                    .map(|i| StorageKey {
+                        key: i.key.clone(),
+                        size: i.size,
+                        sha256: i.sha256.clone(),
+                        jwt: i.jwt,
+                        value: i.value.as_deref().map(|v| cut_chars(v, MAX_VALUE_CHARS)),
+                    })
+                    .collect()
+            };
+            c.set(
+                port,
+                ClientStorage {
+                    local: keys(&o.local),
+                    session: keys(&o.session),
+                    at_ms: at,
+                },
+            );
+        }
+        if !o.cookies.is_empty() {
+            let (method, path) = (Method::any(), EndpointPath::root());
+            let root = c.endpoint(port, method, path.clone());
+            c.set(root, Endpoint { method, path });
+            for k in &o.cookies {
+                let Ok(name) = ParamName::new(ParamLocation::Cookie, k.name.as_bytes()) else {
+                    continue;
+                };
+                let param = c.param(root, ParamLocation::Cookie, name.clone());
+                c.set(
+                    param,
+                    Param {
+                        location: ParamLocation::Cookie,
+                        name,
+                    },
+                );
+                c.set(param, Provenance::once(BROWSER, at));
+                c.set(
+                    param,
+                    BrowserCookie {
+                        size: k.size,
+                        sha256: k.sha256.clone(),
+                        http_only: k.http_only,
+                        secure: k.secure,
+                        value: k.value.as_deref().map(|v| cut_chars(v, MAX_VALUE_CHARS)),
+                        at_ms: at,
+                    },
+                );
+            }
+        }
+        for e in &o.endpoints {
+            let path = if e.path.is_empty() { "/" } else { &e.path };
+            let Ok(path) = EndpointPath::new(path.as_bytes()) else {
+                continue;
+            };
+            let method = Method::new(DISCOVERED_METHOD);
+            let endpoint = c.endpoint(port, method, path.clone());
+            c.set(endpoint, Endpoint { method, path });
+            c.set(
+                endpoint,
+                Discovered {
+                    status: None,
+                    source: BROWSER.to_owned(),
+                },
+            );
+            c.set(endpoint, Provenance::once(BROWSER, at));
+        }
+    }
+    c
 }
 
 // ---- comparing worlds -----------------------------------------------------

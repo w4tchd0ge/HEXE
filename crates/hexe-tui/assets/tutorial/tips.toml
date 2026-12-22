@@ -95,8 +95,8 @@ short = "Plugin key taken · {extensions.show} lists it"
 [[tip]]
 id = "untagged-host"
 moment = "untagged-host"
-text = "Tags stay with this project. Click Tags, or {graph.tag_add}, to tag it."
-short = "Click Tags, or {graph.tag_add}, to tag it."
+text = "Tags stay with this project. Click Tag…, or {graph.tag_add}, to tag it."
+short = "Click Tag…, or {graph.tag_add}, to tag it."
 
 # TX-T8 (`transmuter-recipe.md` tutorial checklist).
 [[tip]]
@@ -196,3 +196,21 @@ id = "recast-layout"
 moment = "recast-stacked"
 text = "Drag the response rule to resize · layouts: {recast.layout_next}"
 short = "Drag the response rule to resize"
+
+# MR (`settings.md` §19 tutorial checklist): the first request a
+# match-and-replace rule changed this session. Look only: it names the
+# switch (unbound: it reads as its palette route); nothing is sent.
+[[tip]]
+id = "rule-rewrote"
+moment = "rule-rewrote"
+text = "A rule rewrote this request · the original: {traffic.show_original}"
+short = "A rule changed this request"
+
+# BX-E (`browser.md` tutorial checklist): the first launch of HEXE's
+# browser with user extensions loaded. Look only: it names the list
+# (unbound: it reads as its palette route); nothing is sent.
+[[tip]]
+id = "browser-extensions"
+moment = "browser-extensions"
+text = "Your extensions' traffic goes through HEXE too · {browser.extensions.open}"
+short = "Extensions' traffic goes through HEXE"

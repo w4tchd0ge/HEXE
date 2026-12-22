@@ -1,10 +1,9 @@
 ---
 source: crates/hexe-tui/src/tutorial/app_tests.rs
-assertion_line: 612
 expression: styled
 ---
- intercept off │ held 0 │ 0.0 Mb/s │ findings 4 · 4 new         ◆ example :9000
-    · 0-1 @surface | 1-37 border@surface | 37-64 border@surface b | 64-80 border@surface
+ intercept off │ held 0      0.0 Mb/s      findings 7 · 7 new │ ◆ example :9000
+    · 0-1 @surface | 1-43 border@surface u | 43-62 border@surface bu | 62-80 border@surface u
  Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx  static scope ● assets   19 of 20 flows
     · 0-1 @accent | 1-9 border@accent b | 9-10 border@surface | 10-11 @selection | 11-17 border@selection b | 17-21 border@surface | 21-24 border@surface b | 24-54 border@surface | 54-62 border@surface br | 62-65 @surface | 65-74 border@surface b | 74-80 border@surface
    #▼ Method Path                                  Status  Size      Type  Time

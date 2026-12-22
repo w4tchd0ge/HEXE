@@ -298,12 +298,13 @@ impl StreamCtx {
                 }
             };
         let request = h2conv::request_from_parts(&parts, &body_bytes);
-        let ctx = ExchangeContext {
+        let mut ctx = ExchangeContext {
             id: self.shared.next_id(),
             client_addr: self.peer,
             target: self.target.clone(),
             client_protocol: Protocol::Http2,
             client_tls: true,
+            rewritten_by: Vec::new(),
         };
         if !complete {
             let msg = format!(
@@ -335,6 +336,20 @@ impl StreamCtx {
             request_truncated: false,
             response_truncated: false,
             listener_port: self.shared.listener_tag(),
+            request_original: None,
+            rewritten_by: Vec::new(),
+        };
+        // MR: match and replace on the HTTP/1-form message, before scope
+        // and the intercept hold (as for HTTP/1).
+        let request = match self.shared.rewrite(&ctx, &request, false) {
+            Some(rw) => {
+                rec.request_original = Some(request);
+                rec.request = rw.request.clone();
+                rec.rewritten_by.clone_from(&rw.rules);
+                ctx.rewritten_by = rw.rules;
+                rw.request
+            }
+            None => request,
         };
         let hook_started = std::time::Instant::now();
         let hook = self.shared.hooks.on_request(&ctx, request);

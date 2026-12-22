@@ -22,10 +22,14 @@
 mod ansi;
 mod bench;
 pub(crate) mod fake;
+#[cfg(test)]
+mod find;
 mod lenses;
 mod overlays;
-mod shell;
+mod plugins;
+pub(crate) mod shell;
 mod start;
+mod vocabulary;
 mod wp_01;
 mod wp_colours;
 
@@ -125,6 +129,8 @@ pub fn scenarios() -> Vec<Scenario> {
     v.extend(start::scenarios());
     v.extend(wp_01::scenarios());
     v.extend(wp_colours::scenarios());
+    // ST6.1: the frozen plugin corpus's views.
+    v.extend(plugins::scenarios());
     v
 }
 
@@ -149,23 +155,80 @@ struct Frame {
     text: String,
     ansi: String,
     /// The view's semantic tree in the snapshot format, for views drawn
-    /// from the tree (ST2: Recast); size-independent.
+    /// from the tree (ST2: Recast; ST5: Traffic, Findings, Jobs › Tools);
+    /// size-independent (compared at the first size).
     tree: Option<String>,
 }
 
 /// The semantic tree of `view` in `app`, for views drawn from the tree
 /// (`docs/arch/semantic-tree.md` §15: one `tree__<view>__<state>.txt` per
 /// scenario).
+/// Traffic (ST5) is drawn from the tree in every view (proxy, all,
+/// sockets), and so is Held (ST5 lane C).
 fn tree_text(view: &str, app: &App) -> Option<String> {
     match view {
         "recast" => crate::tools::recast::tree::snapshot_of(&app.state),
+        "traffic" | "held" => {
+            let lens = app.state.active_tool()?.tree();
+            Some(crate::tree::snapshot(
+                &crate::tree::TreeBuilder::new().build(lens.spec),
+            ))
+        }
+        "findings" => crate::tools::findings::tree::snapshot_of(&app.state),
+        // The Jobs lens's Tools view (ST5); its Scans view is not ported.
+        "jobs" if app.state.active == crate::tools::ToolId::Tools.tab() => {
+            crate::tools::jobs::tree::snapshot_of(&app.state)
+        }
+        // ST5 lane C: Signals (Oracle, Canary) and Scry.
+        "signals" | "scry" => {
+            let lens = app.state.active_tool()?.tree();
+            Some(crate::tree::snapshot(
+                &crate::tree::TreeBuilder::new().build(lens.spec),
+            ))
+        }
+        // ST5 lane C: Transmuter (panels and the recipe workbench),
+        // Settings and Extensions.
+        "transmuter" => crate::tools::transmuter::tree::snapshot_of(&app.state),
+        "settings" => crate::tools::settings::tree::snapshot_of(&app.state),
+        "extensions" => crate::tools::extensions::tree::snapshot_of(&app.state),
+        // ST5 lane C (last views): the Dashboard, the Jobs lens's Scans
+        // view (the Scanner) and the Apprentice lens.
+        "dashboard" => crate::tools::dashboard::snapshot_of(&app.state),
+        "jobs" if app.state.active == crate::tools::ToolId::Scanner.tab() => {
+            crate::tools::scanner::tree::snapshot_of(&app.state)
+        }
+        "apprentice" if app.state.active == crate::tools::ToolId::Apprentice.tab() => {
+            crate::tools::apprentice::tree::snapshot_of(&app.state)
+        }
+        // ST5 lane E: Ritual and the Map lens (Target's views).
+        "ritual" => crate::tools::ritual::tree::snapshot_of(&app.state),
+        "map" => crate::tools::target::nodes::snapshot_of(&app.state),
+        // ST6.1: plugin tabs (the frozen corpus's views).
+        "plugin" => crate::tools::plugin_tab::tree::snapshot_of(&app.state),
         _ => None,
     }
 }
 
 /// The tree capture's path for a scenario, if its view has a tree.
 fn tree_file(dir: &Path, s: &Scenario) -> Option<PathBuf> {
-    (s.view == "recast")
+    // Findings and Jobs (ST5 lane B): a theme variant (WP-01) has its base
+    // state's tree, so no copy of it. Recast and Traffic keep one per
+    // variant; Held (lane C) has no variant scenario.
+    (matches!(s.view, "recast" | "traffic" | "held")
+        || (matches!(s.view, "findings" | "jobs") && s.inventory != "wp-01 palette")
+        // ST5 lane C: Signals, Scry, Transmuter, Settings and Extensions
+        // have no theme-variant scenario, one tree each.
+        || matches!(
+            s.view,
+            "signals" | "scry" | "transmuter" | "settings" | "extensions"
+        )
+        // ST5 lane C (last views): one tree each, no theme variants.
+        || matches!(s.view, "dashboard" | "apprentice")
+        // ST5 lane E: Ritual and the Map lens; the Map's theme variant
+        // (WP-01) has its base state's tree, so no copy of it.
+        || (matches!(s.view, "ritual" | "map") && s.inventory != "wp-01 palette")
+        // ST6.1: plugin tabs, one tree each.
+        || s.view == "plugin")
         .then(|| crate::tree::capture_file_name(s.view, s.state))
         .flatten()
         .map(|n| dir.join(n))
@@ -299,7 +362,11 @@ fn capture_all() {
                 Ok(f) => {
                     write(&dir.join(format!("{name}.txt")), &f.text);
                     write(&dir.join(format!("{name}.ansi")), &f.ansi);
-                    if let (Some(path), Some(tree)) = (tree_file(&dir, &s), &f.tree) {
+                    // One tree per scenario, at its first size (the one
+                    // the check compares; Traffic's window follows the
+                    // height).
+                    let first = s.sizes.first() == Some(&size);
+                    if let (true, Some(path), Some(tree)) = (first, tree_file(&dir, &s), &f.tree) {
                         write(&path, tree);
                     }
                     ok += 1;
@@ -368,7 +435,7 @@ fn capture_check() {
             wanted.insert(file.clone());
             let before = std::fs::read_to_string(&file).ok();
             let rendered = render(&s, size);
-            // The tree capture (one per scenario, size-independent).
+            // The tree capture (one per scenario, at its first size).
             if let (
                 Some(path),
                 Ok(Frame {

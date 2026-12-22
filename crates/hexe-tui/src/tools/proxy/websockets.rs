@@ -19,31 +19,32 @@
 
 use std::time::Instant;
 
+pub(crate) mod view;
+
 use hexe_core::history::{WsKinds, WsMessageId, WsQuery, WsRecord, WsSummary};
 use hexe_core::http::{HttpMessage, MessageKind};
+use hexe_core::tree::SortDir;
 use hexe_core::websocket::{Opcode, WsDirection};
 use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::Paragraph;
 use ratatui::Frame;
 
-use super::actions::InterceptCmd;
+use super::actions::{InterceptCmd, WsCol};
 use super::columns;
 use super::filter::LineInput;
-use super::render::{empty_state, padded};
 use crate::action::Action;
-use crate::editor::{Editor, EditorOptions, EditorOutcome, ViewMode};
+use crate::editor::{Editor, EditorOptions, ViewMode};
 use crate::engine::{EngineHandle, EngineNotice, RequestId};
 use crate::hit::{HitMap, HitTarget, LayoutNote};
 use crate::keymap::chord::Key;
 use crate::keymap::{Context, KeyChord, Mods};
 use crate::toast::ToastLevel;
+use crate::tools::peek::MsgView;
 use crate::tools::tab::TabId;
-use crate::tools::{
-    border, pane_block, Hint, PaneSet, PaneSpec, RenderCx, Split, ToolCx, HINT_FILTER,
-    HINT_INTERCEPT,
-};
+use crate::tools::{Hint, PaneSet, PaneSpec, RenderCx, Split, ToolCx, HINT_FILTER, HINT_INTERCEPT};
+use crate::ui::roles::message::{Kind, Pane};
+use crate::ui::roles::table::SortState;
 
 /// Pane indices.
 pub const TABLE: usize = 0;
@@ -216,7 +217,8 @@ impl WsFilter {
 /// The loaded message and its viewer.
 struct Loaded {
     record: Box<WsRecord>,
-    editor: Editor,
+    /// The message role's pane over the payload (views `raw | hex`).
+    pane: Pane,
 }
 
 impl std::fmt::Debug for Loaded {
@@ -227,26 +229,36 @@ impl std::fmt::Debug for Loaded {
     }
 }
 
-/// The viewer for `payload` (cut to [`VIEW_LIMIT`]).
-fn viewer(payload: &[u8], hex: bool) -> Editor {
-    let cut = payload.get(..VIEW_LIMIT).unwrap_or(payload);
-    let msg = HttpMessage::new(MessageKind::Request, cut.to_vec());
-    Editor::new(msg).with_options(EditorOptions {
-        read_only: true,
-        wrap: true,
-        line_numbers: false,
-        show_status: false,
-        mode: if hex { ViewMode::Hex } else { ViewMode::Text },
-        ..EditorOptions::default()
-    })
+/// The viewer for `payload` (the role cuts it to its view cap): plain
+/// bytes, as text or, with `hex`, as hex.
+fn viewer(payload: &[u8], hex: bool) -> Pane {
+    let mut pane = Pane::new(
+        Kind::Bytes,
+        EditorOptions {
+            read_only: true,
+            wrap: true,
+            line_numbers: false,
+            show_status: false,
+            mode: ViewMode::Text,
+            ..EditorOptions::default()
+        },
+    );
+    pane.set_message(&HttpMessage::new(MessageKind::Request, payload.to_vec()));
+    if hex {
+        pane.set_view(MsgView::Hex);
+    }
+    pane
 }
 
 /// The WebSockets history view.
 #[derive(Debug)]
 pub struct WsView {
     panes: PaneSet,
-    /// Mirrored rows, oldest first.
+    /// Mirrored rows, in the current sort (oldest first by default).
     rows: Vec<WsSummary>,
+    /// The table's sort (roles-tables): (Id, ascending) by default, the
+    /// order the mirror has always held.
+    sort: SortState<WsCol>,
     /// The last query returned [`ROW_LIMIT`] rows: older ones exist.
     capped: bool,
     selected: Option<WsMessageId>,
@@ -290,6 +302,10 @@ impl Default for WsView {
         Self {
             panes: PaneSet::new(WS_PANES, Split::Rows(&[55, 45])),
             rows: Vec::new(),
+            sort: SortState {
+                column: WsCol::Id,
+                dir: SortDir::Asc,
+            },
             capped: false,
             selected: None,
             top: 0,
@@ -317,6 +333,51 @@ impl Default for WsView {
 /// Typing pause before the text filter queries.
 const TEXT_DEBOUNCE: std::time::Duration = std::time::Duration::from_millis(150);
 
+/// The row order for `sort` (roles-tables): the column's ascending value,
+/// then the mirror's own order — message id ascending, oldest first — as
+/// the tiebreak; descending reverses the whole order. `Id`'s key is the id
+/// itself, so the default (Id, ascending) is the order the mirror has
+/// always held exactly.
+fn cmp_ws(sort: SortState<WsCol>, a: &WsSummary, b: &WsSummary) -> std::cmp::Ordering {
+    let by_id = a.id.cmp(&b.id);
+    let asc = match sort.column {
+        WsCol::Id => by_id,
+        WsCol::Conn => a.entry.cmp(&b.entry).then(by_id),
+        WsCol::Dir => a.direction.cmp(&b.direction).then(by_id),
+        WsCol::Type => a.opcode.name().cmp(&b.opcode.name()).then(by_id),
+        WsCol::Length => a.length.cmp(&b.length).then(by_id),
+        WsCol::Time => a.time.cmp(&b.time).then(by_id),
+        WsCol::Flags => flags(a).cmp(&flags(b)).then(by_id),
+        WsCol::Url => a.url.cmp(&b.url).then(by_id),
+    };
+    match sort.dir {
+        SortDir::Asc => asc,
+        SortDir::Desc => asc.reverse(),
+    }
+}
+
+/// The sockets table through the shared list navigation (roles-tables
+/// §2.2). The api rides along because selecting a row syncs its record,
+/// and tests hand the api in as a parameter, not through cx.
+struct TableNav<'a> {
+    view: &'a mut WsView,
+    api: Option<&'a dyn WsApi>,
+}
+
+impl crate::tools::list_nav::ListNav for TableNav<'_> {
+    fn nav_len(&self) -> usize {
+        self.view.rows.len()
+    }
+
+    fn nav_selected(&self) -> Option<usize> {
+        self.view.selected_index()
+    }
+
+    fn nav_select(&mut self, i: usize, _cx: &mut ToolCx) {
+        self.view.select(i, self.api);
+    }
+}
+
 impl WsView {
     /// Panes.
     pub fn panes(&self) -> &PaneSet {
@@ -339,6 +400,12 @@ impl WsView {
         &self.filter
     }
 
+    /// Sets the rows shown (tests: a short tree window).
+    #[cfg(test)]
+    pub fn set_view_rows_for_test(&mut self, rows: u16) {
+        self.view_rows = rows;
+    }
+
     /// The selected row's index.
     pub fn selected_index(&self) -> Option<usize> {
         let id = self.selected?;
@@ -348,6 +415,45 @@ impl WsView {
     /// The selected row.
     pub fn selected_row(&self) -> Option<&WsSummary> {
         self.rows.get(self.selected_index()?)
+    }
+
+    /// Sorts the mirrored rows by `col` (again on the same column
+    /// reverses), keeping the selection — an id — on its row and it on
+    /// screen. In-memory: the store query is untouched.
+    pub fn sort_by(&mut self, col: WsCol) {
+        self.sort.sort_by(col);
+        self.sort_rows();
+        if let Some(i) = self.selected_index() {
+            self.ensure_visible(i);
+        }
+    }
+
+    /// Re-orders the mirrored rows by the current sort (stable).
+    fn sort_rows(&mut self) {
+        let sort = self.sort;
+        self.rows.sort_by(|a, b| cmp_ws(sort, a, b));
+    }
+
+    /// Drops the oldest messages over [`ROW_LIMIT`], wherever they sort
+    /// (under the default id sort that is the front, as before), in one
+    /// pass.
+    fn trim_to_cap(&mut self) {
+        let over = self.rows.len().saturating_sub(ROW_LIMIT);
+        if over == 0 {
+            return;
+        }
+        let mut ids: Vec<WsMessageId> = self.rows.iter().map(|r| r.id).collect();
+        let (_, cut, _) = ids.select_nth_unstable(over - 1);
+        let cut = *cut;
+        let above = self
+            .rows
+            .iter()
+            .take(self.top)
+            .filter(|r| r.id <= cut)
+            .count();
+        self.top = self.top.saturating_sub(above);
+        self.rows.retain(|r| r.id > cut);
+        self.capped = true;
     }
 
     /// The loaded record of the selected row.
@@ -365,7 +471,16 @@ impl WsView {
         self.loaded
             .as_ref()
             .filter(|l| l.record.summary.id == id)
-            .map(|l| &l.editor)
+            .map(|l| l.pane.editor())
+    }
+
+    /// The selected row's viewer as the message role's pane.
+    pub fn pane(&self) -> Option<&Pane> {
+        let id = self.selected?;
+        self.loaded
+            .as_ref()
+            .filter(|l| l.record.summary.id == id)
+            .map(|l| &l.pane)
     }
 
     /// True while the message is shown as hex: binary messages by
@@ -422,6 +537,10 @@ impl WsView {
                 vec![Context::TextInput, Context::List, Context::WebSockets]
             }
             TABLE => vec![Context::List, Context::WebSockets],
+            // The viewer's find field has the keys.
+            _ if self.pane().is_some_and(Pane::typing) => {
+                vec![Context::TextInput, Context::WsMessage]
+            }
             _ => vec![Context::Editor, Context::WsMessage],
         };
         chain.push(Context::Proxy);
@@ -474,6 +593,11 @@ impl WsView {
 
     /// Engine notices.
     pub fn on_notice(&mut self, notice: &EngineNotice, api: Option<&dyn WsApi>) {
+        // What the viewer asked for (its bottom bar's find).
+        if let (EngineNotice::Find { .. }, Some(l)) = (notice, self.loaded.as_mut()) {
+            l.pane.on_engine(notice);
+            return;
+        }
         match notice {
             EngineNotice::WsAdded(s) => {
                 if !self.queried {
@@ -482,8 +606,15 @@ impl WsView {
                 match self.filter.matches(s) {
                     Some(true) => {
                         let follow = self.at_end();
-                        if self.rows.last().is_none_or(|l| l.id < s.id) {
-                            self.rows.push((**s).clone());
+                        if !self.rows.iter().any(|r| r.id == s.id) {
+                            // Insert at the sorted position (at the end
+                            // under the default id sort, where the message
+                            // is the newest).
+                            let sort = self.sort;
+                            let at = self.rows.partition_point(|r| {
+                                cmp_ws(sort, r, s) != std::cmp::Ordering::Greater
+                            });
+                            self.rows.insert(at, (**s).clone());
                         }
                         if self.query.is_some() {
                             self.arrived.push((**s).clone());
@@ -492,12 +623,7 @@ impl WsView {
                                 self.arrived.drain(..extra);
                             }
                         }
-                        if self.rows.len() > ROW_LIMIT {
-                            let extra = self.rows.len() - ROW_LIMIT;
-                            self.rows.drain(..extra);
-                            self.top = self.top.saturating_sub(extra);
-                            self.capped = true;
-                        }
+                        self.trim_to_cap();
                         if follow {
                             self.scroll_to_end();
                         }
@@ -523,11 +649,8 @@ impl WsView {
                                 self.rows.push(s);
                             }
                         }
-                        if self.rows.len() > ROW_LIMIT {
-                            let extra = self.rows.len() - ROW_LIMIT;
-                            self.rows.drain(..extra);
-                            self.capped = true;
-                        }
+                        self.sort_rows();
+                        self.trim_to_cap();
                         if follow || self.top >= self.rows.len() {
                             self.scroll_to_end();
                         }
@@ -548,10 +671,10 @@ impl WsView {
                 match result {
                     Ok(Some(rec)) => {
                         let binary = rec.summary.opcode == Opcode::Binary;
-                        let editor = viewer(&rec.payload, self.hex_for(binary));
+                        let pane = viewer(&rec.payload, self.hex_for(binary));
                         self.loaded = Some(Loaded {
                             record: rec.clone(),
-                            editor,
+                            pane,
                         });
                     }
                     Ok(None) => self.load_error = Some((id, "This message was deleted".into())),
@@ -670,8 +793,14 @@ impl WsView {
                 let hex = !self.hex();
                 self.hex_override = Some(hex);
                 if let Some(l) = self.loaded.as_mut() {
-                    l.editor = viewer(&l.record.payload, hex);
+                    l.pane
+                        .set_view(if hex { MsgView::Hex } else { MsgView::Raw });
                 }
+                return;
+            }
+            InterceptCmd::WsSortBy(col) => {
+                // In-memory: the store query is untouched.
+                self.sort_by(col);
                 return;
             }
             _ => return,
@@ -772,6 +901,19 @@ impl WsView {
                 }
                 return true;
             }
+            // The message role's switch over plain bytes: raw and hex.
+            Action::View(crate::action::ViewCmd::Raw | crate::action::ViewCmd::Hex)
+            | Action::MessageView { .. } => {
+                self.editor_action(action, cx);
+                return true;
+            }
+            // A press on the viewer's bottom bar: the keys go there.
+            Action::PaneFind { .. } => {
+                self.close_filter(false, api);
+                self.panes.set_focus(MESSAGE);
+                self.editor_action(action, cx);
+                return true;
+            }
             Action::View(_) => {
                 cx.toast("A WebSocket message has no brief view", ToastLevel::Info);
                 return true;
@@ -814,14 +956,24 @@ impl WsView {
                 _ => false,
             },
             TABLE => {
-                let page = isize::try_from(self.view_rows.max(1)).unwrap_or(1);
+                let page = i32::from(self.view_rows.max(1));
                 match action {
-                    Action::ScrollUp => self.move_by(-1, api),
-                    Action::ScrollDown => self.move_by(1, api),
-                    Action::PageUp => self.move_by(-page, api),
-                    Action::PageDown => self.move_by(page, api),
-                    Action::ScrollTop => self.select(0, api),
-                    Action::ScrollBottom => self.select(self.rows.len().saturating_sub(1), api),
+                    Action::ScrollUp
+                    | Action::ScrollDown
+                    | Action::PageUp
+                    | Action::PageDown
+                    | Action::ScrollTop
+                    | Action::ScrollBottom => {
+                        // Home/End/page through the shared list navigation
+                        // (roles-tables §2.2); the record sync rides in
+                        // TableNav.
+                        return crate::tools::list_nav::handle_list_nav(
+                            &mut TableNav { view: self, api },
+                            action,
+                            page,
+                            cx,
+                        ) == crate::tools::Handled::Yes;
+                    }
                     Action::Search => self.open_filter(),
                     Action::Confirm if self.selected.is_some() => {
                         // Lens (U4): the message opens as the peek.
@@ -862,20 +1014,19 @@ impl WsView {
         let Some(l) = self.loaded.as_mut().filter(|l| l.record.summary.id == id) else {
             return false;
         };
-        match l.editor.handle(action) {
-            EditorOutcome::Ignored => false,
-            EditorOutcome::Handled | EditorOutcome::Edited => true,
-            EditorOutcome::Rejected(r) => {
-                cx.toast(r.message(), ToastLevel::Info);
-                true
-            }
+        let took = l.pane.handle(action, cx);
+        // `view.hex` / `view.raw` and the hex toggle are one setting: the
+        // next message opens the way this one is shown.
+        if took && matches!(action, Action::View(_) | Action::MessageView { .. }) {
+            self.hex_override = Some(l.pane.view() == MsgView::Hex);
         }
+        took
     }
 
     /// Points the viewer's caret (right click).
     pub fn point_at_editor(&mut self, col: u16, row: u16) {
         if let Some(l) = self.loaded.as_mut() {
-            l.editor.point_at(col, row);
+            l.pane.point_at(col, row);
         }
     }
 
@@ -903,7 +1054,7 @@ impl WsView {
                 }
                 (SLOT_WS_EDITOR, LayoutNote::Editor(view)) => {
                     if let Some(l) = self.loaded.as_mut() {
-                        l.editor.set_view(view);
+                        l.pane.set_layout(view);
                     }
                 }
                 (SLOT_WS_LENS, LayoutNote::Area(r)) => lens = Some(r),
@@ -1027,10 +1178,13 @@ fn flags(r: &WsSummary) -> String {
 /// Column widths: id, conn, dir, type, length, time, flags; the URL takes
 /// the rest.
 fn widths(v: &WsView, width: u16) -> [u16; 7] {
+    // The widest id in the mirror (the last row's under the default sort).
     let id = v
         .rows
-        .last()
-        .map_or(2, |r| r.id.0.to_string().len() + 1)
+        .iter()
+        .map(|r| r.id.0)
+        .max()
+        .map_or(2, |id| id.to_string().len() + 1)
         .max(2);
     let conn = v
         .rows
@@ -1148,31 +1302,6 @@ fn row_line(
     Line::from(spans)
 }
 
-fn header_line(w: &[u16; 7], theme: &crate::theme::Theme) -> Line<'static> {
-    let style = Style::default()
-        .fg(theme.text_muted)
-        .add_modifier(Modifier::BOLD);
-    let names = [
-        ("#", true),
-        ("Conn", true),
-        ("Dir", false),
-        ("Type", false),
-        ("Length", true),
-        ("UTC", false),
-        ("Flags", false),
-    ];
-    let mut text = String::from("  ");
-    for ((name, right), width) in names.iter().zip(w) {
-        if *width == 0 {
-            continue;
-        }
-        text.push_str(&columns::pad(name, *width, *right));
-        text.push(' ');
-    }
-    text.push_str("URL");
-    Line::styled(text, style)
-}
-
 /// The chips: direction, type, edited, hex, then `clear` while filtered.
 fn chips(v: &WsView) -> Vec<(InterceptCmd, String, bool)> {
     let f = &v.filter;
@@ -1196,7 +1325,7 @@ fn chips(v: &WsView) -> Vec<(InterceptCmd, String, bool)> {
     out
 }
 
-/// Draws the view (below the sub-tab strip).
+/// Draws the view (below the sub-tab strip) from its tree (ST5).
 pub fn render(
     v: &WsView,
     index: TabId,
@@ -1205,28 +1334,8 @@ pub fn render(
     hits: &mut HitMap,
     cx: &RenderCx,
 ) {
-    // Lens (U4): the table takes the body; the message is a peek under
-    // it while open (`v`, Enter).
-    hits.note(index, SLOT_WS_LENS, LayoutNote::Area(body));
-    let (table, peek) = v.lens_rects(body);
-    hits.push(
-        table,
-        HitTarget::Pane {
-            tool: index,
-            pane: TABLE,
-        },
-    );
-    render_table(v, index, table, frame, hits, cx);
-    if let Some(peek) = peek {
-        hits.push(
-            peek,
-            HitTarget::Pane {
-                tool: index,
-                pane: MESSAGE,
-            },
-        );
-        render_message(v, index, peek, frame, hits, cx);
-    }
+    let m = view::model(v, index, body, cx);
+    view::draw(&m, frame, hits, cx);
 }
 
 /// Traffic › `sockets` on the lens context line (U2): the filter, the
@@ -1273,188 +1382,6 @@ pub(super) fn context_line<'a>(
         line.position = Some(crate::ui::position(at as u64, n));
     }
     line
-}
-
-fn render_table(
-    v: &WsView,
-    index: TabId,
-    rect: Rect,
-    frame: &mut Frame,
-    hits: &mut HitMap,
-    cx: &RenderCx,
-) {
-    let theme = cx.theme;
-    let focused = cx.show_focus && v.panes.focus() == TABLE;
-    // Lens (U2): no rule and no filter bar; the context line carries them.
-    let inner = rect;
-    let chain = v.pane_chain(TABLE);
-    if v.rows.is_empty() && !v.filter.is_active() && v.input.is_none() && v.error.is_none() {
-        let lines: Vec<crate::tools::Filled> = WS_PANES[TABLE]
-            .empty
-            .iter()
-            .map(|l| crate::tools::fill_marked(l, &chain, &cx.labels, &cx.values))
-            .collect();
-        empty_state(&lines, inner, frame, theme);
-        return;
-    }
-    let content = padded(inner, theme);
-    let bar_rows = 0;
-    if content.height < 2 + bar_rows || content.width < 10 {
-        return;
-    }
-    let header = Rect {
-        y: content.y + bar_rows,
-        height: 1,
-        ..content
-    };
-    let body = Rect {
-        y: content.y + bar_rows + 1,
-        height: content.height - bar_rows - 1,
-        ..content
-    };
-    hits.note(index, SLOT_WS_ROWS, LayoutNote::Area(body));
-    // A3 (QA-2957): a list that scrolls keeps its last cell for the bar,
-    // so a cut last column keeps its `…`.
-    let bar = u16::from(v.rows.len() > usize::from(body.height));
-    let w = widths(v, content.width.saturating_sub(bar));
-    frame.render_widget(Paragraph::new(header_line(&w, theme)), header);
-    if let Some(e) = &v.error {
-        empty_state(
-            &[
-                "WebSockets history unavailable".to_owned(),
-                columns::clean(e),
-            ],
-            body,
-            frame,
-            theme,
-        );
-        return;
-    }
-    if v.rows.is_empty() {
-        let line = if v.query.is_some() {
-            "Loading…".to_owned()
-        } else {
-            "No matching messages".to_owned()
-        };
-        empty_state(&[line], body, frame, theme);
-        return;
-    }
-    let selected = v.selected_index();
-    // Lens (U2, L6): with no rule, the selected row is the list's focus cue.
-    let cue = focused;
-    for k in 0..body.height {
-        let i = v.top + usize::from(k);
-        let Some(r) = v.rows.get(i) else { break };
-        let row_rect = Rect {
-            y: body.y + k,
-            height: 1,
-            ..body
-        };
-        hits.push(
-            row_rect,
-            HitTarget::Row {
-                tool: index,
-                pane: TABLE,
-                row: i as u64,
-            },
-        );
-        let line = row_line(
-            r,
-            selected == Some(i),
-            cue,
-            &w,
-            body.width.saturating_sub(bar),
-            theme,
-        );
-        frame.render_widget(Paragraph::new(line), row_rect);
-    }
-    // A3: the list's scroll bar, over its last column.
-    crate::ui::kit::scrollbar::pane(
-        body,
-        (index, TABLE),
-        v.rows.len() as u64,
-        v.top as u64,
-        frame.buffer_mut(),
-        hits,
-        theme,
-    );
-}
-
-fn render_message(
-    v: &WsView,
-    index: TabId,
-    rect: Rect,
-    frame: &mut Frame,
-    hits: &mut HitMap,
-    cx: &RenderCx,
-) {
-    let theme = cx.theme;
-    let focused = cx.show_focus && v.panes.focus() == MESSAGE;
-    let title = message_title(v);
-    let block = pane_block(&title, focused, theme);
-    let inner = block.inner(rect);
-    frame.render_widget(block, rect);
-    if let (Some(ed), Some(rec)) = (v.editor(), v.selected_record()) {
-        let content = Rect {
-            x: inner.x.saturating_add(1),
-            width: inner.width.saturating_sub(1),
-            ..inner
-        };
-        if rec.payload.is_empty() {
-            empty_state(&["Empty message".to_owned()], content, frame, theme);
-        } else {
-            let view = ed.render(content, frame.buffer_mut(), theme, focused);
-            if focused {
-                if let Some(pos) = view.cursor {
-                    frame.set_cursor_position(pos);
-                }
-            }
-            hits.note(index, SLOT_WS_EDITOR, LayoutNote::Editor(view));
-        }
-        // Bottom border: why it looks odd, or what it replaced.
-        let s = &rec.summary;
-        let caption = if let Some(n) = &s.note {
-            Some(format!("! {}", columns::clean(n)))
-        } else if let Some(o) = &rec.original {
-            Some(format!(
-                "edited · original {}",
-                columns::size(o.len() as u64)
-            ))
-        } else if s.opcode == Opcode::Close {
-            Some(close_caption(&rec.payload))
-        } else if rec.payload.len() > VIEW_LIMIT {
-            Some(format!(
-                "first {} of {}",
-                columns::size(VIEW_LIMIT as u64),
-                columns::size(rec.payload.len() as u64)
-            ))
-        } else {
-            None
-        };
-        if let Some(c) = caption {
-            let room = rect.width.saturating_sub(6);
-            if room >= 8 {
-                let line = Line::from(Span::styled(
-                    columns::fit(&c, room),
-                    Style::default().fg(theme.warn),
-                ));
-                border::draw_line(&line, rect, frame.buffer_mut(), theme);
-            }
-        }
-        return;
-    }
-    let lines: Vec<String> = match (v.selected, &v.load_error) {
-        (Some(id), Some((e, why))) if *e == id => {
-            vec![format!("Cannot show {id}"), columns::clean(why)]
-        }
-        (Some(id), _) => vec![format!("Loading {id}…")],
-        (None, _) => WS_PANES[MESSAGE]
-            .empty
-            .iter()
-            .map(|s| (*s).to_owned())
-            .collect(),
-    };
-    empty_state(&lines, inner, frame, theme);
 }
 
 #[cfg(test)]

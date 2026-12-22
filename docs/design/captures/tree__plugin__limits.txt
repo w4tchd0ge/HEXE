@@ -1,0 +1,77 @@
+Window "HEXE" #root
+  Place(plugin) plugin(script.limits)«Limits: a view title that is lon» [focusable] {flood plugin(script.limits)«Twelve effects» secondary, mixed plugin(script.limits)«Effects that cannot all be carried out» secondary, store plugin(script.limits)«Overflow the store» secondary, plugin_view.actions "Plugin actions" secondary} ctx=plugin-script-limits-over #plugin:script.limits:over
+    Label "◇ plugin" = plugin(script.limits)«script.limits» #owner
+    Button "Lens menu" = plugin(script.limits)«Limits: a view title that is lon» {shell.lens_menu "Open lens menu" primary agent=read} #chip
+    Status "Status" = plugin(script.limits)«status sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss» #status
+    Toolbar "Actions" #actions
+      Button plugin(script.limits)«Twelve effects» {flood plugin(script.limits)«Twelve effects» primary} #plugin:script.limits:flood
+      Button plugin(script.limits)«Effects that cannot all be carried out» {mixed plugin(script.limits)«Effects that cannot all be carried out» primary} #plugin:script.limits:mixed
+      Button plugin(script.limits)«Overflow the store» {store plugin(script.limits)«Overflow the store» primary} #plugin:script.limits:store
+      Button "⋯" {plugin_view.actions "Plugin actions" primary} #more
+    Split "Panes" #panes
+      Region plugin(script.limits)«Rows over the cap, under» [focusable] ctx=list #ordinal:0
+        List "Rows" count=5000@0 #rows
+          ListItem plugin(script.limits)«s0s1s2s3s4s5s6s7s8s9s10s11s12s13s14s15s16s17s18s19s20s21s22s23s24s25s26s27s28s29s30s31» [focusable, focused, selected] {nav.confirm "Confirm" primary} #ordinal:0
+          ListItem plugin(script.limits)«cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc» [focusable] {nav.confirm "Confirm" primary} #ordinal:1
+          ListItem plugin(script.limits)«row 2» [focusable] {nav.confirm "Confirm" primary} #ordinal:2
+        Status "Truncated" = "first 5000 rows shown" #cut
+      Region plugin(script.limits)«Seventeen columns» [focusable] ctx=list #ordinal:1
+        Table "Rows" count=2@0 #rows
+          Row "Header row" #header
+            ColumnHeader plugin(script.limits)«c0» #ordinal:0
+            ColumnHeader plugin(script.limits)«c1» #ordinal:1
+            ColumnHeader plugin(script.limits)«c2» #ordinal:2
+            ColumnHeader plugin(script.limits)«c3» #ordinal:3
+            ColumnHeader plugin(script.limits)«c4» #ordinal:4
+            ColumnHeader plugin(script.limits)«c5» #ordinal:5
+            ColumnHeader plugin(script.limits)«c6» #ordinal:6
+            ColumnHeader plugin(script.limits)«c7» #ordinal:7
+            ColumnHeader plugin(script.limits)«c8» #ordinal:8
+            ColumnHeader plugin(script.limits)«c9» #ordinal:9
+            ColumnHeader plugin(script.limits)«c10» #ordinal:10
+            ColumnHeader plugin(script.limits)«c11» #ordinal:11
+            ColumnHeader plugin(script.limits)«c12» #ordinal:12
+            ColumnHeader plugin(script.limits)«c13» #ordinal:13
+            ColumnHeader plugin(script.limits)«c14» #ordinal:14
+            ColumnHeader plugin(script.limits)«c15» #ordinal:15
+          Row plugin(script.limits)«0» [focusable, selected] {nav.confirm "Confirm" primary} #ordinal:0
+            Cell plugin(script.limits)«c0» = plugin(script.limits)«0» #ordinal:0
+            Cell plugin(script.limits)«c1» = plugin(script.limits)«1» #ordinal:1
+            Cell plugin(script.limits)«c2» = plugin(script.limits)«2» #ordinal:2
+            Cell plugin(script.limits)«c3» = plugin(script.limits)«3» #ordinal:3
+            Cell plugin(script.limits)«c4» = plugin(script.limits)«4» #ordinal:4
+            Cell plugin(script.limits)«c5» = plugin(script.limits)«5» #ordinal:5
+            Cell plugin(script.limits)«c6» = plugin(script.limits)«6» #ordinal:6
+            Cell plugin(script.limits)«c7» = plugin(script.limits)«7» #ordinal:7
+            Cell plugin(script.limits)«c8» = plugin(script.limits)«8» #ordinal:8
+            Cell plugin(script.limits)«c9» = plugin(script.limits)«9» #ordinal:9
+            Cell plugin(script.limits)«c10» = plugin(script.limits)«10» #ordinal:10
+            Cell plugin(script.limits)«c11» = plugin(script.limits)«11» #ordinal:11
+            Cell plugin(script.limits)«c12» = plugin(script.limits)«12» #ordinal:12
+            Cell plugin(script.limits)«c13» = plugin(script.limits)«13» #ordinal:13
+            Cell plugin(script.limits)«c14» = plugin(script.limits)«14» #ordinal:14
+            Cell plugin(script.limits)«c15» = plugin(script.limits)«15» #ordinal:15
+          Row plugin(script.limits)«0» [focusable] {nav.confirm "Confirm" primary} #ordinal:1
+            Cell plugin(script.limits)«c0» = plugin(script.limits)«0» #ordinal:0
+            Cell plugin(script.limits)«c1» = plugin(script.limits)«1» #ordinal:1
+            Cell plugin(script.limits)«c2» = plugin(script.limits)«2» #ordinal:2
+            Cell plugin(script.limits)«c3» = plugin(script.limits)«3» #ordinal:3
+            Cell plugin(script.limits)«c4» = plugin(script.limits)«4» #ordinal:4
+            Cell plugin(script.limits)«c5» = plugin(script.limits)«5» #ordinal:5
+            Cell plugin(script.limits)«c6» = plugin(script.limits)«6» #ordinal:6
+            Cell plugin(script.limits)«c7» = plugin(script.limits)«7» #ordinal:7
+            Cell plugin(script.limits)«c8» = plugin(script.limits)«8» #ordinal:8
+            Cell plugin(script.limits)«c9» = plugin(script.limits)«9» #ordinal:9
+            Cell plugin(script.limits)«c10» = plugin(script.limits)«10» #ordinal:10
+            Cell plugin(script.limits)«c11» = plugin(script.limits)«11» #ordinal:11
+            Cell plugin(script.limits)«c12» = plugin(script.limits)«12» #ordinal:12
+            Cell plugin(script.limits)«c13» = plugin(script.limits)«13» #ordinal:13
+            Cell plugin(script.limits)«c14» = plugin(script.limits)«14» #ordinal:14
+            Cell plugin(script.limits)«c15» = plugin(script.limits)«15» #ordinal:15
+        Status "Truncated" = "first 16 columns shown" #cut
+      Region plugin(script.limits)«A gauge» [focusable] ctx=list #ordinal:2
+        Status "Unsupported widget" — "needs a newer hexe" #unsupported
+      Region plugin(script.limits)«Store» [focusable] ctx=list #ordinal:3
+        DescriptionList "Key/value pairs" count=1@0 #pairs
+          Term plugin(script.limits)«store» #term-0
+          Definition plugin(script.limits)«store» = plugin(script.limits)«not tried yet» #def-0

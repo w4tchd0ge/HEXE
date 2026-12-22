@@ -791,7 +791,7 @@ Proxy, Intercept, Recast, Oracle, Ritual and `ui` snapshots at
 `tests/pty_color.rs`.
 
 1. Request 1 (give-way order): **done.** The evidence rows from §9 now
-   hold every tool hint: Intercept 80×24 `^F forward · ^D drop`, HTTP
+   hold every tool hint: Intercept 80×24 `^Space forward · ^D drop`, HTTP
    history 120×40 keeps `^T intercept` (count and `› HTTP history` gave
    way, the listener stays), Recast 100×30 keeps `M-. next tab` and
    `^N new tab`.
@@ -822,3 +822,44 @@ Proxy, Intercept, Recast, Oracle, Ritual and `ui` snapshots at
    `M-M menu`.
 
 **UX SIGN-OFF [A6]**
+
+## 11. Eye candy (`[ui] eyecandy`) [eyecandy]
+
+Off by default. When on, a few short effects play over the finished
+frame. They are the one exception to "no decorative motion"
+(`hexe-tui-design` §6), so they follow the restraint principle hard:
+
+- **Visual only.** A post-pass after the pure render (rule 4) changes
+  cell styles of the drawn buffer; never bytes, symbols, state, the hit
+  map or the semantic tree. Every effect ends on exactly the plain frame.
+- **Short and rare.** At most 400 ms. One effect per change per frame; new Traffic rows fade at most
+  one per 120 ms (the newest), at most 8 effects alive.
+- **One colour.** Effects use `accent` (fades and pulses start from it,
+  or from `accent` mixed 35 % into `bg`) and the surface they sit on
+  (`bg`, `surface`) for sweeps and fades: no new tokens, and a theme
+  override reaches them.
+- **Cheap.** The loop wakes at 30 fps only while an effect runs; off, or
+  with nothing alive, it is exactly as without eye candy. The post-pass
+  is budgeted at < 1 ms at 200×60 (measured by a test).
+- **Degrade.** Truecolor: full. 256 colours: full, the in-between colours
+  mapped to the nearest xterm-256 index. 16 colours and `none`: one step,
+  bold for the first half of the effect, then plain. Under 60×16: none.
+  `[ui] reduced_motion = true` or `NO_MOTION` / `HEXE_NO_MOTION` /
+  `REDUCED_MOTION` set and non-empty: off.
+
+| Effect | Trigger | Where | Look |
+|---|---|---|---|
+| New row | the proxy history grows | the newest Traffic row | text and band fade from `accent` (400 ms) |
+| Oracle hit | an unseen interaction | its row, the rail's Signals tab | pulse to `accent` and back (400 ms) |
+| Held | intercept holds one more | stats bar Held, rail Held tab | pulse (400 ms) |
+| Toast | a new toast | the toast | sweeps in from the right (250 ms); fades into `surface` in its last 300 ms |
+| Focus | focus moves to another pane | its rule (header) row | sweeps in left to right (300 ms) |
+| Lens switch | another lens or tool | the body | sweeps in left to right (250 ms) |
+| Tab shift | the selection of a view's tab list moved (Recast's tab list, `recast.md` §H.6) | the newly selected row | fades from the accent (240 ms); never on arriving in the view |
+
+Settings › Display has "Eye candy" and "Reduced motion" (`Field(Bool)`);
+the palette has *Toggle eye candy* (`{ui.eyecandy.toggle}`, no default
+chord, session only). GIFs of each effect: `scripts/eyecandy-gif.py`.
+
+Tutorial checklist: none (an opt-in look; no step, tour, tip or practice
+task teaches it).

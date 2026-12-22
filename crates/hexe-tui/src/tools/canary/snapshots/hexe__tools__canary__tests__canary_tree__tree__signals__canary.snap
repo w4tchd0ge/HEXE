@@ -1,0 +1,52 @@
+---
+source: crates/hexe-tui/src/tools/canary/tests.rs
+assertion_line: 1576
+expression: "crate::tree::snapshot(v.tree())"
+---
+Window "HEXE" #root
+  Lens(signals) "Signals" = "canary" ctx=canary #signals
+    Region "Canaries" = "Canaries · 4 new" ctx=canary_list #canaries
+      List "Canary list" [focusable] ctx=list count=2@0 #list
+        ListItem "cnry_AAAAbbbb11" = "admin-id" — "active" [focusable, focused, selected] #cnry_AAAAbbbb11
+        ListItem "cnry_CCCCdddd22" = "csrf-x" — "active" #cnry_CCCCdddd22
+    Region "Forms" [focusable] ctx=canary_forms #forms
+      CheckBox "raw" = "1" [selected] {canary.form.toggle.1 "Toggle form 1" primary} #form-1
+      CheckBox "url-encode" = "0" [selected] {canary.form.toggle.2 "Toggle form 2" primary} #form-2
+      CheckBox "url-encode-all" = "0" [selected] {canary.form.toggle.3 "Toggle form 3" primary} #form-3
+      CheckBox "double-url" = "0" [selected] {canary.form.toggle.4 "Toggle form 4" primary} #form-4
+      CheckBox "base64" = "1" [selected] {canary.form.toggle.5 "Toggle form 5" primary} #form-5
+      CheckBox "hex" = "1" [selected] {canary.form.toggle.6 "Toggle form 6" primary} #form-6
+      CheckBox "html-entity" = "0" [selected] {canary.form.toggle.7 "Toggle form 7" primary} #form-7
+      CheckBox "unicode-escape" = "0" [selected] {canary.form.toggle.8 "Toggle form 8" primary} #form-8
+    Region "Hits" = "Hits (3) · src all" ctx=canary_hits #hits
+      Table "Hit list" [focusable] ctx=list count=3@0 #table
+        Row "Columns" #header
+          ColumnHeader "#" = "descending" [selected] {canary.sort.id "Sort hits by #" primary agent=read} #id
+          ColumnHeader "Source" {canary.sort.source "Sort hits by source" primary agent=read} #source
+          ColumnHeader "Side" {canary.sort.side "Sort hits by side" primary agent=read} #side
+          ColumnHeader "Form" {canary.sort.form "Sort hits by form" primary agent=read} #form
+          ColumnHeader "Request" {canary.sort.request "Sort hits by request" primary agent=read} #request
+          ColumnHeader "Time" {canary.sort.time "Sort hits by time" primary agent=read} #time
+        Row "#231" [selected] #hit-231-resp-10-5
+          Cell "#" = "#231" #id
+          Cell "Source" = "Recast" #source
+          Cell "Side" = "resp" #side
+          Cell "Form" = "hex" #form
+          Cell "Request" = «GET shop.test/t/231» #request
+          Cell "Time" = "" #time
+        Row "#204" #hit-204-req-10-0
+          Cell "#" = "#204" #id
+          Cell "Source" = "Proxy" #source
+          Cell "Side" = "req" #side
+          Cell "Form" = "raw" #form
+          Cell "Request" = «GET shop.test/t/204» #request
+          Cell "Time" = "" #time
+        Row "#204" #hit-204-resp-10-4
+          Cell "#" = "#204" #id
+          Cell "Source" = "Proxy" #source
+          Cell "Side" = "resp" #side
+          Cell "Form" = "base64" #form
+          Cell "Request" = «GET shop.test/t/204» #request
+          Cell "Time" = "" #time
+    Region "Hit detail" #detail
+      Document "Hit detail" = "Hit detail · response" [focusable, read-only] ctx=editor #viewer

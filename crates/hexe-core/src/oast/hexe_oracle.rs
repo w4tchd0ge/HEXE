@@ -434,6 +434,34 @@ pub struct HexeOracleBackend {
     inner: Arc<Inner>,
 }
 
+/// Every API call carries the secret key: over cleartext it would cross the
+/// network before the server could refuse it. Plain HTTP is only for a
+/// TLS-terminating proxy on this machine.
+fn cleartext_problem(endpoint: &Endpoint) -> Option<&'static str> {
+    (endpoint.target.scheme == net::Scheme::Http && !is_loopback_host(&endpoint.target.host))
+        .then_some("must use https: every poll sends the secret key (http only on loopback)")
+}
+
+/// Why [`HexeOracleBackend::new`] would refuse `url`, in the words a
+/// config warning or Settings shows; `None` when it is usable.
+pub fn server_url_problem(url: &str) -> Option<String> {
+    if let Some(why) = super::interactsh::server_url_problem(url) {
+        return Some(why);
+    }
+    let endpoint = Endpoint::parse(url).ok()?;
+    cleartext_problem(&endpoint).map(str::to_owned)
+}
+
+/// `localhost` or a loopback IP literal.
+fn is_loopback_host(host: &str) -> bool {
+    host.eq_ignore_ascii_case("localhost")
+        || host
+            .trim_start_matches('[')
+            .trim_end_matches(']')
+            .parse::<IpAddr>()
+            .is_ok_and(|ip| ip.is_loopback())
+}
+
 /// `Endpoint::parse` with this backend's wording.
 fn parse_endpoint(url: &str) -> Result<Endpoint, OastError> {
     Endpoint::parse(url).map_err(|e| match e {
@@ -451,6 +479,11 @@ impl HexeOracleBackend {
             .filter(|u| !u.trim().is_empty())
             .ok_or_else(|| OastError::Config("no hexe-oracle server configured".into()))?;
         let endpoint = parse_endpoint(url)?;
+        if let Some(why) = cleartext_problem(&endpoint) {
+            return Err(OastError::Config(format!(
+                "invalid Oracle server URL: {why}"
+            )));
+        }
         let token = config.token.filter(|t| !t.is_empty());
         if let Some(t) = &token {
             if t.bytes().any(|b| b.is_ascii_control()) {
@@ -994,6 +1027,37 @@ mod tests {
         let wrong =
             rt.block_on(b.restore(ClientState::new(SecretKey::from_bytes(&[1; 32]).unwrap())));
         assert!(matches!(wrong, Err(OastError::StateMismatch(_))));
+    }
+
+    // Regression (K3 review): an `http://` server URL sent the secret key
+    // in clear on the first call; the server's refusal came too late.
+    #[test]
+    fn cleartext_urls_are_refused_except_on_loopback() {
+        let make = |url: &str| {
+            HexeOracleBackend::new(HexeOracleConfig {
+                server_url: Some(url.into()),
+                ..HexeOracleConfig::default()
+            })
+        };
+        for bad in [
+            "http://oast.example",
+            "http://203.0.113.5:8080",
+            "http://[2001:db8::1]",
+        ] {
+            let err = make(bad).unwrap_err().to_string();
+            assert!(err.contains("must use https"), "{bad}: {err}");
+            assert!(server_url_problem(bad).unwrap().contains("https"), "{bad}");
+        }
+        assert!(server_url_problem("http://127.0.0.1:1").is_none());
+        assert!(server_url_problem("ftp://x").is_some());
+        for ok in [
+            "http://127.0.0.1:8080",
+            "http://localhost",
+            "http://[::1]:80",
+            "https://oast.example",
+        ] {
+            assert!(make(ok).is_ok(), "{ok}");
+        }
     }
 
     proptest! {

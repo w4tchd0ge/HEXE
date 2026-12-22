@@ -81,6 +81,54 @@ pub const SCREEN_NOTE: usize = usize::MAX - 1;
 /// [`AppState::drawn`] keys its buttons for the settle rule).
 pub const STATUS_SLOT: usize = 1;
 
+/// Draws the rail (the left bar) into `area`: the places page, or the
+/// shown view's own page (F9, §8.2) with the places entries placed at the
+/// bottom. The page's entries draw from their nodes in the window's tree.
+fn render_rail(state: &AppState, area: Rect, buf: &mut ratatui::buffer::Buffer, hits: &mut HitMap) {
+    let model = state.rail_model();
+    let page = state.side_page();
+    let (Some(page), Some(tool)) = (page, state.active_tool()) else {
+        crate::shell::rail::render(&model, &state.bars, None, area, buf, hits, &state.theme);
+        return;
+    };
+    let view = crate::shell::tree::side_nodes(state).map(|side| {
+        crate::dispatch::View::ported(crate::dispatch::LensTree {
+            spec: hexe_core::tree::NodeSpec::new(
+                hexe_core::tree::NodeKey::slot("side"),
+                hexe_core::tree::Role::Group,
+                hexe_core::tree::TreeText::hexe(""),
+            ),
+            resolve: Vec::new(),
+        })
+        .with_shell(side)
+    });
+    // The page draws as the view's panes do: unfocused under an overlay.
+    let mut cx = state.render_cx(state.overlay.is_none() && state.scry.is_none());
+    cx.level = crate::shell::levels::Level::of(state.screen.map_or(0, |r| r.width));
+    cx.side_page = true;
+    let mut items = Vec::new();
+    if let Some(view) = &view {
+        for def in &page.entries {
+            let id = crate::shell::bars::entry_id(hexe_core::tree::BarEdge::Left, def.id);
+            let Some(node) = view.tree().get(id) else {
+                continue;
+            };
+            if let Some(item) = tool.side_item(def.id, node, view, &cx) {
+                items.push((*def, item));
+            }
+        }
+    }
+    crate::shell::rail::render(
+        &model,
+        &state.bars,
+        Some(items),
+        area,
+        buf,
+        hits,
+        &state.theme,
+    );
+}
+
 /// Draws the whole UI for `state` into `frame` and returns its hit regions.
 pub fn render(state: &AppState, frame: &mut Frame) -> HitMap {
     let mut hits = HitMap::new();
@@ -116,6 +164,7 @@ pub fn render(state: &AppState, frame: &mut Frame) -> HitMap {
         if let Some(row) = bar_row {
             crate::shell::stats_bar::render(
                 &state.stats_bar_model(),
+                &state.bars,
                 row,
                 frame.buffer_mut(),
                 &mut hits,
@@ -124,21 +173,37 @@ pub fn render(state: &AppState, frame: &mut Frame) -> HitMap {
         }
         // U5 (L3, L10): from 150 cells the rail takes the left 17 cells and
         // its `│`, rows 0..h-2; the tool and its context line get the rest.
+        // F9 (§8.2): a view's own rail page shows it from 100 cells and may
+        // widen it (clamped to a third of the screen).
         let rail_on = state.rail_shown_at(area.width);
         let (tabs, body) = if rail_on {
+            let cols = state.rail_cols(area.width);
             let carve = |r: Rect| Rect {
-                x: r.x.saturating_add(crate::shell::levels::RAIL_COLS),
-                width: r.width.saturating_sub(crate::shell::levels::RAIL_COLS),
+                x: r.x.saturating_add(cols),
+                width: r.width.saturating_sub(cols),
                 ..r
             };
             let rail = Rect::new(
                 area.x,
                 area.y,
-                crate::shell::levels::RAIL,
+                cols.saturating_sub(1),
                 area.height.saturating_sub(1 + strip_rows),
             );
-            let model = state.rail_model();
-            crate::shell::rail::render(&model, rail, frame.buffer_mut(), &mut hits, &state.theme);
+            render_rail(state, rail, frame.buffer_mut(), &mut hits);
+            // A page's focused text field says where its caret is.
+            let caret =
+                hits.notes_for(crate::shell::rail::RAIL_NOTE)
+                    .find_map(|(slot, n)| match n {
+                        crate::hit::LayoutNote::Area(r)
+                            if slot == crate::shell::rail::CARET_SLOT =>
+                        {
+                            Some(r)
+                        }
+                        _ => None,
+                    });
+            if let Some(r) = caret {
+                frame.set_cursor_position((r.x, r.y));
+            }
             let sep = Rect {
                 x: rail.right(),
                 width: 1,
@@ -161,6 +226,7 @@ pub fn render(state: &AppState, frame: &mut Frame) -> HitMap {
             let mut cx =
                 state.render_cx(state.overlay.is_none() && state.scry.is_none() && !rail_focus);
             cx.level = crate::shell::levels::Level::of(area.width);
+            cx.side_page = rail_on && state.side_page().is_some();
             let cx = cx;
             // Lens (U2): a tool whose first row is a sub-tab strip draws
             // from the context line's row, so its layout is the classic
@@ -334,22 +400,13 @@ pub fn render(state: &AppState, frame: &mut Frame) -> HitMap {
         crate::scry::render::render(scry, area, frame, &mut hits, &state.theme, &state.labeler());
     }
     if let Some(overlay) = &state.overlay {
-        let hide = too_small
-            && matches!(
-                overlay,
-                Overlay::Menu(_)
-                    | Overlay::Palette(_)
-                    | Overlay::Help(_)
-                    | Overlay::Apprentice(_)
-                    | Overlay::Quick(_)
-                    | Overlay::GoToId(_)
-                    | Overlay::Tutorial(_)
-                    // QA-1884: "Your terminal" waits behind the too-small
-                    // screen (its words are never cut below 60×16).
-                    | Overlay::Terminal(_)
-                    | Overlay::Colours(_)
-                    | Overlay::Findings(_)
-            );
+        // QA-195: a context menu (and the palette/help browsers) make no
+        // sense drawn over the "terminal too small" notice — they are
+        // anchored to a layout that is not there. A Dialog still shows: it
+        // may need an answer (a quit confirm). The menu returns when the
+        // terminal grows back; so does the Apprentice window, its state
+        // kept (AP2).
+        let hide = too_small && overlay.hidden_when_too_small();
         if !hide {
             overlay::render(state, overlay, area, frame, &mut hits);
         }
@@ -363,6 +420,11 @@ pub fn render(state: &AppState, frame: &mut Frame) -> HitMap {
         live::draw_tour(state, frame, &mut hits);
     }
     paint_hover(state, &hits, frame.buffer_mut());
+    // Eye candy: the post-pass over the finished frame (visual only; a
+    // no-op while it is off or nothing is alive).
+    state
+        .eyecandy
+        .post_pass(&state.theme, &hits, frame.buffer_mut());
     hits
 }
 

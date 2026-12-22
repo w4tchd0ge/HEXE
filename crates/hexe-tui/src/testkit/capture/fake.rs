@@ -165,6 +165,7 @@ impl History {
             summary: s.clone(),
             request: HttpMessage::request(req),
             response: resp.map(HttpMessage::response),
+            request_original: None,
         }
     }
 
@@ -370,6 +371,7 @@ pub fn row(
         origin_ref: None,
         session_id: None,
         listener_port: None,
+        rewritten_by: None,
     }
 }
 

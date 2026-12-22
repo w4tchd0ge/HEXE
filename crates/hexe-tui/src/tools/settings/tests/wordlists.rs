@@ -522,3 +522,24 @@ fn k4_tab_leaves_when_there_is_nothing_to_complete() {
         assert_eq!(completions(&fake), 0, "{key}");
     }
 }
+
+/// Rule 12: the open wordlist path is a `Field(Path)` in the tree, with
+/// the role's completion, and the dispatcher's Tab there is that action.
+#[test]
+fn the_wordlist_path_is_a_path_field_that_completes() {
+    let dir = dir_with(None);
+    let (mut app, _fake) = app_on(dir.path(), 120, 30);
+    app.lens();
+    open(&mut app, SectionId::Wordlists);
+    select(&mut app, "+ add wordlist");
+    app.keys("enter");
+    app.type_text("big");
+    app.keys("enter");
+    let view = app.state.ui_view().expect("a view");
+    let focused = view.focus().last().map(|n| n.role.clone());
+    assert_eq!(focused, Some(crate::ui::roles::field::PATH));
+    assert_eq!(
+        view.key(crate::action::Action::FocusNext),
+        crate::action::Action::FieldComplete
+    );
+}

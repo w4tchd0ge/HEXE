@@ -1,0 +1,224 @@
+#! hexe map-sources fixture v1: hand-made, no tool was run
+#! host 127.0.0.3 port 445 name fs01 as CORP\svc_backup
+#! run shares at=1797609490
+SMB         127.0.0.3       445    FS01             [*] Windows Server 2019 Standard 17763 x64 (name:FS01) (domain:corp.localhost) (signing:False) (SMBv1:False)
+SMB         127.0.0.3       445    FS01             [+] corp.localhost\svc_backup:<redacted>
+SMB         127.0.0.3       445    FS01             [*] Enumerated shares
+SMB         127.0.0.3       445    FS01             Share           Permissions     Type       Remark
+SMB         127.0.0.3       445    FS01             -----           -----------     ----       ------
+SMB         127.0.0.3       445    FS01             ADMIN$                          DISK       Remote Admin
+SMB         127.0.0.3       445    FS01             C$                              DISK       Default share
+SMB         127.0.0.3       445    FS01             Finance$        READ            DISK       Finance department
+SMB         127.0.0.3       445    FS01             IPC$            READ            IPC        Remote IPC
+SMB         127.0.0.3       445    FS01             IT              READ,WRITE      DISK       IT tools and deployment
+SMB         127.0.0.3       445    FS01             Public          READ,WRITE      DISK       
+SMB         127.0.0.3       445    FS01             Scans           READ            DISK       MFP scan inbox
+SMB         127.0.0.3       445    FS01             wwwroot$        READ            DISK       Intranet site
+#! run dir share=Finance$ gen=1 pre=1 at=1797609725 dir=
+SMB         127.0.0.3       445    FS01             [+] corp.localhost\svc_backup:<redacted>
+SMB         127.0.0.3       445    FS01             Perms    File Size      Date                          File Path                                    
+SMB         127.0.0.3       445    FS01             -----    ---------      ----                          ---------                                    
+SMB         127.0.0.3       445    FS01             dr--     0              Fri Dec 18 16:02:05 2026      .                                            
+SMB         127.0.0.3       445    FS01             dr--     0              Fri Dec 18 16:02:05 2026      ..                                           
+SMB         127.0.0.3       445    FS01             dr--     0              Mon Dec 14 02:00:11 2026      Backups                                      
+SMB         127.0.0.3       445    FS01             dr--     0              Thu Dec 17 09:12:40 2026      Invoices                                     
+SMB         127.0.0.3       445    FS01             dr--     0              Tue Dec  1 07:30:02 2026      Payroll                                      
+SMB         127.0.0.3       445    FS01             dr--     0              Sat Nov 28 16:44:19 2026      Reports                                      
+SMB         127.0.0.3       445    FS01             fr--     188728         Wed Dec 16 11:05:33 2026      budget_2027_draft.xlsx                       
+SMB         127.0.0.3       445    FS01             fr--     282            Sun Mar  2 08:00:00 2025      desktop.ini                                  
+#! run dir share=Finance$ gen=1 pre=1 at=1797609751 dir=Backups
+SMB         127.0.0.3       445    FS01             [+] corp.localhost\svc_backup:<redacted>
+SMB         127.0.0.3       445    FS01             Perms    File Size      Date                          File Path                                    
+SMB         127.0.0.3       445    FS01             -----    ---------      ----                          ---------                                    
+SMB         127.0.0.3       445    FS01             dr--     0              Fri Dec 18 16:02:31 2026      Backups\.                                    
+SMB         127.0.0.3       445    FS01             dr--     0              Fri Dec 18 16:02:31 2026      Backups\..                                   
+SMB         127.0.0.3       445    FS01             dr--     0              Mon Dec 29 02:00:10 2025      Backups\2025                                 
+SMB         127.0.0.3       445    FS01             dr--     0              Mon Nov 30 02:00:12 2026      Backups\2026                                 
+SMB         127.0.0.3       445    FS01             fr--     4726980608     Mon Dec  7 02:00:09 2026      Backups\ERP_2026-12-07.bak                   
+SMB         127.0.0.3       445    FS01             fr--     4753195008     Mon Dec 14 02:00:09 2026      Backups\ERP_2026-12-14.bak                   
+SMB         127.0.0.3       445    FS01             fr--     39102          Fri Oct  2 13:21:55 2026      Backups\finance-vault.kdbx                   
+SMB         127.0.0.3       445    FS01             fr--     1228           Thu Jun 11 10:02:00 2026      Backups\restore-notes.txt                    
+#! run dir share=Finance$ gen=2 pre=0 at=1797864012 dir=Backups
+SMB         127.0.0.3       445    FS01             [+] corp.localhost\svc_backup:<redacted>
+SMB         127.0.0.3       445    FS01             Perms    File Size      Date                          File Path                                    
+SMB         127.0.0.3       445    FS01             -----    ---------      ----                          ---------                                    
+SMB         127.0.0.3       445    FS01             dr--     0              Mon Dec 21 14:40:12 2026      Backups\.                                    
+SMB         127.0.0.3       445    FS01             dr--     0              Mon Dec 21 14:40:12 2026      Backups\..                                   
+SMB         127.0.0.3       445    FS01             dr--     0              Mon Dec 29 02:00:10 2025      Backups\2025                                 
+SMB         127.0.0.3       445    FS01             dr--     0              Mon Dec 21 02:00:14 2026      Backups\2026                                 
+SMB         127.0.0.3       445    FS01             fr--     4753195008     Mon Dec 14 02:00:09 2026      Backups\ERP_2026-12-14.bak                   
+SMB         127.0.0.3       445    FS01             fr--     4783603712     Mon Dec 21 02:00:09 2026      Backups\ERP_2026-12-21.bak                   
+SMB         127.0.0.3       445    FS01             fr--     39102          Fri Oct  2 13:21:55 2026      Backups\finance-vault.kdbx                   
+SMB         127.0.0.3       445    FS01             fr--     1935           Sat Dec 19 17:48:20 2026      Backups\restore-notes.txt                    
+#! run dir share=Finance$ gen=1 pre=0 at=1797863882 dir=Backups\2026
+SMB         127.0.0.3       445    FS01             [+] corp.localhost\svc_backup:<redacted>
+SMB         127.0.0.3       445    FS01             Perms    File Size      Date                          File Path                                    
+SMB         127.0.0.3       445    FS01             -----    ---------      ----                          ---------                                    
+SMB         127.0.0.3       445    FS01             dr--     0              Mon Dec 21 14:38:02 2026      Backups\2026\.                               
+SMB         127.0.0.3       445    FS01             dr--     0              Mon Dec 21 14:38:02 2026      Backups\2026\..                              
+SMB         127.0.0.3       445    FS01             fr--     4420796416     Wed Sep 30 02:00:08 2026      Backups\2026\ERP_2026-09-30.bak              
+SMB         127.0.0.3       445    FS01             fr--     4539285504     Sat Oct 31 02:00:09 2026      Backups\2026\ERP_2026-10-31.bak              
+SMB         127.0.0.3       445    FS01             fr--     4683988992     Mon Nov 30 02:00:09 2026      Backups\2026\ERP_2026-11-30.bak              
+SMB         127.0.0.3       445    FS01             fr--     6221           Tue Feb  3 15:10:44 2026      Backups\2026\sqlagent_job.sql                
+#! run dir share=Finance$ gen=1 pre=0 at=1797863920 dir=Invoices
+SMB         127.0.0.3       445    FS01             [+] corp.localhost\svc_backup:<redacted>
+SMB         127.0.0.3       445    FS01             Perms    File Size      Date                          File Path                                    
+SMB         127.0.0.3       445    FS01             -----    ---------      ----                          ---------                                    
+SMB         127.0.0.3       445    FS01             dr--     0              Mon Dec 21 14:38:40 2026      Invoices\.                                   
+SMB         127.0.0.3       445    FS01             dr--     0              Mon Dec 21 14:38:40 2026      Invoices\..                                  
+SMB         127.0.0.3       445    FS01             dr--     0              Fri Oct  2 08:15:00 2026      Invoices\2026-Q3                             
+SMB         127.0.0.3       445    FS01             dr--     0              Thu Dec 17 09:12:40 2026      Invoices\2026-Q4                             
+SMB         127.0.0.3       445    FS01             fr--     49161          Tue Jan 14 12:00:00 2025      Invoices\Rechnungsvorlage.docx               
+#! run dir share=Finance$ gen=1 pre=0 at=1797863932 dir=Invoices\2026-Q4
+SMB         127.0.0.3       445    FS01             [+] corp.localhost\svc_backup:<redacted>
+SMB         127.0.0.3       445    FS01             Perms    File Size      Date                          File Path                                    
+SMB         127.0.0.3       445    FS01             -----    ---------      ----                          ---------                                    
+SMB         127.0.0.3       445    FS01             dr--     0              Mon Dec 21 14:38:52 2026      Invoices\2026-Q4\.                           
+SMB         127.0.0.3       445    FS01             dr--     0              Mon Dec 21 14:38:52 2026      Invoices\2026-Q4\..                          
+SMB         127.0.0.3       445    FS01             dr--     0              Thu Oct  1 08:00:00 2026      Invoices\2026-Q4\K-10400 Adler GmbH          
+SMB         127.0.0.3       445    FS01             dr--     0              Mon Nov  2 09:01:00 2026      Invoices\2026-Q4\K-10401 Bergmann Logistik   
+SMB         127.0.0.3       445    FS01             dr--     0              Thu Dec  3 08:02:00 2026      Invoices\2026-Q4\K-10402 Castell AG          
+SMB         127.0.0.3       445    FS01             dr--     0              Sun Oct  4 09:03:00 2026      Invoices\2026-Q4\K-10403 Dorn GmbH           
+SMB         127.0.0.3       445    FS01             dr--     0              Thu Nov  5 08:04:00 2026      Invoices\2026-Q4\K-10404 Eichhorn Logistik   
+SMB         127.0.0.3       445    FS01             dr--     0              Sun Dec  6 09:05:00 2026      Invoices\2026-Q4\K-10405 Falk AG             
+SMB         127.0.0.3       445    FS01             dr--     0              Wed Oct  7 08:06:00 2026      Invoices\2026-Q4\K-10406 Grimm GmbH          
+SMB         127.0.0.3       445    FS01             dr--     0              Sun Nov  8 09:07:00 2026      Invoices\2026-Q4\K-10407 Hansa Logistik      
+SMB         127.0.0.3       445    FS01             dr--     0              Wed Dec  9 08:08:00 2026      Invoices\2026-Q4\K-10408 Iltis AG            
+SMB         127.0.0.3       445    FS01             dr--     0              Sat Oct 10 09:09:00 2026      Invoices\2026-Q4\K-10409 Jost GmbH           
+SMB         127.0.0.3       445    FS01             dr--     0              Wed Nov 11 08:10:00 2026      Invoices\2026-Q4\K-10410 Kranich Logistik    
+SMB         127.0.0.3       445    FS01             dr--     0              Sat Dec 12 09:11:00 2026      Invoices\2026-Q4\K-10411 Lorenz AG           
+SMB         127.0.0.3       445    FS01             dr--     0              Tue Oct 13 08:12:00 2026      Invoices\2026-Q4\K-10412 Morgenstern GmbH    
+SMB         127.0.0.3       445    FS01             dr--     0              Sat Nov 14 09:13:00 2026      Invoices\2026-Q4\K-10413 Nordwind Logistik   
+SMB         127.0.0.3       445    FS01             dr--     0              Tue Dec 15 08:14:00 2026      Invoices\2026-Q4\K-10414 Ostsee AG           
+SMB         127.0.0.3       445    FS01             dr--     0              Fri Oct 16 09:15:00 2026      Invoices\2026-Q4\K-10415 Pfeil GmbH          
+SMB         127.0.0.3       445    FS01             dr--     0              Tue Nov 17 08:16:00 2026      Invoices\2026-Q4\K-10416 Quell Logistik      
+SMB         127.0.0.3       445    FS01             dr--     0              Fri Dec 18 09:17:00 2026      Invoices\2026-Q4\K-10417 Rabe AG             
+SMB         127.0.0.3       445    FS01             dr--     0              Mon Oct 19 08:18:00 2026      Invoices\2026-Q4\K-10418 Sturm GmbH          
+SMB         127.0.0.3       445    FS01             dr--     0              Fri Nov 20 09:19:00 2026      Invoices\2026-Q4\K-10419 Tanne Logistik      
+SMB         127.0.0.3       445    FS01             dr--     0              Mon Dec 21 08:20:00 2026      Invoices\2026-Q4\K-10420 Adler AG            
+SMB         127.0.0.3       445    FS01             dr--     0              Thu Oct 22 09:21:00 2026      Invoices\2026-Q4\K-10421 Bergmann GmbH       
+SMB         127.0.0.3       445    FS01             dr--     0              Mon Nov 23 08:22:00 2026      Invoices\2026-Q4\K-10422 Castell Logistik    
+SMB         127.0.0.3       445    FS01             dr--     0              Thu Dec 24 09:23:00 2026      Invoices\2026-Q4\K-10423 Dorn AG             
+SMB         127.0.0.3       445    FS01             dr--     0              Sun Oct 25 08:24:00 2026      Invoices\2026-Q4\K-10424 Eichhorn GmbH       
+SMB         127.0.0.3       445    FS01             dr--     0              Thu Nov 26 09:25:00 2026      Invoices\2026-Q4\K-10425 Falk Logistik       
+SMB         127.0.0.3       445    FS01             dr--     0              Sun Dec 27 08:26:00 2026      Invoices\2026-Q4\K-10426 Grimm AG            
+SMB         127.0.0.3       445    FS01             dr--     0              Thu Oct  1 09:27:00 2026      Invoices\2026-Q4\K-10427 Hansa GmbH          
+SMB         127.0.0.3       445    FS01             dr--     0              Mon Nov  2 08:28:00 2026      Invoices\2026-Q4\K-10428 Iltis Logistik      
+SMB         127.0.0.3       445    FS01             dr--     0              Thu Dec  3 09:29:00 2026      Invoices\2026-Q4\K-10429 Jost AG             
+SMB         127.0.0.3       445    FS01             dr--     0              Sun Oct  4 08:30:00 2026      Invoices\2026-Q4\K-10430 Kranich GmbH        
+SMB         127.0.0.3       445    FS01             dr--     0              Thu Nov  5 09:31:00 2026      Invoices\2026-Q4\K-10431 Lorenz Logistik     
+SMB         127.0.0.3       445    FS01             dr--     0              Sun Dec  6 08:32:00 2026      Invoices\2026-Q4\K-10432 Morgenstern AG      
+SMB         127.0.0.3       445    FS01             dr--     0              Wed Oct  7 09:33:00 2026      Invoices\2026-Q4\K-10433 Nordwind GmbH       
+SMB         127.0.0.3       445    FS01             dr--     0              Sun Nov  8 08:34:00 2026      Invoices\2026-Q4\K-10434 Ostsee Logistik     
+SMB         127.0.0.3       445    FS01             dr--     0              Wed Dec  9 09:35:00 2026      Invoices\2026-Q4\K-10435 Pfeil AG            
+SMB         127.0.0.3       445    FS01             dr--     0              Sat Oct 10 08:36:00 2026      Invoices\2026-Q4\K-10436 Quell GmbH          
+SMB         127.0.0.3       445    FS01             dr--     0              Wed Nov 11 09:37:00 2026      Invoices\2026-Q4\K-10437 Rabe Logistik       
+SMB         127.0.0.3       445    FS01             dr--     0              Sat Dec 12 08:38:00 2026      Invoices\2026-Q4\K-10438 Sturm AG            
+SMB         127.0.0.3       445    FS01             dr--     0              Tue Oct 13 09:39:00 2026      Invoices\2026-Q4\K-10439 Tanne GmbH          
+SMB         127.0.0.3       445    FS01             dr--     0              Sat Nov 14 08:40:00 2026      Invoices\2026-Q4\K-10440 Adler Logistik      
+SMB         127.0.0.3       445    FS01             dr--     0              Tue Dec 15 09:41:00 2026      Invoices\2026-Q4\K-10441 Bergmann AG         
+SMB         127.0.0.3       445    FS01             dr--     0              Fri Oct 16 08:42:00 2026      Invoices\2026-Q4\K-10442 Castell GmbH        
+SMB         127.0.0.3       445    FS01             dr--     0              Tue Nov 17 09:43:00 2026      Invoices\2026-Q4\K-10443 Dorn Logistik       
+SMB         127.0.0.3       445    FS01             dr--     0              Fri Dec 18 08:44:00 2026      Invoices\2026-Q4\K-10444 Eichhorn AG         
+SMB         127.0.0.3       445    FS01             dr--     0              Mon Oct 19 09:45:00 2026      Invoices\2026-Q4\K-10445 Falk GmbH           
+SMB         127.0.0.3       445    FS01             dr--     0              Fri Nov 20 08:46:00 2026      Invoices\2026-Q4\K-10446 Grimm Logistik      
+SMB         127.0.0.3       445    FS01             dr--     0              Mon Dec 21 09:47:00 2026      Invoices\2026-Q4\K-10447 Hansa AG            
+SMB         127.0.0.3       445    FS01             dr--     0              Thu Oct 22 08:48:00 2026      Invoices\2026-Q4\K-10448 Iltis GmbH          
+SMB         127.0.0.3       445    FS01             dr--     0              Mon Nov 23 09:49:00 2026      Invoices\2026-Q4\K-10449 Jost Logistik       
+SMB         127.0.0.3       445    FS01             dr--     0              Thu Dec 24 08:50:00 2026      Invoices\2026-Q4\K-10450 Kranich AG          
+SMB         127.0.0.3       445    FS01             dr--     0              Sun Oct 25 09:51:00 2026      Invoices\2026-Q4\K-10451 Lorenz GmbH         
+SMB         127.0.0.3       445    FS01             dr--     0              Thu Nov 26 08:52:00 2026      Invoices\2026-Q4\K-10452 Morgenstern Logistik
+SMB         127.0.0.3       445    FS01             dr--     0              Sun Dec 27 09:53:00 2026      Invoices\2026-Q4\K-10453 Nordwind AG         
+SMB         127.0.0.3       445    FS01             dr--     0              Thu Oct  1 08:54:00 2026      Invoices\2026-Q4\K-10454 Ostsee GmbH         
+SMB         127.0.0.3       445    FS01             dr--     0              Mon Nov  2 09:55:00 2026      Invoices\2026-Q4\K-10455 Pfeil Logistik      
+SMB         127.0.0.3       445    FS01             dr--     0              Thu Dec  3 08:56:00 2026      Invoices\2026-Q4\K-10456 Quell AG            
+SMB         127.0.0.3       445    FS01             dr--     0              Sun Oct  4 09:57:00 2026      Invoices\2026-Q4\K-10457 Rabe GmbH           
+SMB         127.0.0.3       445    FS01             dr--     0              Thu Nov  5 08:58:00 2026      Invoices\2026-Q4\K-10458 Sturm Logistik      
+SMB         127.0.0.3       445    FS01             dr--     0              Sun Dec  6 09:59:00 2026      Invoices\2026-Q4\K-10459 Tanne AG            
+#! run dir share=Finance$ gen=1 pre=0 at=1797863938 dir=Invoices\2026-Q4\K-10447 Hansa AG
+SMB         127.0.0.3       445    FS01             [+] corp.localhost\svc_backup:<redacted>
+SMB         127.0.0.3       445    FS01             Perms    File Size      Date                          File Path                                    
+SMB         127.0.0.3       445    FS01             -----    ---------      ----                          ---------                                    
+SMB         127.0.0.3       445    FS01             dr--     0              Mon Dec 21 14:38:58 2026      Invoices\2026-Q4\K-10447 Hansa AG\.          
+SMB         127.0.0.3       445    FS01             dr--     0              Mon Dec 21 14:38:58 2026      Invoices\2026-Q4\K-10447 Hansa AG\..         
+SMB         127.0.0.3       445    FS01             dr--     0              Fri Dec 11 10:00:00 2026      Invoices\2026-Q4\K-10447 Hansa AG\Mahnungen  
+SMB         127.0.0.3       445    FS01             fr--     217128         Wed Oct 14 09:02:11 2026      Invoices\2026-Q4\K-10447 Hansa AG\RE-2026-11871.pdf
+SMB         127.0.0.3       445    FS01             fr--     202759         Thu Nov 12 09:01:45 2026      Invoices\2026-Q4\K-10447 Hansa AG\RE-2026-12433.pdf
+SMB         127.0.0.3       445    FS01             fr--     225792         Thu Dec 10 09:03:20 2026      Invoices\2026-Q4\K-10447 Hansa AG\RE-2026-13020.pdf
+SMB         127.0.0.3       445    FS01             fr--     31746          Thu Jan  8 15:30:00 2026      Invoices\2026-Q4\K-10447 Hansa AG\Zahlungsbedingungen.docx
+#! run dir share=Finance$ gen=1 pre=0 at=1797863960 dir=Reports
+SMB         127.0.0.3       445    FS01             [+] corp.localhost\svc_backup:<redacted>
+SMB         127.0.0.3       445    FS01             Perms    File Size      Date                          File Path                                    
+SMB         127.0.0.3       445    FS01             -----    ---------      ----                          ---------                                    
+SMB         127.0.0.3       445    FS01             dr--     0              Mon Dec 21 14:39:20 2026      Reports\.                                    
+SMB         127.0.0.3       445    FS01             dr--     0              Mon Dec 21 14:39:20 2026      Reports\..                                   
+SMB         127.0.0.3       445    FS01             dr--     0              Tue Jan  2 08:00:00 2024      Reports\Archive                              
+SMB         127.0.0.3       445    FS01             fr--     98315          Wed Nov  4 12:00:00 2026      Reports\Monatsbericht_2026-10.xlsx           
+SMB         127.0.0.3       445    FS01             fr--     103504         Thu Dec  3 12:00:00 2026      Reports\Monatsbericht_2026-11.xlsx           
+SMB         127.0.0.3       445    FS01             fr--     3555328        Tue Oct 20 17:15:00 2026      Reports\Vorstand_Q3.pptx                     
+#! run dir share=Finance$ gen=1 pre=0 at=1797863971 dir=Reports\Archive
+SMB         127.0.0.3       445    FS01             [+] corp.localhost\svc_backup:<redacted>
+SMB         127.0.0.3       445    FS01             Perms    File Size      Date                          File Path                                    
+SMB         127.0.0.3       445    FS01             -----    ---------      ----                          ---------                                    
+SMB         127.0.0.3       445    FS01             dr--     0              Mon Dec 21 14:39:31 2026      Reports\Archive\.                            
+SMB         127.0.0.3       445    FS01             dr--     0              Mon Dec 21 14:39:31 2026      Reports\Archive\..                           
+#! run dir share=Finance$ gen=1 pre=0 at=1797863945 dir=Payroll
+SMB         127.0.0.3       445    FS01             [+] corp.localhost\svc_backup:<redacted>
+SMB         127.0.0.3       445    FS01             [-] Error enumerating 'Payroll\*': STATUS_ACCESS_DENIED
+#! run dir share=IT gen=1 pre=1 at=1797609768 dir=
+SMB         127.0.0.3       445    FS01             [+] corp.localhost\svc_backup:<redacted>
+SMB         127.0.0.3       445    FS01             Perms    File Size      Date                          File Path                                    
+SMB         127.0.0.3       445    FS01             -----    ---------      ----                          ---------                                    
+SMB         127.0.0.3       445    FS01             dr--     0              Fri Dec 18 16:02:48 2026      .                                            
+SMB         127.0.0.3       445    FS01             dr--     0              Fri Dec 18 16:02:48 2026      ..                                           
+SMB         127.0.0.3       445    FS01             dr--     0              Tue Nov  3 14:22:10 2026      Deploy                                       
+SMB         127.0.0.3       445    FS01             dr--     0              Thu Dec 10 18:01:47 2026      Scripts                                      
+SMB         127.0.0.3       445    FS01             dr--     0              Wed Aug 19 09:40:00 2026      Software                                     
+SMB         127.0.0.3       445    FS01             fr--     912            Mon May  6 10:00:00 2024      README.txt                                   
+#! run dir share=IT gen=1 pre=1 at=1797609779 dir=Deploy
+SMB         127.0.0.3       445    FS01             [+] corp.localhost\svc_backup:<redacted>
+SMB         127.0.0.3       445    FS01             Perms    File Size      Date                          File Path                                    
+SMB         127.0.0.3       445    FS01             -----    ---------      ----                          ---------                                    
+SMB         127.0.0.3       445    FS01             dr--     0              Fri Dec 18 16:02:59 2026      Deploy\.                                     
+SMB         127.0.0.3       445    FS01             dr--     0              Fri Dec 18 16:02:59 2026      Deploy\..                                    
+SMB         127.0.0.3       445    FS01             dr--     0              Wed Mar 11 11:11:11 2026      Deploy\drivers                               
+SMB         127.0.0.3       445    FS01             fr--     7808           Tue Nov  3 14:22:10 2026      Deploy\unattend.xml                          
+SMB         127.0.0.3       445    FS01             fr--     5270142976     Tue Jan 20 16:30:00 2026      Deploy\win2019_std.wim                       
+SMB         127.0.0.3       445    FS01             fr--     2096           Tue Nov  3 14:25:31 2026      Deploy\setup-notes.md                        
+#! run dir share=IT gen=1 pre=1 at=1797609779 dir=Scripts
+SMB         127.0.0.3       445    FS01             [+] corp.localhost\svc_backup:<redacted>
+SMB         127.0.0.3       445    FS01             Perms    File Size      Date                          File Path                                    
+SMB         127.0.0.3       445    FS01             -----    ---------      ----                          ---------                                    
+SMB         127.0.0.3       445    FS01             dr--     0              Fri Dec 18 16:02:59 2026      Scripts\.                                    
+SMB         127.0.0.3       445    FS01             dr--     0              Fri Dec 18 16:02:59 2026      Scripts\..                                   
+SMB         127.0.0.3       445    FS01             fr--     3382           Thu Dec 10 18:01:47 2026      Scripts\backup-job.ps1                       
+SMB         127.0.0.3       445    FS01             fr--     611            Fri Sep  1 07:45:00 2023      Scripts\map-drives.bat                       
+SMB         127.0.0.3       445    FS01             fr--     420            Wed Apr 22 09:09:09 2026      Scripts\svc-passwords.txt                    
+#! run dir share=wwwroot$ gen=1 pre=1 at=1797609800 dir=
+SMB         127.0.0.3       445    FS01             [+] corp.localhost\svc_backup:<redacted>
+SMB         127.0.0.3       445    FS01             Perms    File Size      Date                          File Path                                    
+SMB         127.0.0.3       445    FS01             -----    ---------      ----                          ---------                                    
+SMB         127.0.0.3       445    FS01             dr--     0              Fri Dec 18 16:03:20 2026      .                                            
+SMB         127.0.0.3       445    FS01             dr--     0              Fri Dec 18 16:03:20 2026      ..                                           
+SMB         127.0.0.3       445    FS01             dr--     0              Wed Dec  2 10:10:10 2026      App_Data                                     
+SMB         127.0.0.3       445    FS01             dr--     0              Wed Sep  9 09:09:09 2026      bin                                          
+SMB         127.0.0.3       445    FS01             fr--     5132           Wed Sep  9 09:09:09 2026      Default.aspx                                 
+SMB         127.0.0.3       445    FS01             fr--     222298117      Tue Sep  8 22:30:00 2026      site-backup.zip                              
+SMB         127.0.0.3       445    FS01             fr--     4897           Wed Dec  2 10:10:10 2026      web.config                                   
+#! run dir share=Public gen=1 pre=0 at=1797864060 dir=
+SMB         127.0.0.3       445    FS01             [+] corp.localhost\svc_backup:<redacted>
+SMB         127.0.0.3       445    FS01             Perms    File Size      Date                          File Path                                    
+SMB         127.0.0.3       445    FS01             -----    ---------      ----                          ---------                                    
+SMB         127.0.0.3       445    FS01             dr--     0              Mon Dec 21 14:41:00 2026      .                                            
+SMB         127.0.0.3       445    FS01             dr--     0              Mon Dec 21 14:41:00 2026      ..                                           
+SMB         127.0.0.3       445    FS01             dr--     0              Mon Jul 20 12:00:00 2026      Fotos Sommerfest                             
+SMB         127.0.0.3       445    FS01             fr--     98304          Mon Dec 14 07:00:00 2026      Kantine KW51.pdf                             
+#! run dir share=Scans gen=1 pre=0 at=1797864130 dir=
+SMB         127.0.0.3       445    FS01             [+] corp.localhost\svc_backup:<redacted>
+SMB         127.0.0.3       445    FS01             Perms    File Size      Date                          File Path                                    
+SMB         127.0.0.3       445    FS01             -----    ---------      ----                          ---------                                    
+SMB         127.0.0.3       445    FS01             dr--     0              Mon Dec 21 14:42:10 2026      .                                            
+SMB         127.0.0.3       445    FS01             dr--     0              Mon Dec 21 14:42:10 2026      ..                                           
+SMB         127.0.0.3       445    FS01             fr--     1273856        Thu Dec 17 09:31:02 2026      scan_20261217_0931.pdf                       
+SMB         127.0.0.3       445    FS01             fr--     655360         Fri Dec 18 14:40:55 2026      scan_20261218_1440.pdf                       
+SMB         127.0.0.3       445    FS01             fr--     90112          Fri Dec 18 14:44:01 2026      Passwortliste_Empfang.pdf                    

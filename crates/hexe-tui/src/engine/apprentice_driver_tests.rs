@@ -702,6 +702,7 @@ async fn the_managed_browsers_listener_is_an_own_listener() {
             first_exchange_id: FIRST_EXCHANGE_ID,
             own_listeners: OwnListeners::default(),
             pages: hexe_core::page::SharedPageStyle::default(),
+            rewriter: Default::default(),
         },
     )
     .await

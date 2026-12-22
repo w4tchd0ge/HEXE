@@ -927,6 +927,45 @@ pub fn is_directory(packages: &Packages, id: &str) -> bool {
     p.loaded.contains_key(id) || p.scan.package(id).is_some()
 }
 
+/// Installs the plugin in ZIP archive `archive` into the plugins folder
+/// (PC11; plugin thread only). Nothing is loaded or granted: the plugin
+/// lists `UNLOADED` and its enable asks for consent like any folder's.
+/// With `overwrite` an existing folder is replaced, and any plugin loaded
+/// from it is unloaded first (all its handles dropped, rule 8): new files
+/// are never run under the old ones' approval.
+pub fn install_zip(
+    host: &StdMutex<PluginHost>,
+    packages: &Packages,
+    archive: &Path,
+    overwrite: bool,
+) -> Result<hexe_core::plugin::install::Installed, PluginsFailure> {
+    let dir = lock(packages)
+        .dir
+        .clone()
+        .ok_or_else(|| PluginsFailure::Other("Plugin not installed · no plugins folder".into()))?;
+    let installed = hexe_core::plugin::install::install_zip(archive, &dir, overwrite)
+        .map_err(|e| PluginsFailure::Other(format!("Plugin not installed · {e}")))?;
+    if installed.replaced {
+        let ids: Vec<String> = {
+            let p = lock(packages);
+            p.folders
+                .iter()
+                .filter(|(_, folder)| **folder == installed.folder)
+                .map(|(id, _)| id.clone())
+                .chain(std::iter::once(installed.id.clone()))
+                .collect()
+        };
+        for id in ids {
+            lock_host(host).unload(&id);
+            let mut p = lock(packages);
+            p.loaded.remove(&id);
+            p.folders.remove(&id);
+        }
+    }
+    rescan(packages);
+    Ok(installed)
+}
+
 /// Maps a package failure for [`super::plugins`]' reply.
 pub fn failed(e: PackageFailure) -> PluginsFailure {
     PluginsFailure::Package(Box::new(e))
@@ -940,3 +979,7 @@ pub(super) static SCAN_THREADS: StdMutex<Vec<(Option<String>, Option<PathBuf>)>>
 #[cfg(test)]
 #[path = "plugin_packages_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "plugin_install_tests.rs"]
+mod install_tests;

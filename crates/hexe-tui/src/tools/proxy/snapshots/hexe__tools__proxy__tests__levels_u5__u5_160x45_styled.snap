@@ -1,14 +1,13 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/levels_tests.rs
-assertion_line: 303
 expression: app.styled()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                ◆ temporary
-    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-148 text@surface | 148-150 text_muted@surface | 150-160 text@surface
+ intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                         findings 0 │ ◆ temporary
+    · 0-1 @surface | 1-15 text_muted@surface u | 15-17 border@surface u | 17-22 text_muted@surface u | 22-69 text@surface u | 69-144 text_muted@surface u | 144-146 text@surface u | 146-148 border@surface u | 148-150 text_muted@surface u | 150-160 text@surface u
  ◆ temporary     │ proxy ▾   / filter…  2xx 3xx 4xx 5xx  static scope  20 flows │ #11 · proxy · 13:46:10 UTC
     · 0-1 @surface | 1-17 text_muted@surface | 17-18 border | 18-19 @selection | 19-25 selection_fg@selection b | 25-29 text_muted@surface | 29-31 key@surface b | 31-40 text_disabled@surface | 40-71 text_muted@surface | 71-74 text@surface b | 74-80 text_muted@surface | 80-81 border | 81-82 @surface | 82-86 text@surface b | 86-88 border@surface | 88-94 text_muted@surface | 94-96 border@surface | 96-160 text_muted@surface
-                 │   #▲ Method Path                           Status  Size      │─ Request · 275 B ─────────────────────────────────────────── brief  raw  hex ─
-    · 17-18 border | 21-23 text b | 24-74 text_muted b | 80-82 border | 83-98 text_muted | 99-142 border | 143-148 text_muted | 149-150 @selection | 150-154 text_muted@selection b | 155-158 text_muted | 159-160 border
+                 │   #▲ Method Path                           Status  Size      │─ Request ─────────────────────────────────────────────────── brief  raw  hex ─
+    · 17-18 border | 21-23 text b | 24-74 text_muted b | 80-82 border | 83-90 text_muted | 91-142 border | 143-148 text_muted | 149-150 @selection | 150-154 text_muted@selection b | 155-158 text_muted | 159-160 border
 ▸ Traffic     20 │    1 GET    /                                 200   481 ▌    │  1 POST /api/v1/cart HTTP/1.1
     · 0-2 text_muted@selection b | 2-17 selection_fg@selection b | 17-18 border | 22-23 text_muted | 24-27 text b | 31-32 text | 65-68 ok b | 71-74 text | 75-76 text_disabled | 80-81 border | 83-84 text_muted | 85-89 http.method b | 90-91 plain | 91-94 http.path | 94-95 plain | 95-97 http.path | 97-98 plain | 98-102 http.path | 103-111 http.version
   Held         0 │    2 GET    /static/app.js                    200  3784 ████ │  2 Host: 127.0.0.1:9000
@@ -23,16 +22,16 @@ expression: app.styled()
     · 2-6 text | 15-16 text_disabled | 17-18 border | 22-23 text_muted | 24-27 text b | 31-38 text | 38-62 text_muted | 65-68 ok b | 70-74 text | 75-78 text_disabled | 80-81 border | 83-84 text_muted | 85-91 http.header_name | 91-92 http.header_separator | 93-96 http.cookie_name | 96-97 http.header_value | 97-107 http.cookie_value
                  │    7 GET    /api/v1/users/42                  200   266 ▎    │  7 Content-Type: application/json
     · 17-18 border | 22-23 text_muted | 24-27 text b | 31-47 text | 65-68 ok b | 71-74 text | 75-76 text_disabled | 80-81 border | 83-84 text_muted | 85-97 http.header_name | 97-98 http.header_separator | 99-115 http.header_value
-                 │    8 GET    /api/v1/users/1                   403   219 ▎    │  8 Content-Length: 45
-    · 17-18 border | 22-23 text_muted | 24-27 text b | 31-46 text | 65-68 warn b | 71-74 text | 75-76 text_disabled | 80-81 border | 83-84 text_muted | 85-99 http.header_name | 99-100 http.header_separator | 101-103 http.header_value
-  Bench          │    9 GET    /api/v1/users/9001                404   196 ▎    │  9
-    · 2-7 text_muted | 17-18 border | 22-23 text_muted | 24-27 text b | 31-49 text | 65-68 warn b | 71-74 text | 75-76 text_disabled | 80-81 border | 83-84 text_muted
-  Recast       0 │   10 GET    /api/v1/orders                    200  2299 ██▍  │ 10 {"sku":"A-1001","qty":3,"coupon":"WELCOME10"}
+  Bench          │    8 GET    /api/v1/users/1                   403   219 ▎    │  8 Content-Length: 45
+    · 2-7 text_muted | 17-18 border | 22-23 text_muted | 24-27 text b | 31-46 text | 65-68 warn b | 71-74 text | 75-76 text_disabled | 80-81 border | 83-84 text_muted | 85-99 http.header_name | 99-100 http.header_separator | 101-103 http.header_value
+  Recast       0 │    9 GET    /api/v1/users/9001                404   196 ▎    │  9
+    · 2-8 text | 15-16 text_disabled | 17-18 border | 22-23 text_muted | 24-27 text b | 31-49 text | 65-68 warn b | 71-74 text | 75-76 text_disabled | 80-81 border | 83-84 text_muted
+  Ritual       0 │   10 GET    /api/v1/orders                    200  2299 ██▍  │ 10 {"sku":"A-1001","qty":3,"coupon":"WELCOME10"}
     · 2-8 text | 15-16 text_disabled | 17-18 border | 21-23 text_muted | 24-27 text b | 31-45 text | 65-68 ok b | 70-74 text | 75-78 text_disabled | 80-81 border | 82-84 text_muted | 85-86 json.punctuation | 86-91 json.key | 91-92 json.punctuation | 92-100 json.string | 100-101 json.punctuation | 101-106 json.key | 106-107 json.punctuation | 107-108 json.number | 108-109 json.punctuation | 109-117 json.key | 117-118 json.punctuation | 118-129 json.string | 129-130 json.punctuation
-  Ritual       0 │▸  11 POST   /api/v1/cart                      201   193 ▎    │
-    · 2-8 text | 15-16 text_disabled | 17-18 border | 18-21 accent@selection b | 21-24 selection_fg@selection | 24-31 selection_fg@selection b | 31-65 selection_fg@selection | 65-71 ok@selection b | 71-75 selection_fg@selection | 75-79 text_muted@selection | 80-81 border
-  Scanner      0 │   12 GET    /api/v1/export?fmt=csv&from=2026… 500   264 ▎    │
-    · 2-9 text | 15-16 text_disabled | 17-18 border | 21-23 text_muted | 24-27 text b | 31-45 text | 45-64 text_muted | 65-68 danger b | 71-74 text | 75-76 text_disabled | 80-81 border
+  Scanner      0 │▸  11 POST   /api/v1/cart                      201   193 ▎    │
+    · 2-9 text | 15-16 text_disabled | 17-18 border | 18-21 accent@selection b | 21-24 selection_fg@selection | 24-31 selection_fg@selection b | 31-65 selection_fg@selection | 65-71 ok@selection b | 71-75 selection_fg@selection | 75-79 text_muted@selection | 80-81 border
+                 │   12 GET    /api/v1/export?fmt=csv&from=2026… 500   264 ▎    │
+    · 17-18 border | 21-23 text_muted | 24-27 text b | 31-45 text | 45-64 text_muted | 65-68 danger b | 71-74 text | 75-76 text_disabled | 80-81 border
                  │   13 GET    /admin                            401   216 ▎    │
     · 17-18 border | 21-23 text_muted | 24-27 text b | 31-37 text | 65-68 warn b | 71-74 text | 75-76 text_disabled | 80-81 border
                  │   14 GET    /search?q=%3Cscript%3E&sort=price 200  2852 ███  │
@@ -47,10 +46,10 @@ expression: app.styled()
     · 17-18 border | 21-23 text_muted | 24-27 text b | 31-45 text | 65-68 ok b | 70-74 text | 75-78 text_disabled | 80-81 border
                  │   19 GET    /account                          200   441 ▌    │
     · 17-18 border | 21-23 text_muted | 24-27 text b | 31-39 text | 65-68 ok b | 71-74 text | 75-76 text_disabled | 80-81 border
-                 │   20 GET    /search?q=shoes&sort=name&page=2  200  2844 ███  │
-    · 17-18 border | 21-23 text_muted | 24-27 text b | 31-38 text | 38-63 text_muted | 65-68 ok b | 70-74 text | 75-78 text_disabled | 80-81 border
-                 │                                                              │─ Response · 193 B · 0 ms ───────────────────────── raw  decoded  hex  render ─
-    · 17-82 border | 83-106 text_muted | 107-132 border | 132-133 @selection | 133-137 text_muted@selection b | 138-158 text_muted | 159-160 border
+                 │   20 GET    /search?q=shoes&sort=name&page=2  200  2844 ███  │ 275 B │ / find
+    · 17-18 border | 21-23 text_muted | 24-27 text b | 31-38 text | 38-63 text_muted | 65-68 ok b | 70-74 text | 75-78 text_disabled | 80-81 border | 82-87 text_muted | 88-89 border | 90-96 text_muted
+                 │                                                              │─ Response ──────────────────────────────────────── raw  decoded  hex  render ─
+    · 17-82 border | 83-91 text_muted | 92-132 border | 132-133 @selection | 133-137 text_muted@selection b | 138-158 text_muted | 159-160 border
                  │                                                              │  1 HTTP/1.1 201 Created
     · 17-81 border | 83-84 text_muted | 85-93 http.version | 94-97 http.status_2xx b | 98-105 http.reason
                  │                                                              │  2 Server: BaseHTTP/0.6 Python/3.13.18
@@ -75,21 +74,21 @@ expression: app.styled()
     · 17-81 border
                  │                                                              │
     · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
+                 │                                                              │
+    · 17-81 border
   Apprentice   0 │                                                              │
     · 2-12 text | 15-16 text_disabled | 17-81 border
-  ○ off          │                                                              │
-    · 2-7 text_muted | 17-81 border
-                 │                                                              │
-    · 17-81 border
-                 │                                                              │
-    · 17-81 border
-  Proxy          │                                                              │
-    · 2-7 text_muted | 17-81 border
-  ● 127.0.0.1    │                                                              │
-    · 2-3 ok | 4-13 text | 17-81 border
-    :8080        │                                                              │
-    · 4-9 text | 17-81 border
-  Intercept off  │                                                              │
-    · 2-15 text | 17-81 border
+  ○ off          │                                                              │ 193 B · 0 ms │ / find
+    · 2-7 text_muted | 17-81 border | 82-94 text_muted | 95-96 border | 97-103 text_muted
  Traffic › 11/20 │ Intercept off          Enter open · ^R recast · M-I ritual · F9 points · . pivot · / filter · M-V views · ^G go to · ^P palette · Space menu
     · 0-1 @surface | 1-9 accent@surface b | 9-17 text@surface | 17-42 text_muted@surface | 42-48 key@surface b | 48-53 text@surface | 53-55 border@surface | 55-58 key@surface b | 58-65 text@surface | 65-67 border@surface | 67-71 key@surface b | 71-78 text@surface | 78-80 border@surface | 80-83 key@surface b | 83-90 text@surface | 90-92 border@surface | 92-94 key@surface b | 94-100 text@surface | 100-102 border@surface | 102-104 key@surface b | 104-111 text@surface | 111-113 border@surface | 113-117 key@surface b | 117-123 text@surface | 123-125 border@surface | 125-128 key@surface b | 128-134 text@surface | 134-136 border@surface | 136-139 key@surface b | 139-147 text@surface | 147-149 border@surface | 149-155 key@surface b | 155-160 text@surface

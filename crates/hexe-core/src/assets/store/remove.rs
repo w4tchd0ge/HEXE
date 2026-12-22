@@ -120,6 +120,11 @@ const UNDO_TABLES: &[&str] = &[
     "discovered_urls",
     "tls_results",
     "smb_results",
+    "rt_roots",
+    "rt_access",
+    "rt_listings",
+    "rt_nodes",
+    "rt_downloads",
 ];
 
 impl AssetStore {
@@ -450,6 +455,12 @@ fn remove_blocking(inner: &Inner, targets: &[RemoveTarget], cut: i64) -> AssetsR
             "host_addresses" | "host_names" => "host IN (SELECT id FROM temp.rm_hosts)",
             "services" => "id IN (SELECT id FROM temp.rm_services)",
             "discovered_urls" => "id IN (SELECT id FROM temp.rm_urls)",
+            // MAP-SRC: the remote tree goes with its service's roots
+            // (ON DELETE CASCADE) and comes back with them.
+            "rt_access" | "rt_listings" | "rt_nodes" | "rt_downloads" => {
+                "root IN (SELECT id FROM main.rt_roots
+                          WHERE service IN (SELECT id FROM temp.rm_services))"
+            }
             _ => "service IN (SELECT id FROM temp.rm_services)",
         };
         tx.execute_batch(&format!(

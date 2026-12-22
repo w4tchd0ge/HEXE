@@ -1,10 +1,9 @@
 ---
 source: crates/hexe-tui/src/tutorial/live_tests.rs
-assertion_line: 681
 expression: app.styled_at(depth)
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
-    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-200 text@surface
+ intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
+    · 0-1 @surface | 1-15 text_muted@surface u | 15-17 border@surface u | 17-22 text_muted@surface u | 22-89 text@surface u | 89-198 text_muted@surface u | 198-200 text@surface u
  ◆               │ Settings ▾ / filter…
     · 0-1 @surface | 1-17 text_muted@surface | 17-18 border | 18-19 @accent | 19-28 accent_fg@accent b | 28-30 text_muted@surface | 30-32 key@surface b | 32-200 text_disabled@surface
                  │─ Sections ───────────────│━ ▸ Tutorial · [tutorial] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -23,16 +22,16 @@ expression: app.styled_at(depth)
     · 2-6 text | 15-16 text_disabled | 17-18 border | 21-30 text_muted | 44-45 border | 48-87 text | 187-199 text_muted
                  │   Render                 │   [x] HEXE asks before an out-of-scope send.                                                                                                 shown 0 of 3
     · 17-18 border | 21-27 text_muted | 44-45 border | 48-90 text | 187-199 text_muted
-                 │   Oracle                 │   [x] The rail is hidden. Ctrl+G goes anywhere.                                                                                              shown 0 of 3
-    · 17-18 border | 21-27 text_muted | 44-45 border | 48-93 text | 187-199 text_muted
-  Bench          │   Apprentice             │   [x] Alt+Z toggles wrapping.                                                                                                                shown 0 of 3
-    · 2-7 text_muted | 17-18 border | 21-31 text_muted | 44-45 border | 48-75 text | 187-199 text_muted
-  Recast       0 │   Scanner                │   [x] Requests wait in Held until you forward them.                                                                                          shown 0 of 3
+  Bench          │   Oracle                 │   [x] The rail is hidden. Ctrl+G goes anywhere.                                                                                              shown 0 of 3
+    · 2-7 text_muted | 17-18 border | 21-27 text_muted | 44-45 border | 48-93 text | 187-199 text_muted
+  Recast       0 │   Apprentice             │   [x] Alt+Z toggles wrapping.                                                                                                                shown 0 of 3
+    · 2-8 text | 15-16 text_disabled | 17-18 border | 21-31 text_muted | 44-45 border | 48-75 text | 187-199 text_muted
+  Ritual       0 │   Scanner                │   [x] Requests wait in Held until you forward them.                                                                                          shown 0 of 3
     · 2-8 text | 15-16 text_disabled | 17-18 border | 21-28 text_muted | 44-45 border | 48-97 text | 187-199 text_muted
-  Ritual       0 │   Jobs                   │   [ ] Paste a curl command into Recast.                                                                                                            hidden
-    · 2-8 text | 15-16 text_disabled | 17-18 border | 21-25 text_muted | 44-45 border | 48-85 text | 193-199 text_muted
-  Scanner      0 │   Findings               │   [x] F1 lists the keys here.                                                                                                                shown 0 of 3
-    · 2-9 text | 15-16 text_disabled | 17-18 border | 21-29 text_muted | 44-45 border | 48-75 text | 187-199 text_muted
+  Scanner      0 │   Jobs                   │   [ ] Paste a curl command into Recast.                                                                                                            hidden
+    · 2-9 text | 15-16 text_disabled | 17-18 border | 21-25 text_muted | 44-45 border | 48-85 text | 193-199 text_muted
+                 │   Findings               │   [x] F1 lists the keys here.                                                                                                                shown 0 of 3
+    · 17-18 border | 21-29 text_muted | 44-45 border | 48-75 text | 187-199 text_muted
                  │   Target                 │   [x] Tasks: thread view · memory: memory view.                                                                                              shown 0 of 3
     · 17-18 border | 21-27 text_muted | 44-45 border | 48-93 text | 187-199 text_muted
                  │   Wordlists              │   [x] ! probes the target · HEXE asks first.                                                                                                 shown 0 of 3
@@ -45,7 +44,7 @@ expression: app.styled_at(depth)
     · 17-18 border | 21-28 text_muted | 44-45 border | 48-99 text | 187-199 text_muted
                  │   Keymap                 │   [x] Plugin key taken · palette › Go to Extensions lists it                                                                                 shown 0 of 3
     · 17-18 border | 21-27 text_muted | 44-45 border | 48-106 text | 187-199 text_muted
-                 │ ── read-only ──          │   [x] Click Tags, or palette › Add a tag…, to tag it.                                                                                        shown 0 of 3
+                 │ ── read-only ──          │   [x] Click Tag…, or palette › Add a tag…, to tag it.                                                                                        shown 0 of 3
     · 17-45 border | 48-99 text | 187-199 text_muted
                  │   Editors                │   [x] Make it a recipe: palette › Recipe from panels.                                                                                        shown 0 of 3
     · 17-18 border | 21-28 text_muted | 44-45 border | 48-99 text | 187-199 text_muted
@@ -71,6 +70,10 @@ expression: app.styled_at(depth)
     · 17-45 border | 48-85 text | 187-199 text_muted
                  │                          │   [x] Drag the response rule to resize                                                                                                       shown 0 of 3
     · 17-45 border | 48-84 text | 187-199 text_muted
+                 │                          │   [x] A rule changed this request                                                                                                            shown 0 of 3
+    · 17-45 border | 48-79 text | 187-199 text_muted
+                 │                          │   [x] Extensions' traffic goes through HEXE                                                                                                  shown 0 of 3
+    · 17-45 border | 48-89 text | 187-199 text_muted
                  │                          │
     · 17-45 border
                  │                          │   [ Start the tutorial ]
@@ -105,21 +108,17 @@ expression: app.styled_at(depth)
     · 17-45 border
                  │                          │
     · 17-45 border
-  Apprentice   0 │                          │
-    · 2-12 text | 15-16 text_disabled | 17-45 border
-  ○ off          │                          │
-    · 2-7 text_muted | 17-45 border
                  │                          │
     · 17-45 border
                  │                          │
     · 17-45 border
-  Proxy          │                          │
-    · 2-7 text_muted | 17-45 border
-  ○ 127.0.0.1    │                          │ [tutorial] mode ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-    · 2-3 text_muted | 4-13 text | 17-45 border | 46-61 text_muted | 62-200 border
-    :8080        │                          │ How much help appears by itself
-    · 4-9 text | 17-45 border | 46-77 text
-  Intercept off  │                          │ Unset by default · set in config.toml:2 · applies now · [ Reset ]
-    · 2-15 text | 17-45 border | 46-101 text_muted | 102-111 accent
+                 │                          │
+    · 17-45 border
+                 │                          │ [tutorial] mode ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    · 17-45 border | 46-61 text_muted | 62-200 border
+  Apprentice   0 │                          │ How much help appears by itself
+    · 2-12 text | 15-16 text_disabled | 17-45 border | 46-77 text
+  ○ off          │                          │ Unset by default · set in config.toml:2 · applies now · [ Reset ]
+    · 2-7 text_muted | 17-45 border | 46-101 text_muted | 102-111 accent
  Settings › Tutorial │ Intercept off                                                         Right next · Left prev · Enter values · Del reset · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu
     · 0-1 @surface | 1-10 accent@surface b | 10-93 text_muted@surface | 93-99 key@surface b | 99-104 text@surface | 104-106 border@surface | 106-111 key@surface b | 111-116 text@surface | 116-118 border@surface | 118-124 key@surface b | 124-131 text@surface | 131-133 border@surface | 133-137 key@surface b | 137-143 text@surface | 143-145 border@surface | 145-148 key@surface b | 148-153 text@surface | 153-155 border@surface | 155-158 key@surface b | 158-163 text@surface | 163-165 border@surface | 165-168 key@surface b | 168-174 text@surface | 174-176 border@surface | 176-179 key@surface b | 179-187 text@surface | 187-189 border@surface | 189-193 key@surface b | 193-200 text@surface

@@ -76,6 +76,32 @@ pub trait TargetApi: HistoryApi {
         let _ = id;
         None
     }
+    /// MAP-SRC: a call on the remote tree ([`crate::engine::rtree`]):
+    /// reads answer from the store, `Prepare` checks one browse run and
+    /// sends nothing, `Submit` queues a prepared one. `None` without an
+    /// engine.
+    fn rtree(&self, call: super::shares::Call) -> Option<RequestId> {
+        let _ = call;
+        None
+    }
+    /// MAP-SRC: the Map shows `host` now (`None`: it was left): browse
+    /// grants for other hosts are dropped.
+    fn rtree_leave(&self, host: Option<hexe_core::assets::HostId>) {
+        let _ = host;
+    }
+    /// MAP-SRC: the stored credentials a share can be browsed with
+    /// (passwords and NTLM hashes that have a secret).
+    fn browse_accounts(&self) -> Vec<hexe_core::creds::CredentialRef> {
+        Vec::new()
+    }
+    /// MAP-SRC2: the logins the source of `kind` roots takes. The view
+    /// builds its account picker from this and knows no protocol.
+    fn browse_logins(
+        &self,
+        kind: hexe_core::rtree::RootKind,
+    ) -> Option<hexe_core::rtree::source::Logins> {
+        hexe_core::rtree::source::SourceRegistry::default().logins(kind)
+    }
     /// Reads rules to import from `path`.
     fn import(&self, path: String) -> RequestId;
     /// Writes `scope` to a new file at `path`.
@@ -222,6 +248,33 @@ impl TargetApi for EngineHandle {
         self.graph()
             .available()
             .then(|| self.graph().entity_card(entity))
+    }
+
+    fn rtree(&self, call: super::shares::Call) -> Option<RequestId> {
+        use super::shares::Call;
+        let api = EngineHandle::rtree(self);
+        Some(match call {
+            Call::Roots(service) => api.roots(Some(service)),
+            Call::Open(root, path) => api.open(root, path, super::shares::WINDOW),
+            Call::Flat(filter) => api.flat(filter, super::shares::FLAT),
+            Call::Prepare(ask) => api.prepare(*ask),
+            Call::Submit(prepared, confirmed) => api.submit(*prepared, confirmed),
+        })
+    }
+
+    fn rtree_leave(&self, host: Option<hexe_core::assets::HostId>) {
+        EngineHandle::rtree(self).leave(host);
+    }
+
+    fn browse_accounts(&self) -> Vec<hexe_core::creds::CredentialRef> {
+        EngineHandle::rtree(self).accounts()
+    }
+
+    fn browse_logins(
+        &self,
+        kind: hexe_core::rtree::RootKind,
+    ) -> Option<hexe_core::rtree::source::Logins> {
+        EngineHandle::rtree(self).logins(kind)
     }
 
     fn canary_label(&self, id: &str) -> Option<String> {

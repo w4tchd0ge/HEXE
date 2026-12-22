@@ -2,16 +2,16 @@
 source: crates/hexe-tui/src/tools/target/tests/l3.rs
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
  Map ▾ surface  scope  creds   / filter…         hide:404 hide:static   3 hosts 
-   Host, service, path   No rules · all in scope                Req Status Sev. 
+ all  • visited 0  ◌ found 0                            No rules · all in scope 
    ▼ Open Ports Identified  2 hosts                                             
    ▼ www.example  192.0.2.10                                                    
-       22 ssh  OpenSSH 9.7p1                                                    
-▸      443 ┏ ffuf: common paths needs a wordlist ━━━━━━━━━━━━━━━━━━━┓           
+       ssh 22  OpenSSH 9.7p1                                                    
+▸      http┏ ffuf: common paths needs a wordlist ━━━━━━━━━━━━━━━━━━━┓           
    ▼ 192.0.┃                                                        ┃           
-       25 s┃  hexe ships no wordlists.                              ┃           
-       53/u┃  Found one on this system:                             ┃           
+       smtp┃  hexe ships no wordlists.                              ┃           
+       doma┃  Found one on this system:                             ┃           
    ▼ No Ope┃  /usr/share/seclists/Discovery/Web-Content/            ┃           
    ▶ intern┃    common.txt                                          ┃           
            ┃  Use this list saves it as [wordlists] common in       ┃           

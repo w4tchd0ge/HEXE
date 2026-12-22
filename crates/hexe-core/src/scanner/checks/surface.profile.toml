@@ -1,0 +1,25 @@
+# surface.profile.toml — a built-in scan profile (see quick-web.profile.toml
+# for the manifest format). SR2: safe host and URL checks, run from one GET
+# row of the host. Every member sends GET or OPTIONS only, with no body, and
+# judges against random names of the same shape where a catch-all could
+# answer alike. Members run at the point they take (the path suffix, the
+# whole path, the method), whichever point of the row the profile was
+# started on.
+[profile]
+id = "surface"
+name = "Host and URL surface"
+description = "Safe GET/OPTIONS probes from one row: backup copies of the file, version-control metadata and cross-domain policy files at the root, and methods the resource advertises."
+max_requests = 11
+request_budget = 30
+
+[[profile.check]]
+ref = "backup-file-probe.toml"
+
+[[profile.check]]
+ref = "vcs-metadata-exposed.toml"
+
+[[profile.check]]
+ref = "crossdomain-policy-probe.toml"
+
+[[profile.check]]
+ref = "http-methods-probe.toml"

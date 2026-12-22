@@ -645,8 +645,8 @@ title = "Acme OAST"
             "api \"2.0\" is not 1.x"
         );
         assert_eq!(
-            err(&with("").replace("\"1.6\"", "\"1.9\"")),
-            "api 1.9 needs a newer hexe"
+            err(&with("").replace("\"1.6\"", "\"1.10\"")),
+            "api 1.10 needs a newer hexe"
         );
         assert_eq!(
             err(&with("").replace("\"rhai\"", "\"lua\"")),

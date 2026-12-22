@@ -23,7 +23,7 @@ pub mod border;
 pub mod brief;
 pub mod canary;
 pub mod cast_settings;
-mod dashboard;
+pub(crate) mod dashboard;
 pub mod deck;
 pub mod decoded;
 pub mod descriptor;
@@ -37,8 +37,10 @@ pub mod layout;
 mod layout_tests;
 #[cfg(test)]
 mod lens_data_pins;
+pub(crate) mod lens_tree;
 #[cfg(test)]
 mod lifecycle_pins;
+pub mod list_nav;
 pub mod live;
 pub mod logger;
 #[cfg(test)]
@@ -65,6 +67,7 @@ pub mod tab;
 mod tab_pins;
 pub mod target;
 pub mod traffic_layout;
+pub mod traffic_view;
 pub mod transmuter;
 #[cfg(test)]
 mod tutorial_facts_pins;
@@ -265,6 +268,9 @@ pub struct RunFrom {
 /// tool returns, so tools never reach into each other or the overlays).
 #[derive(Debug, Clone)]
 pub enum AppRequest {
+    /// Settings: test the match-and-replace rule (MR) on this request, the
+    /// one selected in Traffic (`None`: nothing selected there).
+    RuleTest(Option<Box<crate::tools::settings::rules::Sample>>),
     /// Go to the tab of `plugin`'s `view` (TV5): a click or Enter on a
     /// view's row in the Extensions tab. The app selects the tab, or says
     /// why there is none (the plugin is not enabled).
@@ -474,6 +480,9 @@ pub enum AppRequest {
     /// the ask at once and the operator's decision once given; the change
     /// is undoable like any other.
     IncludeHostFromBrowser(Box<crate::engine::bridge::ScopeAsk>),
+    /// Hexglass offers a token (BX6, `credential.offer`): Target ›
+    /// Credentials opens its add form prefilled and answers the ask.
+    CredentialFromBrowser(Box<crate::engine::bridge::CredAsk>),
     /// SCOPE-MAN: a tool's `[ Turn enforcement off ]` — manual scope
     /// enforcement off at once and `[scope] manual_enforcement = false`
     /// written through the J5 queue. The tool sends what it asked about
@@ -512,6 +521,18 @@ pub enum AppRequest {
     /// Settings previewed a change during the tutorial's Settings chapter
     /// (Q8): apply this config in memory only. Nothing was written.
     PreviewConfig(std::sync::Arc<crate::config::Config>),
+    /// Open a small menu of these rows where the user is: under the
+    /// pointer when the mouse asked, else at the focused editor's caret (a
+    /// find bar's mode menu).
+    OpenMenuHere(Vec<crate::menu::Entry>),
+    /// Open the menu of saved recipes for a find bar's recipe replace
+    /// (feedback F5b): the app has the library list; a row is an
+    /// [`Action::FindPick`] the focused pane's bar takes. `current`: the
+    /// recipe picked now.
+    FindRecipes {
+        /// The library name of the recipe picked now.
+        current: Option<String>,
+    },
     /// Open a small menu of these rows under the pointer when it is on the
     /// context line, else under the line's left edge (U3: the lens Traffic
     /// list's crumb menu).
@@ -847,6 +868,11 @@ pub struct RenderCx<'a> {
     /// `[scope] manual_enforcement` in effect (SCOPE-MAN): off draws the
     /// muted `scope not enforced` marker on the Recast bar.
     pub scope_enforced: bool,
+    /// The left bar draws the shown view's own page this frame (§8.2,
+    /// [`ToolView::side_page`]): from 100 cells, while the bar is not
+    /// hidden. A view whose page is not drawn offers its own way to what
+    /// the page holds.
+    pub side_page: bool,
 }
 
 /// The wall clock a frame is drawn with: now, or in tests a fixed
@@ -1674,6 +1700,12 @@ pub trait ToolView: fmt::Debug {
         None
     }
 
+    /// The node of the selected row of the view's tab list, when it has
+    /// one drawn (eye candy fades the row the selection moved to).
+    fn selected_row(&self) -> Option<hexe_core::tree::NodeId> {
+        None
+    }
+
     /// True when `Tab` (`forward`) or `Shift+Tab` would leave the tool's last
     /// (first) focusable pane: with the rail shown the app then focuses the
     /// rail instead (Tab order rail → list → exchange, L2).
@@ -1706,11 +1738,55 @@ pub trait ToolView: fmt::Debug {
     }
 
     /// The view's subtree of the window's semantic tree and its resolve
-    /// table, for the dispatcher (ST3, `semantic-tree.md` §7, §14): a
-    /// ported view returns its `Place` / `Lens` node keyed under the
-    /// window root. `None` (not ported yet) puts the `Opaque` shim in its
-    /// place, which stands for [`ToolView::focus_chain`] unchanged.
-    fn tree(&self) -> Option<crate::dispatch::LensTree> {
+    /// table, for the dispatcher (ST3, `semantic-tree.md` §7, §14): its
+    /// `Place` / `Lens` node keyed under the window root. Required (ST6.2:
+    /// the `Opaque` shim is gone), so a view without a tree does not
+    /// compile (rule 10).
+    fn tree(&self) -> crate::dispatch::LensTree;
+
+    /// The view's own page on the left bar while it is shown (F9,
+    /// `semantic-tree.md` §8.2): its entries and the width it asks for.
+    /// `None` (the default): the rail's places page.
+    fn side_page(&self) -> Option<crate::shell::bars::SidePage> {
+        None
+    }
+
+    /// The subtree of the page's entry `id` (keyed `id`), its actions
+    /// resolved under `at` (the entry's id: the rail's id and `id`, never
+    /// the slot). Its nodes may be `FOCUSED` and carry a context: they join
+    /// the focus path and the keymap chain like the view's own nodes.
+    fn side_entry(
+        &self,
+        _id: &str,
+        _at: hexe_core::tree::NodeId,
+        _resolve: &mut Vec<(
+            hexe_core::tree::NodeId,
+            hexe_core::tree::ActionName,
+            crate::action::Action,
+        )>,
+    ) -> Option<hexe_core::tree::NodeSpec> {
+        None
+    }
+
+    /// Moves the keys into the view's page on the left bar
+    /// (`shell.rail_focus` while the page shows: the bar's content is the
+    /// page, and `Tab` at the view's edge stays in the view). False when
+    /// the page takes no keys.
+    fn side_focus(&mut self) -> bool {
+        false
+    }
+
+    /// How the page's entry `id` draws (its forms for the bar role, pure),
+    /// from its `node` in `view`, the rail's tree and resolve table (the
+    /// entry's children and their presses), with the frame's `cx` (theme,
+    /// key labels, whether focus is drawn).
+    fn side_item<'a>(
+        &'a self,
+        _id: &str,
+        _node: &'a crate::tree::Node,
+        _view: &'a crate::dispatch::View,
+        _cx: &'a RenderCx<'a>,
+    ) -> Option<crate::ui::roles::bar::BarItem<'a>> {
         None
     }
 
@@ -2393,6 +2469,10 @@ pub trait Lifecycle {
     /// The tool just became the active one.
     fn on_show(&mut self, _cx: &mut ToolCx) {}
 
+    /// The tool was picked again while it is the active one (its row on
+    /// the rail, the navigation menu). No-op by default.
+    fn on_reselect(&mut self) {}
+
     /// This session is the example project (Q7): what the tool starts new
     /// items with may differ (Recast's tabs fix `Content-Length` on cast,
     /// QA-2050). No-op by default.
@@ -2607,6 +2687,13 @@ pub trait TutorialFacts {
     fn panes_stacked_at(&self, _width: u16) -> bool {
         false
     }
+
+    /// True while Settings shows a match-and-replace rule selected and no
+    /// form over it (MR, the `match-replace` tour). Read after a state
+    /// change, never in render.
+    fn rule_row_selected(&self) -> bool {
+        false
+    }
 }
 
 /// `tool`'s tutorial facts: its own answer, else the old default
@@ -2644,6 +2731,12 @@ pub(crate) use tutorial_self;
 /// [`ToolView::sources_mut`], never by type; every method keeps the old
 /// default, so a tab implements only what it answers.
 pub trait Sources {
+    /// The request a match-and-replace rule test runs on (MR): the row
+    /// selected in Traffic, as the client sent it. `None` by default.
+    fn rule_test_source(&self) -> Option<crate::tools::settings::rules::Sample> {
+        None
+    }
+
     /// The focused **request** editor, mutably, for insertion-reveal mode
     /// (M6): the app sets the candidate overlays on it while the mode is open
     /// and clears them on leave. `None` (the default) means this tool cannot
@@ -2813,6 +2906,17 @@ pub fn sources_of(tool: &dyn ToolView) -> &dyn Sources {
     tool.sources().unwrap_or(&NoSources)
 }
 
+/// What `tool`'s selection stands on in the entity graph: its own
+/// [`Sources::graph_node`], else the nearest entity on its tree's focus
+/// path (ST6.4, `semantic-tree.md` §6: a node with an `entity`, such as a
+/// plugin's `Rows` row, pivots with no code of its view's own). What the
+/// pivot popup, the Act menu and the Apprentice's "about" ask.
+pub fn graph_node_of(tool: &dyn ToolView) -> Option<hexe_core::graph::view::EntityRef> {
+    sources_of(tool)
+        .graph_node()
+        .or_else(|| crate::dispatch::View::ported(tool.tree()).focus_entity())
+}
+
 /// The two [`ToolView`] accessors of a tab that implements [`Sources`];
 /// one line in its `ToolView` impl, so both name the same object.
 macro_rules! sources_self {
@@ -2849,6 +2953,24 @@ pub fn handle_pane_navigation(panes: &mut PaneSet, action: &Action) -> Handled {
         Action::ScrollDown => scroll(panes, 1),
         Action::PageUp => scroll(panes, -PAGE_LINES),
         Action::PageDown => scroll(panes, PAGE_LINES),
+        // Home/End on a placeholder pane (roles-tables §2.2): the same
+        // clamp `scroll_by` uses.
+        Action::ScrollTop => {
+            if let Some(off) = panes.scroll.get_mut(focus) {
+                *off = 0;
+            }
+            Handled::Yes
+        }
+        Action::ScrollBottom => {
+            let max = panes
+                .specs
+                .get(focus)
+                .map_or(0, |s| s.empty.len().saturating_sub(1));
+            if let Some(off) = panes.scroll.get_mut(focus) {
+                *off = u16::try_from(max).unwrap_or(u16::MAX);
+            }
+            Handled::Yes
+        }
         // Editors get arrows as typed keys (text-entry rule).
         Action::Key(KeyChord { mods, key }) if *mods == Mods::NONE => match key {
             Key::Up => scroll(panes, -1),
@@ -3201,7 +3323,24 @@ fn render_placeholder_pane(
     let Some(spec) = panes.specs().get(i) else {
         return;
     };
-    let block = pane_block(spec.title, cx.show_focus && panes.focus() == i, cx.theme);
+    render_placeholder_titled(panes, i, spec.title, chain, rect, frame, cx);
+}
+
+/// [`render_placeholder_pane`] under `title` (ST5: a ported view draws
+/// its pane's title from the pane's node).
+pub(crate) fn render_placeholder_titled(
+    panes: &PaneSet,
+    i: usize,
+    title: &str,
+    chain: &[Context],
+    rect: Rect,
+    frame: &mut Frame,
+    cx: &RenderCx,
+) {
+    let Some(spec) = panes.specs().get(i) else {
+        return;
+    };
+    let block = pane_block(title, cx.show_focus && panes.focus() == i, cx.theme);
     let inner = block.inner(rect);
     frame.render_widget(block, rect);
     let skip = usize::from(panes.scroll(i));

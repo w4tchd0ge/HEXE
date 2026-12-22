@@ -98,7 +98,8 @@ fn layouts_at_80x24() {
     insta::assert_snapshot!("e3r_stacked_80x24_styled", app.styled());
 }
 
-/// 160×45 (the rail drawn): side by side 71 │ 70, stacked 21 / 21.
+/// 160×45 (the tab list beside the panes): side by side 62 │ 60, stacked
+/// 21 / 21.
 #[test]
 fn layouts_at_160x45() {
     for (name, layout) in [
@@ -111,7 +112,7 @@ fn layouts_at_160x45() {
     }
     let app = at(RecastLayout::Side, 160, 45);
     let screen = app.screen();
-    assert_eq!(bar_at(&app, 6, 18), Some(18 + 71), "{screen}");
+    assert_eq!(bar_at(&app, 6, 38), Some(37 + 62), "{screen}");
     let app = at(RecastLayout::Stacked, 160, 45);
     let screen = app.screen();
     assert_eq!(response_row(&app), Some(24), "{screen}");
@@ -319,6 +320,9 @@ fn tree_per_layout() {
             show_focus: true,
             scope_enforced: true,
             points_key: None,
+            cast_keys: [None, None],
+            page: false,
+            rail: false,
         };
         let b = tree::build(&r, &cx);
         let t = TreeBuilder::new().build(b.spec.clone());

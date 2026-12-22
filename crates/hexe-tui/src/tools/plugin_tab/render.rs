@@ -13,7 +13,8 @@
 //! and draws nothing.
 
 use hexe_core::plugin::view::{
-    Align, Column, PaneModel, StyleRole, StyledLine, Truncation, MAX_COLUMNS, MAX_ROWS,
+    Align, Column, PaneModel, RowDecl, RowRejects, StyleRole, StyledLine, Truncation, MAX_COLUMNS,
+    MAX_ROWS,
 };
 use ratatui::layout::{Alignment, Rect};
 use ratatui::style::{Modifier, Style};
@@ -22,14 +23,112 @@ use ratatui::widgets::{Block, Paragraph, Wrap};
 use ratatui::Frame;
 
 use super::text::{self, Cell};
+use super::tree::{Ids, Window};
 use super::{marker, PluginTab, BUTTON_CELLS, TITLE_CELLS};
 use crate::action::Action;
 use crate::hit::{HitMap, HitTarget, LayoutNote};
 use crate::shell::levels::Level;
 use crate::theme::{Depth, Theme};
+use crate::tools::lens_tree::Nodes;
 use crate::tools::tab::TabId;
 use crate::tools::{note_pane_gutters, pane_block, RenderCx, ToolView};
 use crate::ui::{ellipsize, width};
+
+/// The frame's tree (ST6.1): every press the tab draws is placed as its
+/// node.
+struct Placed {
+    nodes: Nodes,
+    ids: Ids,
+}
+
+impl Placed {
+    /// Node `id` at `rect` with the press it always had.
+    fn at(&self, hits: &mut HitMap, rect: Rect, id: hexe_core::tree::NodeId, press: HitTarget) {
+        self.nodes.place_as(hits, rect, id, press);
+    }
+}
+
+/// The cells of one row of a list or a table, whatever pane holds it: a v1
+/// list row is one line, a v1 table row its cells, a `Rows` row (API 1.9)
+/// its declared cells. The row is drawn the same either way.
+pub(super) trait RowCells {
+    /// The row's cells, in column order.
+    fn row_cells(&self) -> &[StyledLine];
+
+    /// The first cell (a list row's one line); an empty line when none.
+    fn first_cell(&self) -> &StyledLine {
+        self.row_cells().first().unwrap_or(&EMPTY_LINE)
+    }
+}
+
+/// A row without a cell draws as an empty line.
+static EMPTY_LINE: StyledLine = StyledLine { spans: Vec::new() };
+
+impl RowCells for StyledLine {
+    fn row_cells(&self) -> &[StyledLine] {
+        std::slice::from_ref(self)
+    }
+}
+
+impl RowCells for Vec<StyledLine> {
+    fn row_cells(&self) -> &[StyledLine] {
+        self
+    }
+}
+
+impl RowCells for RowDecl {
+    fn row_cells(&self) -> &[StyledLine] {
+        &self.cells
+    }
+}
+
+/// What HEXE fixed in a `Rows` pane, in its words (`2 rows without a
+/// usable key · 1 bad link`); `None` when nothing was.
+pub(super) fn rejects_text(r: &RowRejects) -> Option<String> {
+    if r.is_empty() {
+        return None;
+    }
+    let plural = |n: usize, one: &str, many: &str| {
+        if n == 1 {
+            format!("1 {one}")
+        } else {
+            format!("{n} {many}")
+        }
+    };
+    let mut parts = Vec::new();
+    if r.keys > 0 {
+        parts.push(plural(
+            r.keys,
+            "row without a usable key",
+            "rows without a usable key",
+        ));
+    }
+    if r.entities > 0 {
+        parts.push(plural(r.entities, "bad link", "bad links"));
+    }
+    if r.actions > 0 {
+        parts.push(plural(
+            r.actions,
+            "unknown row action",
+            "unknown row actions",
+        ));
+    }
+    Some(parts.join(" · "))
+}
+
+/// The fixed notice a pane ends in: what the clamp cut, else what it fixed
+/// in a `Rows` pane.
+pub(super) fn pane_notice(pane: &PaneModel) -> Option<String> {
+    let cut = pane.truncated().map(truncation_text);
+    let fixed = match pane {
+        PaneModel::Rows(r) => rejects_text(&r.rejected),
+        _ => None,
+    };
+    match (cut, fixed) {
+        (Some(c), Some(f)) => Some(format!("{c} · {f}")),
+        (c, f) => c.or(f),
+    }
+}
 
 /// Cells between two table columns, and between a label and its value.
 const GAP: u16 = 2;
@@ -67,21 +166,41 @@ pub(super) fn render(
         height: area.height.saturating_sub(1),
         ..area
     };
+    // The frame's tree: the panes' windows as drawn below (ST6.1).
+    let laid = (tab.fault().is_none()
+        && tab.model().is_some_and(|m| !m.panes.is_empty())
+        && !body.is_empty())
+    .then(|| pane_rects(tab, body, cx));
+    let windows = laid
+        .as_ref()
+        .map(|(rects, ..)| windows_of(tab, rects, cx))
+        .unwrap_or_default();
+    let built = super::tree::build(tab, &windows, cx.show_focus);
+    let root = hexe_core::tree::NodeSpec::new(
+        crate::dispatch::root_key(),
+        hexe_core::tree::Role::Window,
+        hexe_core::tree::TreeText::hexe("HEXE"),
+    )
+    .child(built.spec);
+    let placed = Placed {
+        nodes: Nodes::new(root, built.resolve),
+        ids: Ids::of(tab),
+    };
     // The tab's own row: who owns the view (first-visit tours light it).
     hits.name(strip, crate::tutorial::anchor::Region::PluginStrip);
-    context_row(tab, strip, frame, hits, cx);
+    context_row(tab, strip, frame, hits, &placed, cx);
     if body.is_empty() {
         return;
     }
     if let Some(fault) = tab.fault() {
-        error_pane(tab, fault, index, body, frame, hits, cx);
+        error_pane(tab, fault, index, body, frame, hits, &placed, cx);
         return;
     }
     if tab.model().is_none() {
         // No model yet: one block, whatever the view declares, so the
         // text is not squeezed into its first pane.
         let title = tab.tab_title.clone();
-        let inner = framed(&title, index, 0, false, body, frame, hits, cx);
+        let inner = framed(&title, index, 0, false, body, frame, hits, &placed, cx);
         let second = if tab.is_waiting() {
             Line::styled(
                 format!("waiting for {}…", tab.plugin_short()),
@@ -105,7 +224,7 @@ pub(super) fn render(
     }
     if tab.model().is_some_and(|m| m.panes.is_empty()) {
         let title = tab.tab_title.clone();
-        let inner = framed(&title, index, 0, false, body, frame, hits, cx);
+        let inner = framed(&title, index, 0, false, body, frame, hits, &placed, cx);
         notice(
             inner,
             &[
@@ -119,7 +238,52 @@ pub(super) fn render(
         );
         return;
     }
-    panes(tab, index, body, frame, hits, cx);
+    let Some((rects, solo, narrow)) = laid else {
+        return;
+    };
+    panes(
+        tab,
+        index,
+        body,
+        (rects, solo, narrow),
+        frame,
+        hits,
+        &placed,
+        cx,
+    );
+}
+
+/// What each pane shows in this frame (the tree's windows): a list's or
+/// table's first row and body height, a text or key/value pane's first
+/// line and height; a pane the frame does not draw is hidden.
+fn windows_of(tab: &PluginTab, rects: &[Rect], cx: &RenderCx) -> Vec<Window> {
+    let focus = tab.panes().focus();
+    rects
+        .iter()
+        .enumerate()
+        .map(|(i, rect)| {
+            if rect.is_empty() {
+                return Window {
+                    hidden: true,
+                    ..Window::default()
+                };
+            }
+            let inner = pane_block("", cx.show_focus && focus == i, cx.theme).inner(*rect);
+            let body = body_of(tab.pane(i), inner);
+            let rows = usize::from(body.height);
+            let first = if tab.selectable(i) {
+                let len = tab.pane(i).map_or(0, PaneModel::len);
+                tab.list_top(i, len, rows)
+            } else {
+                tab.pos(i, body.height, body.width).line
+            };
+            Window {
+                first,
+                count: rows,
+                hidden: false,
+            }
+        })
+        .collect()
 }
 
 /// The model's status as cells, or the waiting notice in its place. Once
@@ -155,6 +319,8 @@ struct Button {
     action: Action,
     /// Drawn as unavailable (a click says why).
     disabled: bool,
+    /// Its node in the frame's tree.
+    node: hexe_core::tree::NodeId,
 }
 
 impl Button {
@@ -182,10 +348,12 @@ fn buttons(tab: &PluginTab, room: u16, theme: &Theme) -> Vec<Button> {
     if actions.is_empty() {
         return Vec::new();
     }
+    let ids = Ids::of(tab);
     let more = Button {
         label: more_glyph(theme).to_owned(),
         action: Action::PluginViewActions,
         disabled: false,
+        node: ids.more(),
     };
     let mut out: Vec<Button> = Vec::new();
     let mut used = more.width();
@@ -197,6 +365,7 @@ fn buttons(tab: &PluginTab, room: u16, theme: &Theme) -> Vec<Button> {
             label: ellipsize(&a.label, BUTTON_CELLS),
             action,
             disabled: a.blocked.is_some(),
+            node: ids.button(&a.id),
         };
         // One cell between two buttons.
         let need = b.width().saturating_add(1);
@@ -220,6 +389,7 @@ fn buttons_width(buttons: &[Button]) -> u16 {
 
 /// Draws `buttons` ending at `right` on `row` and records each as a hit
 /// target; the leftmost cell they take.
+#[allow(clippy::too_many_arguments)] // one draw call per row of buttons
 fn draw_buttons(
     buttons: &[Button],
     row: Rect,
@@ -227,6 +397,7 @@ fn draw_buttons(
     bar: Style,
     frame: &mut Frame,
     hits: &mut HitMap,
+    placed: &Placed,
     theme: &Theme,
 ) -> u16 {
     let total = buttons_width(buttons);
@@ -250,7 +421,12 @@ fn draw_buttons(
             Span::styled(" ]", edge),
         ]);
         frame.render_widget(Paragraph::new(line).style(bar), rect);
-        hits.push(rect, HitTarget::Button(Box::new(b.action.clone())));
+        placed.at(
+            hits,
+            rect,
+            b.node,
+            HitTarget::Button(Box::new(b.action.clone())),
+        );
         x = x.saturating_add(w).saturating_add(1);
     }
     left
@@ -268,7 +444,7 @@ fn fit_status(status: &[Cell], room: u16) -> Vec<Cell> {
 /// The row count the lens context line ends in: the first list or table.
 fn count_text(tab: &PluginTab) -> Option<String> {
     match tab.model()?.panes.first()? {
-        pane @ (PaneModel::List { .. } | PaneModel::Table { .. }) => {
+        pane @ (PaneModel::List { .. } | PaneModel::Table { .. } | PaneModel::Rows(_)) => {
             Some(bare_count(pane.len(), pane.truncated()))
         }
         _ => None,
@@ -306,7 +482,14 @@ fn lens_crumb(tab: &PluginTab) -> Option<(String, Action)> {
 /// count at the right edge. Give-way: the status, then the plugin id,
 /// then the buttons from the right (down to `[ ⋯ ]`), then the lens
 /// crumb, then `[ ⋯ ]`; the chip and the count stay.
-fn context_row(tab: &PluginTab, row: Rect, frame: &mut Frame, hits: &mut HitMap, cx: &RenderCx) {
+fn context_row(
+    tab: &PluginTab,
+    row: Rect,
+    frame: &mut Frame,
+    hits: &mut HitMap,
+    placed: &Placed,
+    cx: &RenderCx,
+) {
     let theme = cx.theme;
     let bar = Style::default().bg(theme.surface).fg(theme.text);
     frame.render_widget(Block::default().style(bar), row);
@@ -326,7 +509,12 @@ fn context_row(tab: &PluginTab, row: Rect, frame: &mut Frame, hits: &mut HitMap,
         chip_rect,
     );
     // The chip opens the lens menu, as every lens's does.
-    hits.push(chip_rect, HitTarget::Button(Box::new(Action::LensMenu)));
+    placed.at(
+        hits,
+        chip_rect,
+        placed.ids.chip(),
+        HitTarget::Button(Box::new(Action::LensMenu)),
+    );
     hits.note(
         crate::shell::context_line::CONTEXT_NOTE,
         crate::shell::context_line::CHIP_SLOT,
@@ -385,7 +573,12 @@ fn context_row(tab: &PluginTab, row: Rect, frame: &mut Frame, hits: &mut HitMap,
                 ])),
                 rect,
             );
-            hits.push(rect, HitTarget::Button(Box::new(go)));
+            placed.at(
+                hits,
+                rect,
+                placed.ids.crumb(),
+                HitTarget::Button(Box::new(go)),
+            );
             left_edge = rect.right();
             room = room.saturating_sub(w);
         }
@@ -404,7 +597,7 @@ fn context_row(tab: &PluginTab, row: Rect, frame: &mut Frame, hits: &mut HitMap,
     let buttons = buttons(tab, for_buttons, theme);
     if !buttons.is_empty() {
         let right = row.right().saturating_sub(count_w.max(1));
-        let left = draw_buttons(&buttons, row, right, bar, frame, hits, theme);
+        let left = draw_buttons(&buttons, row, right, bar, frame, hits, placed, theme);
         room = left
             .saturating_sub(left_edge)
             .saturating_sub(gap)
@@ -475,9 +668,15 @@ fn framed(
     rect: Rect,
     frame: &mut Frame,
     hits: &mut HitMap,
+    placed: &Placed,
     cx: &RenderCx,
 ) -> Rect {
-    hits.push(rect, HitTarget::Pane { tool: index, pane });
+    placed.at(
+        hits,
+        rect,
+        placed.ids.pane(pane),
+        HitTarget::Pane { tool: index, pane },
+    );
     let block = pane_block(title, focused, cx.theme);
     let inner = block.inner(rect);
     frame.render_widget(block, rect);
@@ -487,6 +686,7 @@ fn framed(
 /// The error pane: the whole body while the plugin is faulted. Its two
 /// buttons are the ways out: reload the plugin here, or open Extensions
 /// (where the whole fault text is).
+#[allow(clippy::too_many_arguments)] // one draw call, all inputs
 fn error_pane(
     tab: &PluginTab,
     fault: &str,
@@ -494,10 +694,21 @@ fn error_pane(
     body: Rect,
     frame: &mut Frame,
     hits: &mut HitMap,
+    placed: &Placed,
     cx: &RenderCx,
 ) {
     let theme = cx.theme;
-    let inner = framed(&tab.tab_title, index, 0, false, body, frame, hits, cx);
+    let inner = framed(
+        &tab.tab_title,
+        index,
+        0,
+        false,
+        body,
+        frame,
+        hits,
+        placed,
+        cx,
+    );
     let glyph = if theme.glyphs == crate::shell::glyphs::Glyphs::Plain {
         "x"
     } else {
@@ -564,18 +775,29 @@ fn error_pane(
             label: "Reload plugin".to_owned(),
             action: reload,
             disabled: false,
+            node: placed.ids.reload(),
         },
         Button {
             label: "Open Extensions".to_owned(),
             action: show,
             disabled: false,
+            node: placed.ids.extensions(),
         },
     ];
     let right = row
         .x
         .saturating_add(buttons_width(&buttons))
         .min(row.right());
-    draw_buttons(&buttons, row, right, theme.base(), frame, hits, theme);
+    draw_buttons(
+        &buttons,
+        row,
+        right,
+        theme.base(),
+        frame,
+        hits,
+        placed,
+        theme,
+    );
 }
 
 /// Where the panes go in `body`, and whether only the focused one shows.
@@ -606,25 +828,29 @@ fn pane_rects(tab: &PluginTab, body: Rect, cx: &RenderCx) -> (Vec<Rect>, bool, b
     (rects, false, narrow)
 }
 
-/// The panes of the view.
+/// The panes of the view, laid out by [`pane_rects`].
+#[allow(clippy::too_many_arguments)] // one draw call, all inputs
 fn panes(
     tab: &PluginTab,
     index: TabId,
     body: Rect,
+    (rects, solo, narrow): (Vec<Rect>, bool, bool),
     frame: &mut Frame,
     hits: &mut HitMap,
+    placed: &Placed,
     cx: &RenderCx,
 ) {
     let theme = cx.theme;
-    let (rects, solo, narrow) = pane_rects(tab, body, cx);
     let focus = tab.panes().focus();
     for (i, rect) in rects.iter().copied().enumerate() {
         if rect.is_empty() {
             continue;
         }
         let focused = cx.show_focus && focus == i;
-        hits.push(
+        placed.at(
+            hits,
             rect,
+            placed.ids.pane(i),
             HitTarget::Pane {
                 tool: index,
                 pane: i,
@@ -637,7 +863,9 @@ fn panes(
         let mut meta: Vec<String> = Vec::new();
         let mut cue = None;
         match tab.pane(i) {
-            Some(pane @ (PaneModel::List { .. } | PaneModel::Table { .. })) => {
+            Some(
+                pane @ (PaneModel::List { .. } | PaneModel::Table { .. } | PaneModel::Rows(_)),
+            ) => {
                 meta.push(rows_text(pane.len(), pane.truncated()));
                 let rows = usize::from(body_rect.height);
                 if pane.len() > rows && rows > 0 {
@@ -673,7 +901,11 @@ fn panes(
         if tab.is_waiting() && tab.model().is_some() {
             meta.push("stale".to_owned());
         }
-        let mut title = tab.pane_title(i).to_owned();
+        // The title is the pane's node's (the plugin's, or `Pane N`).
+        let mut title = placed
+            .nodes
+            .get(placed.ids.pane(i))
+            .map_or_else(|| tab.pane_title(i).to_owned(), |n| n.label.text.clone());
         if !meta.is_empty() {
             title = format!("{title} · {}", meta.join(" · "));
         }
@@ -683,7 +915,7 @@ fn panes(
             block = block.title(line);
         }
         frame.render_widget(block, rect);
-        pane_body(tab, index, i, inner, focused, frame, hits, cx);
+        pane_body(tab, index, i, inner, focused, frame, hits, placed, cx);
     }
     if !solo {
         crate::shell::draw_separators(frame.buffer_mut(), &rects, theme);
@@ -713,10 +945,14 @@ fn body_of(pane: Option<&PaneModel>, inner: Rect) -> Rect {
         return inner;
     };
     let mut body = inner;
-    if pane.truncated().is_some() && body.height > 1 {
+    if pane_notice(pane).is_some() && body.height > 1 {
         body.height -= 1;
     }
     match pane {
+        PaneModel::Rows(r) if r.is_table() => {
+            body.y = body.y.saturating_add(1);
+            body.height = body.height.saturating_sub(1);
+        }
         PaneModel::Table { .. } => {
             body.y = body.y.saturating_add(1);
             body.height = body.height.saturating_sub(1);
@@ -731,7 +967,7 @@ fn body_of(pane: Option<&PaneModel>, inner: Rect) -> Rect {
 }
 
 /// The fixed notice a clamped pane ends in (`plugin-views.md` 4.6).
-fn truncation_text(t: Truncation) -> String {
+pub(super) fn truncation_text(t: Truncation) -> String {
     match t {
         Truncation::Rows => format!("first {MAX_ROWS} rows shown"),
         Truncation::Text => "cut at 256 KiB".to_owned(),
@@ -759,6 +995,7 @@ fn pane_body(
     focused: bool,
     frame: &mut Frame,
     hits: &mut HitMap,
+    placed: &Placed,
     cx: &RenderCx,
 ) {
     let theme = cx.theme;
@@ -781,21 +1018,27 @@ fn pane_body(
         return;
     }
     if pane.is_none_or(PaneModel::is_empty) {
-        notice(
-            inner,
-            &[
-                headline("Nothing to show", theme),
-                muted(
-                    format!(
-                        "{} sent no {} for this pane",
-                        tab.plugin_short(),
-                        empty_noun(pane)
-                    ),
-                    theme,
+        // A `Rows` pane may say what its empty state means (its words,
+        // escaped as every plugin line); else HEXE says who sent nothing.
+        let said = match pane {
+            Some(PaneModel::Rows(r)) => r.empty.as_ref().filter(|l| !l.is_empty()),
+            _ => None,
+        };
+        let second = match said {
+            Some(line) => {
+                let cells = text::fit(&text::row_cells(line), inner.width);
+                Line::from(text::spans(&cells, theme.muted(), theme, false))
+            }
+            None => muted(
+                format!(
+                    "{} sent no {} for this pane",
+                    tab.plugin_short(),
+                    empty_noun(pane)
                 ),
-            ],
-            frame,
-        );
+                theme,
+            ),
+        };
+        notice(inner, &[headline("Nothing to show", theme), second], frame);
         return;
     }
     let Some(pane) = pane else {
@@ -803,7 +1046,7 @@ fn pane_body(
     };
     let body = body_of(Some(pane), inner);
     hits.note(index, i, LayoutNote::Area(body));
-    if let Some(t) = pane.truncated().filter(|_| inner.height > 1) {
+    if let Some(said) = pane_notice(pane).filter(|_| inner.height > 1) {
         let row = Rect {
             y: inner.bottom().saturating_sub(1),
             height: 1,
@@ -811,15 +1054,17 @@ fn pane_body(
         };
         let line = Line::from(vec![
             Span::styled(" ! ", Style::default().fg(theme.warn)),
-            Span::styled(truncation_text(t), theme.muted()),
+            Span::styled(said, theme.muted()),
         ]);
         frame.render_widget(Paragraph::new(line), row);
     }
     match pane {
-        PaneModel::List { rows, .. } => list(tab, index, i, rows, body, focused, frame, hits, cx),
+        PaneModel::List { rows, .. } => {
+            list(tab, index, i, rows, body, focused, frame, hits, placed, cx)
+        }
         PaneModel::Table { columns, rows, .. } => {
             table(
-                tab, index, i, columns, rows, inner, body, focused, frame, hits, cx,
+                tab, index, i, columns, rows, inner, body, focused, frame, hits, placed, cx,
             );
         }
         PaneModel::Text { lines, .. } => {
@@ -830,6 +1075,15 @@ fn pane_body(
             key_value(tab, i, pairs, body, frame, cx);
             wrapped_bar(tab, index, i, pairs.len(), body, frame, hits, theme);
         }
+        // API 1.9: a `Rows` pane draws as the list or the table it is.
+        PaneModel::Rows(r) if r.is_table() => {
+            table(
+                tab, index, i, &r.columns, &r.rows, inner, body, focused, frame, hits, placed, cx,
+            );
+        }
+        PaneModel::Rows(r) => list(
+            tab, index, i, &r.rows, body, focused, frame, hits, placed, cx,
+        ),
         // Handled above; a variant a newer core adds draws the same way.
         _ => notice(
             inner,
@@ -869,15 +1123,16 @@ fn mark_text(selected: bool) -> &'static str {
 
 /// A list: one row, one line.
 #[allow(clippy::too_many_arguments)]
-fn list(
+fn list<R: RowCells>(
     tab: &PluginTab,
     index: TabId,
     i: usize,
-    rows: &[StyledLine],
+    rows: &[R],
     body: Rect,
     focused: bool,
     frame: &mut Frame,
     hits: &mut HitMap,
+    placed: &Placed,
     cx: &RenderCx,
 ) {
     let theme = cx.theme;
@@ -898,14 +1153,16 @@ fn list(
         let selected = n == sel;
         let (base, mark, lit) = row_styles(selected, focused, theme);
         let cells = text::fit(
-            &text::row_cells(row),
+            &text::row_cells(row.first_cell()),
             body.width.saturating_sub(2).saturating_sub(bar),
         );
         let mut spans = vec![Span::styled(mark_text(selected), mark)];
         spans.extend(text::spans(&cells, base, theme, lit));
         frame.render_widget(Paragraph::new(Line::from(spans)).style(base), rect);
-        hits.push(
+        placed.at(
+            hits,
             rect,
+            placed.ids.row_for(tab, i, n),
             HitTarget::Row {
                 tool: index,
                 pane: i,
@@ -1016,17 +1273,18 @@ fn aligned(cells: &[Cell], w: u16, align: Option<Align>) -> Vec<Cell> {
 
 /// A table: a fixed header, then rows.
 #[allow(clippy::too_many_arguments)]
-fn table(
+fn table<R: RowCells>(
     tab: &PluginTab,
     index: TabId,
     i: usize,
     columns: &[Column],
-    rows: &[Vec<StyledLine>],
+    rows: &[R],
     inner: Rect,
     body: Rect,
     focused: bool,
     frame: &mut Frame,
     hits: &mut HitMap,
+    placed: &Placed,
     cx: &RenderCx,
 ) {
     let theme = cx.theme;
@@ -1037,7 +1295,7 @@ fn table(
             let header = text::width(&text::plain_cells(&col.header, StyleRole::Plain));
             rows.iter()
                 .take(MEASURED_ROWS)
-                .filter_map(|r| r.get(c))
+                .filter_map(|r| r.row_cells().get(c))
                 .map(|cell| capped_width(cell, MAX_COL))
                 .fold(header.min(MAX_COL), u16::max)
         })
@@ -1091,13 +1349,19 @@ fn table(
             if c > 0 {
                 spans.push(Span::styled(" ".repeat(usize::from(GAP)), base));
             }
-            let cells = row.get(c).map(text::row_cells).unwrap_or_default();
+            let cells = row
+                .row_cells()
+                .get(c)
+                .map(text::row_cells)
+                .unwrap_or_default();
             let cells = aligned(&cells, *w, columns.get(c).and_then(|c| c.align));
             spans.extend(text::spans(&cells, base, theme, lit));
         }
         frame.render_widget(Paragraph::new(Line::from(spans)).style(base), rect);
-        hits.push(
+        placed.at(
+            hits,
             rect,
+            placed.ids.row_for(tab, i, n),
             HitTarget::Row {
                 tool: index,
                 pane: i,

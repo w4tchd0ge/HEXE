@@ -24,6 +24,8 @@
 //! | bytes per cell | [`MAX_CELL_BYTES`] |
 //! | bytes of text per pane | [`MAX_TEXT_BYTES`] |
 //! | actions per view | [`MAX_ACTIONS`] |
+//! | actions per row (`Rows`) | [`MAX_ROW_ACTIONS`] |
+//! | row key, entity ref (`Rows`) | [`MAX_ROW_KEY`], [`MAX_ENTITY_BYTES`] bytes |
 //! | effects per response | [`MAX_EFFECTS`] |
 //! | characters of a notice | [`MAX_NOTIFY_CHARS`] |
 //! | bytes of a request for Recast | [`MAX_RECAST_BYTES`] |
@@ -38,12 +40,26 @@
 //! its own carries none, and the answers to [`ViewEvent::Opened`],
 //! [`ViewEvent::Closed`] and [`ViewEvent::Select`] have theirs removed
 //! ([`ViewResponse::clamp_for`]).
+//!
+//! Plugin API 1.9 (ST6.3, `docs/arch/plugin-view-kit-v2.md`) adds the
+//! [`PaneModel::Rows`] pane ([`RowsPane`], [`rows`]): rows with the
+//! plugin's own key, the entity each stands for and the actions each
+//! offers, and the row events [`ViewEvent::RowSelect`],
+//! [`ViewEvent::RowActivate`] and [`ViewEvent::RowInvoke`], sent only about
+//! a `Rows` pane. A v1 pane keeps its index events.
+
+pub mod rows;
 
 use std::fmt;
 
 use crate::history::HistoryId;
 
 use super::surface::PluginFinding;
+
+pub use rows::{
+    parse_entity, valid_row_key, RowDecl, RowRejects, RowsPane, MAX_ENTITY_BYTES, MAX_ROW_ACTIONS,
+    MAX_ROW_KEY,
+};
 
 /// Version of the view boundary (the types in this module). Bumped only
 /// when they change shape.
@@ -243,6 +259,8 @@ pub enum PaneKind {
     Text,
     /// Label and value pairs.
     KeyValue,
+    /// Rows with keys, entities and row actions (API 1.9).
+    Rows,
 }
 
 /// One pane a view declares.
@@ -634,6 +652,9 @@ pub enum PaneModel {
         /// What [`ViewModel::clamp`] cut.
         truncated: Option<Truncation>,
     },
+    /// Rows with identity: a list or a table whose rows carry the
+    /// plugin's key, an entity and row actions (API 1.9).
+    Rows(RowsPane),
     /// A widget this build does not know (a script named a kind a newer
     /// hexe draws): the front end shows a placeholder.
     Unsupported {
@@ -690,6 +711,7 @@ impl PaneModel {
             | PaneModel::Text { title, .. }
             | PaneModel::KeyValue { title, .. }
             | PaneModel::Unsupported { title, .. } => title.as_deref(),
+            PaneModel::Rows(r) => r.title.as_deref(),
         }
     }
 
@@ -700,6 +722,7 @@ impl PaneModel {
             | PaneModel::Table { truncated, .. }
             | PaneModel::Text { truncated, .. }
             | PaneModel::KeyValue { truncated, .. } => *truncated,
+            PaneModel::Rows(r) => r.truncated,
             PaneModel::Unsupported { .. } => None,
         }
     }
@@ -711,6 +734,7 @@ impl PaneModel {
             PaneModel::Table { rows, .. } => rows.len(),
             PaneModel::Text { lines, .. } => lines.len(),
             PaneModel::KeyValue { pairs, .. } => pairs.len(),
+            PaneModel::Rows(r) => r.rows.len(),
             PaneModel::Unsupported { .. } => 0,
         }
     }
@@ -824,6 +848,7 @@ impl PaneModel {
                     }
                 }
             }
+            PaneModel::Rows(r) => r.clamp(),
             PaneModel::Unsupported { title, kind } => {
                 clamp_title(title);
                 cut_bytes(kind, MAX_VIEW_ID);
@@ -939,6 +964,13 @@ impl ViewModel {
         if let Some(status) = &mut self.status {
             status.clamp(MAX_CELL_BYTES);
         }
+        // Row actions name the model's actions, so they are checked once
+        // those are final.
+        for pane in &mut self.panes {
+            if let PaneModel::Rows(r) = pane {
+                r.clamp_actions(&self.actions);
+            }
+        }
     }
 
     /// True when the model is within every limit (what [`ViewModel::clamp`]
@@ -984,6 +1016,7 @@ impl ViewModel {
                         .iter()
                         .all(|(k, v)| k.len() <= MAX_CELL_BYTES && line_ok(v, MAX_CELL_BYTES))
             }
+            PaneModel::Rows(r) => r.within_limits(&self.actions),
             PaneModel::Unsupported { title, kind } => title_ok(title) && kind.len() <= MAX_VIEW_ID,
         };
         self.panes.len() <= MAX_PANES
@@ -1071,6 +1104,33 @@ pub enum ViewEvent {
         /// The text (at most [`MAX_INPUT_BYTES`]).
         text: String,
     },
+    /// The selection of a [`PaneModel::Rows`] pane moved to the row keyed
+    /// `key` (API 1.9). Like [`ViewEvent::Select`]: no effects, a newer one
+    /// replaces it.
+    RowSelect {
+        /// The pane.
+        pane: usize,
+        /// The row's key.
+        key: String,
+    },
+    /// The row keyed `key` of a [`PaneModel::Rows`] pane was activated
+    /// (Enter, a double click; API 1.9).
+    RowActivate {
+        /// The pane.
+        pane: usize,
+        /// The row's key.
+        key: String,
+    },
+    /// The row action `action` was run on the row keyed `key` of a
+    /// [`PaneModel::Rows`] pane (API 1.9).
+    RowInvoke {
+        /// The pane.
+        pane: usize,
+        /// The row's key.
+        key: String,
+        /// The action.
+        action: ActionId,
+    },
 }
 
 impl ViewEvent {
@@ -1082,7 +1142,11 @@ impl ViewEvent {
     pub fn allows_effects(&self) -> bool {
         matches!(
             self,
-            ViewEvent::Activate { .. } | ViewEvent::Invoke { .. } | ViewEvent::Input { .. }
+            ViewEvent::Activate { .. }
+                | ViewEvent::Invoke { .. }
+                | ViewEvent::Input { .. }
+                | ViewEvent::RowActivate { .. }
+                | ViewEvent::RowInvoke { .. }
         )
     }
 
@@ -1090,14 +1154,21 @@ impl ViewEvent {
     /// (the user asked for something); a selection that moved on is
     /// replaced by the newer one.
     pub fn must_arrive(&self) -> bool {
-        !matches!(self, ViewEvent::Select { .. })
+        !matches!(self, ViewEvent::Select { .. } | ViewEvent::RowSelect { .. })
     }
 
     /// Cuts what the event carries to the limits; false when it cannot be
-    /// sent at all (an action id that is not one).
+    /// sent at all (an action id that is not one, a row key that is not
+    /// one).
     pub fn clamp(&mut self) -> bool {
         match self {
             ViewEvent::Invoke { action } => valid_action_id(&action.0),
+            ViewEvent::RowSelect { key, .. } | ViewEvent::RowActivate { key, .. } => {
+                valid_row_key(key)
+            }
+            ViewEvent::RowInvoke { key, action, .. } => {
+                valid_row_key(key) && valid_action_id(&action.0)
+            }
             ViewEvent::Input { text, .. } => {
                 cut_bytes(text, MAX_INPUT_BYTES);
                 true

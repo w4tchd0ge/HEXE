@@ -1403,6 +1403,7 @@ async fn a_hook_that_moves_the_request_out_of_scope_sends_no_untargeted_value() 
         )
         .unwrap(),
         project: HookFile::default(),
+        ..HookSet::default()
     });
     let engine = RecastEngine::new(client())
         .with_vars(app_scoped(&origin.target(), "x"))

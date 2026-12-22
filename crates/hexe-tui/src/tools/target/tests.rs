@@ -71,6 +71,7 @@ fn row(id: i64, scheme: Scheme, host: &str, port: u16, url: &str) -> HistorySumm
         origin_ref: None,
         session_id: None,
         listener_port: None,
+        rewritten_by: None,
     }
 }
 
@@ -236,6 +237,15 @@ pub(crate) struct Fake {
     pub(crate) retired: RefCell<Vec<Arc<super::surface::Built>>>,
     /// The Canary tab's labels by id (EG5 P4: the card reads them).
     pub(crate) canary_labels: RefCell<Vec<(String, String)>>,
+    /// MAP-SRC: the remote tree calls, oldest first, with their ids.
+    pub(crate) rtree: RefCell<Vec<(RequestId, super::shares::Call)>>,
+    /// MAP-SRC: every `rtree_leave`.
+    pub(crate) left: RefCell<Vec<Option<hexe_core::assets::HostId>>>,
+    /// MAP-SRC: the stored credentials a share can be browsed with.
+    pub(crate) accounts: RefCell<Vec<hexe_core::creds::CredentialRef>>,
+    /// MAP-SRC2: the sources the account picker is built from (`None`:
+    /// the built-in ones).
+    pub(crate) sources: RefCell<Option<std::rc::Rc<hexe_core::rtree::source::SourceRegistry>>>,
 }
 
 impl Fake {
@@ -304,6 +314,26 @@ impl TargetApi for Fake {
     }
     fn surface_extras(&self) -> RequestId {
         self.push(Call::SurfaceExtras)
+    }
+    fn rtree(&self, call: super::shares::Call) -> Option<RequestId> {
+        let id = self.id();
+        self.rtree.borrow_mut().push((id, call));
+        Some(id)
+    }
+    fn rtree_leave(&self, host: Option<hexe_core::assets::HostId>) {
+        self.left.borrow_mut().push(host);
+    }
+    fn browse_accounts(&self) -> Vec<hexe_core::creds::CredentialRef> {
+        self.accounts.borrow().clone()
+    }
+    fn browse_logins(
+        &self,
+        kind: hexe_core::rtree::RootKind,
+    ) -> Option<hexe_core::rtree::source::Logins> {
+        match self.sources.borrow().as_ref() {
+            Some(r) => r.logins(kind),
+            None => hexe_core::rtree::source::SourceRegistry::default().logins(kind),
+        }
     }
     fn graph_entity_card(&self, entity: hexe_core::graph::view::EntityRef) -> Option<RequestId> {
         Some(self.push(Call::EntityCard(entity)))
@@ -1469,7 +1499,7 @@ async fn add_to_scope_from_the_menu_reaches_shared_scope_and_the_file() {
     assert_eq!(scope.include.len(), 1, "{scope:?}");
     assert!(scope.url_in_scope("https://shop.test/anything"));
     assert!(!scope.url_in_scope("https://cdn.test/x"));
-    app.wait_for_screen(&mut rig, "● ▶ shop.test").await;
+    app.wait_for_screen(&mut rig, "● shop.test").await;
     // The history's scope filter sees it too.
     let rows = handle
         .history()
@@ -1595,6 +1625,7 @@ async fn a_broken_scope_file_is_set_aside_with_a_warning() {
 }
 
 mod a3_bar;
+mod bx6;
 mod g1_fix;
 mod g1_polish;
 mod g1_qa;
@@ -1608,7 +1639,7 @@ mod l1_l4;
 mod l3;
 mod l3l5_review;
 mod l5;
-mod l6;
+pub(crate) mod l6;
 mod l8;
 mod l9;
 mod m9c;

@@ -291,9 +291,10 @@ defaults):
 - **Wrap:** on in every HTTP-message host (Intercept as built, Recast
   both panes, `recast.md` §12 #2). The widget default (§5) stays off,
   for non-message uses.
-- **Find:** Ctrl+F is Forward intercepted message (global binding,
-  `intercept.md` §7). Editor find takes `Alt+/` (`F3` / `Shift+F3` next /
-  previous; `Alt+F` went to Create finding from this, `findings.md` §8).
+- **Find:** Ctrl+F opens the message's bottom bar (find and replace,
+  `message-views.md` §3; user decision 2026-12-21, Forward moved to
+  `Ctrl+Space` in Proxy). `Alt+F` is Create finding from this
+  (`findings.md` §8).
   Read-only lists keep `/`.
 
 **UX SIGN-OFF [C3]**: requests 1–7 are done. Items 8–14 remain folded as

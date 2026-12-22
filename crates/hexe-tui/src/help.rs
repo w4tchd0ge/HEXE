@@ -387,6 +387,16 @@ fn declared_on_chain<'k>(
     })
 }
 
+/// A role-owned node action (rule 12, [`crate::dispatch::ROLE_KEYS`]):
+/// listed with the keys of the keymap action it rides (`Complete path`
+/// on `Tab`), since it has no chord of its own.
+fn role_key<'k>(src: &Source<'k>, name: &str) -> Option<(Context, &'k Action, &'k [KeyChord])> {
+    static COMPLETE: Action = Action::FieldComplete;
+    let rides = crate::dispatch::rides(name)?;
+    let (level, _, chords) = declared_on_chain(src, rides)?;
+    (name == COMPLETE.id()).then_some((level, &COMPLETE, chords))
+}
+
 /// The Here groups of a view drawn from the tree (§7): one per node of
 /// the focus path in [`crate::dispatch::View::node_groups`]' order, titled
 /// along the path (`Recast · Request`): the node's own actions with their
@@ -408,7 +418,9 @@ fn node_groups(
         .map(|node| {
             node.actions
                 .iter()
-                .filter_map(|name| declared_on_chain(src, name.as_str()))
+                .filter_map(|name| {
+                    declared_on_chain(src, name.as_str()).or_else(|| role_key(src, name.as_str()))
+                })
                 .filter(|(_, action, _)| !hidden(action) && listed.insert(action.id()))
                 .collect()
         })

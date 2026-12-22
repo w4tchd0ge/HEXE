@@ -67,7 +67,9 @@ struct RowText {
 /// True when a list has an icon column: icons are on and a row has one.
 /// One column for the whole list, so labels stay aligned. A list of two
 /// or more rows that would all carry the same icon (the saved Casts, each
-/// a `↻`) has none: the mark would tell no row from another.
+/// a `↻`) has none: the mark would tell no row from another. QA-2982: only
+/// the rows that carry an icon count — an icon-less row (a check row beside
+/// the saved Casts) does not make one `↻` differ from another.
 fn icon_column(entries: &[Entry], on: bool) -> bool {
     if !on {
         return false;
@@ -80,9 +82,9 @@ fn icon_column(entries: &[Entry], on: bool) -> bool {
             Entry::Header(_) | Entry::Separator => None,
         })
         .collect();
-    let any = icons.iter().any(Option::is_some);
-    let same = icons.len() >= 2 && icons.first().is_some_and(|f| icons.iter().all(|i| i == f));
-    any && !same
+    let bearing: Vec<&crate::menu::icons::MenuIcon> = icons.iter().flatten().collect();
+    let same = bearing.len() >= 2 && bearing.iter().all(|i| *i == bearing[0]);
+    !bearing.is_empty() && !same
 }
 
 /// Cells between a row's cue and its right column.
@@ -780,6 +782,25 @@ mod tests {
         let some = [item(Action::Copy), item(Action::Undo)];
         assert!(icon_column(&some, true));
         assert!(!icon_column(&mixed, false), "switched off");
+    }
+
+    /// QA-2982: the same-icon test looks only at the rows that carry an
+    /// icon — a checks menu whose saved-Cast rows all carry `↻` beside
+    /// icon-less check rows has no icon column.
+    #[test]
+    fn icon_less_rows_do_not_count_in_the_same_icon_test() {
+        use crate::action::Action;
+        use crate::menu::Item;
+        let item = |a: Action| Entry::Item(Item::new(a));
+        let menu = [
+            item(Action::Insertion(crate::action::InsertionCmd::Open)),
+            item(Action::QuickCastRun { cast: "a".into() }),
+            item(Action::QuickCastRun { cast: "b".into() }),
+        ];
+        assert!(
+            !icon_column(&menu, true),
+            "the icon-less check row counts for nothing"
+        );
     }
 
     #[test]

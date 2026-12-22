@@ -1,6 +1,6 @@
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
  Traffic ▾ proxy ▾    2xx 3xx 4xx 5xx ● assets  19 of 20 │ #11 · proxy · 13:41:17 UTC             coupon applied twice?
-   #▼ Method Path                           Status  Size │─ Request · 245 B ────────────────────────── brief  raw  hex ─
+   #▼ Method Path                           Status  Size │─ Request ────────────────────────────────── brief  raw  hex ─
    20 GET    /search?q=shoes&sort=name&page=2  200  2844 │  1 POST /api/v1/cart HTTP/1.1
    19 GET    /account                          200   441 │  2 Host: 127.0.0.1:9000
    18 GET    /api/v1/orders                    200  2299 │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0
@@ -36,5 +36,5 @@
                                                          │
                                                          │
                                                          │
- assets hides 1: images, media, CSS, fonts, source maps  │
+ assets hides 1: images, media, CSS, fonts, source maps  │ 156 B · 56 ms │ / find
  Traffic › Mode │ Intercept off                                                                letter enter · Esc close

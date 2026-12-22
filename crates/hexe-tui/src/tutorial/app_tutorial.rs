@@ -195,6 +195,8 @@ pub struct TutorialState {
     /// The hook-flag tip showed this session (P0.5: shown on the first
     /// flag that may show it, then never again this session).
     pub(super) hook_flag_noted: bool,
+    /// MR: the `rule-rewrote` tip showed this session.
+    pub(super) rule_rewrote_noted: bool,
     /// The plugin error-pane tip was offered this session (TV4).
     pub(super) plugin_error_noted: bool,
     /// The withheld-variable card or tip showed this session (P0.2: on the
@@ -274,6 +276,7 @@ impl Default for TutorialState {
             map_toured_here: false,
             apprentice_noted: false,
             hook_flag_noted: false,
+            rule_rewrote_noted: false,
             plugin_error_noted: false,
             vars_withheld_noted: false,
             first_start: false,

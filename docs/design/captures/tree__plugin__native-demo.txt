@@ -1,0 +1,29 @@
+Window "HEXE" #root
+  Place(plugin) plugin(hexe.demo)«Hosts seen» [focusable] {note plugin(hexe.demo)«Note this host» secondary, to_recast plugin(hexe.demo)«Send to Recast» secondary, flag plugin(hexe.demo)«Record as a finding» secondary, plugin_view.actions "Plugin actions" secondary} ctx=plugin-hexe-demo-hosts #plugin:hexe.demo:hosts
+    Label "◇ plugin" = plugin(hexe.demo)«hexe.demo» #owner
+    Button "Lens menu" = plugin(hexe.demo)«Hosts seen» {shell.lens_menu "Open lens menu" primary agent=read} #chip
+    Status "Status" = plugin(hexe.demo)«2 hosts, 3 requests» #status
+    Toolbar "Actions" #actions
+      Button plugin(hexe.demo)«Note this host» {note plugin(hexe.demo)«Note this host» primary} #plugin:hexe.demo:note
+      Button plugin(hexe.demo)«Send to Recast» {to_recast plugin(hexe.demo)«Send to Recast» primary} #plugin:hexe.demo:to_recast
+      Button plugin(hexe.demo)«Record as a finding» {flag plugin(hexe.demo)«Record as a finding» primary} #plugin:hexe.demo:flag
+      Button "⋯" {plugin_view.actions "Plugin actions" primary} #more
+    Split "Panes" #panes
+      Region plugin(hexe.demo)«Hosts» [focusable] ctx=list #ordinal:0
+        List "Rows" count=2@0 #rows
+          ListItem plugin(hexe.demo)«shop.test  2» [focusable, focused, selected] {nav.confirm "Confirm" primary} #ordinal:0
+          ListItem plugin(hexe.demo)«api.shop.test:8443  1» [focusable] {nav.confirm "Confirm" primary} #ordinal:1
+      Region plugin(hexe.demo)«Host» [focusable] ctx=list #ordinal:1
+        DescriptionList "Key/value pairs" count=6@0 #pairs
+          Term plugin(hexe.demo)«host» #term-0
+          Definition plugin(hexe.demo)«host» = plugin(hexe.demo)«shop.test» #def-0
+          Term plugin(hexe.demo)«requests» #term-1
+          Definition plugin(hexe.demo)«requests» = plugin(hexe.demo)«2» #def-1
+          Term plugin(hexe.demo)«noted» #term-2
+          Definition plugin(hexe.demo)«noted» = plugin(hexe.demo)«no» #def-2
+          Term plugin(hexe.demo)«last» #term-3
+          Definition plugin(hexe.demo)«last» = plugin(hexe.demo)«GET / HTTP/1.1» #def-3
+          Term plugin(hexe.demo)«target» #term-4
+          Definition plugin(hexe.demo)«target» = plugin(hexe.demo)«https://shop.test:443 (guessed from the Host header)» #def-4
+          Term plugin(hexe.demo)«what» #term-5
+          Definition plugin(hexe.demo)«what» = plugin(hexe.demo)«Every request the proxy records is counted under its Host header. Nothing is sent and nothing is stored: the list lives in memory until the plugin is unloaded.» #def-5

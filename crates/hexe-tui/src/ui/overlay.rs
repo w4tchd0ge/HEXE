@@ -1549,10 +1549,31 @@ fn command_rows_with(segs: &[Seg], prompt: &str, cells: u16) -> (Vec<String>, Op
         }
     }
     rows.push(row);
+    // QA-2965: a continuation row whose content starts with a space (the
+    // separator before a group's expanded flags) takes that space as its
+    // prefix's second cell, so its content aligns with the other rows at
+    // the same indent instead of sitting one cell right. Every character
+    // is kept; the group token's column moves with the prefix.
     let rows = rows
         .into_iter()
         .enumerate()
-        .map(|(i, r)| format!("{}{r}", if i == 0 { prompt } else { "  " }))
+        .map(|(i, r)| {
+            if i == 0 {
+                format!("{prompt}{r}")
+            } else {
+                let lead = r.chars().take_while(|c| *c == ' ').count().min(2);
+                if lead > 0 {
+                    if let Some((row, col, _)) = atom_at.as_mut() {
+                        if *row == i {
+                            *col = col.saturating_sub(u16::try_from(lead).unwrap_or(u16::MAX));
+                        }
+                    }
+                    format!("{}{r}", " ".repeat(2 - lead))
+                } else {
+                    format!("  {r}")
+                }
+            }
+        })
         .collect();
     (rows, atom_at)
 }

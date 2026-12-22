@@ -1,10 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/layout_tests.rs
-assertion_line: 99
 expression: app.styled()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
-    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-80 text@surface
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0
+    · 0-1 @surface | 1-15 text_muted@surface u | 15-17 border@surface u | 17-22 text_muted@surface u | 22-35 text@surface u | 35-78 text_muted@surface u | 78-80 text@surface u
  Traffic ▾ proxy ▾   / filter…         2xx 3xx 4xx 5xx  static scope   20 flows
     · 0-1 @accent | 1-9 accent_fg@accent b | 9-10 text_muted@surface | 10-11 @selection | 11-17 selection_fg@selection b | 17-21 text_muted@surface | 21-23 key@surface b | 23-39 text_disabled@surface | 39-71 text_muted@surface | 71-74 text@surface b | 74-80 text_muted@surface
    #▲ Method Path                                Status  Size      Type  Time
@@ -29,8 +28,8 @@ expression: app.styled()
     · 3-5 text_muted | 6-9 text b | 13-21 text | 52-55 ok b | 58-61 text | 62-63 text_disabled | 67-77 text_muted | 79-80 warn@text_muted
    20 GET    /search?q=shoes&sort=name&page=2       200  2844 ███  html  0 ms  ▀
     · 3-5 text_muted | 6-9 text b | 13-20 text | 20-45 text_muted | 52-55 ok b | 57-61 text | 62-65 text_disabled | 67-77 text_muted | 79-80 text_muted@text_muted
-─ Request · 275 B ──── brief  raw  hex ─│─ Response · 193 B ─ raw  hex  render ─
-    · 0-1 border | 2-17 text_muted | 18-22 border | 23-28 text_muted | 29-30 @selection | 30-34 text_muted@selection b | 35-38 text_muted | 39-42 border | 43-59 text_muted | 60-61 border | 61-62 @selection | 62-66 text_muted@selection b | 67-78 text_muted | 79-80 border
+─ Request ──────────── brief  raw  hex ─│─ Response  raw  decoded  hex  render ─
+    · 0-1 border | 2-9 text_muted | 10-22 border | 23-28 text_muted | 29-30 @selection | 30-34 text_muted@selection b | 35-38 text_muted | 39-42 border | 43-51 text_muted | 52-53 @selection | 53-57 text_muted@selection b | 58-78 text_muted | 79-80 border
   1 POST /api/v1/cart HTTP/1.1         █│  1 HTTP/1.1 201 Created              █
     · 2-3 text_muted | 4-8 http.method b | 9-10 plain | 10-13 http.path | 13-14 plain | 14-16 http.path | 16-17 plain | 17-21 http.path | 22-30 http.version | 39-40 text_muted | 40-41 border | 43-44 text_muted | 45-53 http.version | 54-57 http.status_2xx b | 58-65 http.reason | 79-80 text_muted
   2 Host: 127.0.0.1:9000               █│  2 Server: BaseHTTP/0.6 Python/3.13.1█
@@ -39,15 +38,15 @@ expression: app.styled()
     · 2-3 text_muted | 4-14 http.header_name | 14-15 http.header_separator | 16-39 http.header_value | 39-40 text_muted | 40-41 border | 45-46 http.header_value | 79-80 text_muted
      x86_64) Firefox/131.0             █│  3 Date: Wed, 18 Nov 2026 13:46:10 GM█
     · 5-26 http.header_value | 39-40 text_muted | 40-41 border | 43-44 text_muted | 45-49 http.header_name | 49-50 http.header_separator | 51-79 http.header_value | 79-80 text_muted
-  4 Accept: */*                        █│    T                                 █
+  4 Accept: */*                        ││    T                                 █
     · 2-3 text_muted | 4-10 http.header_name | 10-11 http.header_separator | 12-15 http.header_value | 39-40 text_muted | 40-41 border | 45-46 http.header_value | 79-80 text_muted
-  5 Proxy-Connection: Keep-Alive       ││  4 Content-Type: application/json    █
+  5 Proxy-Connection: Keep-Alive       ││  4 Content-Type: application/json    │
     · 2-3 text_muted | 4-20 http.header_name | 20-21 http.header_separator | 22-32 http.header_value | 39-40 text_muted | 40-41 border | 43-44 text_muted | 45-57 http.header_name | 57-58 http.header_separator | 59-75 http.header_value | 79-80 text_muted
   6 Cookie: sid=c0ffee1234             ││  5 Content-Length: 24                │
     · 2-3 text_muted | 4-10 http.header_name | 10-11 http.header_separator | 12-15 http.cookie_name | 15-16 http.header_value | 16-26 http.cookie_value | 39-40 text_muted | 40-41 border | 43-44 text_muted | 45-59 http.header_name | 59-60 http.header_separator | 61-63 http.header_value | 79-80 text_muted
   7 Content-Type: application/json     ││  6 Server: shopd/2.4                 │
     · 2-3 text_muted | 4-16 http.header_name | 16-17 http.header_separator | 18-34 http.header_value | 39-40 text_muted | 40-41 border | 43-44 text_muted | 45-51 http.header_name | 51-52 http.header_separator | 53-62 http.header_value | 79-80 text_muted
-  8 Content-Length: 45                 ││  7                                   │
-    · 2-3 text_muted | 4-18 http.header_name | 18-19 http.header_separator | 20-22 http.header_value | 39-40 text_muted | 40-41 border | 43-80 text_muted
+ 275 B │ / find                         │ 193 B · 0 ms │ / find
+    · 1-6 text_muted | 7-8 border | 9-15 text_muted | 40-41 border | 42-54 text_muted | 55-56 border | 57-63 text_muted
  11/20       Traffic: pair at the bottom · this session · ^G go to · ^P palette
     · 0-1 @surface | 1-13 text@surface | 13-56 text@surface b | 56-58 border@surface | 58-61 key@surface b | 61-67 text@surface | 67-69 border@surface | 69-72 key@surface b | 72-80 text@surface

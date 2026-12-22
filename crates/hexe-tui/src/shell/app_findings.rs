@@ -99,6 +99,48 @@ impl AppState {
             findings,
             unseen,
             newest_seq,
+            rules: self.rules_on(),
+            rules_waiting: self.rules_waiting(),
+            ext: self.engine.as_ref().map_or(0, |e| e.browser_ext_loaded()),
+        }
+    }
+
+    /// Proxy match-and-replace rules that are on (MR; 0 while paused or
+    /// with no engine).
+    pub(crate) fn rules_on(&self) -> usize {
+        self.engine.as_ref().map_or(0, |e| {
+            if e.proxy_rules_paused() {
+                return 0;
+            }
+            e.hooks().active_proxy_rules().count()
+        })
+    }
+
+    /// The project's proxy rules waiting for consent that are on (MR
+    /// review): the chip says so.
+    pub(crate) fn rules_waiting(&self) -> usize {
+        self.engine.as_ref().map_or(0, |e| {
+            e.hooks()
+                .waiting_for_consent()
+                .filter(|h| h.enabled)
+                .count()
+        })
+    }
+
+    /// The `M&R n` chip follows a rule change at once (not at the next
+    /// sample).
+    pub(crate) fn rules_chip_follow(&mut self) {
+        let (n, w) = (self.rules_on(), self.rules_waiting());
+        if self.stats.shown.rules != n || self.stats.shown.rules_waiting != w {
+            self.stats.shown.rules = n;
+            self.stats.shown.rules_waiting = w;
+            self.dirty = true;
+        }
+        // BX-E: the `ext n` chip follows a launch or a close.
+        let ext = self.engine.as_ref().map_or(0, |e| e.browser_ext_loaded());
+        if self.stats.shown.ext != ext {
+            self.stats.shown.ext = ext;
+            self.dirty = true;
         }
     }
 

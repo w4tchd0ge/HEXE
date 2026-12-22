@@ -49,7 +49,6 @@ mod intercept_render;
 #[cfg(test)]
 pub(crate) mod intercept_tests;
 pub(crate) mod lens_list;
-mod lens_render;
 pub(crate) mod render;
 pub(crate) mod table;
 #[cfg(test)]
@@ -236,6 +235,9 @@ struct Loaded {
     record: Box<HistoryRecord>,
     request: Editor,
     response: Option<Editor>,
+    /// MR: the request pane shows the request as the client sent it (the
+    /// record's `request_original`), not as it was sent.
+    original: bool,
 }
 
 impl std::fmt::Debug for Loaded {
@@ -298,6 +300,9 @@ pub struct Proxy {
     load_error: Option<(HistoryId, String)>,
     /// E6: the response viewer's decoded view.
     decoded: super::decoded::DecodedPane,
+    /// The request's and the response's bottom bars (the message role's
+    /// find, F5): kept open from row to row.
+    bars: crate::ui::roles::message::find::Bars,
     /// Reverse enrichment for the loaded request (QA-1246): the muted "derived"
     /// readout in the request-detail header. In-flight request + the result.
     enrich: Option<(RequestId, HistoryId)>,
@@ -355,6 +360,7 @@ impl Default for Proxy {
             load: None,
             load_error: None,
             decoded: super::decoded::DecodedPane::default(),
+            bars: Default::default(),
             enrich: None,
             enrichment: None,
             enrich_stale: false,
@@ -469,6 +475,44 @@ pub(crate) fn target_of(s: &HistorySummary) -> Target {
 }
 
 impl Proxy {
+    /// MR (`traffic.show_original`): the request pane flips between the
+    /// request as sent (after the rules) and as the client sent it.
+    fn toggle_original(&mut self, cx: &mut ToolCx) {
+        if self.view != View::History {
+            self.view = View::History;
+        }
+        let Some(l) = self.loaded.as_mut() else {
+            cx.toast("Select a request first", ToastLevel::Info);
+            return;
+        };
+        let Some(original) = l.record.request_original.as_ref() else {
+            cx.toast(
+                "No rule changed this request · it was sent as the client sent it",
+                ToastLevel::Info,
+            );
+            return;
+        };
+        l.original = !l.original;
+        let mut request = viewer(if l.original {
+            original
+        } else {
+            &l.record.request
+        });
+        if self.traffic.exchange || self.traffic.previewing() {
+            super::peek::apply_view(&mut request, self.traffic.req_view);
+        }
+        l.request = request;
+    }
+
+    /// MR: the loaded request's rewrite, for the line above the request
+    /// (`(rule ids, original shown)`); `None` when no rule changed it.
+    pub(crate) fn rewrite_shown(&self) -> Option<(&str, bool)> {
+        let l = self.loaded.as_ref()?;
+        l.record.request_original.as_ref()?;
+        let rules = l.record.summary.rewritten_by.as_deref().unwrap_or("a rule");
+        Some((rules, l.original))
+    }
+
     /// Send to Scry from a focused message pane (UA2, SCRY-02): its
     /// selection, else the whole message from the record (never the
     /// editor's view cut), with the row it belongs to, so the Scry item
@@ -746,10 +790,13 @@ impl Proxy {
                         super::peek::apply_view(r, self.traffic.resp_view);
                     }
                 }
+                // The bars stay open and search the new exchange.
+                self.bars.reset();
                 self.loaded = Some(Loaded {
                     record: rec.clone(),
                     request,
                     response,
+                    original: false,
                 });
                 let _ = self.sync_numbers();
             }
@@ -1185,6 +1232,11 @@ impl Proxy {
     ) -> super::Handled {
         use super::Handled;
         let handled = match action {
+            // MR: the request as the client sent it, or as it was sent.
+            Action::Rules(crate::action::RulesCmd::ShowOriginal) => {
+                self.toggle_original(cx);
+                true
+            }
             // These act on the message the intercept view shows. In the
             // history view it is not visible, so the app says where to go
             // instead (intercept spec section 7).
@@ -1207,6 +1259,9 @@ impl Proxy {
                 }
                 true
             }
+            // The app's: it flips the engine's switch and saves it, then
+            // hands the view `SetAutoLength`.
+            Action::Intercept(InterceptCmd::ToggleAutoLength) => false,
             Action::Intercept(cmd) => {
                 self.intercept_cmd(*cmd, api, icpt, cx);
                 true
@@ -1245,6 +1300,8 @@ impl Proxy {
         match cmd {
             InterceptCmd::ForwardAll => self.intercept.forward_all(icpt, cx),
             InterceptCmd::ToggleResponses => self.intercept.toggle_responses(icpt, cx),
+            // The app flipped the engine's switch (and saves it).
+            InterceptCmd::SetAutoLength(on) => self.intercept.set_auto_length(on),
             InterceptCmd::ShowIntercept => {
                 self.close_input(Close::Keep, api, cx.now());
                 self.view = View::Intercept;
@@ -1279,7 +1336,62 @@ impl Proxy {
         }
     }
 
+    /// The bottom bars of the shown exchange (the message role's find,
+    /// F5): a press on a pane's bar goes to that pane and takes the focus
+    /// there, a `find.*` command goes to the focused message, and while a
+    /// field of its bar has the keys so does typing. False when the action
+    /// is not a bar's.
+    fn find_action(&mut self, action: &Action, cx: &mut ToolCx) -> bool {
+        if self.input.is_some() || self.shown_record().is_none() {
+            return false;
+        }
+        let focused = match self.panes.focus() {
+            REQUEST => Some(false),
+            RESPONSE => Some(true),
+            _ => None,
+        };
+        let Some(response) = self.bars.side(action, focused) else {
+            return false;
+        };
+        if response && self.render.rendering() {
+            return false;
+        }
+        // Hits are marked in the bytes: the brief view gives way.
+        if !response && self.traffic.req_view == super::peek::MsgView::Brief {
+            self.set_req_view(super::peek::MsgView::Raw);
+        }
+        let Some(l) = self.loaded.as_mut() else {
+            return false;
+        };
+        let ed = if response {
+            l.response.as_mut()
+        } else {
+            Some(&mut l.request)
+        };
+        let Some(ed) = ed else { return false };
+        let took = self.bars.handle(response, action, ed, cx);
+        if took && matches!(action, Action::PaneFind { .. }) {
+            self.panes
+                .set_focus(if response { RESPONSE } else { REQUEST });
+        }
+        took
+    }
+
+    /// True while a find field of the focused message's bottom bar has
+    /// the keys.
+    fn find_typing(&self, pane: usize) -> bool {
+        self.shown_record().is_some()
+            && match pane {
+                REQUEST => self.bars.typing(false),
+                RESPONSE => self.bars.typing(true),
+                _ => false,
+            }
+    }
+
     fn dispatch(&mut self, action: &Action, api: Option<&dyn HistoryApi>, cx: &mut ToolCx) -> bool {
+        if self.find_action(action, cx) {
+            return true;
+        }
         // Pointer actions first: they carry their own pane.
         match action {
             Action::Click(at) | Action::DoubleClick(at) | Action::TripleClick(at) => {
@@ -1736,6 +1848,48 @@ impl Proxy {
     /// Nothing recorded (or nothing yet counted): the list's place shows
     /// the onboarding empty state (the hide list alone hides nothing of
     /// nothing, B8).
+    /// What the Traffic tree reads of the history view (ST5,
+    /// [`super::traffic_view`]).
+    pub(crate) fn traffic_src(&self, index: TabId) -> super::traffic_view::Src<'_> {
+        super::traffic_view::Src {
+            view: "proxy",
+            context: Context::Proxy,
+            index,
+            label: "History",
+            set: &lens_list::PROXY_SET,
+            lens: &self.lens,
+            hidden: &self.hidden,
+            table: &self.table,
+            traffic: &self.traffic,
+            focus: self.panes.focus(),
+            typing: match &self.input {
+                Some(Input::Filter(_)) => Some("Filter"),
+                Some(Input::Comment(..)) => Some("Comment"),
+                None => None,
+            },
+            shown: self.shown_record().map(|l| super::traffic_view::Shown {
+                record: &l.record,
+                request: &l.request,
+                response: l.response.as_ref(),
+                bars: Some(&self.bars),
+                original: l.original,
+            }),
+            peeked: self.loaded.as_ref().map(|l| super::traffic_view::Shown {
+                record: &l.record,
+                request: &l.request,
+                response: l.response.as_ref(),
+                bars: None,
+                original: l.original,
+            }),
+            load_error: self.load_error.as_ref().map(|(id, e)| (*id, e.as_str())),
+            decoded: &self.decoded,
+            render: Some(&self.render),
+            pane_switch: true,
+            rewrite: self.rewrite_shown(),
+            enrich: self.enrichment().map(render::enrich_summary),
+        }
+    }
+
     pub(crate) fn history_empty(&self) -> bool {
         self.table.surely_empty() && !self.table.filter.narrowed_by_hand()
     }
@@ -2422,6 +2576,17 @@ impl ToolView for Proxy {
         }
     }
 
+    fn tree(&self) -> crate::dispatch::LensTree {
+        // ST5: every view is drawn from its tree (Traffic, Held, sockets).
+        match self.view {
+            View::Intercept => return intercept_render::lens_tree(&self.intercept),
+            View::WebSockets => return websockets::view::lens_tree(&self.ws),
+            View::History => {}
+        }
+        // The tab id is only the rows' hit owner, never in the tree.
+        super::traffic_view::lens_tree(&self.traffic_src(TabId(0)))
+    }
+
     fn pane_chain(&self, pane: usize) -> Vec<Context> {
         if self.view == View::Intercept {
             return self.intercept.pane_chain(pane);
@@ -2434,6 +2599,8 @@ impl ToolView for Proxy {
                 vec![Context::TextInput, Context::List, Context::History]
             }
             HISTORY => vec![Context::List, Context::History],
+            // A find field of the pane's bottom bar has the keys.
+            REQUEST | RESPONSE if self.find_typing(pane) => vec![Context::TextInput],
             REQUEST | RESPONSE => vec![Context::Editor],
             _ => Vec::new(),
         };
@@ -2711,6 +2878,10 @@ impl ToolView for Proxy {
         }
         if self.view == View::History {
             self.traffic.preview = preview;
+            // The bottom bars' hits follow the exchange shown.
+            if let Some(l) = self.loaded.as_mut() {
+                changed |= self.bars.sync(&mut l.request, l.response.as_mut());
+            }
             changed |= self.keep_focus_kind();
             changed |= self.sync_numbers();
         }
@@ -2718,6 +2889,12 @@ impl ToolView for Proxy {
     }
 
     fn on_engine(&mut self, notice: &EngineNotice, cx: &mut ToolCx) {
+        // F5: what a bottom bar asked for (a find in a large message).
+        if let (EngineNotice::Find { .. }, Some(l)) = (notice, self.loaded.as_mut()) {
+            self.bars
+                .on_engine(notice, &mut l.request, l.response.as_mut());
+            return;
+        }
         // E6: the decoded view this pane asked for.
         if let EngineNotice::DecodedView { request, view } = notice {
             let ed = self.loaded.as_mut().and_then(|l| l.response.as_mut());
@@ -2755,6 +2932,26 @@ impl ToolView for Proxy {
 }
 
 impl crate::tools::Sources for Proxy {
+    fn rule_test_source(&self) -> Option<crate::tools::settings::rules::Sample> {
+        let l = self.loaded.as_ref()?;
+        let s = &l.record.summary;
+        let request = l
+            .record
+            .request_original
+            .clone()
+            .unwrap_or_else(|| l.record.request.clone());
+        Some(crate::tools::settings::rules::Sample {
+            request,
+            target: target_of(s),
+            label: format!(
+                "{} {} {}",
+                s.id,
+                crate::ui::escape::escaped_text(&s.method),
+                crate::ui::ellipsize(&crate::ui::escape::escaped_text(&s.url), 40)
+            ),
+        })
+    }
+
     fn compare_source(&self, part: super::ComparePart) -> Option<super::CompareSource> {
         if self.view == View::Intercept {
             // The queue row (H3 UX #5): the current message as edited; the
@@ -3059,6 +3256,7 @@ impl crate::tools::TutorialFacts for Proxy {
             id: u64::try_from(r.id.0).ok(),
             status: r.status,
             path: r.url.clone(),
+            expanded: false,
         };
         let rows = t
             .holds_whole_set()
@@ -3209,6 +3407,8 @@ impl crate::tools::Lifecycle for Proxy {
 
     fn config_applied(&mut self, config: &std::sync::Arc<crate::config::Config>, cx: &mut ToolCx) {
         self.traffic.fold = config.settings.ui.fold_list();
+        self.intercept
+            .set_auto_length(config.settings.proxy.intercept_update_content_length);
         self.apply_traffic_layout(config.settings.ui.traffic_layout());
         // B8: the hide list of this view (the Logger has none). A fresh
         // view and a changed list start applied; the same list again keeps

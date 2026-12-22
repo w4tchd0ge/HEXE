@@ -1,16 +1,16 @@
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0
 ┏ Keyboard shortcuts ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃› filter                                                                      ┃
 ┃ Here: global > proxy > history > list                                        ┃
 ┃                                                                              ┃
-┃ History table                                                                █
+┃ Traffic · Traffic list                                                       █
 ┃   Clear history filters ·················································· x █
 ┃                                                                              █
-┃ History table (mouse)                                                        █
-┃   Turn a filter chip on or off ·································· Click chip █
+┃ Traffic · History                                                            █
+┃   Search or filter ······················································· / █
 ┃                                                                              █
-┃ List                                                                         █
-┃   Search or filter ······················································· / │
+┃ History table (mouse)                                                        █
+┃   Turn a filter chip on or off ·································· Click chip │
 ┃                                                                              │
 ┃ ── Elsewhere · not active in this pane ──                                    │
 ┃                                                                              │

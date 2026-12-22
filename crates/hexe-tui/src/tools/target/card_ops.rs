@@ -17,7 +17,6 @@ use super::{
     sentence, Target, TargetApi, EX_REQUEST, EX_RESPONSE, SURF_CARD, SURF_PREVIEW, SURF_TREE,
 };
 use crate::action::{Action, MouseAt};
-use crate::editor::EditorOutcome;
 use crate::engine::graph::EntityReply;
 use crate::engine::RequestId;
 use crate::hit::HitTarget;
@@ -198,6 +197,12 @@ impl Target {
         &self.card
     }
 
+    /// The card's view state, mutably (tests).
+    #[cfg(test)]
+    pub(crate) fn card_state_mut(&mut self) -> &mut super::card::CardState {
+        &mut self.card
+    }
+
     /// What the tree knows about the standing node (its exact `Req`, a
     /// host's services' counts).
     fn land_cx(
@@ -237,15 +242,10 @@ impl Target {
         cx.folder = is_folder(row);
         if let RowKind::Host(hi) = row.kind {
             cx.services = self.surface.service_counts(hi, self.tree.map());
-            // QA-2263: a traffic-only host lists the services the tree
-            // synthesised from its traffic.
-            if let Some(h) = self
-                .surface
-                .tree()
-                .hosts
-                .get(hi)
-                .filter(|h| h.asset.is_none())
-            {
+            // QA-2263, QA-2273: the services the tree synthesised from
+            // traffic stay listed next to the scanned ones (a host with
+            // an import kept only the imported service on its card).
+            if let Some(h) = self.surface.tree().hosts.get(hi) {
                 cx.traffic_services = h
                     .services
                     .iter()
@@ -513,12 +513,39 @@ impl Target {
             return self.exchange_dispatch(action, api, cx);
         }
         let preview = self.surface_panes.focus() == SURF_PREVIEW;
+        // A find field of the preview's panes has the keys (Enter, Esc
+        // and Tab are the bar's).
+        if preview && self.bar_typing() && self.message_dispatch(action, cx) {
+            return true;
+        }
         // P6 rule 6: the next key clears the `+` marks.
         self.card.acknowledge();
         match action {
             Action::Cancel => self.card_cancel(api),
             Action::Confirm if preview => self.open_exchange(cx),
+            // Enter in the preview's panes (the editor's context hands it
+            // on as a key; they are read-only) opens the exchange too.
+            Action::Key(c)
+                if preview
+                    && c.key == crate::keymap::chord::Key::Enter
+                    && c.mods == crate::keymap::Mods::NONE =>
+            {
+                self.open_exchange(cx)
+            }
             Action::Confirm => self.card_confirm(api, cx),
+            Action::View(v) => return self.preview_view(*v, cx),
+            Action::MessageView { response, view } => {
+                return self.preview_pane_view(*response, *view, cx)
+            }
+            // Out of the brief glance the preview is the message role's
+            // panes: the caret, a selection, a drag and the exchange verbs
+            // are theirs.
+            Action::Drag { .. } | Action::DragEnd { .. } if self.card.preview_panes().is_some() => {
+                return self.message_dispatch(action, cx)
+            }
+            _ if preview && self.card.preview_panes().is_some() => {
+                return self.message_dispatch(action, cx)
+            }
             Action::ScrollUp | Action::ScrollDown | Action::PageUp | Action::PageDown
                 if preview =>
             {
@@ -537,31 +564,32 @@ impl Target {
             Action::PageDown => self.card.move_by(10),
             Action::ScrollTop => self.card.move_by(i64::MIN / 2),
             Action::ScrollBottom => self.card.move_by(i64::MAX / 2),
-            Action::View(v) => return self.preview_view(*v, cx),
             _ => return false,
         }
         true
     }
 
     /// The wheel over the preview (or the opened exchange's viewers).
-    pub(super) fn card_preview_wheel(&mut self, d: i32) {
-        if self.card.exchange {
-            let pane = self.card.exchange_pane;
-            if let Some(l) = self.card.subject_loaded_mut() {
-                let ed = if pane == 0 {
-                    Some(&mut l.request)
+    pub(super) fn card_preview_wheel(&mut self, over: usize, d: i32, cx: &mut ToolCx) {
+        if self.card.exchange || self.card.preview_panes().is_some() {
+            // The message under the pointer, else the focused one.
+            let pane = match over {
+                EX_REQUEST => 0,
+                EX_RESPONSE => 1,
+                _ => self.card.exchange_pane,
+            };
+            if let Some(p) = self
+                .card
+                .subject_loaded_mut()
+                .and_then(|l| l.pane_mut(pane))
+            {
+                let a = if d < 0 {
+                    Action::ScrollUp
                 } else {
-                    l.response.as_mut()
+                    Action::ScrollDown
                 };
-                if let Some(ed) = ed {
-                    let a = if d < 0 {
-                        Action::ScrollUp
-                    } else {
-                        Action::ScrollDown
-                    };
-                    for _ in 0..d.unsigned_abs().min(50) {
-                        let _ = ed.handle(&a);
-                    }
+                for _ in 0..d.unsigned_abs().min(50) {
+                    p.handle(&a, cx);
                 }
             }
             return;
@@ -576,7 +604,7 @@ impl Target {
         };
         let lines = self.card.loaded_for(id).map_or(0, |l| {
             crate::tools::brief::line_count(
-                l.request.message(),
+                l.request.editor().message(),
                 &hexe_core::http::brief::FoldList::default(),
             )
         });
@@ -587,35 +615,88 @@ impl Target {
             .and_then(|l| l.response.as_ref())
             .map_or(0, |e| {
                 crate::tools::brief::line_count(
-                    e.message(),
+                    e.editor().message(),
                     &hexe_core::http::brief::FoldList::default(),
                 )
             });
         self.card.peek.scroll_by(1, d, rlines, Some(id));
     }
 
-    /// `brief` / `raw` on the preview's switch.
+    /// The preview's switch (one for both messages): `brief` is the
+    /// glance (Traffic's peek component, §7.5); `raw` and `hex` show both
+    /// messages through the message role's panes in that view, `decoded`
+    /// the response's decoded view.
     fn preview_view(&mut self, v: crate::action::ViewCmd, cx: &mut ToolCx) -> bool {
         use crate::action::ViewCmd;
         use crate::tools::peek::PeekView;
         match v {
-            ViewCmd::Brief => self.card.peek.view = PeekView::Brief,
-            ViewCmd::Raw => self.card.peek.view = PeekView::Raw,
-            ViewCmd::Hex => cx.toast(crate::tools::peek::PEEK_HEX_TOAST, ToastLevel::Info),
-            ViewCmd::Decoded => cx.toast(crate::tools::decoded::PEEK_TOAST, ToastLevel::Info),
             ViewCmd::Peek => return false,
+            ViewCmd::Brief => {
+                self.card.peek.view = PeekView::Brief;
+                self.card.exchange_pane = 0;
+            }
+            ViewCmd::Raw | ViewCmd::Hex | ViewCmd::Decoded => {
+                self.card.peek.view = PeekView::Raw;
+                let Some(l) = self.card.subject_loaded_mut() else {
+                    return true;
+                };
+                // `decoded` is the response's; with none recorded the
+                // request's pane says so.
+                let only_response = v == ViewCmd::Decoded && l.response.is_some();
+                for response in [false, true] {
+                    if only_response && !response {
+                        continue;
+                    }
+                    if let Some(p) = l.pane_mut(usize::from(response)) {
+                        p.handle(&Action::MessageView { response, view: v }, cx);
+                    }
+                }
+            }
         }
         true
     }
 
+    /// A view switch item of one previewed message (its node's `view.*`):
+    /// the request's `brief` is the glance, any other leaves it.
+    fn preview_pane_view(
+        &mut self,
+        response: bool,
+        view: crate::action::ViewCmd,
+        cx: &mut ToolCx,
+    ) -> bool {
+        use crate::tools::peek::PeekView;
+        if !response && view == crate::action::ViewCmd::Brief {
+            self.card.peek.view = PeekView::Brief;
+            return true;
+        }
+        let Some(p) = self
+            .card
+            .subject_loaded_mut()
+            .and_then(|l| l.pane_mut(usize::from(response)))
+        else {
+            return false;
+        };
+        let took = p.handle(&Action::MessageView { response, view }, cx);
+        if took {
+            self.card.peek.view = PeekView::Raw;
+        }
+        took
+    }
+
     /// The opened exchange's keys: `Esc` back, `Tab` between the messages,
-    /// the rest to the focused read-only viewer.
+    /// a view switch item to its side's viewer, a drag to the viewer it
+    /// began in, the rest to the focused one (the message role's panes).
     fn exchange_dispatch(
         &mut self,
         action: &Action,
         api: Option<&dyn TargetApi>,
         cx: &mut ToolCx,
     ) -> bool {
+        // A find field of the focused viewer has the keys (Enter, Esc and
+        // Tab are the bar's).
+        if self.bar_typing() && self.message_dispatch(action, cx) {
+            return true;
+        }
         match action {
             Action::Cancel => {
                 self.card_cancel(api);
@@ -627,24 +708,57 @@ impl Target {
             }
             _ => {}
         }
+        self.message_dispatch(action, cx)
+    }
+
+    /// True while a find field of the focused message pane (the opened
+    /// exchange's, or the preview's out of its glance) has the keys.
+    pub(super) fn bar_typing(&self) -> bool {
+        if !self.card.exchange && self.card.preview_panes().is_none() {
+            return false;
+        }
         let pane = self.card.exchange_pane;
+        self.card
+            .subject()
+            .and_then(|id| self.card.loaded_for(id))
+            .and_then(|l| {
+                if pane == 0 {
+                    Some(&l.request)
+                } else {
+                    l.response.as_ref()
+                }
+            })
+            .is_some_and(|p| p.typing())
+    }
+
+    /// An action on the shown exchange's panes (the opened exchange, or
+    /// the preview out of its glance): a view switch item to its side, a
+    /// drag to the pane it began in, the rest to the focused one.
+    pub(super) fn message_dispatch(&mut self, action: &Action, cx: &mut ToolCx) -> bool {
+        let pane = match action {
+            Action::MessageView { response, .. } => usize::from(*response),
+            // A press on a viewer's bottom bar: the keys go there.
+            Action::PaneFind { response, .. } => {
+                self.card.exchange_pane = usize::from(*response);
+                if !self.card.exchange {
+                    self.surface_panes.set_focus(SURF_PREVIEW);
+                }
+                usize::from(*response)
+            }
+            Action::Drag { from, .. } | Action::DragEnd { from, .. } => match from.target {
+                Some(HitTarget::Pane { pane, .. }) if pane == EX_REQUEST => 0,
+                Some(HitTarget::Pane { pane, .. }) if pane == EX_RESPONSE => 1,
+                _ => return false,
+            },
+            _ => self.card.exchange_pane,
+        };
         let Some(l) = self.card.subject_loaded_mut() else {
             return false;
         };
-        let ed = if pane == 0 {
-            Some(&mut l.request)
-        } else {
-            l.response.as_mut()
-        };
-        let Some(ed) = ed else { return false };
-        match ed.handle(action) {
-            EditorOutcome::Ignored => false,
-            EditorOutcome::Handled | EditorOutcome::Edited => true,
-            EditorOutcome::Rejected(r) => {
-                cx.toast(r.message(), ToastLevel::Info);
-                true
-            }
+        if matches!(action, Action::ShowInTraffic) {
+            return l.exchange().run(action, cx);
         }
+        l.pane_mut(pane).is_some_and(|p| p.handle(action, cx))
     }
 
     /// A click in the card, its preview or the opened exchange; false when
@@ -720,17 +834,23 @@ impl Target {
                 true
             }
             Some(HitTarget::Pane { pane, .. }) if *pane == EX_REQUEST || *pane == EX_RESPONSE => {
+                if !self.card.exchange {
+                    // The preview's panes: the click focuses the preview,
+                    // a double click opens the exchange as on the glance.
+                    self.surface_panes.set_focus(SURF_PREVIEW);
+                    if double {
+                        self.open_exchange(cx);
+                        return true;
+                    }
+                }
                 self.card.exchange_pane = usize::from(*pane == EX_RESPONSE);
                 let pane = self.card.exchange_pane;
-                if let Some(l) = self.card.subject_loaded_mut() {
-                    let ed = if pane == 0 {
-                        Some(&mut l.request)
-                    } else {
-                        l.response.as_mut()
-                    };
-                    if let Some(ed) = ed {
-                        ed.point_at(at.column, at.row);
-                    }
+                if let Some(p) = self
+                    .card
+                    .subject_loaded_mut()
+                    .and_then(|l| l.pane_mut(pane))
+                {
+                    p.point_at(at.column, at.row);
                 }
                 true
             }
@@ -743,14 +863,13 @@ impl Target {
         let Some(l) = self.card.subject_loaded_mut() else {
             return;
         };
-        match pane {
-            EX_REQUEST => l.request.set_view(view),
-            EX_RESPONSE => {
-                if let Some(ed) = l.response.as_mut() {
-                    ed.set_view(view);
-                }
-            }
-            _ => {}
+        let k = match pane {
+            EX_REQUEST => 0,
+            EX_RESPONSE => 1,
+            _ => return,
+        };
+        if let Some(p) = l.pane_mut(k) {
+            p.set_layout(view);
         }
     }
 

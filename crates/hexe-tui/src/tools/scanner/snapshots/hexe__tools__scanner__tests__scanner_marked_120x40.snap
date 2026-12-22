@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/scanner/tests.rs
-assertion_line: 494
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
  Jobs ▾ tools  scans · 3 tasks                                                                  source: all   2 running 
 ─ Scan tasks · 2 running ───────────────────────────────────│━ ▸ Issues (2) · 2 marked ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   #     Check           Point             Requests  Issues  │   sev  conf s   × check                                   

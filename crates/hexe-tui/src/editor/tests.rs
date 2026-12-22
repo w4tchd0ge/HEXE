@@ -1087,7 +1087,7 @@ fn status_reports_position_and_detection() {
     assert_eq!(st.detection, "JSON · ascii · CRLF");
     assert_eq!(
         st.position(),
-        format!("Ln 7, Col 12 · {}/{} B", st.offset, JSON_POST.len())
+        format!("Ln 7, Col 12 · offset {}", st.offset)
     );
 }
 

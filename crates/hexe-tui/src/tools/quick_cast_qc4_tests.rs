@@ -404,11 +404,11 @@ async fn prose_only_says_no_cast() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn an_unreachable_model_says_why() {
-    // A port nothing listens on.
-    let port = {
-        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        l.local_addr().unwrap().port()
-    };
+    // A port nothing listens on, and held for the whole test: bound but not
+    // listening, so connecting is refused and no other test can get it.
+    let held = tokio::net::TcpSocket::new_v4().unwrap();
+    held.bind("127.0.0.1:0".parse().unwrap()).unwrap();
+    let port = held.local_addr().unwrap().port();
     let (mut rig, mut app) = rig(port, 120, 40).await;
     app.pump(&mut rig, Duration::from_millis(50)).await;
     recast_with_selection(&mut app, a_test());

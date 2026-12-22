@@ -47,15 +47,25 @@ Whoever holds the key reads that client's interactions:
   `<state_dir>/registrations.json`, mode `0600`, in a `0700` directory.
 - The polling API refuses cleartext HTTP (the key would cross the wire in
   the clear) unless `[api] allow_plain_http = true`, which is only for a
-  server behind a TLS-terminating proxy on the same host.
+  server behind a TLS-terminating proxy on the same host. hexe itself
+  refuses an `http://` server URL unless it names this machine
+  (`localhost`, `127.0.0.1`, `[::1]`): the key is in every request, so the
+  server's refusal would come one request too late.
+- Neither side logs the key. The server logs the correlation id of a
+  registering client (it is in every payload anyway) and never the access
+  token.
 
 **The access token** (`api_token_file` on the server, `[oracle] token` in
 hexe) decides who may register a client on your server. Without it anyone
 who finds the server can register and use it as their own OAST server. It
 is sent only when registering, compared in constant time and never logged.
+The server logs a warning at start when it serves the API without one.
 
 **Payloads are public.** Anyone who sees a payload can trigger an
-interaction with it (and so make it look like a hit). A hit proves that
+interaction with it (and so make it look like a hit), including large ones:
+the caps below bound what that costs, and a poll answer is cut into pages
+(at most 8 MiB each) so a flood of large hits can neither exhaust the
+server nor stop your client from reading them. A hit proves that
 *something* used the name; the interaction's source address and request say
 what. The scanner's evidence keeps both, and its out-of-band check asks you
 to verify the source before promoting an issue to a finding.
@@ -65,18 +75,28 @@ that sends mail an hour later all look like "no interaction". The scanner
 reports a miss as *inconclusive*, never as "not vulnerable".
 
 **What the server does not do.** It never relays or delivers mail, never
-follows or proxies a request, never resolves names outside its own zone
-(other names are `REFUSED`), and answers DNS over UDP with at most 512 bytes
-(a larger answer is truncated and flagged), so it cannot be used as an open
-resolver or an amplifier.
+follows or proxies a request and never resolves names outside its own zone
+(other names are `REFUSED`, with no recursion), so it is not an open
+resolver or relay. Like any authoritative name server it can be aimed at a
+spoofed victim; it limits that: UDP answers are at most 512 bytes (a larger
+answer is truncated and flagged), `ANY` gets one minimal record (RFC 8482),
+a packet that is itself a response gets no reply, and full UDP answers are
+rate limited per source (`dns_per_sec_per_ip`). Over the limit a source gets
+a truncated empty answer, never larger than its query, for every other
+query and nothing for the rest; a real resolver then retries over TCP,
+where the query is answered and recorded as usual.
 
 **Hostile input.** Everything the server receives is untrusted: DNS packets,
 HTTP requests and SMTP sessions are parsed by small hand-written, bounded
 parsers that are fuzzed in the test suite (`proptest`). Requests are capped
 (64 KiB head, `max_http_request_bytes` in all), SMTP lines at 4 KiB and the
 transcript at `max_smtp_bytes`, connections by count, idle time and total
-time, and recorded hits by a per-address rate limit. Only hits whose payload
-belongs to a registered client are stored at all.
+time, and recorded hits by a per-address rate limit. Every per-address limit
+counts an IPv6 source by its `/64` (one host usually holds a whole `/64`).
+Only hits whose payload belongs to a registered client are stored at all.
+Questions with compression pointers are refused (`FORMERR`), so there is no
+pointer to loop on, and commands an SMTP client pipelines behind `STARTTLS`
+are discarded, never run inside TLS (RFC 3207 §5).
 
 ## Self-hosting `hexe-oracle`
 
@@ -238,6 +258,47 @@ Restart hexe. The Oracle tab's header names the server; `OAST ✓` in the
 status bar means the client registered. Copy a payload and look it up
 (`dig <payload>`): the interaction appears within one poll interval.
 
+### API behind another name or port
+
+hexe makes payloads under the host of `server_url` unless told otherwise. When
+the API is reached under another name or port than the server's `domain` (the
+host also runs other services, a TLS reverse proxy forwards `/_oracle/` to
+hexe-oracle, or you use its IP), set `payload_domain` to that `domain`.
+
+Example: the server's config says `domain = "coven.hexe-proxy.com"`, and its
+API is reached at `https://oracle.hexe-proxy.com:8443`:
+
+```toml
+# ~/.config/hexe/config.toml
+[oracle]
+backend = "hexe-oracle"
+server_url = "https://oracle.hexe-proxy.com:8443"   # where hexe registers and polls
+payload_domain = "coven.hexe-proxy.com"            # the server's `domain`
+token = "<the content of /etc/hexe-oracle/token>"
+```
+
+Payloads then read `<id>.coven.hexe-proxy.com`. The payload domain still needs
+its delegation (step 1) at the DNS provider of `hexe-proxy.com`; the API name
+is an ordinary record of the parent zone, outside the delegated one:
+
+```text
+coven.hexe-proxy.com.      NS   ns1.coven.hexe-proxy.com.
+coven.hexe-proxy.com.      NS   ns2.coven.hexe-proxy.com.
+ns1.coven.hexe-proxy.com.  A    203.0.113.10      ; glue: the server's address
+ns2.coven.hexe-proxy.com.  A    203.0.113.10
+oracle.hexe-proxy.com.     A    203.0.113.10      ; the API name (not delegated)
+```
+
+- `payload_domain` must be the server's `domain` exactly; under any other
+  name the hits never reach the server.
+- The certificate served at `server_url` must cover the API name
+  (`oracle.hexe-proxy.com`), not only `coven.hexe-proxy.com`.
+- Callbacks go to `public_ipv4` on the ports of step 3 (80, 443, 25, 465):
+  those must reach hexe-oracle, not another service on the host, or HTTP and
+  SMTP hits are lost (DNS hits are still recorded).
+- An invalid `payload_domain` (a URL, a port, an IP) is a load warning and is
+  ignored; Settings > Oracle > Payload domain refuses it inline.
+
 ### Firewall
 
 Open inbound UDP+TCP 53, TCP 80, 443, 25 and 465 (only the services you
@@ -259,11 +320,17 @@ they received, so an answer lost in transit is delivered again. Defaults
 | `max_registrations` | `10000` | further registrations get `507` |
 | `registration_ttl_secs` | `2592000` | a client not polled for this long is forgotten (it re-registers on its next poll) |
 | `hits_per_sec_per_ip` / `hit_burst_per_ip` | `20` / `200` | recorded hits per source address |
+| `dns_per_sec_per_ip` / `dns_burst_per_ip` | `100` / `200` | full UDP DNS answers per source address (over it: truncated, then none) |
 | `api_per_sec_per_ip` / `api_burst_per_ip` | `5` / `30` | API calls per source address |
 | `max_connections` / `max_connections_per_ip` | `512` / `32` | open TCP connections per service |
-| `max_http_request_bytes` | `1048576` | larger requests are cut (and marked so) |
-| `max_smtp_bytes` | `262144` | longer transcripts are cut |
+| `max_http_request_bytes` | `1048576` | larger requests are cut (and marked so); at most 4 MiB |
+| `max_smtp_bytes` | `262144` | longer transcripts are cut; at most 4 MiB |
 | `idle_timeout_secs` / `session_timeout_secs` | `30` / `120` | per TCP connection |
+
+"Per source address" means per IPv4 address or per IPv6 `/64`. One poll
+answer holds at most 500 interactions and about 8 MiB; `more` says another
+page is waiting (hexe fetches up to ten pages per poll). The 4 MiB caps keep
+any single interaction under hexe's 16 MiB limit for one answer.
 
 ## The polling API
 
@@ -285,6 +352,25 @@ limited) or 507 (registration table full). Each interaction has a stable
 addressed to, and `kind` = `dns` (`qtype`, base64 `raw` packet), `http`
 (`tls`, base64 `request` and `response`) or `smtp` (`tls` = `none` /
 `starttls` / `implicit`, `transcript`).
+
+## What is not there
+
+Say it plainly, so nobody deploys expecting it:
+
+- **No ACME client.** Certificates come from you (certbot DNS-01 through the
+  server's own TXT answers, above, or any PEM you have). The server does not
+  renew anything; certbot's renewal and deploy hook do.
+- **Interactions are not persisted.** They live in memory until polled or
+  expired; a restart loses the undelivered ones.
+- **DNS is the minimum an OAST server needs:** no EDNS (UDP answers stay at
+  512 bytes), no DNSSEC, no zone transfers, no `PTR`, `SRV` or `CAA` data
+  (those types get an empty answer with the SOA).
+- **HTTP is HTTP/1 only**, one request per connection, always answered with
+  the same `200 hexe-oracle`; there is no way to serve custom content.
+- **No other protocols** (interactsh's LDAP, FTP, SMB and responder
+  listeners have no counterpart here).
+- **No Settings health-check button in hexe yet** (K7 follow-up); use
+  `curl https://<domain>/_oracle/v1/health`.
 
 ## Using interactsh instead
 

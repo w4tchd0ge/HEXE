@@ -1,25 +1,24 @@
 ---
 source: crates/hexe-tui/src/shell/stats_bar_tests.rs
-assertion_line: 584
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 4                                                                                                                              14:00 
- ◆               │ proxy ▾   / filter…            2xx 3xx┏ Finding ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                               
-                 │                                       ┃ HIGH  Reflected XSS in q                                                                     █───────────────────────────────────────────────
-▸ Traffic      – │                                       ┃ active · shop.test/search                                                                    █                                               
-  Held         0 │                                       ┃ insertion point query:q                                                                      █                                               
-  Map          0 │                                       ┃                                                                                              █                                               
-  Findings     – │                                       ┃ What Reflected XSS in q means and why it matters.                                            █                                               
-  Signals      0 │                                       ┃                                                                                              █                                               
-  Jobs         0 │                                       ┃ Request                                                                                      █                                               
-                 │                                       ┃ GET /search?q=%3Cx%3E HTTP/1.1                                                               █                                               
-                 │                                       ┃ Host: shop.test                                                                              █                                               
-  Bench          │                                       ┃                                                                                              █                                               
-  Recast       0 │                                       ┃                                                                                              █                                               
-  Ritual       0 │                                       ┃                                                                                              █                                               
-  Scanner      0 │                                       ┃ Response                                                                                     │                                               
-                 │                                       ┃ HTTP/1.1 200 OK                                                                              │                                               
-                 │                                       ┗ ^R to Recast · Esc back ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                               
+ intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                   findings 4 │ 14:00 
+ ◆               │ proxy ▾   / filter…            2xx 3xx 4xx 5xx  static scope │                      ┏ Finding ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ 
+                 │                                                              │─ Request ────────────┃ HIGH  Reflected XSS in q                                                                     █─
+▸ Traffic      – │                                                              │                      ┃ active · shop.test/search                                                                    █ 
+  Held         0 │                                                              │                      ┃ insertion point query:q                                                                      █ 
+  Map          0 │                                                              │                      ┃                                                                                              █ 
+  Findings     – │                                                              │                      ┃ What Reflected XSS in q means and why it matters.                                            █ 
+  Signals      0 │                                                              │                      ┃                                                                                              █ 
+  Jobs         0 │                                                              │                      ┃ Request                                                                                      █ 
+                 │                                                              │                      ┃ GET /search?q=%3Cx%3E HTTP/1.1                                                               █ 
+  Bench          │                                                              │                      ┃ Host: shop.test                                                                              █ 
+  Recast       0 │                                                              │                      ┃                                                                                              █ 
+  Ritual       0 │                                                              │                      ┃                                                                                              █ 
+  Scanner      0 │                                                              │                      ┃                                                                                              █ 
+                 │                                                              │                      ┃ Response                                                                                     │ 
+                 │                                                              │                      ┃ HTTP/1.1 200 OK                                                                              │ 
+                 │                                                              │                      ┗ ^R to Recast · Esc back ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
                  │                                                              │                                             Ctrl+R Recast · Alt+I Ritual                                              
                  │                                                              │                                                                                                                       
                  │                                                              │                                                                                                                       
@@ -54,12 +53,12 @@ expression: app.screen()
                  │                                                              │                                                                                                                       
                  │                                                              │                                                                                                                       
                  │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
   Apprentice   0 │                                                              │                                                                                                                       
   ○ off          │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-  Proxy          │                                                              │                                                                                                                       
-  ○ 127.0.0.1    │                                                              │                                                                                                                       
-    :8080        │                                                              │                                                                                                                       
-  Intercept off  │                                                              │                                                                                                                       
  Traffic › Findings │ Intercept off

@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/shell/context_ui_tests.rs
-assertion_line: 722
 expression: a.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
  Jobs ▾ tools  scans · 0 tasks                                                  
                                                                                 
                                                                                 

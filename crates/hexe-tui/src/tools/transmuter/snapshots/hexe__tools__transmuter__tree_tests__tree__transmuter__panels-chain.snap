@@ -1,0 +1,34 @@
+---
+source: crates/hexe-tui/src/tools/transmuter/tree_tests.rs
+assertion_line: 117
+expression: checked(app)
+---
+Window "HEXE" #root
+  Place(transmuter) "Transmuter" = "panels" ctx=transmuter #transmuter
+    MultilineTextInput "Input" = "12 B" [focusable] ctx=editor #input
+      Toolbar "Panel actions" #bar
+        Button "Text" [selected] {mouse.transmuter_panel "Text" primary agent=read} #text
+        Button "Hex" {mouse.transmuter_panel "Hex" primary agent=read} #hex
+        Button "Decode as" {mouse.transmuter_panel "Decode as" primary} #decode
+        Button "Encode as" {mouse.transmuter_panel "Encode as" primary} #encode
+        Button "Hash with" {mouse.transmuter_panel "Hash with" primary} #hash
+        Button "Smart decode" {mouse.transmuter_panel "Smart decode" primary} #smart
+    MultilineTextInput "Output 1" = "Base64 decode · 7 B" [focusable] ctx=editor #output-1
+      Toolbar "Panel actions" #bar
+        Button "Text" [selected] {mouse.transmuter_panel "Text" primary agent=read} #text
+        Button "Hex" {mouse.transmuter_panel "Hex" primary agent=read} #hex
+        Button "Decode as" {mouse.transmuter_panel "Decode as" primary} #decode
+        Button "Encode as" {mouse.transmuter_panel "Encode as" primary} #encode
+        Button "Hash with" {mouse.transmuter_panel "Hash with" primary} #hash
+        Button "Smart decode" {mouse.transmuter_panel "Smart decode" primary} #smart
+      Button "Remove transform" {mouse.transmuter_panel "Remove transform" primary} #remove
+    MultilineTextInput "Output 2" = "Base64 decode · 5 B" [focusable, focused] ctx=editor #output-2
+      Toolbar "Panel actions" #bar
+        Button "Text" [selected] {mouse.transmuter_panel "Text" primary agent=read} #text
+        Button "Hex" {mouse.transmuter_panel "Hex" primary agent=read} #hex
+        Button "Decode as" {mouse.transmuter_panel "Decode as" primary} #decode
+        Button "Encode as" {mouse.transmuter_panel "Encode as" primary} #encode
+        Button "Hash with" {mouse.transmuter_panel "Hash with" primary} #hash
+        Button "Smart decode" {mouse.transmuter_panel "Smart decode" primary} #smart
+      Button "Remove transform" {mouse.transmuter_panel "Remove transform" primary} #remove
+    Button "More above" = "1 more above" {mouse.transmuter_panel "Show panel" primary} #above

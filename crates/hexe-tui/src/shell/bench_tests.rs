@@ -179,6 +179,13 @@ fn a_hint_click_creates_the_first_item_which_replaces_the_empty_state() {
         assert_eq!(app.state.bench_total(), 1, "{tool:?}");
         let screen = app.screen();
         assert!(!screen.contains("is empty"), "{screen}");
+        // Recast lists its item on the left bar; `← Places` puts the
+        // places back.
+        if tool == ToolId::Recast {
+            assert!(screen.contains("1 tab"), "{screen}");
+            app.act(Action::RecastList(crate::action::ListCmd::Places));
+        }
+        let screen = app.screen();
         let row = format!("▸ {:<12} 1 ", tool.title());
         assert!(rail_rows(&app).contains(&row), "{row:?}\n{screen}");
     }

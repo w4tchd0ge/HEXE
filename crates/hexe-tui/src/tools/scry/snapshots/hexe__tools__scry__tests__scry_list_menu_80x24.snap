@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/scry/tests.rs
-assertion_line: 870
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 ┏ #1 · a ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+ intercept off │ held 0       ┏ #1 · a ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
  Scry ▾                       ┃  ↗ Show in Traffic            not from Traffic ┃
 ─ Item 1 · #1 ────────────────┃  ↦ Send to Recast             not from Traffic ┃
  ▸ #1  1 B  a  a              ┃  ↦ Send to Ritual             not from Traffic ┃

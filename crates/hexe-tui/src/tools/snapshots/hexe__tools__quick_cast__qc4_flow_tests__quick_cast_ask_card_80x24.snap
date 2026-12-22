@@ -2,10 +2,10 @@
 source: crates/hexe-tui/src/tools/quick_cast_qc4_tests.rs
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
- Recast ▾ 1 GET /  to https://a.test:443                                        
- [ Cast ]  [ GET ▾ ]                   [ Group… ]  [ Cast Settings ]  [ + New ] 
-─ Request · 38 B ───── brief  raw  hex ─│─ Response ────────────────────────────
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
+ Recast ▾ 1 GET /  a.test                                                       
+   ▶ Cast ^Space    GET ▾  redirects off  → Ritual      Cast Settings  Tab list 
+─ Request ──────────── brief  raw  hex ─│─ Response ────────────────────────────
   1 GET /?q=abc HTTP/1.1                │                                       
   2 Host: a.test                        │                                       
   3                                     │                                       

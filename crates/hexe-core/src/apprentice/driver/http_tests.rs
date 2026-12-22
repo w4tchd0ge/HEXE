@@ -417,11 +417,11 @@ async fn http_errors_redirects_and_echoed_keys() {
 
 #[tokio::test]
 async fn endpoint_down_slow_and_idle() {
-    // Down: a port nothing listens on.
-    let free = {
-        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        l.local_addr().unwrap().port()
-    };
+    // Down: a port nothing listens on, and held for the whole test: bound but not
+    // listening, so connecting is refused and no other test can get it.
+    let held = tokio::net::TcpSocket::new_v4().unwrap();
+    held.bind("127.0.0.1:0".parse().unwrap()).unwrap();
+    let free = held.local_addr().unwrap().port();
     let t = transport(
         &format!("http://127.0.0.1:{free}/v1"),
         None,

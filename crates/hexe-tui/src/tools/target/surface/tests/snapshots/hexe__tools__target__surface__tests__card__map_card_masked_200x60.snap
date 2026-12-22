@@ -2,63 +2,63 @@
 source: crates/hexe-tui/src/tools/target/surface/tests/card.rs
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                                                                    
- ◆               │ surface  scope 3  creds     in scope hide:404 hide:static  3 │ POST /api/v1/cart                                                            endpoint · shop.acme.test:443 · in scope 
-                 │   ● in scope · ○ partly                      Req Status Sev. │─ Requests 4 · POST ───────────────────────────────────────────────────────────────────────────────────────────────────
-  Traffic      – │ ● ▼ shop.acme.test  192.0.2.10                23 ▄▄▄▄▄▄      │  #11  201    193 B  proxy                                                                                             
-  Held         0 │       22 ssh  OpenSSH 9.7p1                                  │  #21  201    193 B  recast                                                                                            
-▸ Map          3 │       80 http  nginx · not browsed                           │  #22  400    231 B  recast  qty 0                                                                                     
-  Findings     – │     ▼ 443 https  nginx 1.24.0                 23 ▄▄▄▄▄▄      │▸ #23  201    194 B  recast  qty -3 · password ••• (7)                                                  click reveals  
-  Signals      0 │         /  GET                                 1 ▄▄▄▄▄▄      │─ Params 3 ────────────────────────────────────────────────────────────────────────────────────────────────────────────
-  Jobs         0 │         /account  GET                          2 ▄▄▄▄▄▄      │  body.json.value  sku               A-1001                                                                            
-                 │         /admin  GET                            1 ▄▄▄▄▄▄      │  body.json.value  qty               3 values: 3 · 0 · -3                                                              
-                 │       ▼ /api/v1                               12 ▄▄▄▄▄▄      │  body.json.value  coupon            WELCOME10                                                                         
-  Bench          │▸          cart  POST                           4 ▄▄▄▄▄▄ HIGH │  param.value  token             ••• (32)                                                               click reveals  
-  Recast       0 │           debug  unseen · ffuf 403                           │  body.form.value  \u{202e}pass\x1b[31mword  64+ values: ••• (7)                                        click reveals  
-  Ritual       0 │           export  GET  ?fmt ?from              1 ▄▄▄▄▄▄ MED  │─ Cookies 1 ───────────────────────────────────────────────────────────────────────────────────────────────────────────
-  Scanner      0 │           orders  GET                          2 ▄▄▄▄▄▄      │  sid  ••• (10)  in 17 requests on this host                                                            click reveals  
-                 │         ▼ users                                5 ▄▄▄▄▄▄      │─ Findings 1 ──────────────────────────────────────────────────────────────────────────────────────────────────────────
-                 │             1  GET                             1 ▄▄▄▄▄▄      │  HIGH  Order quantity accepts negative values  F-1  evidence #23                                                      
-                 │           ▶ 42  GET PUT DELETE                 3 ▄▄▄▄▄▄      │─ Next ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-                 │             9001  GET                          1 ▄▄▄▄▄▄      │  insertion points on #23 · in Recast                                                                                  
-                 │         /backup  unseen · ffuf 200                           │  recast #23                                                                                                       ^R  
-                 │         /favicon.ico  GET                      1 ▄▄▄▄▄▄      │  ritual on #23                                                                                                   M-I  
-                 │         /login  POST                           1 ▄▄▄▄▄▄      │  these 4 requests in Traffic                                                                                       t  
-                 │         /search  GET  ?page ?q ?sort           3 ▄▄▄▄▄▄      │─ #23 · recast · 11:07:03 UTC ───────────────────────────────────────────────────────────── 194 B · 4 ms   brief  raw ─
-                 │       ▶ /static  2 files                       2 ▄▄▄▄▄▄      │ POST /api/v1/cart HTTP/1.1                                 │ HTTP/1.1 201 Created                                     
-                 │       8080 http  Jetty 11 · not browsed                      │ Cookie: sid=c0ffee1234                                     │ Content-Type: application/json                           
-                 │ ● ▼ fs01.corp.acme.test  192.0.2.20                          │ Content-Type: application/json                             │ +1 Content-Length                                        
-                 │       445 smb  Windows Server 2016                      HIGH │ +2 Host · Content-Length                                   │ {"ok": true, "items": -3}                                
-                 │       3389 rdp                                               │ {"sku":"A-1001","qty":-3,"coupon":"WELCOME10"}             │                                                          
-                 │       5985 winrm                                             │                                                            │                                                          
-                 │ × ▶ cdn.acme.test  443 https                  12 ▄▄▄▄▄▄      │                                                            │                                                          
-                 │                                                              │                                                            │                                                          
-                 │                                                              │                                                            │                                                          
-                 │                                                              │                                                            │                                                          
-                 │                                                              │                                                            │                                                          
-                 │                                                              │                                                            │                                                          
-                 │                                                              │                                                            │                                                          
-                 │                                                              │                                                            │                                                          
-                 │                                                              │                                                            │                                                          
-                 │                                                              │                                                            │                                                          
-                 │                                                              │                                                            │                                                          
-                 │                                                              │                                                            │                                                          
-                 │                                                              │                                                            │                                                          
-                 │                                                              │                                                            │                                                          
-                 │                                                              │                                                            │                                                          
-                 │                                                              │                                                            │                                                          
-                 │                                                              │                                                            │                                                          
-                 │                                                              │                                                            │                                                          
-                 │                                                              │                                                            │                                                          
-                 │                                                              │                                                            │                                                          
-                 │                                                              │                                                            │                                                          
-                 │                                                              │                                                            │                                                          
-  Apprentice   0 │                                                              │                                                            │                                                          
-  ○ off          │                                                              │                                                            │                                                          
-                 │                                                              │                                                            │                                                          
-                 │                                                              │                                                            │                                                          
-  Proxy          │                                                              │                                                            │                                                          
-  ○ 127.0.0.1    │                                                              │                                                            │                                                          
-    :8080        │                                                              │                                                            │                                                          
-  Intercept off  │                                                              │                                                            │                                                          
+ intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0 
+ ← Places            Map hosts │ / filter…                 in scope hide:404 hide:static   3 hosts │ POST /api/v1/cart                                         endpoint · shop.acme.test:443 · in scope 
+                               │ all  • visited 14  ◌ found 2                ● in scope · ○ partly │  → Recast ^R   → Ritual  Traffic  Copy URL  × Exclude  Points                                      
+ 3 hosts · 2 in scope          │     ssh 22  OpenSSH 9.7p1                                         │─ #23 · recast · 11:07:03 UTC ──────────────────────────── 194 B · 4 ms   brief  raw  decoded  hex ─
+                               │     http 80  nginx · not browsed                                  │ POST /api/v1/cart HTTP/1.1                                                                         
+ [x] http(s)                 4 │   ▼ https 443  nginx 1.24.0                       23 2·3·4·5      │ Cookie: sid=c0ffee1234                                                                             
+ [x] smb                     1 │     • /  GET                                       1 2xx          │ Content-Type: application/json                                                                     
+ [x] ssh                     1 │     • /account  GET                                2 2xx          │ +2 Host · Content-Length                                                                           
+ [x] rdp/vnc                 1 │     • /admin  GET                                  1 4xx          │ {"sku":"A-1001","qty":-3,"coupon":"WELCOME10"}                                                     
+ [x] other                   1 │     ▼ /api/v1                                     12 2·4·5        │ ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄ 
+                               │▸      • cart  POST                                 4 2·4     HIGH │ HTTP/1.1 201 Created                                                                               
+▸● shop.acme.test           23 │       ◌ debug  found by ffuf 403                                  │ Content-Type: application/json                                                                     
+ ● fs01.corp.acme.test         │       • export  GET  ?fmt ?from                    1 5xx     MED  │ +1 Content-Length                                                                                  
+ × cdn.acme.test            12 │       • orders  GET                                2 2xx          │ {"ok": true, "items": -3}                                                                          
+                               │       ▼ users                                      5 2·4          │                                                                                                    
+                               │         • 1  GET                                   1 4xx          │                                                                                                    
+                               │         ▶ 42  GET PUT DELETE                       3 2xx          │                                                                                                    
+                               │         • 9001  GET                                1 4xx          │                                                                                                    
+                               │     ◌ /backup  found by ffuf 200                                  │                                                                                                    
+                               │     • /favicon.ico  GET                            1 4xx          │                                                                                                    
+                               │     • /login  POST                                 1 3xx          │                                                                                                    
+                               │     • /search  GET  ?page ?q ?sort                 3 2xx          │                                                                                                    
+                               │     ▶ /static  2 files                             2 2xx          │                                                                                                    
+                               │     http 8080  Jetty 11 · not browsed                             │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │─ Requests 4 · POST ────────────────────────────────────────────────────────────────────────────────
+                               │                                                                   │  #11  201    193 B  proxy                                                                          
+                               │                                                                   │  #21  201    193 B  recast                                                                         
+                               │                                                                   │  #22  400    231 B  recast  qty 0                                                                  
+                               │                                                                   │▸ #23  201    194 B  recast  qty -3 · password ••• (7)                               click reveals  
+                               │                                                                   │─ Params 3 ─────────────────────────────────────────────────────────────────────────────────────────
+                               │                                                                   │  body.json.value  sku               A-1001                                                         
+                               │                                                                   │  body.json.value  qty               3 values: 3 · 0 · -3                                           
+                               │                                                                   │  body.json.value  coupon            WELCOME10                                                      
+                               │                                                                   │  param.value  token             ••• (32)                                            click reveals  
+  Scope rules              3 › │                                                                   │  body.form.value  \u{202e}pass\x1b[31mword  64+ values: ••• (7)                     click reveals  
+  Credentials                › │                                                                   │─ Cookies 1 ────────────────────────────────────────────────────────────────────────────────────────
+                               │                                                                   │  sid  ••• (10)  in 17 requests on this host                                         click reveals  
+  Apprentice                 0 │                                                                   │─ Findings 1 ───────────────────────────────────────────────────────────────────────────────────────
+  ○ off                        │                                                                   │  HIGH  Order quantity accepts negative values  F-1  evidence #23                                   
  Map › shop.acme.test:443/api/v1/cart │ Intercept off          Enter open · ^R recast · t traffic · . pivot · a include · e exclude · r run · / filter · M-V views · ^G go to · ^P palette · Space menu

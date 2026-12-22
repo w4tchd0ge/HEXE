@@ -451,3 +451,56 @@ pub fn jump_toast(place: &str, host: Option<&str>, suffix: &str) -> String {
 
 /// What [`jump_toast`] adds after a host the Map does not have.
 pub const NOT_MAPPED: &str = " not mapped yet";
+
+/// `N word` with the plural `words` (`1 cookie`, `3 cookies`).
+fn count(n: usize, one: &str, many: &str) -> String {
+    format!("{n} {}", if n == 1 { one } else { many })
+}
+
+/// The toast of new canary sightings (BX7, `docs/ux/hexglass.md` §10.6),
+/// one per burst: `From the browser · canary seen · innerHTML ·
+/// shop.example`, or `From the browser · 12 canary sightings · latest
+/// innerHTML · shop.example`. The host is page-derived: escaped and cut in
+/// the middle.
+pub fn sighted_toast(sink: &str, host: &str, count: u32) -> String {
+    let head = if count > 1 {
+        format!("From the browser · {count} canary sightings · latest {sink}")
+    } else {
+        format!("From the browser · canary seen · {sink}")
+    };
+    let host = crate::tools::proxy::columns::clean(host);
+    let fixed = crate::ui::width(&head).saturating_add(crate::ui::width(" · "));
+    let budget = u16::try_from(crate::toast::BUDGET).unwrap_or(u16::MAX);
+    let room = budget.saturating_sub(fixed).max(12);
+    format!("{head} · {}", crate::ui::kit::form::middle_cut(&host, room))
+}
+
+/// The toast after a capture (BX6, `docs/ux/hexglass.md` §9.6):
+/// `From the browser · captured · shop.example · 3 cookies · 4 keys · 12
+/// endpoints`, then `· 2 out of scope` and `· values` when they apply. The
+/// host is page-derived: escaped and cut in the middle so the counts stay.
+pub fn capture_toast(host: &str, rec: &hexe_core::bridge::observations::Recorded) -> String {
+    let head = "From the browser · captured";
+    let mut tail = format!(
+        " · {} · {} · {}",
+        count(rec.cookies, "cookie", "cookies"),
+        count(rec.storage_keys, "key", "keys"),
+        count(rec.endpoints, "endpoint", "endpoints"),
+    );
+    if rec.dropped_out_of_scope > 0 {
+        tail.push_str(&format!(" · {} out of scope", rec.dropped_out_of_scope));
+    }
+    if rec.values {
+        tail.push_str(" · values");
+    }
+    let host = crate::tools::proxy::columns::clean(host);
+    let fixed = crate::ui::width(head)
+        .saturating_add(crate::ui::width(" · "))
+        .saturating_add(crate::ui::width(&tail));
+    let budget = u16::try_from(crate::toast::BUDGET).unwrap_or(u16::MAX);
+    let room = budget.saturating_sub(fixed).max(12);
+    format!(
+        "{head} · {}{tail}",
+        crate::ui::kit::form::middle_cut(&host, room)
+    )
+}

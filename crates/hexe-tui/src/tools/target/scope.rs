@@ -501,53 +501,15 @@ pub struct PathPrompt {
     /// The error is about a path since edited: shown muted until the
     /// next submit or Esc (L1/L4 UX should-fix 2).
     pub stale: bool,
-    /// The Tab completion in flight (L8), if any.
-    pub completing: Option<crate::engine::RequestId>,
-    /// What the last Tab found when it was more than one name, or why it
-    /// found none (L8): shown in the help line until the next edit.
-    pub matches: Option<CompletionNote>,
+    /// The path field's Tab completion (L8; rule 12: the role's, not
+    /// this prompt's): its note shows in the help line until the next
+    /// edit.
+    pub complete: crate::ui::kit::form::PathComplete,
 }
 
-/// What the last Tab completion says in the help line (L8).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum CompletionNote {
-    /// Several names (directories end in `/`), and whether there were more.
-    Names(Vec<String>, bool),
-    /// Nothing starts with what was typed.
-    NoMatch,
-}
-
-impl CompletionNote {
-    /// The help line: `scan1.xml  scan2.xml  scans/  +3 more` (names
-    /// escaped, as many as fit `width` cells), or `No file or folder
-    /// starts with that`.
-    pub fn line(&self, width: u16) -> String {
-        let Self::Names(names, more) = self else {
-            return "No file or folder starts with that".to_owned();
-        };
-        let width = usize::from(width);
-        let plus = if *more { "+" } else { "" };
-        let tail = |hidden: usize| match (hidden, *more) {
-            (0, false) => String::new(),
-            (0, true) => "  …".to_owned(),
-            (n, _) => format!("  +{n}{plus} more · type to narrow"),
-        };
-        let mut shown: Vec<String> = Vec::new();
-        let mut used = 0;
-        for (i, n) in names.iter().enumerate() {
-            let n = columns::clean(n);
-            let add = columns::cells(&n) + if shown.is_empty() { 0 } else { 2 };
-            let after = columns::cells(&tail(names.len() - i - 1));
-            if !shown.is_empty() && used + add + after > width {
-                break;
-            }
-            used += add;
-            shown.push(n);
-        }
-        let hidden = names.len() - shown.len();
-        format!("{}{}", shown.join("  "), tail(hidden))
-    }
-}
+/// What the last Tab completion says in the help line (L8): the path
+/// field's note, owned by the role (rule 12).
+pub use crate::ui::kit::form::CompletionNote;
 
 /// The prompt's copy for a failed import (`import`) or export of the
 /// file typed as `path` (target.md §6.3, T7), at most [`FORM_LINE`] cells.
@@ -623,8 +585,7 @@ impl PathPrompt {
             error: None,
             waiting: None,
             stale: false,
-            completing: None,
-            matches: None,
+            complete: Default::default(),
         }
     }
 
@@ -636,22 +597,10 @@ impl PathPrompt {
         }
     }
 
-    /// Takes a Tab completion's answer for `typed` (L8): the field's text
-    /// becomes the completion when it still holds `typed` (typing since
-    /// then wins); several names, or none, are noted in the help line.
-    pub fn completed(&mut self, typed: &str, c: &hexe_core::assets::Completion) {
-        self.completing = None;
-        if self.input.text() != typed {
-            return;
-        }
-        if c.text != typed {
-            self.input = LineInput::new(&c.text);
-        }
-        self.matches = match c.matches.len() {
-            0 => Some(CompletionNote::NoMatch),
-            1 if !c.more => None,
-            _ => Some(CompletionNote::Names(c.matches.clone(), c.more)),
-        };
+    /// What the last Tab found when it was more than one name, or why it
+    /// found none (L8), while the field holds the text it was found for.
+    pub fn matches(&self) -> Option<&CompletionNote> {
+        self.complete.note(self.input.text())
     }
 
     /// The wordlist prompt (L3 `Choose file…`), empty.
@@ -685,10 +634,9 @@ impl PathPrompt {
     /// The keys line, always shown.
     pub fn keys(&self) -> &'static str {
         match self.kind {
-            PathKind::Wordlist => "Enter saves it in config.toml · Esc cancels",
-            PathKind::ScanImport => "Enter imports · Tab completes · Esc cancels",
-            _ if self.import => "Enter imports · Esc cancels",
-            _ => "Enter exports · Esc cancels",
+            PathKind::Wordlist => "Enter saves to config.toml · Tab completes · Esc cancels",
+            _ if self.import => "Enter imports · Tab completes · Esc cancels",
+            _ => "Enter exports · Tab completes · Esc cancels",
         }
     }
 

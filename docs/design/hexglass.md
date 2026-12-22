@@ -21,7 +21,7 @@ Marks follow `docs/design/managed-browser.md`:
 
 | # | Change | Where |
 |---|---|---|
-| R3-1 | **Content scripts cannot send control verbs.** The background accepts only `canary.sighting` and the capture buffer from content scripts. Every verb that acts (`intercept.set`, `scope.add_host`, `recast.open`, `ritual.open`, `traffic.show`, `hexe.go`, `capture.state`) is sent only from the popup, a `commands` shortcut or a context menu. The allow-list is code (`background/origin.js`) and has a test | §6, §9 |
+| R3-1 | **Content scripts cannot send control verbs.** The background accepts only `canary.sighting` and the capture buffer from content scripts. Every verb that acts (`intercept.set`, `scope.add_host`, `recast.open`, `ritual.open`, `traffic.show`, `hexe.go`, `capture.state`, `credential.offer`) is sent only from the popup, a `commands` shortcut or a context menu. The allow-list is code (`background/origin.js`) and has a test | §6, §9 |
 | R3-2 | **Mutual authentication.** The client sends its own nonce in `hello`. `welcome` carries HEXE's MAC over it, with a different label. The extension closes the connection on a wrong server MAC, so a process that took the port after HEXE died gets nothing | §5 |
 | R3-3 | **MV3 worker lifetime.** The extension sends a keepalive `ping` every 20 s (Chrome stops an idle worker after about 30 s; an active WebSocket keeps it alive from Chrome 116, **U**; with the 20 s ping one session held a 60 s idle run, **V** BX2). One live connection still holds, but **a new authenticated connection replaces the old one** rather than being refused | §5 |
 | R3-4 | **Menu letter for Capture is `p`**, not `c`. `c` is Comparer in HEXE's navigation menu, so `c` would break the "same letter, same meaning" rule | §7.2 |
@@ -311,7 +311,8 @@ the other's. The secret lives only in `bridge.json` (0600, in the 0700 profile) 
 | `history.find` | `method`, `url`, `started_ms`, `window_ms ≤ 10000` | `[{history_id, status, started_ms}]` (≤ 5) *(BX5: an object `{rows, total}`, this browser's rows only; refused is `not_recorded {why}`)* |
 | `traffic.show` | `history_id` | `ok` |
 | `recast.open` / `ritual.open` | `{history_id}`, `{link}` or `{form}`, plus `provenance` | `ok` (never sent) |
-| `capture.state` | `origin`, `cookies`, `storage {local, session}`, `endpoints`, `values` | `recorded {…, dropped_out_of_scope}` |
+| `capture.state` | `origin`, `page_url` (required since the BX6 review; the scope is checked on it), `cookies`, `storage {local, session}`, `endpoints`, `values` | `recorded {cookies, storage_keys, endpoints, values, dropped_out_of_scope}` *(BX6: strict scope, an empty scope holds nothing; never `busy`; `docs/ux/hexglass.md` §9.3)* |
+| `credential.offer` | `origin`, `page_url` (scope checked on it), `from: cookie, local, session`, `name`, `value ≤ 2048 chars` | `pending_operator {name}` once Target's prefilled add form is open (nothing saved until the operator saves), `busy` under a dialog *(BX6, a control verb; §9.5)* |
 | `canary.watchlist` | `{}` | `generation`, `ids` |
 | `canary.sighting` | `id`, `url`, `frame_url`, `where`, `snippet ≤ 512`, `stack ≤ 2048`, `when_ms` | `recorded` or `unknown_id` |
 
@@ -336,7 +337,7 @@ and asserts a reply.
 | Recast / Ritual | — | a preloaded tab, never sent |
 | Cookies and storage | not captured | an explicit Capture on an in-scope page; values digested unless "Capture values" |
 | Endpoint discovery | records nothing | buffered in the tab while in scope; **sent only on Capture** |
-| Canary watch | **on** for in-scope pages when the project has active canaries (13.1) | a per-tab switch in the menu; reports only HEXE's own tokens plus a ≤ 512-byte snippet |
+| Canary watch | **on** for in-scope pages when the project has active canaries (13.1; reconfirmed by the user 2026-12-19) | the menu's Watch row (`w`) turns it off per site for the browser session; reports only HEXE's own tokens plus a ≤ 512-byte snippet |
 | Out-of-scope pages | no reporting script | content scripts registered for in-scope patterns only, rebuilt on `event.scope_changed` |
 | Page-originated data | **untrusted** | bounded, escaped like traffic, labelled "page-reported" |
 | **Control verbs (R3-1)** | — | **only from the popup, `commands` and context menus.** A message from a content script can carry only `canary.sighting` or capture-buffer data; anything else is dropped and counted. Checked by `sender`: a content-script message has `sender.tab`, the popup has none. One of Hexglass's own pages opened in a tab (the menu as a tab) has `sender.tab` too but a `chrome-extension://<id>/` URL, which no page can have (nothing is web-accessible), so it counts as the popup (BX2) |
@@ -461,8 +462,8 @@ crates/hexe-core/src/browser/hexglass/        embedded with include_str!; writte
 - [ ] **BX3**: shortcuts and the HEXE menu (D11, G7, G8). UX spec `docs/ux/hexglass.md` first.
 - [x] **BX4**: scope and intercept (G2, D14). *(done 2026-12-14, 919ee545)*
 - [x] **BX5**: send to HEXE. *(done 2026-12-15, 4233bfda)*
-- [ ] **BX6**: capture state (G4).
-- [ ] **BX7**: Canary sightings and Oracle pairing (G5, G6).
+- [x] **BX6**: capture state (G4). *(done 2026-12-19, 1040f927)*
+- [x] **BX7**: Canary sightings and Oracle pairing (G5, G6). *Done 2026-12-19 (d5d06da00, 5500aa124); watch is opt-in per site, see `docs/ux/hexglass.md` §10.*
 - [ ] **BX8** *(parked)*: the user's own browsers and Firefox (appendix A).
 
 ## 12. Manual end-to-end tests (one per phase)
@@ -514,7 +515,7 @@ dropped and counted; paired canary + blind callback → one finding draft; self-
 
 ## 13. Open questions (answered as recommended; confirmed by the user 2026-12-13)
 
-1. Canary watch on by default in scope: **yes**.
+1. Canary watch on by default in scope: **yes** (reconfirmed by the user 2026-12-19, "on by default as I confirmed"; `WATCH_BY_DEFAULT = true` in `background/watch.js`). BX7 had shipped opt-in from a wrong brief.
 2. `Alt+*` defaults: **kept**, pending the BX3 collision spike.
 3. A sighting links to its page's history row: **yes, as a link**; hits stay wire-only.
 

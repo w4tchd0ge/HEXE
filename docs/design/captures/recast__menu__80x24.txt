@@ -1,6 +1,6 @@
- inte┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓▁▁ │ findings 0
- Reca┃▸ ↻   Cast request                 Ctrl+Space █00
- [ Ca┃      Fix Content-Length now   length matches █Cast Settings ]  [ + New ]
+ inte┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓▁▁▁▁▁▁▁         findings 0
+ Reca┃▸ ↻   Cast request                 Ctrl+Space █
+   ▶ ┃      Fix Content-Length now   length matches █   Cast Settings  Tab list
 ─ Req┃    ✓ Auto length                          on █───────────────────────────
   1 P┃      Change method                   POST  ▸ █
   2 H┃──────────────────────────────────────────────█
@@ -20,5 +20,5 @@
      ┃      Expand selection           Ctrl+Shift+↑ │
      ┃  −   Delete line                             │
      ┃      Convert selection      nothing selected │
-     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ▾ 10 more ┛
+ 245 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ▾ 10 more ┛
  Recast › Menu │ Intercept off               Enter run · Esc close · ^P palette

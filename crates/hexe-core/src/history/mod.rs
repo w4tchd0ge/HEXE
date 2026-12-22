@@ -492,6 +492,9 @@ pub struct HistorySummary {
     /// Apprentice (8081) — distinct from the destination [`Self::port`].
     /// `None` for rows not produced through a listener.
     pub listener_port: Option<u16>,
+    /// The match-and-replace rules that changed the request before it was
+    /// sent (MR), comma-separated; `None` when none did.
+    pub rewritten_by: Option<String>,
 }
 
 impl HistorySummary {
@@ -519,6 +522,9 @@ pub struct HistoryRecord {
     pub request: HttpMessage,
     /// The response, byte-exact as recorded, if there was one.
     pub response: Option<HttpMessage>,
+    /// The request as the client sent it, when a match-and-replace rule
+    /// changed it before it was sent (MR); `request` is what was sent.
+    pub request_original: Option<HttpMessage>,
 }
 
 /// A change to the history, broadcast to subscribers

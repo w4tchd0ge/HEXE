@@ -1,0 +1,64 @@
+---
+source: crates/hexe-tui/src/tools/recast/list_tests.rs
+expression: app.styled()
+---
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
+    · 0-1 @surface | 1-15 text_muted@surface u | 15-17 border@surface u | 17-22 text_muted@surface u | 22-49 text@surface u | 49-118 text_muted@surface u | 118-120 text@surface u
+ ← Places                           │ Recast ▾ shop.test
+    · 1-2 accent b | 3-9 text | 36-37 border | 37-38 @accent | 38-45 accent_fg@accent b | 45-47 text_muted@surface | 47-120 text@surface
+                                    │   ▶ Cast ^Space    ‹   1 401   2 401   3 302   ›  POST ▾  redirects off  → Ritual
+    · 36-37 border | 38-40 @accent | 40-55 accent_fg@accent b | 57-58 text | 60-61 r | 61-67 http.status_4xx br | 69-70 text_muted | 71-74 http.status_4xx b | 77-78 text_muted | 79-82 http.status_3xx b | 85-119 text
+ / hunter2                          │─ Request ────────────── brief  raw  hex ─│─ Response ────── raw  decoded  render ─
+    · 1-2 text_muted | 3-10 text u | 36-38 border | 39-46 text | 47-61 border | 62-67 text_muted | 68-69 @selection | 69-73 selection_fg@selection b | 74-77 text_muted | 78-81 border | 82-90 text_muted | 91-97 border | 97-98 @selection | 98-102 text_muted@selection b | 103-118 text_muted | 119-120 border
+ 2 of 5 · 2 hits                    │  1 POST /api/login HTTP/1.1              │  1 HTTP/1.1 401 Unauthorized
+    · 1-16 text_muted | 36-37 border | 39-40 text_muted | 41-45 http.method b | 46-47 plain | 47-50 http.path | 50-51 plain | 51-56 http.path | 57-65 http.version | 79-80 border | 82-83 text_muted | 84-92 http.version | 93-96 http.status_4xx b | 97-109 http.reason
+▸ 2 POST   /api/login        ×3 302 │  2 Host: shop.test                       │  2 Content-Length: 24
+    · 0-2 text_muted@selection | 2-11 selection_fg@selection b | 11-29 selection_fg@selection | 29-32 text_muted@selection | 32-36 http.status_3xx@selection b | 36-37 border | 39-40 text_muted | 41-45 http.header_name | 45-46 http.header_separator | 47-56 http.header_value | 79-80 border | 82-83 text_muted | 84-98 http.header_name | 98-99 http.header_separator | 100-102 http.header_value
+    req #1 …alice","pass":"hunter2… │  3 Content-Length: 33                    │  3
+    · 4-10 text_muted | 11-27 text | 27-34 match_fg@match | 34-35 text | 36-37 border | 39-40 text_muted | 41-55 http.header_name | 55-56 http.header_separator | 57-59 http.header_value | 79-80 border | 82-83 text_muted
+  4 GET    /api/profile         200 │  4                                       │  4 {"error":"bad password"}
+    · 2-3 text_muted | 4-7 text b | 11-23 text | 32-35 http.status_2xx b | 36-37 border | 39-40 text_muted | 79-80 border | 82-83 text_muted | 84-85 json.punctuation | 85-92 json.key | 92-93 json.punctuation | 93-107 json.string | 107-108 json.punctuation
+    resp #1 …lice","hint":"hunter2… │  5 {"user":"alice","pass":"hunter2"}     │
+    · 4-11 text_muted | 12-27 text | 27-34 match_fg@match | 34-35 text | 36-37 border | 39-40 text_muted | 41-42 json.punctuation | 42-48 json.key | 48-49 json.punctuation | 49-56 json.string | 56-57 json.punctuation | 57-63 json.key | 63-64 json.punctuation | 64-65 json.string | 65-72 match_fg@match bu | 72-73 json.string | 73-74 json.punctuation | 79-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+  Apprentice                      0 │                                          │
+    · 2-12 text | 34-35 text_disabled | 36-80 border
+  ○ off                             │ 98 B │ / find                            │ 73 B · 12 ms │ / find
+    · 2-7 text_muted | 36-37 border | 38-42 text_muted | 43-44 border | 45-51 text_muted | 79-80 border | 81-93 text_muted | 94-95 border | 96-102 text_muted
+ Recast › Search │ Intercept off                                 F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu
+    · 0-1 @surface | 1-17 text@surface | 17-65 text_muted@surface | 65-68 key@surface b | 68-73 text@surface | 73-75 border@surface | 75-78 key@surface b | 78-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-113 key@surface b | 113-120 text@surface

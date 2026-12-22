@@ -1,24 +1,24 @@
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0
  Map ▾ surfa┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓e:static   3
-   Host, ser┃▸ ● Include in scope                               a ┃tatus Sev.
- ● ▼ shop.ac┃  × Exclude from scope                             e ┃▄▄▄▄▄       ▀
-▸      22 ss┃  − Remove from scope…              no item selected ┃            ▀
-       80 ht┃    Undo scope change                nothing to undo ┃            ▀
-     ▼ 443 h┃─────────────────────────────────────────────────────┃▄▄▄▄▄       ▀
-         /  ┃  ↻ Run                              engine starting ┃▄▄▄▄▄       ▀
-         /ac┃  ↗ Show these requests in Traffic   no requests yet ┃▄▄▄▄▄       ▀
-         /ad┃─────────────────────────────────────────────────────┃▄▄▄▄▄       ▀
-       ▼ /ap┃  □ Copy URL                              for a path ┃▄▄▄▄▄       ▀
-           c┃  □ Copy address                                     ┃▄▄▄▄▄ HIGH  ▀
-           d┃─────────────────────────────────────────────────────┃            ▀
-           e┃  − Remove from the Map                            ▸ ┃▄▄▄▄▄ MED   ▀
-           o┃─────────────────────────────────────────────────────┃▄▄▄▄▄       ▀
-         ▼ u┃    Expand everything below            nothing below ┃▄▄▄▄▄       ▀
-            ┃    Collapse the whole map                           ┃▄▄▄▄▄       ▀
-           ▶┃  Edit                                               ┃▄▄▄▄▄       ▀
-            ┃    Tags…                            needs a project ┃▄▄▄▄▄       ▀
-         /ba┃    Note…                            needs a project ┃            ▀
-         /fa┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛▄▄▄▄▄       ▀
-         /login  POST                                           1 ▄▄▄▄▄▄       ▀
-         /search  GET  ?page ?q ?sort                           3 ▄▄▄▄▄▄       ▀
+ all  • visi┃▸ ● Include in scope                               a ┃e · ○ partly
+ ● ▼ shop.ac┃  × Exclude from scope                             e ┃3·4·5       ▀
+▸      ssh 2┃  − Remove from scope…              no item selected ┃            ▀
+       http ┃    Undo scope change                nothing to undo ┃            ▀
+     ▼ https┃─────────────────────────────────────────────────────┃3·4·5       ▀
+       • /  ┃  ↻ Run                              engine starting ┃x           ▀
+       • /ac┃  ↗ Show these requests in Traffic   no requests yet ┃x           ▀
+       • /ad┃─────────────────────────────────────────────────────┃x           ▀
+       ▼ /ap┃  □ Copy URL                              for a path ┃4·5         ▀
+         • c┃  □ Copy address                                     ┃4     HIGH  ▀
+         ◌ d┃─────────────────────────────────────────────────────┃            ▀
+         • e┃  − Remove from the Map                            ▸ ┃x     MED   ▀
+         • o┃─────────────────────────────────────────────────────┃x           ▀
+         ▼ u┃    Expand everything below            nothing below ┃4           ▀
+           •┃    Collapse the whole map                           ┃x           ▀
+           ▶┃  Edit                                               ┃x           ▀
+           •┃    Tags…                            needs a project ┃x           ▀
+       ◌ /ba┃    Note…                            needs a project ┃            ▀
+       • /fa┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛x           ▀
+       • /login  POST                                          1 3xx           ▀
+       • /search  GET  ?page ?q ?sort                          3 2xx           ▀
  Map › Menu │ Intercept off                  Enter run · Esc close · ^P palette

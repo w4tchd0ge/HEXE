@@ -121,6 +121,7 @@ mod filed;
 mod jobs;
 mod remove;
 mod results;
+mod rtree;
 pub use jobs::{FinishedJob, StoredBlob};
 pub use remove::{
     Removal, RemoveTarget, StoredRemoval, MAX_LISTED_REMOVALS, MAX_REMOVED_RULES,
@@ -352,6 +353,9 @@ const MIGRATIONS: &[&str] = &[
         PRIMARY KEY (job, host)
     ) WITHOUT ROWID;
     CREATE INDEX job_hosts_host ON job_hosts(host);",
+    // v12 (MAP-SRC): the remote tree (shares, folders and files HEXE
+    // learned about a service) and downloaded evidence. See `rtree::store`.
+    crate::rtree::store::SCHEMA,
 ];
 
 /// Why an asset operation failed.

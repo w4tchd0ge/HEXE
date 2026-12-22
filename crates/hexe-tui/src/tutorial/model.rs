@@ -363,6 +363,9 @@ pub enum TourWhen {
     /// Traffic › proxy's filter field opened (playtest E9,
     /// `proxy-history.md` tutorial checklist): the filter language.
     TrafficFilter,
+    /// Settings › Proxy with a match-and-replace rule selected (MR,
+    /// `settings.md` §19 tutorial checklist).
+    MatchReplace,
 }
 
 /// One step of a first-visit tour: a Look line at an anchor.
@@ -468,6 +471,12 @@ pub enum Moment {
     /// Recast drew its request above its response for the first time this
     /// session (playtest E3, `recast.md` tutorial checklist).
     RecastStacked,
+    /// A match-and-replace rule changed a proxied request, the first time
+    /// this session (MR, `settings.md` §19 tutorial checklist).
+    RuleRewrote,
+    /// HEXE's browser started with user extensions loaded, the first time
+    /// this session (BX-E, `browser.md` tutorial checklist).
+    BrowserExtensions,
 }
 
 /// A live tip (`tour.md` §12).
@@ -1038,12 +1047,12 @@ mod tests {
         let tours = parse_tours(TOURS_TOML).unwrap_or_else(|e| panic!("{e}"));
         assert_eq!(
             tours.len(),
-            19,
+            20,
             "one tour per lens or tool of the brief, the withheld variable's, the \
              plugin tab's (TV4), the Map card's Facts (EG5), the Transmuter \
              recipe view's (TX-T8), the params check row's (SC5), the out-of-band scan's (SC3 `scan-oast`), \
              the Inside strip's (SC7 `insertion-inside`), the filter field's (PT-E9.1) \
-             and the typed Edit command's (G2)"
+             the typed Edit command's (G2) and match and replace's (MR)"
         );
         let tips = parse_tips(TIPS_TOML).unwrap_or_else(|e| panic!("{e}"));
         // QA-2609.3: no count trivia. Every moment of the closed set has
@@ -1079,7 +1088,9 @@ mod tests {
                 | BrowserJump
                 | EditCommandOpened
                 | PeekOpened
-                | RecastStacked => true,
+                | RecastStacked
+                | RuleRewrote
+                | BrowserExtensions => true,
             }
         }
         let every_moment = {
@@ -1112,6 +1123,8 @@ mod tests {
                 EditCommandOpened,
                 PeekOpened,
                 RecastStacked,
+                RuleRewrote,
+                BrowserExtensions,
             ]
         };
         assert!(every_moment.iter().all(|m| listed(*m)));

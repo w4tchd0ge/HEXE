@@ -1,0 +1,183 @@
+//! The app's side of eye candy: before each frame it stamps the effect
+//! clock and notices what is new since the last frame (a Traffic row, an
+//! Oracle hit, a held request, a toast, a focus or lens change), starting
+//! one effect per change. Nothing here runs while eye candy is off.
+
+use std::time::Instant;
+
+use hexe_core::tree::{NodeId, NodeKey};
+
+use super::{Kind, Target, Watch};
+use crate::action::{Action, InterceptCmd};
+use crate::app::AppState;
+use crate::shell::lens::Lens;
+
+impl AppState {
+    /// Before a frame is drawn: stamps the effect clock and starts the
+    /// effects for what changed since the last frame (coalesced: one per
+    /// change per frame). A no-op with eye candy off.
+    pub(crate) fn eyecandy_before_draw(&mut self) {
+        let now = self.now();
+        self.eyecandy.stamp(now);
+        if !self.eyecandy.effective() {
+            return;
+        }
+        self.eyecandy.prune(now);
+        let watch = self.eyecandy_watch();
+        let Some(old) = self.eyecandy.watch.replace(watch.clone()) else {
+            // The first look sets the baseline: nothing plays for it.
+            return;
+        };
+        if old.lens != watch.lens {
+            self.eyecandy
+                .start(Kind::LensSwitch, vec![Target::Body], now);
+        } else if (old.focus != watch.focus || old.overlay != watch.overlay) && !watch.overlay {
+            let panes = self.eyecandy_focus_panes();
+            if !panes.is_empty() {
+                self.eyecandy
+                    .start(Kind::Focus, vec![Target::PaneTop(panes)], now);
+            }
+        }
+        // The row a view's tab list moved to (never on arriving in the
+        // view: the switch has its own effect).
+        if old.lens == watch.lens && old.row != watch.row {
+            if let Some(id) = watch.row {
+                self.eyecandy.cancel(&[Kind::TabShift]);
+                self.eyecandy
+                    .start(Kind::TabShift, vec![Target::Node(id)], now);
+            }
+        }
+        if old.toast != watch.toast {
+            self.eyecandy.cancel(&[Kind::ToastIn, Kind::ToastOut]);
+            if let Some((expires, _)) = &watch.toast {
+                self.eyecandy.start(Kind::ToastIn, vec![Target::Toast], now);
+                if let Some(out) = expires.checked_sub(Kind::ToastOut.duration()) {
+                    if out > now {
+                        self.eyecandy
+                            .start(Kind::ToastOut, vec![Target::Toast], out);
+                    }
+                }
+            }
+        }
+        if watch.held > old.held {
+            self.eyecandy.start(
+                Kind::Held,
+                vec![
+                    Target::Button {
+                        action: Action::Intercept(InterceptCmd::ShowIntercept),
+                        row: Some(0),
+                    },
+                    Target::Button {
+                        action: Lens::Held.go_action(),
+                        row: None,
+                    },
+                ],
+                now,
+            );
+        }
+        if watch.signals > old.signals {
+            let mut targets = vec![Target::Button {
+                action: Lens::Signals.go_action(),
+                row: None,
+            }];
+            if let Some((n, id)) = self.eyecandy_newest(|k| numbered(k, "interaction-")) {
+                if self.eyecandy.newest_signal.is_none_or(|seen| n > seen) {
+                    self.eyecandy.newest_signal = Some(n);
+                    targets.push(Target::Node(id));
+                }
+            }
+            self.eyecandy.start(Kind::Signal, targets, now);
+        }
+        let gap_over = self
+            .eyecandy
+            .last_row
+            .is_none_or(|t| now.saturating_duration_since(t) >= super::ROW_GAP);
+        if watch.history > old.history && gap_over {
+            let newest = self.eyecandy_newest(|k| match k {
+                NodeKey::History(id) => u64::try_from(id.0).ok(),
+                _ => None,
+            });
+            if let Some((n, id)) = newest {
+                if self.eyecandy.newest_row.is_none_or(|seen| n > seen) {
+                    self.eyecandy.newest_row = Some(n);
+                    self.eyecandy.last_row = Some(now);
+                    self.eyecandy
+                        .start(Kind::NewRow, vec![Target::Node(id)], now);
+                }
+            }
+        } else if watch.history > old.history {
+            // Coalesced: the rows of this batch are faded with the next
+            // one, so the count must still look new then.
+            if let Some(w) = self.eyecandy.watch.as_mut() {
+                w.history = old.history;
+            }
+        }
+    }
+
+    /// What the app looks like now, as far as effects care.
+    fn eyecandy_watch(&self) -> Watch {
+        let title = self
+            .active_tool()
+            .map(|t| t.focused_title().to_owned())
+            .unwrap_or_default();
+        Watch {
+            history: self.proxy.history.unwrap_or(0),
+            held: self.proxy.pending,
+            signals: self.oast_unseen,
+            toast: self.toast.as_ref().map(|t| (t.expires, t.text.clone())),
+            focus: (self.active, title),
+            overlay: self.overlay.is_some(),
+            lens: (self.active, self.lens_shown()),
+            row: self.active_tool().and_then(|t| t.selected_row()),
+        }
+    }
+
+    /// The active view's focus path as node ids, deepest first (the pane
+    /// the focus effect sweeps is the first one drawn as a pane).
+    fn eyecandy_focus_panes(&self) -> Vec<NodeId> {
+        let Some(view) = self.ui_view() else {
+            return Vec::new();
+        };
+        view.focus().iter().rev().map(|n| n.id).collect()
+    }
+
+    /// The node of the active view whose key `number` maps to the highest
+    /// number, with that number (the newest row of a list).
+    fn eyecandy_newest(&self, number: impl Fn(&NodeKey) -> Option<u64>) -> Option<(u64, NodeId)> {
+        let view = self.ui_view()?;
+        view.tree()
+            .preorder()
+            .filter_map(|n| number(&n.key).map(|v| (v, n.id)))
+            .max_by_key(|(v, _)| *v)
+    }
+
+    /// The loop's timer: true when an effect needs a frame (marks dirty).
+    pub(crate) fn eyecandy_tick(&mut self, now: Instant) {
+        if self.eyecandy.tick(now) {
+            self.dirty = true;
+        }
+    }
+
+    /// `{ui.eyecandy.toggle}`: turns eye candy on or off for this session
+    /// (Settings › Display › Eye candy writes it to `config.toml`).
+    pub(crate) fn eyecandy_toggle(&mut self) {
+        let on = !self.eyecandy.configured();
+        let reduced = self.eyecandy.reduced;
+        self.eyecandy.configure(on, reduced);
+        let text = match (on, self.eyecandy.effective()) {
+            (true, true) => "Eye candy on",
+            (true, false) => "Eye candy on · reduced motion keeps it off",
+            (false, _) => "Eye candy off",
+        };
+        self.toast(text, crate::toast::ToastLevel::Info);
+        self.dirty = true;
+    }
+}
+
+/// `prefix` followed by a number, as a `Slot` key (`interaction-12`).
+fn numbered(key: &NodeKey, prefix: &str) -> Option<u64> {
+    match key {
+        NodeKey::Slot(s) => s.strip_prefix(prefix)?.parse().ok(),
+        _ => None,
+    }
+}

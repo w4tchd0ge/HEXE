@@ -1,18 +1,18 @@
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+ intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
  ◆               │ Settings ▾ / filter…
                  │━ ▸ Sections ━━━━━━━━━━━━━│─ Proxy · [proxy] ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-  Traffic      – │ ▸ Proxy                  │ ▸ Listen address        127.0.0.1:8080                            ip:port   Address the intercepting proxy listens on
-  Held         0 │   Scope                  │   Intercept on start    [ ] off                                             Start with interception turned on
-  Map          0 │   Browser                │   Verify upstream TLS ! [ ] off                                      asks   Verify the certificates of the servers you test
-  Findings     – │   Display                │   History hides         image, media, css, font, sourcem…                   image, media, css, font, sourcemap, script; empty: none
-  Signals      0 │   Mouse                  │
+  Traffic      – │ ▸ Proxy                  │ ▸ Listen address             127.0.0.1:8080                            ip:port   Address the intercepting proxy listens on
+  Held         0 │   Scope                  │   Intercept on start         [ ] off                                             Start with interception turned on
+  Map          0 │   Browser                │   Verify upstream TLS      ! [ ] off                                      asks   Verify the certificates of the servers you test
+  Findings     – │   Display                │   Update length on forward   [x] on                                              Fix an edited held message's Content-Length on forward
+  Signals      0 │   Mouse                  │   History hides              image, media, css, font, sourcem…                   image, media, css, font, sourcemap, script; empty: none
   Jobs         0 │   Clipboard              │
-                 │   Render                 │
-                 │   Oracle                 │
-  Bench          │   Apprentice             │
-  Recast       0 │   Scanner                │
-  Ritual       0 │   Jobs                   │
-  Scanner      0 │   Findings               │
+                 │   Render                 │   Match and replace ────────────────────────────────────────
+  Bench          │   Oracle                 │   Rules rewrite requests the proxy forwards, before scope and intercept
+  Recast       0 │   Apprentice             │   [ Add rule ]
+  Ritual       0 │   Scanner                │   [ Pause all ]
+  Scanner      0 │   Jobs                   │   0 rules · 0 on · 0 rewritten
+                 │   Findings               │
                  │   Target                 │
                  │   Wordlists              │
                  │   Startup                │
@@ -49,12 +49,12 @@
                  │                          │
                  │                          │
                  │                          │
-  Apprentice   0 │                          │
-  ○ off          │                          │
                  │                          │
                  │                          │
-  Proxy          │                          │
-  ○ 127.0.0.1    │                          │ [proxy] listen ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-    :8080        │                          │ Address the intercepting proxy listens on
-  Intercept off  │                          │ Default 127.0.0.1:8080 · No config.toml yet · your first change creates it · restart
+                 │                          │
+                 │                          │
+                 │                          │
+                 │                          │ [proxy] listen ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Apprentice   0 │                          │ Address the intercepting proxy listens on
+  ○ off          │                          │ Default 127.0.0.1:8080 · No config.toml yet · your first change creates it · restart
  Settings › Sections │ Intercept off                                                                                                Enter open · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu

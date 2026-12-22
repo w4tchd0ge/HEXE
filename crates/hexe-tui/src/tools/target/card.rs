@@ -40,7 +40,7 @@ use std::time::Instant;
 use hexe_core::graph::view::{
     CanaryFact, CookieRow, EditPart, ElsewhereRow, EntityCard, EntityFact, EntityNode, EntityRef,
     EntityRow, EntitySection, EntitySectionKind, MethodRow, NameFact, ParamRow, ScopeState,
-    TechFact, ViewKind,
+    StorageRow, TechFact, ViewKind,
 };
 use hexe_core::graph::{
     CardRow, CardValue, Change, Count, FactKind, FactValue, NodeId, Pivot, PivotAction, SectionKind,
@@ -49,11 +49,11 @@ use hexe_core::graph::{
 use crate::tools::live::{self, Gesture, RefreshGate};
 use hexe_core::history::{HistoryId, HistoryRecord};
 
-use crate::editor::Editor;
 use crate::engine::RequestId;
 use crate::entity_edit::GraphEditCmd;
 use crate::tools::peek::Peek;
 use crate::tools::proxy::columns;
+use crate::ui::roles::message::Pane;
 
 /// Cards kept by key (`map.md` §12).
 pub const CACHE: usize = 32;
@@ -62,7 +62,11 @@ pub const MAX_TRAIL: usize = 32;
 /// Rows the preview needs under the sections (rule + 6, `map.md` §7.5).
 pub const PREVIEW_MIN: u16 = 7;
 /// The sections' share of the card body when a preview shows (percent).
-pub const SECTIONS_PCT: u16 = 60;
+pub const SECTIONS_PCT: u16 = 35;
+/// Their share in the card opened over the body under 100 cells (§7.5).
+pub const SECTIONS_PCT_OPENED: u16 = 60;
+/// Fewest section rows under a preview (MAP-E2).
+pub const SECTIONS_MIN: u16 = 3;
 /// Most values revealed in one session (QA-2253; older ones mask again).
 pub const MAX_REVEALED: usize = 4_096;
 /// Longest error text the card's error state shows (chars, escaped).
@@ -385,6 +389,12 @@ pub struct Shown {
     /// [`hexe_core::graph::CARD_CERT_NAMES`] while the list is folded:
     /// the lines `+N more` stands for, in order.
     pub names_folded: Vec<Line>,
+    /// Its empty `Tags` row took no line (MAP-E2): the action row's
+    /// `Tag…` is the way in.
+    pub tag_way: bool,
+    /// Its empty `Note` row took no line (MAP-E2): the action row's
+    /// `Note…` is the way in.
+    pub note_way: bool,
 }
 
 impl Shown {
@@ -422,6 +432,8 @@ impl Shown {
             edit_block: self.edit_block,
             names_open: self.names_open,
             names_folded: self.names_folded.clone(),
+            tag_way: self.tag_way,
+            note_way: self.note_way,
             keys: out_keys,
             lines,
         }
@@ -458,6 +470,8 @@ impl Shown {
             edit_block: self.edit_block,
             names_open: open,
             names_folded,
+            tag_way: self.tag_way,
+            note_way: self.note_way,
             keys: line_keys(&lines),
             lines,
         }
@@ -494,8 +508,9 @@ pub struct LandCx {
     pub requests: Option<u64>,
     /// A host card's services: port → (requests, badge).
     pub services: HashMap<u16, (Option<u64>, Option<Severity>)>,
-    /// A traffic-only host's services as the tree synthesised them from
-    /// its traffic (port, scheme), shown as `Services N` (QA-2263).
+    /// A host's traffic-only services as the tree synthesised them from
+    /// its traffic (port, scheme), listed next to the scanned ones
+    /// (QA-2263, QA-2273).
     pub traffic_services: Vec<(u16, String)>,
     /// Canary labels by id, read from the Canary tab's snapshot when the
     /// card landed (the world keeps only the id; P4).
@@ -712,6 +727,7 @@ pub fn build(card: &EntityCard, cx: &LandCx) -> Shown {
                 ) => Some(columns::cells(&clean(name))),
                 EntityRow::Param(p) => Some(columns::cells(&clean(&p.name))),
                 EntityRow::Cookie(c) => Some(columns::cells(&clean(&c.name))),
+                EntityRow::Storage(st) => Some(columns::cells(&clean(&st.key))),
                 _ => None,
             })
             .max()
@@ -723,6 +739,7 @@ pub fn build(card: &EntityCard, cx: &LandCx) -> Shown {
             .filter_map(|r| match r {
                 EntityRow::Param(p) => Some(columns::cells(&clean(&p.location))),
                 EntityRow::Method(m) => Some(columns::cells(&clean(&m.method))),
+                EntityRow::Storage(st) => Some(columns::cells(st.area)),
                 _ => None,
             })
             .max()
@@ -860,7 +877,9 @@ pub fn build(card: &EntityCard, cx: &LandCx) -> Shown {
         })
         .unwrap_or(0);
     let requests_seen = cx.requests.filter(|_| cx.tree_node).unwrap_or(0).max(seen);
-    Shown {
+    // Only the tree's own card: a drilled-in card has no action row.
+    let trim: fn(Shown) -> Shown = if cx.tree_node { trim } else { |s| s };
+    trim(Shown {
         key: card.entity.clone(),
         lines,
         keys,
@@ -876,6 +895,134 @@ pub fn build(card: &EntityCard, cx: &LandCx) -> Shown {
         edit_block: card.edit_block,
         names_open: cx.names_open,
         names_folded,
+        tag_way: false,
+        note_way: false,
+    })
+}
+
+/// The key of the line that stands for the rows of a tool that is not
+/// installed (MAP-E2).
+pub const INSTALL_KEY: &str = "install-";
+
+/// The card without what the Map's action row already offers (MAP-E2,
+/// `map.md` §31.5): the Next rows that repeat it (Recast, Ritual, Traffic,
+/// the insertion points) go; the rows of a tool that is not installed
+/// become one line (`install nxc, ffuf for 5 more actions here`); an empty
+/// `Tags` or `Note` row takes no line (the action row's `Tag…` and
+/// `Note…` are the way in, with the row's menu and the palette); a Next
+/// rule with nothing under it goes too.
+fn trim(shown: Shown) -> Shown {
+    let mut lines = Vec::with_capacity(shown.lines.len());
+    let mut keys = Vec::with_capacity(shown.keys.len());
+    let mut section = "";
+    // (tool, rows) of the tools that are not installed, in order.
+    let mut missing: Vec<(String, usize)> = Vec::new();
+    let (mut tag_way, mut note_way) = (false, false);
+    for (line, line_key) in shown.lines.iter().zip(shown.keys.iter()) {
+        if let Line::Rule { title, .. } = line {
+            section = title;
+        }
+        let drop = match line {
+            Line::Row { segs, act, key, .. } => {
+                let text: String = segs.iter().map(|sg| sg.text.as_str()).collect();
+                let text = text.trim();
+                if section == "Next" {
+                    let tool = match act {
+                        Act::Disabled(why) if why.contains("not installed") => why
+                            .strip_prefix("needs ")
+                            .and_then(|r| r.split_whitespace().next()),
+                        _ => None,
+                    };
+                    if let Some(tool) = tool {
+                        match missing.iter_mut().find(|(t, _)| t == tool) {
+                            Some(m) => m.1 += 1,
+                            None => missing.push((tool.to_owned(), 1)),
+                        }
+                    }
+                    tool.is_some()
+                        || matches!(act, Act::Traffic)
+                        || matches!(
+                            key,
+                            Some(
+                                crate::action::Action::SendToRecast
+                                    | crate::action::Action::SendToRitual
+                                    | crate::action::Action::Target(
+                                        crate::action::TargetCmd::MapShowInTraffic
+                                    )
+                            )
+                        )
+                        || matches!(
+                            act,
+                            Act::Run(p) if matches!(
+                                p.action,
+                                hexe_core::graph::PivotAction::RevealInsertion(_)
+                                    // QA-3084: a found path's `request it ·
+                                    // send to Recast` is the row's `→ Recast`.
+                                    | hexe_core::graph::PivotAction::SendUrlToRecast { .. }
+                            )
+                        )
+                } else if section == "Facts" && matches!(text, "Tags" | "Note") {
+                    tag_way |= text == "Tags";
+                    note_way |= text == "Note";
+                    true
+                } else {
+                    false
+                }
+            }
+            _ => false,
+        };
+        if !drop {
+            lines.push(line.clone());
+            keys.push(line_key.clone());
+        }
+    }
+    let is_rule = |l: &Line, want: Option<&str>| match l {
+        Line::Rule { title, .. } => want.is_none_or(|w| *title == w),
+        _ => false,
+    };
+    if let Some(next) = lines.iter().position(|l| is_rule(l, Some("Next"))) {
+        // The end of the Next section: the next rule, or the card's end.
+        let mut at = lines
+            .iter()
+            .skip(next + 1)
+            .position(|l| is_rule(l, None))
+            .map_or(lines.len(), |i| next + 1 + i);
+        if !missing.is_empty() {
+            // One line for every tool that is not installed.
+            let n: usize = missing.iter().map(|(_, n)| n).sum();
+            let tools: Vec<&str> = missing.iter().map(|(t, _)| t.as_str()).collect();
+            let what = if n == 1 { "action" } else { "actions" };
+            lines.insert(
+                at,
+                Line::Fact {
+                    label: "",
+                    value: format!("install {} for {n} more {what} here", tools.join(", ")),
+                    warn: false,
+                    muted: true,
+                },
+            );
+            keys.insert(at, format!("{INSTALL_KEY}tools"));
+            at += 1;
+        }
+        // A Next rule with nothing under it goes too.
+        if at == next + 1 {
+            lines.remove(next);
+            keys.remove(next);
+        }
+    }
+    let rule_at = |want: &str| {
+        lines
+            .iter()
+            .position(|l| matches!(l, Line::Rule { title, .. } if *title == want))
+    };
+    Shown {
+        next_at: rule_at("Next"),
+        facts_at: rule_at("Facts"),
+        lines,
+        keys,
+        tag_way,
+        note_way,
+        ..shown
     }
 }
 
@@ -1037,23 +1184,57 @@ fn arrange(card: &EntityCard, cx: &LandCx) -> Vec<EntitySection> {
         Some(NodeId::Host(h)) => h,
         _ => return out,
     };
-    if cx.traffic_services.is_empty() || out.iter().any(|s| is(s, SectionKind::Services)) {
+    if cx.traffic_services.is_empty() {
         return out;
     }
+    let row_of = |port: u16, name: &str| {
+        EntityRow::Base(CardRow::Node {
+            node: NodeId::Service {
+                host: host.clone(),
+                port,
+            },
+            label: format!("{port}  {name}"),
+            detail: "not scanned".to_owned(),
+            note: None,
+        })
+    };
+    if let Some(i) = out.iter().position(|s| is(s, SectionKind::Services)) {
+        // QA-2273: a host with an import kept only the imported services
+        // on its card; the traffic-only siblings the tree lists stay.
+        let sec = &mut out[i];
+        let listed: Vec<u16> = sec
+            .rows
+            .iter()
+            .filter_map(|r| match r {
+                EntityRow::Base(CardRow::Node {
+                    node: NodeId::Service { port, .. },
+                    ..
+                }) => Some(*port),
+                _ => None,
+            })
+            .collect();
+        let mut added = 0usize;
+        for (port, name) in &cx.traffic_services {
+            if listed.contains(port) {
+                continue;
+            }
+            sec.rows.push(row_of(*port, name));
+            added += 1;
+        }
+        if added > 0 {
+            sec.total = sec.total.map(|t| match t {
+                Count::Exact(n) => Count::Exact(n + added),
+                Count::AtLeast(n) => Count::AtLeast(n + added),
+            });
+        }
+        return out;
+    }
+    // QA-2263: a traffic-only host lists the services the tree
+    // synthesised from its traffic.
     let rows: Vec<EntityRow> = cx
         .traffic_services
         .iter()
-        .map(|(port, name)| {
-            EntityRow::Base(CardRow::Node {
-                node: NodeId::Service {
-                    host: host.clone(),
-                    port: *port,
-                },
-                label: format!("{port}  {name}"),
-                detail: "not scanned".to_owned(),
-                note: None,
-            })
-        })
+        .map(|(port, name)| row_of(*port, name))
         .collect();
     let n = rows.len();
     let services = EntitySection::new(
@@ -1242,7 +1423,10 @@ fn fact_lines(f: &EntityFact, kind: ViewKind) -> Vec<Line> {
         EntityFact::NotTracked(why) => match kind {
             ViewKind::Host => one("Not tracked", format!("as a host · {}", item(why))),
             ViewKind::Port => one("Not tracked", format!("as a service · {}", item(why))),
-            _ if why.starts_with("unseen") => one("Source", item(why)),
+            // The Map's rows say `found by ffuf 403` (MAP-E2).
+            _ if why.starts_with("unseen") => {
+                one("Source", item(&why.replacen("unseen · ", "found by ", 1)))
+            }
             _ => vec![Line::Fact {
                 label: "Not tracked",
                 value: item(why.strip_prefix("not tracked ").unwrap_or(why)),
@@ -1403,7 +1587,7 @@ fn world_row(
                 (None, Some((tool, st))) => {
                     let st = st.map(|s| format!(" {s}")).unwrap_or_default();
                     segs.push(Seg::new(
-                        format!("  unseen · {}{st}", item(tool)),
+                        format!("  found by {}{st}", item(tool)),
                         Role::Disabled,
                     ));
                 }
@@ -1434,23 +1618,8 @@ fn world_row(
             drill(entity, clean(&card.title)),
         ),
         EntityRow::Canary(c) => canary_row(c, cx),
-        EntityRow::Cookie(CookieRow {
-            entity,
-            name,
-            requests,
-        }) => {
-            let nw = w.name;
-            row(
-                vec![
-                    Seg::new(format!("{:<nw$}", clean(name)), Role::Name),
-                    Seg::new(
-                        format!("  in {}", plural(*requests, "request", "requests")),
-                        Role::Muted,
-                    ),
-                ],
-                drill(entity, clean(name)),
-            )
-        }
+        EntityRow::Cookie(c) => cookie_row(card, c, w),
+        EntityRow::Storage(st) => storage_row(card, st, w),
         EntityRow::Node(EntityNode {
             entity,
             label,
@@ -1465,6 +1634,93 @@ fn world_row(
         // Base and Fact rows are drawn by the callers.
         EntityRow::Base(_) | EntityRow::Fact(_) => row(Vec::new(), Act::Disabled(String::new())),
     }
+}
+
+/// A port's cookie (P3; BX6 adds what HEXE's browser captured): `sid  in 4
+/// requests · browser · HttpOnly`, or `sid  from the browser · HttpOnly ·
+/// Secure · ab12cd34` when only the browser saw it; a captured value is
+/// masked until revealed.
+fn cookie_row(card: &EntityCard, c: &CookieRow, w: Widths) -> Line {
+    let nw = w.name;
+    let mut what = match (c.requests, &c.browser) {
+        (0, Some(_)) => "from the browser".to_owned(),
+        (n, b) => {
+            let seen = format!("in {}", plural(n, "request", "requests"));
+            if b.is_some() {
+                format!("{seen} · browser")
+            } else {
+                seen
+            }
+        }
+    };
+    if let Some(b) = &c.browser {
+        if b.http_only {
+            what.push_str(" · HttpOnly");
+        }
+        if b.secure {
+            what.push_str(" · Secure");
+        }
+        if c.requests == 0 {
+            what.push_str(&format!(" · {}", b.digest));
+        }
+    }
+    let value = c.browser.as_ref().and_then(|b| b.value.clone());
+    let segs = |reveal: bool| {
+        let mut v = vec![
+            Seg::new(format!("{:<nw$}", clean(&c.name)), Role::Name),
+            Seg::new(format!("  {what}"), Role::Muted),
+        ];
+        if let Some(val) = &value {
+            v.push(Seg::new(
+                format!("  {}", value_text(val, reveal)),
+                Role::Value,
+            ));
+        }
+        v
+    };
+    masked_row(
+        format!("{:?}\u{1f}cookie\u{1f}{}", card.entity, c.name),
+        value.as_ref().is_some_and(|v| v.secret),
+        segs,
+        Act::Drill {
+            node: c.entity.clone(),
+            title: clean(&c.name),
+        },
+    )
+}
+
+/// What `Enter` on a client-storage row says (BX6): it runs nothing.
+pub const STORAGE_NOTE: &str = "captured from HEXE's browser · nothing to run";
+
+/// A port's client-storage key (BX6, `hexglass.md` §9.4): `local  token
+/// 1.2 KiB  JWT  9f2c11aa`, the value masked when it was captured.
+fn storage_row(card: &EntityCard, st: &StorageRow, w: Widths) -> Line {
+    let (lead, nw) = (w.lead, w.name);
+    let mut facts = size_text(st.size);
+    if st.jwt {
+        facts.push_str("  JWT");
+    }
+    facts.push_str(&format!("  {}", st.digest));
+    let segs = |reveal: bool| {
+        let mut v = vec![
+            Seg::new(format!("{:<lead$}", st.area), Role::Muted),
+            Seg::new(format!("  {:<nw$}", clean(&st.key)), Role::Name),
+            Seg::new(format!("  {facts}"), Role::Muted),
+        ];
+        if let Some(val) = &st.value {
+            v.push(Seg::new(
+                format!("  {}", value_text(val, reveal)),
+                Role::Value,
+            ));
+        }
+        v
+    };
+    masked_row(
+        format!("{:?}\u{1f}{}\u{1f}{}", card.entity, st.area, st.key),
+        st.value.as_ref().is_some_and(|v| v.secret),
+        segs,
+        Act::Disabled(STORAGE_NOTE.to_owned()),
+    )
 }
 
 /// An endpoint's param (P3): `location  name  value summary`, `+N
@@ -2131,10 +2387,39 @@ pub struct Crumb {
 pub struct Loaded {
     /// The record.
     pub record: Box<HistoryRecord>,
-    /// Read-only request viewer.
-    pub request: Editor,
-    /// Read-only response viewer.
-    pub response: Option<Editor>,
+    /// The request viewer (the message role's pane).
+    pub request: Pane,
+    /// The response viewer.
+    pub response: Option<Pane>,
+}
+
+impl Loaded {
+    /// What the exchange verbs of its viewers act on (the message role):
+    /// the request as stored, where it went, its Traffic row.
+    pub fn exchange(&self) -> crate::ui::roles::message::Exchange {
+        let s = &self.record.summary;
+        crate::ui::roles::message::Exchange {
+            history: Some(s.id),
+            target: Some(hexe_core::net::Target::new(
+                s.scheme,
+                s.host.clone(),
+                s.port,
+            )),
+            request: Some(self.record.request.clone()),
+            response: self.record.response.clone(),
+            positions: Vec::new(),
+            mark: None,
+        }
+    }
+
+    /// The opened exchange's pane `k` (0 the request, 1 the response).
+    pub fn pane_mut(&mut self, k: usize) -> Option<&mut Pane> {
+        if k == 0 {
+            Some(&mut self.request)
+        } else {
+            self.response.as_mut()
+        }
+    }
 }
 
 impl std::fmt::Debug for Loaded {
@@ -2304,6 +2589,23 @@ impl CardState {
             Some(_) => self.live.due = true,
             None if self.current() => self.live.due = true,
             None => self.stale = true,
+        }
+    }
+
+    /// The tree rows the card samples just landed (QA-EG2-2, QA-EG2-3,
+    /// QA-EG5-7): a re-ask made at the change notice, before this build
+    /// landed, baked the previous rows — the card lagged one change behind
+    /// until the next change. The cache goes and the standing node is asked
+    /// again against these rows; an ask already in flight answers after
+    /// this landing and so reads them itself, and is kept.
+    pub fn rows_landed(&mut self) {
+        self.cache.clear();
+        if self.pending.is_none() {
+            if self.current() {
+                self.live.due = true;
+            } else {
+                self.stale = true;
+            }
         }
     }
 
@@ -3155,6 +3457,16 @@ impl CardState {
         self.loaded.as_ref().filter(|l| l.record.summary.id == id)
     }
 
+    /// The previewed exchange while the preview shows it as the message
+    /// role's two panes (any view but the brief glance, §7.5): they take
+    /// the caret, a selection and every view of the role.
+    pub fn preview_panes(&self) -> Option<&Loaded> {
+        if self.exchange || self.peek.view != crate::tools::peek::PeekView::Raw {
+            return None;
+        }
+        self.subject().and_then(|id| self.loaded_for(id))
+    }
+
     /// The loaded record of the preview subject, for writing (the opened
     /// exchange's viewers): `None` while another request's record is still
     /// the loaded one, so a key, wheel or click never acts on a request the
@@ -3204,9 +3516,25 @@ impl CardState {
     /// Puts `record` in the preview.
     pub fn set_record(&mut self, record: Box<HistoryRecord>) {
         self.load_error = None;
+        // The view chosen on the last request stays on the next one.
+        let was = self.loaded.take();
+        let pane = |msg: &hexe_core::http::HttpMessage, was: Option<&Pane>| {
+            let mut p = Pane::viewer();
+            p.set_message(msg);
+            if let Some(was) = was {
+                p.keep_view_of(was);
+            }
+            p
+        };
+        let took = crate::tools::peek::response_took(&record.summary, true);
         self.loaded = Some(Loaded {
-            request: crate::tools::proxy::viewer(&record.request),
-            response: record.response.as_ref().map(crate::tools::proxy::viewer),
+            request: pane(&record.request, was.as_ref().map(|l| &l.request)),
+            response: record.response.as_ref().map(|m| {
+                let mut p = pane(m, was.as_ref().and_then(|l| l.response.as_ref()));
+                // The bottom bar's time.
+                p.set_time(took);
+                p
+            }),
             record,
         });
     }

@@ -18,6 +18,7 @@ use super::actions::{ResultColumn, ResultFilter, RitualCmd, RitualView};
 use super::form::{Field, Look, Row};
 use super::results::{lines, payloads_tail_text, payloads_text, words, SortDir};
 use super::setup::thousands;
+use super::tree::{Ids, Windows};
 use super::{
     encode_all, point_parts, AttackState, Ritual, Tab, FIRST_POINT, FORM, POINTS, REQUEST,
     RESPONSE, ROW_ENCODE, SLOT_REQUEST, SLOT_RESPONSE, SLOT_ROWS, SLOT_TEMPLATE, TABLE, TEMPLATE,
@@ -27,20 +28,19 @@ use crate::hit::{HitMap, HitTarget, LayoutNote};
 use crate::shell::context_line::{ContextLine, Count, Item, Switcher, TabNav};
 use crate::shell::glyphs::Glyphs;
 use crate::theme::Theme;
+use crate::tools::lens_tree::{Nodes, Placer};
 use crate::tools::proxy::columns::{clean, fit, pad};
 use crate::tools::recast::input::{target_label, LineInput};
 use crate::tools::tab::TabId;
 use crate::tools::{
     border, fill_marked, pane_block, pane_block_marked, RenderCx, ToolView, STACK_BELOW,
 };
-use crate::ui::{ellipsize, strip, width};
+use crate::ui::roles::message;
+use crate::ui::{ellipsize, width};
+use hexe_core::tree::{NodeKey, NodeSpec, NodeState, Role, TreeText};
 
 /// Longest tab title in the strip (cells).
 const MAX_TAB_TITLE: u16 = 24;
-/// Overflow marker cells.
-const MARKER: u16 = 2;
-/// The new-tab button.
-const PLUS: &str = " + ";
 /// Label column of the forms.
 const LABEL_CELLS: u16 = 14;
 /// Progress bar cells.
@@ -152,7 +152,9 @@ pub fn pane_rects(r: &Ritual, area: Rect) -> Vec<Rect> {
     areas(r, area, crate::shell::Geometry::Flush).panes
 }
 
-/// Draws Ritual into `area`.
+/// Draws Ritual into `area`: the frame's tree ([`super::tree::build`]
+/// with the rows and columns this frame shows), then every pane from its
+/// nodes, each click region placed as its node.
 pub fn render(
     r: &Ritual,
     index: TabId,
@@ -165,10 +167,24 @@ pub fn render(
         return;
     }
     let a = areas(r, area, cx.theme.shell.geometry());
+    let plain = cx.theme.glyphs == Glyphs::Plain;
+    let windows = frame_windows(r, &a, cx.theme, plain);
+    let built = super::tree::build(r, &windows, cx.show_focus);
+    let root = NodeSpec::new(
+        crate::dispatch::root_key(),
+        Role::Window,
+        TreeText::hexe("HEXE"),
+    )
+    .child(built.spec);
+    let nodes = Nodes::new(root, built.resolve);
+    let hits = &mut Placer {
+        map: hits,
+        nodes: &nodes,
+    };
     // Lens (U2): the attack strip's row is the context line, except while a
     // tab is renamed there (the field owns the row, `context_line`).
     if r.rename.is_some() {
-        render_strip(r, a.strip, frame, hits, cx);
+        render_rename(r, a.strip, frame, hits, cx);
     }
     let focus = r.panes().focus();
     let typing = r.target_edit.is_some() || r.rename.is_some();
@@ -191,34 +207,38 @@ pub fn render(
         render_views(r, t, v, frame, hits, cx);
     }
     for (i, rect) in a.panes.iter().enumerate() {
-        hits.push(
+        hits.node(
             *rect,
+            Ids::pane(t.view, i),
             HitTarget::Pane {
                 tool: index,
                 pane: i,
             },
         );
     }
+    // A pane's title is its region's (its value when it says more).
+    let title = |pane: usize| -> String {
+        nodes
+            .get(Ids::pane(t.view, pane))
+            .map(|n| {
+                n.value
+                    .as_ref()
+                    .map_or_else(|| n.label.text.clone(), |v| v.text.clone())
+            })
+            .unwrap_or_default()
+    };
     match t.view {
         RitualView::Positions => {
             if let Some(tr) = a.target {
                 render_target(r, t, tr, frame, hits, cx);
             }
             if let Some(rect) = a.panes.get(TEMPLATE) {
-                let mut title = match t.points.len() {
-                    0 => "Template".to_owned(),
-                    n => format!("Template · {n} ¤"),
-                };
-                // BX5: a template HEXE's browser gave says so (HEXE's words
-                // and the kind only; no page text).
-                if let Some(from) = &t.from_browser {
-                    title = format!("{title} · {from}");
-                }
                 if let Some(v) = editor_pane(
                     &t.template,
-                    &title,
+                    &title(TEMPLATE),
                     *rect,
                     focused(TEMPLATE),
+                    Some((&t.find, super::tree::template_meta(t))),
                     frame,
                     hits,
                     cx,
@@ -227,52 +247,149 @@ pub fn render(
                 }
             }
             if let Some(rect) = a.panes.get(POINTS) {
-                render_points(r, t, index, *rect, focused(POINTS), frame, hits, cx);
+                render_points(
+                    r,
+                    t,
+                    index,
+                    *rect,
+                    &title(POINTS),
+                    focused(POINTS),
+                    frame,
+                    hits,
+                    cx,
+                );
             }
         }
         RitualView::Payloads | RitualView::Options => {
             if let Some(rect) = a.panes.first() {
-                render_form(r, t, index, *rect, focused(FORM), frame, hits, cx);
+                render_form(
+                    r,
+                    t,
+                    index,
+                    *rect,
+                    &title(FORM),
+                    focused(FORM),
+                    frame,
+                    hits,
+                    cx,
+                );
             }
         }
         RitualView::Results => {
             if let Some(rect) = a.panes.get(TABLE) {
-                render_results(r, t, index, *rect, focused(TABLE), frame, hits, cx);
+                render_results(
+                    r,
+                    t,
+                    index,
+                    *rect,
+                    &title(TABLE),
+                    focused(TABLE),
+                    frame,
+                    hits,
+                    cx,
+                );
             }
-            let detail = response_detail(t, cx.theme.glyphs == Glyphs::Plain);
-            for (pane, slot, title) in [
-                (REQUEST, SLOT_REQUEST, "Request"),
-                (RESPONSE, SLOT_RESPONSE, detail.as_str()),
-            ] {
+            for (pane, slot) in [(REQUEST, SLOT_REQUEST), (RESPONSE, SLOT_RESPONSE)] {
                 let Some(rect) = a.panes.get(pane) else {
                     continue;
                 };
-                let ed = if pane == REQUEST {
+                let title = title(pane);
+                let shown = if pane == REQUEST {
                     &t.request
                 } else {
                     &t.response
                 };
+                let ed = shown.editor();
                 if ed.message().is_empty() {
-                    let block = pane_block(title, focused(pane), cx.theme);
+                    let block = pane_block(&title, focused(pane), cx.theme);
                     let inner = block.inner(*rect);
                     frame.render_widget(block, *rect);
-                    let note = match (&t.viewer_note, t.loading) {
-                        (_, Some(_)) => "Loading…".to_owned(),
-                        (Some(n), _) => clean(n),
-                        (None, _) if t.results.selected_row().is_some() => String::new(),
-                        (None, _) => "Select a result".to_owned(),
-                    };
+                    let note = super::tree::empty_note(t);
                     centered(vec![Line::styled(note, cx.theme.muted())], inner, frame);
                     continue;
                 }
-                if let Some(v) = editor_pane(ed, title, *rect, focused(pane), frame, hits, cx) {
-                    hits.note(index, slot, LayoutNote::Editor(v));
+                // The message role draws it: the view switch in the pane's
+                // rule, the brief view or the bytes with the caret, and the
+                // status and caveat (the 256 KiB cut, a decoded view).
+                let caveat = shown.caveat().is_some() || border::has_caveat(&ed.status(), &[]);
+                let block = pane_block_marked(&title, focused(pane), caveat, cx.theme);
+                let inner = block.inner(*rect);
+                frame.render_widget(block, *rect);
+                let Some(node) = nodes.get(Ids::viewer(pane)) else {
+                    continue;
+                };
+                if !inner.is_empty() {
+                    if let Some(v) = message::draw_pane(
+                        nodes.tree(),
+                        node,
+                        shown,
+                        inner,
+                        frame,
+                        hits.map,
+                        cx.theme,
+                    ) {
+                        hits.note(index, slot, LayoutNote::Editor(v));
+                    }
                 }
+                message::draw_status(node, shown, *rect, frame, hits.map, cx.theme);
+                message::draw_switch(
+                    nodes.tree(),
+                    node,
+                    &nodes.actions(),
+                    *rect,
+                    frame,
+                    hits.map,
+                    cx.theme,
+                );
             }
         }
     }
     crate::shell::draw_separators(frame.buffer_mut(), &a.panes, cx.theme);
     note_split(&a, index, hits);
+}
+
+/// The rows and columns this frame draws (the frame's tree holds those).
+fn frame_windows(r: &Ritual, a: &Areas, theme: &Theme, plain: bool) -> Windows {
+    let mut w = Windows {
+        plain,
+        ..Windows::default()
+    };
+    let Some(t) = r.tab() else {
+        return w;
+    };
+    match t.view {
+        RitualView::Payloads | RitualView::Options => {
+            let fi = usize::from(t.view == RitualView::Options);
+            if let (Some(rect), Some(st)) = (a.panes.first(), t.forms.get(fi)) {
+                let inner = padded(pane_block("", false, theme).inner(*rect), theme);
+                let rows = t.rows().len();
+                w.form = (
+                    st.offset.min(rows.saturating_sub(1)),
+                    usize::from(inner.height),
+                );
+            }
+        }
+        RitualView::Results => {
+            if let Some(rect) = a.panes.get(TABLE) {
+                let inner = padded(pane_block("", false, theme).inner(*rect), theme);
+                w.results = (
+                    t.results.offset(),
+                    usize::from(inner.height.saturating_sub(2)),
+                );
+                let shown = if inner.height < 2 || inner.width < 20 {
+                    Vec::new()
+                } else {
+                    columns(t, inner.width.saturating_sub(LEAD))
+                        .into_iter()
+                        .map(|(c, _)| c)
+                        .collect()
+                };
+                w.columns = Some(shown);
+            }
+        }
+        RitualView::Positions => {}
+    }
+    w
 }
 
 /// PL: records the shown view's split gutters (and their layout area) after
@@ -283,12 +400,16 @@ fn note_split(a: &Areas, index: TabId, hits: &mut HitMap) {
     }
 }
 
-/// A bordered read/write editor pane; returns its geometry.
+/// A bordered read/write editor pane; returns its geometry. `bar`: the
+/// message role's bottom bar (the template's find and replace) on its
+/// last rows.
+#[allow(clippy::too_many_arguments)]
 fn editor_pane(
     ed: &crate::editor::Editor,
     title: &str,
     rect: Rect,
     focused: bool,
+    bar: Option<(&message::find::Find, message::find::Meta)>,
     frame: &mut Frame,
     hits: &mut HitMap,
     cx: &RenderCx,
@@ -301,6 +422,22 @@ fn editor_pane(
     if inner.is_empty() {
         return None;
     }
+    let typing = bar.is_some_and(|(f, _)| f.typing());
+    let inner = match bar {
+        Some((find, meta)) => {
+            let look = message::find::Look {
+                meta,
+                editable: true,
+                response: false,
+                focused,
+                past_view: false,
+            };
+            message::find::draw(find, Ids::template(), &look, inner, frame, hits, cx.theme)
+        }
+        None => inner,
+    };
+    // The caret is the bar's while one of its fields has the keys.
+    let focused = focused && !typing;
     let view = ed.render(inner, frame.buffer_mut(), cx.theme, focused);
     border::editor_status(
         &status,
@@ -319,120 +456,34 @@ fn editor_pane(
     Some(view)
 }
 
-/// The strip marker of a tab's attack.
-fn marker(t: &Tab) -> &'static str {
-    match &t.attack {
-        AttackState::Running { paused: true, .. } => " ⏸",
-        AttackState::Running { .. } | AttackState::Starting(_) => " ↻",
-        AttackState::Confirming(_) => " ?",
-        AttackState::Ended {
-            end: AttackEnd::Failed(_),
-            ..
-        }
-        | AttackState::Rejected(_) => " ✗",
-        _ => "",
-    }
-}
-
-fn render_strip(r: &Ritual, area: Rect, frame: &mut Frame, hits: &mut HitMap, cx: &RenderCx) {
+/// The rename field on the strip's row (the tabs themselves are the
+/// shell's context line, [`context_line`]).
+fn render_rename(r: &Ritual, area: Rect, frame: &mut Frame, hits: &mut Placer, cx: &RenderCx) {
     let theme = cx.theme;
     frame.render_widget(Block::default().style(theme.base()), area);
-    if let Some(input) = &r.rename {
-        let label = " Rename ";
-        let help = "  Enter renames · Esc cancels ";
-        let lw = width(label);
-        let hw = if area.width > lw + width(help) + 12 {
-            width(help)
-        } else {
-            0
-        };
-        let field = area.width.saturating_sub(lw + hw);
-        let (spans, caret) = input_spans(input, field, theme);
-        let mut line = vec![Span::styled(label, theme.accented())];
-        line.extend(spans);
-        if hw > 0 {
-            line.push(Span::styled(help, theme.muted()));
-        }
-        frame.render_widget(Paragraph::new(Line::from(line)), area);
-        if cx.show_focus {
-            frame.set_cursor_position(Position::new(area.x + lw + caret, area.y));
-        }
-        hits.push(area, HitTarget::Overlay);
+    let Some(input) = &r.rename else {
         return;
-    }
-    let labels: Vec<String> = r
-        .tabs
-        .iter()
-        .map(|t| {
-            let title = ellipsize(&t.title(), MAX_TAB_TITLE);
-            format!(" {} {title}{} ", t.id, marker(t))
-        })
-        .collect();
-    let widths: Vec<u16> = labels.iter().map(|l| width(l)).collect();
-    let avail = area.width.saturating_sub(width(PLUS));
-    let s = strip(&widths, r.active, avail);
-    let right_edge = area.x.saturating_add(avail);
-    let mut x = area.x;
-    let tabs = !r.tabs.is_empty();
-    if tabs && s.overflow {
-        if s.first > 0 {
-            let rect = Rect::new(x, area.y, MARKER.min(area.width), 1);
-            frame.render_widget(Paragraph::new(Span::styled("‹ ", theme.accented())), rect);
-            hits.push(
-                rect,
-                HitTarget::Button(Box::new(Action::Ritual(RitualCmd::TabPrev))),
-            );
-        }
-        x = x.saturating_add(MARKER);
-    }
-    let content_end = if s.overflow {
-        right_edge.saturating_sub(MARKER)
-    } else {
-        right_edge
     };
-    if tabs {
-        for (i, label) in labels.iter().enumerate().take(s.last + 1).skip(s.first) {
-            let room = content_end.saturating_sub(x);
-            if room == 0 {
-                break;
-            }
-            let text = ellipsize(label, room);
-            let w = width(&text);
-            let style = if i == r.active {
-                theme.active_subtab()
-            } else {
-                theme.muted()
-            };
-            let rect = Rect::new(x, area.y, w, 1);
-            frame.render_widget(Paragraph::new(Span::styled(text, style)), rect);
-            hits.push(
-                rect,
-                HitTarget::Label {
-                    press: Box::new(Action::Ritual(RitualCmd::SelectTab(i))),
-                    double: Box::new(Action::Ritual(RitualCmd::TabRename)),
-                    middle: Box::new(Action::Ritual(RitualCmd::CloseTabAt(i))),
-                },
-            );
-            x = x.saturating_add(w);
-        }
-        if s.overflow && s.last + 1 < r.tabs.len() {
-            let rect = Rect::new(content_end, area.y, MARKER, 1);
-            frame.render_widget(Paragraph::new(Span::styled(" ›", theme.accented())), rect);
-            hits.push(
-                rect,
-                HitTarget::Button(Box::new(Action::Ritual(RitualCmd::TabNext))),
-            );
-        }
+    let label = " Rename ";
+    let help = "  Enter renames · Esc cancels ";
+    let lw = width(label);
+    let hw = if area.width > lw + width(help) + 12 {
+        width(help)
+    } else {
+        0
+    };
+    let field = area.width.saturating_sub(lw + hw);
+    let (spans, caret) = input_spans(input, field, theme);
+    let mut line = vec![Span::styled(label, theme.accented())];
+    line.extend(spans);
+    if hw > 0 {
+        line.push(Span::styled(help, theme.muted()));
     }
-    let px = if s.overflow && tabs { right_edge } else { x };
-    let plus = if tabs { PLUS } else { " + New tab " };
-    let pw = width(plus).min(area.right().saturating_sub(px));
-    let rect = Rect::new(px, area.y, pw, 1);
-    frame.render_widget(Paragraph::new(Span::styled(plus, theme.accented())), rect);
-    hits.push(
-        rect,
-        HitTarget::Button(Box::new(Action::Ritual(RitualCmd::TabNew))),
-    );
+    frame.render_widget(Paragraph::new(Line::from(line)), area);
+    if cx.show_focus {
+        frame.set_cursor_position(Position::new(area.x + lw + caret, area.y));
+    }
+    hits.node(area, Ids::input(), HitTarget::Overlay);
 }
 
 /// Ritual's lens context line (U2, by analogy with Recast's line): the
@@ -497,27 +548,96 @@ fn counts(done: u64, total: u64) -> String {
 }
 
 /// The view strip: sub-tabs on the left, attack state and controls right.
+/// The attack bar's state text, its look and its buttons (label, command).
+pub(super) struct Bar {
+    /// `37/300 · paused`, `Starting…`, the estimate.
+    pub state: String,
+    /// The state drawn in `text` (a running attack) rather than muted.
+    pub live: bool,
+    /// The buttons, left to right.
+    pub buttons: Vec<(&'static str, RitualCmd)>,
+}
+
+/// The attack bar of tab `t`.
+pub(super) fn attack_bar(t: &Tab) -> Bar {
+    match &t.attack {
+        AttackState::Starting(_) => Bar {
+            state: "Starting…".into(),
+            live: false,
+            buttons: Vec::new(),
+        },
+        AttackState::Confirming(_) => Bar {
+            state: "Confirm the target".into(),
+            live: false,
+            buttons: Vec::new(),
+        },
+        AttackState::Running {
+            total,
+            progress,
+            paused,
+            ..
+        } => {
+            let state = if *paused { " · paused" } else { "" };
+            Bar {
+                state: format!("{}{state}", counts(progress.done, *total)),
+                live: true,
+                buttons: vec![
+                    (
+                        if *paused { "Resume" } else { "Pause" },
+                        RitualCmd::PauseResume,
+                    ),
+                    ("Cancel", RitualCmd::Cancel),
+                ],
+            }
+        }
+        other => {
+            let state = match other {
+                AttackState::Ended { end, progress } => {
+                    let what = match end {
+                        AttackEnd::Finished => "finished",
+                        AttackEnd::Cancelled => "cancelled",
+                        AttackEnd::Failed(_) => "failed",
+                    };
+                    format!("{} {what}", counts(progress.done, progress.total))
+                }
+                AttackState::Rejected(_) => "not started".into(),
+                _ => t.setup.estimate(t.points.len()).label(),
+            };
+            Bar {
+                state,
+                live: false,
+                buttons: vec![("Start", RitualCmd::Start)],
+            }
+        }
+    }
+}
+
 fn render_views(
     r: &Ritual,
     t: &Tab,
     area: Rect,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut Placer,
     cx: &RenderCx,
 ) {
     let theme = cx.theme;
+    let tree = hits.nodes.tree();
     frame.render_widget(Block::default().style(theme.base()), area);
     let mut x = area.x;
     for v in RitualView::ALL {
-        let mut label = format!(" {} ", v.title());
-        if v == RitualView::Results && t.results.requests() > 0 {
-            label = format!(" Results {} ", thousands(t.results.requests() as u64));
-        }
+        let id = Ids::view(v);
+        let Some(node) = tree.get(id) else {
+            continue;
+        };
+        let label = match &node.value {
+            Some(n) => format!(" {} {} ", node.label.text, n.text),
+            None => format!(" {} ", node.label.text),
+        };
         let w = width(&label).min(area.right().saturating_sub(x));
         if w == 0 {
             break;
         }
-        let style = if v == t.view {
+        let style = if node.state.contains(NodeState::SELECTED) {
             theme.active_subtab()
         } else {
             theme.muted()
@@ -527,8 +647,9 @@ fn render_views(
             Paragraph::new(Span::styled(ellipsize(&label, w), style)),
             rect,
         );
-        hits.push(
+        hits.node(
             rect,
+            id,
             HitTarget::Button(Box::new(Action::Ritual(RitualCmd::Show(v)))),
         );
         x = x.saturating_add(w);
@@ -541,65 +662,32 @@ fn render_views(
             .map(|k| format!(" {k}"))
             .unwrap_or_default()
     };
-    let (state, state_style, buttons): (String, Style, Vec<(String, RitualCmd, Style)>) =
-        match &t.attack {
-            AttackState::Starting(_) => ("Starting…".into(), theme.muted(), Vec::new()),
-            AttackState::Confirming(_) => ("Confirm the target".into(), theme.muted(), Vec::new()),
-            AttackState::Running {
-                total,
-                progress,
-                paused,
-                ..
-            } => {
-                let pause = if *paused {
-                    (
-                        format!("▶ Resume{}", key(RitualCmd::PauseResume)),
-                        RitualCmd::PauseResume,
-                    )
-                } else {
-                    (
-                        format!("⏸ Pause{}", key(RitualCmd::PauseResume)),
-                        RitualCmd::PauseResume,
-                    )
-                };
-                let state = if *paused { " · paused" } else { "" };
-                (
-                    format!("{}{state}", counts(progress.done, *total)),
-                    Style::default().fg(theme.text),
-                    vec![
-                        (pause.0, pause.1, theme.accented()),
-                        (
-                            format!("■ Cancel{}", key(RitualCmd::Cancel)),
-                            RitualCmd::Cancel,
-                            Style::default().fg(theme.danger),
-                        ),
-                    ],
-                )
-            }
-            other => {
-                let state = match other {
-                    AttackState::Ended { end, progress } => {
-                        let what = match end {
-                            AttackEnd::Finished => "finished",
-                            AttackEnd::Cancelled => "cancelled",
-                            AttackEnd::Failed(_) => "failed",
-                        };
-                        format!("{} {what}", counts(progress.done, progress.total))
-                    }
-                    AttackState::Rejected(_) => "not started".into(),
-                    _ => t.setup.estimate(t.points.len()).label(),
-                };
-                (
-                    state,
-                    theme.muted(),
-                    vec![(
-                        format!("▶ Start{}", key(RitualCmd::Start)),
-                        RitualCmd::Start,
-                        theme.accented(),
-                    )],
-                )
-            }
-        };
+    let bar = attack_bar(t);
+    let state = tree
+        .get(
+            Ids::place()
+                .child(&NodeKey::slot("attack"))
+                .child(&NodeKey::slot("state")),
+        )
+        .and_then(|n| n.value.as_ref())
+        .map_or_else(|| bar.state.clone(), |v| v.text.clone());
+    let state_style = if bar.live {
+        Style::default().fg(theme.text)
+    } else {
+        theme.muted()
+    };
+    let buttons: Vec<(String, RitualCmd, Style)> = bar
+        .buttons
+        .iter()
+        .map(|(label, cmd)| {
+            let (glyph, style) = match (cmd, *label) {
+                (RitualCmd::Cancel, _) => ("■", Style::default().fg(theme.danger)),
+                (RitualCmd::PauseResume, "Pause") => ("⏸", theme.accented()),
+                _ => ("▶", theme.accented()),
+            };
+            (format!("{glyph} {label}{}", key(*cmd)), *cmd, style)
+        })
+        .collect();
     let texts: Vec<String> = buttons.iter().map(|(l, ..)| format!(" {l} ")).collect();
     let bw: u16 = texts.iter().map(|s| width(s)).sum();
     let room = area.right().saturating_sub(x).saturating_sub(1);
@@ -623,7 +711,11 @@ fn render_views(
             Paragraph::new(Span::styled(text, style.add_modifier(Modifier::BOLD))),
             rect,
         );
-        hits.push(rect, HitTarget::Button(Box::new(Action::Ritual(cmd))));
+        hits.node(
+            rect,
+            Ids::bar_button(cmd),
+            HitTarget::Button(Box::new(Action::Ritual(cmd))),
+        );
         bx = bx.saturating_add(w);
     }
 }
@@ -659,7 +751,7 @@ fn render_target(
     t: &Tab,
     area: Rect,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut Placer,
     cx: &RenderCx,
 ) {
     let theme = cx.theme;
@@ -719,7 +811,7 @@ fn render_target(
             Rect::new(area.right().saturating_sub(ew), area.y, ew, 1),
         );
     }
-    hits.push(area, HitTarget::Button(Box::new(action)));
+    hits.node(area, Ids::target(), HitTarget::Button(Box::new(action)));
 }
 
 /// `rect` without its content padding (see
@@ -754,7 +846,7 @@ fn list_line(text: Vec<Span<'static>>, selected: bool, theme: &Theme, w: u16) ->
 }
 
 /// The label of the whole-attack encoding switch (K2).
-const ENCODE_ALL: &str = "Encode payloads";
+pub(super) const ENCODE_ALL: &str = "Encode payloads";
 /// The label of a point's encoding control (K2).
 const ENCODE_POINT: &str = "encode";
 /// [`ENCODE_POINT`] where the row has no room for it.
@@ -766,14 +858,14 @@ fn render_points(
     t: &Tab,
     index: TabId,
     rect: Rect,
+    title: &str,
     focused: bool,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut Placer,
     cx: &RenderCx,
 ) {
     let theme = cx.theme;
-    let title = format!("Positions · {}", t.setup.attack_type.label());
-    let block = pane_block(&title, focused, theme);
+    let block = pane_block(title, focused, theme);
     let inner = padded(block.inner(rect), theme);
     frame.render_widget(block, rect);
     if inner.height == 0 || inner.width < 6 {
@@ -796,8 +888,9 @@ fn render_points(
         inner.width,
     );
     frame.render_widget(Paragraph::new(line), row_rect(y));
-    hits.push(
+    hits.node(
         row_rect(y),
+        Ids::point_row(t, 0),
         HitTarget::Row {
             tool: index,
             pane: POINTS,
@@ -808,7 +901,11 @@ fn render_points(
     let ax = inner.x.saturating_add(1).saturating_add(width("Attack "));
     for (rect, fwd) in step_marks(&attack, ax, y, inner.right()) {
         let cmd = RitualCmd::AttackStep(fwd);
-        hits.push(rect, HitTarget::Button(Box::new(Action::Ritual(cmd))));
+        hits.node(
+            rect,
+            Ids::point_step(t, 0, fwd),
+            HitTarget::Button(Box::new(Action::Ritual(cmd))),
+        );
     }
     y += 1;
     if y >= inner.bottom() {
@@ -835,8 +932,9 @@ fn render_points(
         inner.width,
     );
     frame.render_widget(Paragraph::new(line), row_rect(y));
-    hits.push(
+    hits.node(
         row_rect(y),
+        Ids::point_row(t, ROW_ENCODE),
         HitTarget::Row {
             tool: index,
             pane: POINTS,
@@ -850,7 +948,11 @@ fn render_points(
     if steps {
         for (rect, fwd) in step_marks(&all, ex, y, inner.right()) {
             let cmd = RitualCmd::EncodeAllStep(fwd);
-            hits.push(rect, HitTarget::Button(Box::new(Action::Ritual(cmd))));
+            hits.node(
+                rect,
+                Ids::point_step(t, ROW_ENCODE, fwd),
+                HitTarget::Button(Box::new(Action::Ritual(cmd))),
+            );
         }
     }
     y += 1;
@@ -882,7 +984,11 @@ fn render_points(
             Paragraph::new(Span::styled(ellipsize(&text, w), theme.accented())),
             b,
         );
-        hits.push(b, HitTarget::Button(Box::new(Action::Ritual(cmd))));
+        hits.node(
+            b,
+            Ids::point_button(cmd),
+            HitTarget::Button(Box::new(Action::Ritual(cmd))),
+        );
         x = x.saturating_add(w + 1);
     }
     y += 1;
@@ -971,8 +1077,9 @@ fn render_points(
             }
             let line = list_line(spans, sel(k + FIRST_POINT), theme, body.width);
             frame.render_widget(Paragraph::new(line), row_rect(ry));
-            hits.push(
+            hits.node(
                 row_rect(ry),
+                Ids::point_row(t, k + FIRST_POINT),
                 HitTarget::Row {
                     tool: index,
                     pane: POINTS,
@@ -987,7 +1094,11 @@ fn render_points(
                     .saturating_add(width(&label));
                 for (rect, fwd) in step_marks(c, cx_, ry, inner.right()) {
                     let cmd = RitualCmd::EncodingStep(k, fwd);
-                    hits.push(rect, HitTarget::Button(Box::new(Action::Ritual(cmd))));
+                    hits.node(
+                        rect,
+                        Ids::point_step(t, k + FIRST_POINT, fwd),
+                        HitTarget::Button(Box::new(Action::Ritual(cmd))),
+                    );
                 }
             }
         }
@@ -1006,19 +1117,14 @@ fn render_form(
     t: &Tab,
     index: TabId,
     rect: Rect,
+    title: &str,
     focused: bool,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut Placer,
     cx: &RenderCx,
 ) {
     let theme = cx.theme;
-    let title = match t.view {
-        RitualView::Payloads => {
-            format!("Payloads · {}", t.setup.estimate(t.points.len()).label())
-        }
-        _ => "Options".to_owned(),
-    };
-    let block = pane_block(&title, focused, theme);
+    let block = pane_block(title, focused, theme);
     let inner = padded(block.inner(rect), theme);
     frame.render_widget(block, rect);
     if inner.height == 0 || inner.width < 10 {
@@ -1080,8 +1186,9 @@ fn render_form(
             frame.render_widget(Paragraph::new(line), rr);
             continue;
         }
-        hits.push(
+        hits.node(
             rr,
+            Ids::form_row(t.view, row.field, k),
             HitTarget::Row {
                 tool: index,
                 pane: FORM,
@@ -1143,7 +1250,11 @@ fn render_form(
         let vx = inner.x.saturating_add(1).saturating_add(label_w);
         for (rect, fwd) in step_marks(&row.value, vx, y, inner.right()) {
             let cmd = RitualCmd::FormStep(k, fwd);
-            hits.push(rect, HitTarget::Button(Box::new(Action::Ritual(cmd))));
+            hits.node(
+                rect,
+                Ids::form_step(t.view, row.field, k, fwd),
+                HitTarget::Button(Box::new(Action::Ritual(cmd))),
+            );
         }
     }
     // A3: the form's scroll bar, over its last column.
@@ -1179,7 +1290,7 @@ fn step_marks(value: &str, x: u16, y: u16, right: u16) -> Vec<(Rect, bool)> {
 
 /// A results column: what it shows and its width.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Col {
+pub(super) enum Col {
     Index,
     Payload,
     Status,
@@ -1196,7 +1307,7 @@ enum Col {
 }
 
 impl Col {
-    fn sort(self) -> ResultColumn {
+    pub(super) fn sort(self) -> ResultColumn {
         match self {
             Col::Index => ResultColumn::Index,
             Col::Payload => ResultColumn::Payload,
@@ -1247,7 +1358,7 @@ impl Col {
 const LEAD: u16 = 2;
 
 /// Grep header labels (the pattern, cut).
-fn grep_headers(t: &Tab) -> Vec<String> {
+pub(super) fn grep_headers(t: &Tab) -> Vec<String> {
     t.setup
         .grep_match
         .iter()
@@ -1262,7 +1373,7 @@ fn grep_headers(t: &Tab) -> Vec<String> {
 /// `Δ` and `◆` (and Interactions in an Oracle attack). Everything hidden
 /// stays sortable and filterable, and the Response pane's title carries
 /// the row's W / L / `Δ` / reflection / outlier detail (QC3).
-fn columns(t: &Tab, w: u16) -> Vec<(Col, u16)> {
+pub(super) fn columns(t: &Tab, w: u16) -> Vec<(Col, u16)> {
     let digits = t.results.total().max(1).to_string().len();
     // Room for the sort arrow after `#`.
     let idx = u16::try_from(digits).unwrap_or(5).max(2);
@@ -1351,26 +1462,15 @@ fn render_results(
     t: &Tab,
     index: TabId,
     rect: Rect,
+    title: &str,
     focused: bool,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut Placer,
     cx: &RenderCx,
 ) {
     let theme = cx.theme;
     let res = &t.results;
-    let mut title = if res.filtered() {
-        format!(
-            "Results · {} of {}",
-            thousands(res.shown_requests() as u64),
-            thousands(res.requests() as u64)
-        )
-    } else {
-        "Results".to_owned()
-    };
-    if res.marked() > 0 {
-        title.push_str(&format!(" · {} marked", res.marked()));
-    }
-    let mut block = pane_block(&title, focused, theme);
+    let mut block = pane_block(title, focused, theme);
     // QC3 review U10: what the `Δ` glyphs mean, muted on the bottom border
     // from 100 columns (at 80 the Response title names the selected row's).
     let plain = theme.glyphs == Glyphs::Plain;
@@ -1459,8 +1559,9 @@ fn render_results(
             body.width,
             1,
         );
-        hits.push(
+        hits.node(
             rr,
+            Ids::result(row),
             HitTarget::Row {
                 tool: index,
                 pane: TABLE,
@@ -1516,89 +1617,39 @@ fn render_results(
             }
             let cell_x = x;
             x = x.saturating_add(*w);
-            let (text, style) = match c {
-                // 1-based (where #0 is the unmodified base request).
-                Col::Index => (
-                    if row.baseline {
-                        "0".to_owned()
-                    } else {
-                        row.index.saturating_add(1).to_string()
-                    },
-                    tint(theme.text_muted),
-                ),
-                Col::Payload if row.baseline => ("baseline".to_owned(), tint(theme.text_muted)),
-                Col::Payload if res.oracle() => (payloads_tail_text(row, *w), base),
-                Col::Payload => (payloads_text(row, usize::from(*w) + 1), base),
-                Col::Status => (
-                    row.status.map_or_else(|| "—".to_owned(), |s| s.to_string()),
-                    match status_style(row.status, theme).fg {
-                        Some(fg) => tint(fg),
-                        None => base,
-                    },
-                ),
-                Col::Length => (row.length.map_or_else(String::new, |n| n.to_string()), base),
-                Col::Words => (
-                    words(row).map_or_else(String::new, |n| n.to_string()),
-                    tint(theme.text_muted),
-                ),
-                Col::Lines => (
-                    lines(row).map_or_else(String::new, |n| n.to_string()),
-                    tint(theme.text_muted),
-                ),
-                Col::Diff => diff_cell(row, theme, &tint),
+            let text = cell_text(t, row, pos, *c, *w, plain);
+            let style = match c {
+                Col::Index | Col::Words | Col::Lines | Col::Time => tint(theme.text_muted),
+                Col::Payload if row.baseline => tint(theme.text_muted),
+                Col::Status => match status_style(row.status, theme).fg {
+                    Some(fg) => tint(fg),
+                    None => base,
+                },
+                Col::Diff => diff_cell(row, theme, &tint).1,
                 Col::Signal => {
-                    let canary = res.canary_at(pos);
-                    let text = format!(
-                        "{}{}",
-                        if canary { qc3_glyph("◆", plain) } else { " " },
-                        if row.reflected.any() { "r" } else { " " }
-                    );
-                    let style = if canary {
+                    if res.canary_at(pos) {
                         tint(theme.accent).add_modifier(Modifier::BOLD)
                     } else {
                         tint(theme.warn).add_modifier(Modifier::BOLD)
-                    };
-                    (text, style)
+                    }
                 }
-                Col::Time => (time_text(row.time_ms), tint(theme.text_muted)),
-                Col::Error => (
-                    match (&row.error, row.timed_out) {
-                        (_, true) => "timed out".to_owned(),
-                        (Some(e), _) => clean(e.lines().next().unwrap_or_default()),
-                        (None, _) => String::new(),
-                    },
-                    tint(theme.danger),
-                ),
-                Col::Grep(g) => (
-                    if row.matched_grep.get(*g).copied().unwrap_or(false) {
-                        "✓".to_owned()
-                    } else {
-                        String::new()
-                    },
-                    tint(theme.ok).add_modifier(Modifier::BOLD),
-                ),
-                Col::Extract => (
-                    row.extracted
-                        .iter()
-                        .map(|e| clean(&e.chars().take(256).collect::<String>()))
-                        .collect::<Vec<_>>()
-                        .join(" | "),
-                    base,
-                ),
+                Col::Error => tint(theme.danger),
+                Col::Grep(_) => tint(theme.ok).add_modifier(Modifier::BOLD),
                 Col::Interactions => {
-                    let h = res.hits_at(pos);
-                    if !h.is_empty() {
+                    if !res.hits_at(pos).is_empty() {
                         // A click on the count opens them in Oracle.
                         let cell = Rect::new(cell_x, rr.y, *w, 1).intersection(rr);
-                        hits.push(
+                        hits.node(
                             cell,
+                            Ids::interactions(row),
                             HitTarget::Button(Box::new(Action::Ritual(
                                 RitualCmd::ShowInteractionsAt(pos),
                             ))),
                         );
                     }
-                    (h.label(), tint(theme.accent).add_modifier(Modifier::BOLD))
+                    tint(theme.accent).add_modifier(Modifier::BOLD)
                 }
+                Col::Payload | Col::Length | Col::Extract => base,
             };
             spans.push(Span::styled(pad(&text, *w, c.right()), style));
         }
@@ -1614,6 +1665,69 @@ fn render_results(
         hits,
         theme,
     );
+}
+
+/// The text of results column `c` for `row` at shown position `pos`, in
+/// `w` cells where the column fits its text (the payloads).
+pub(super) fn cell_text(
+    t: &Tab,
+    row: &hexe_core::ritual::AttackResult,
+    pos: usize,
+    c: Col,
+    w: u16,
+    plain: bool,
+) -> String {
+    let res = &t.results;
+    match c {
+        // 1-based (where #0 is the unmodified base request).
+        Col::Index => {
+            if row.baseline {
+                "0".to_owned()
+            } else {
+                row.index.saturating_add(1).to_string()
+            }
+        }
+        Col::Payload if row.baseline => "baseline".to_owned(),
+        Col::Payload if res.oracle() => payloads_tail_text(row, w),
+        Col::Payload => payloads_text(row, usize::from(w) + 1),
+        Col::Status => row.status.map_or_else(|| "—".to_owned(), |s| s.to_string()),
+        Col::Length => row.length.map_or_else(String::new, |n| n.to_string()),
+        Col::Words => words(row).map_or_else(String::new, |n| n.to_string()),
+        Col::Lines => lines(row).map_or_else(String::new, |n| n.to_string()),
+        Col::Diff => row
+            .diff
+            .map(|d| qc3_glyph(d.class.glyph(), plain).to_owned())
+            .unwrap_or_default(),
+        Col::Signal => format!(
+            "{}{}",
+            if res.canary_at(pos) {
+                qc3_glyph("◆", plain)
+            } else {
+                " "
+            },
+            if row.reflected.any() { "r" } else { " " }
+        ),
+        Col::Time => time_text(row.time_ms),
+        Col::Error => match (&row.error, row.timed_out) {
+            (_, true) => "timed out".to_owned(),
+            (Some(e), _) => clean(e.lines().next().unwrap_or_default()),
+            (None, _) => String::new(),
+        },
+        Col::Grep(g) => {
+            if row.matched_grep.get(g).copied().unwrap_or(false) {
+                "✓".to_owned()
+            } else {
+                String::new()
+            }
+        }
+        Col::Extract => row
+            .extracted
+            .iter()
+            .map(|e| clean(&e.chars().take(256).collect::<String>()))
+            .collect::<Vec<_>>()
+            .join(" | "),
+        Col::Interactions => res.hits_at(pos).label(),
+    }
 }
 
 /// The `Δ` cell: the class glyph (`·` baseline, `=` `~` `≠`, `?` no
@@ -1731,7 +1845,7 @@ fn render_header(
     cols: &[(Col, u16)],
     header: Rect,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut Placer,
     theme: &Theme,
 ) {
     let (sorted, dir) = t.results.sort();
@@ -1767,8 +1881,9 @@ fn render_header(
             pad(&format!("{name}{arrow}"), *w, c.right()),
             cell_style,
         ));
-        hits.push(
+        hits.node(
             Rect::new(x, header.y, *w, 1),
+            Ids::heading(*c),
             HitTarget::Button(Box::new(Action::Ritual(RitualCmd::SortBy(c.sort())))),
         );
         x += w;
@@ -1776,9 +1891,17 @@ fn render_header(
     frame.render_widget(Paragraph::new(Line::from(spans)), header);
 }
 
-/// Progress bar and counts left, filter chips right.
-fn render_progress(t: &Tab, bar: Rect, frame: &mut Frame, hits: &mut HitMap, cx: &RenderCx) {
-    let theme = cx.theme;
+/// The progress line's parts: requests done of total, the state word and
+/// the text after the bar.
+pub(super) struct Progress {
+    pub done: u64,
+    pub total: u64,
+    pub state: &'static str,
+    pub text: String,
+}
+
+/// The Results progress line of tab `t`.
+pub(super) fn progress(t: &Tab) -> Progress {
     let res = &t.results;
     let (done, total, state) = match &t.attack {
         AttackState::Running {
@@ -1810,13 +1933,6 @@ fn render_progress(t: &Tab, bar: Rect, frame: &mut Frame, hits: &mut HitMap, cx:
         }
         _ => 0,
     };
-    let filled = if total == 0 {
-        0
-    } else {
-        u16::try_from(u128::from(done) * u128::from(BAR_CELLS) / u128::from(total))
-            .unwrap_or(BAR_CELLS)
-            .min(BAR_CELLS)
-    };
     // F-KC-15 (ux-loop iter 2): an idle tab that still shows old rows (a
     // declined start keeps them) says so instead of `0/0 · idle`.
     let kept = res.requests();
@@ -1844,8 +1960,18 @@ fn render_progress(t: &Tab, bar: Rect, frame: &mut Frame, hits: &mut HitMap, cx:
         1 => text.push_str(" · 1 outlier"),
         n => text.push_str(&format!(" · {} outliers", thousands(n as u64))),
     }
-    // Chips (right-aligned) leave the progress text its room first (QC3:
-    // `· N outliers` stays readable at 80 columns), then drop from the end.
+    Progress {
+        done,
+        total,
+        state,
+        text,
+    }
+}
+
+/// The filter chips tab `t` offers (`None`: clear), before the width
+/// drops any.
+pub(super) fn chips(t: &Tab) -> Vec<(Option<ResultFilter>, &'static str)> {
+    let res = &t.results;
     let mut chips: Vec<(Option<ResultFilter>, &str)> = ResultFilter::CHIPS
         .iter()
         .filter(|f| **f != ResultFilter::Interactions || res.oracle())
@@ -1854,6 +1980,31 @@ fn render_progress(t: &Tab, bar: Rect, frame: &mut Frame, hits: &mut HitMap, cx:
     if res.filtered() {
         chips.push((None, "clear"));
     }
+    chips
+}
+
+/// Progress bar and counts left, filter chips right.
+fn render_progress(t: &Tab, bar: Rect, frame: &mut Frame, hits: &mut Placer, cx: &RenderCx) {
+    let theme = cx.theme;
+    let res = &t.results;
+    let p = progress(t);
+    let (done, total, state) = (p.done, p.total, p.state);
+    // The text is the progress node's (the frame's tree), as drawn.
+    let text = hits
+        .nodes
+        .get(Ids::pane(RitualView::Results, TABLE).child(&NodeKey::slot("progress")))
+        .and_then(|n| n.value.as_ref())
+        .map_or(p.text.clone(), |v| format!(" {}", v.text));
+    let filled = if total == 0 {
+        0
+    } else {
+        u16::try_from(u128::from(done) * u128::from(BAR_CELLS) / u128::from(total))
+            .unwrap_or(BAR_CELLS)
+            .min(BAR_CELLS)
+    };
+    // Chips (right-aligned) leave the progress text its room first (QC3:
+    // `· N outliers` stays readable at 80 columns), then drop from the end.
+    let mut chips = chips(t);
     let chips_w =
         |c: &[(Option<ResultFilter>, &str)]| -> u16 { c.iter().map(|(_, l)| width(l) + 1).sum() };
     let reserve = (width(&text) + 1 + BAR_CELLS).min(bar.width / 2).max(24);
@@ -1890,7 +2041,11 @@ fn render_progress(t: &Tab, bar: Rect, frame: &mut Frame, hits: &mut HitMap, cx:
             ),
         };
         frame.render_widget(Paragraph::new(Span::styled(*label, style)), r);
-        hits.push(r, HitTarget::Button(Box::new(Action::Ritual(action))));
+        hits.node(
+            r,
+            Ids::chip(*f),
+            HitTarget::Button(Box::new(Action::Ritual(action))),
+        );
         x += w;
     }
     let room = bar.width.saturating_sub(cw).saturating_sub(1);

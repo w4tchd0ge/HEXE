@@ -45,21 +45,38 @@ fn fit(text: &str, cells: u16) -> String {
 /// in `cells`: the host filter comes before the summary and the summary is
 /// cut first, so the host is never the part lost. A script hook's summary
 /// (`script name.rhai`) is what tells it apart, so there the host is cut
-/// first and the script's name kept (UX review, P0.5).
+/// first and the script's name kept (UX review, P0.5) — and kept even when
+/// the id is long or the hook stopped: the host gives way whole, then the
+/// head is cut (QA-2459).
 fn row_label(hook: &hexe_core::hooks::Hook, cells: u16) -> String {
-    if let (HookAction::Script { .. }, Some(host)) = (&hook.action, &hook.host) {
+    if let HookAction::Script { .. } = &hook.action {
         let head =
             crate::ui::escape::escaped_text(&format!("{} · {}", hook.id, hook.phase().label()));
-        let host = crate::ui::escape::escaped_text(&host.label());
         let summary = crate::ui::escape::escaped_text(&hook.summary());
-        let fixed = crate::ui::width(&head)
-            .saturating_add(crate::ui::width(&summary))
-            .saturating_add(6);
-        let room = cells.saturating_sub(fixed);
-        if room >= 1 {
-            return format!("{head} · {} · {summary}", crate::ui::ellipsize(&host, room));
+        if let Some(host) = &hook.host {
+            let host = crate::ui::escape::escaped_text(&host.label());
+            let fixed = crate::ui::width(&head)
+                .saturating_add(crate::ui::width(&summary))
+                .saturating_add(6);
+            let room = cells.saturating_sub(fixed);
+            if room >= 1 {
+                return format!("{head} · {} · {summary}", crate::ui::ellipsize(&host, room));
+            }
+            // No room for the host even cut: it gives way whole, below.
         }
-        return crate::ui::ellipsize(&format!("{head} · {host} · {summary}"), cells);
+        if crate::ui::width(&head)
+            .saturating_add(3)
+            .saturating_add(crate::ui::width(&summary))
+            <= cells
+        {
+            return format!("{head} · {summary}");
+        }
+        let head_room = cells.saturating_sub(crate::ui::width(&summary).saturating_add(3));
+        if head_room == 0 {
+            // The name alone fills the row: it is what stays.
+            return crate::ui::ellipsize(&summary, cells);
+        }
+        return format!("{} · {summary}", crate::ui::ellipsize(&head, head_room));
     }
     let mut head = format!("{} · {}", hook.id, hook.phase().label());
     if let Some(host) = &hook.host {
@@ -385,6 +402,8 @@ impl AppState {
     /// (never over another window) and the toast names a file that did not
     /// load.
     pub(crate) fn hooks_changed(&mut self) {
+        // MR: the `M&R n` chip counts the proxy rules that are on.
+        self.rules_chip_follow();
         let (Some(asked), Some(engine)) = (self.hooks_reopen, self.engine.as_ref()) else {
             return;
         };

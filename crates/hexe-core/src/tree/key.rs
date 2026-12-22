@@ -14,6 +14,7 @@
 //! job:<i64>                   Job
 //! scan:<id>                   Scan
 //! intercept:<u64>             Intercept
+//! ws-message:<i64>            WsMessage
 //! thread:<id>                 Thread
 //! plugin:<plugin>:<key>       Plugin (`:` escaped in the plugin id)
 //! ordinal:<u32>               Ordinal
@@ -39,7 +40,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use crate::apprentice::driver::thread::ThreadId;
 use crate::findings::FindingId;
 use crate::graph::view::EntityRef;
-use crate::history::HistoryId;
+use crate::history::{HistoryId, WsMessageId};
 use crate::intercept::InterceptId;
 use crate::jobs::JobId;
 use crate::scanner::task::ScanId;
@@ -80,6 +81,8 @@ pub enum NodeKey {
     Scan(ScanId),
     /// A parked intercept item.
     Intercept(InterceptId),
+    /// A recorded WebSocket message (ST5: the sockets view's rows).
+    WsMessage(WsMessageId),
     /// An Apprentice thread.
     Thread(ThreadId),
     /// A plugin's own key (at most [`MAX_PLUGIN_KEY`] bytes).
@@ -158,6 +161,7 @@ impl NodeKey {
                 escape_into(id.as_str(), false, out)
             }
             Self::Intercept(id) => write!(out, "intercept:{}", id.0),
+            Self::WsMessage(id) => write!(out, "ws-message:{}", id.0),
             Self::Thread(id) => {
                 out.write_str("thread:")?;
                 escape_into(&id.to_string(), false, out)
@@ -224,6 +228,7 @@ impl NodeKey {
                 Self::Scan(id)
             }
             "intercept" => Self::Intercept(InterceptId(canon_num(payload, "intercept")?)),
+            "ws-message" => Self::WsMessage(WsMessageId(canon_num(payload, "ws-message")?)),
             "thread" => {
                 let text = unescape(payload, false)?;
                 let id = ThreadId::parse(&text).ok_or(KeyError::Malformed("thread"))?;
@@ -509,6 +514,7 @@ mod tests {
             NodeKey::Job(JobId(5)),
             NodeKey::Scan(ScanId::parse("q-abcdefABCDEF").unwrap_or_else(|| unreachable!())),
             NodeKey::Intercept(InterceptId(9)),
+            NodeKey::WsMessage(WsMessageId(-3)),
             NodeKey::Thread(ThreadId::main()),
             NodeKey::plugin("p:1", "k:/%"),
             NodeKey::Ordinal(0),

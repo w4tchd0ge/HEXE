@@ -1,0 +1,36 @@
+---
+source: crates/hexe-tui/src/tools/scanner/ua2_tests.rs
+expression: "crate::tree::snapshot(&tree)"
+---
+Window "HEXE" #root
+  Lens(jobs) "Jobs" = "scans" #jobs
+    TabPanel "Scans" #scans
+      Region "Scan tasks" [focusable] ctx=scanner #tasks
+        Table "Task list" [focusable] ctx=list count=1@0 #table
+          Row "Columns" #header
+            ColumnHeader "#" #number
+            ColumnHeader "Check" #check
+            ColumnHeader "Point" #point
+            ColumnHeader "Requests" #requests
+            ColumnHeader "Issues" #issues
+            ColumnHeader "State" #state
+          Row "Reflected input" [selected] #task-1
+            Cell "#" = "#1" #number
+            Cell "Check" = "Reflected input" #check
+            Cell "Point" = "param.value q" #point
+            Cell "Requests" = "14/40" #requests
+            Cell "Issues" = "2 HIGH" #issues
+            Cell "State" = "done" #state
+      Region "Issues" = "Issues (2) · Reflected input: unencoded syntax characters" [focusable] ctx=scanner #issues
+        List "Issue list" [focusable] ctx=list count=2@0 #list
+          ListItem "Reflected input: unencoded syntax characters" = "HIGH · 90 · active · ×1" — «127.0.0.1:9000 /search» [selected, collapsed] #issue-53301eda7739a158
+            Button "Expand" {scanner.issue_expand "Show the issue's occurrences" primary} #toggle
+          ListItem "Reflected input: unencoded syntax characters" = "HIGH · 90 · active · ×1" — «127.0.0.1:9000 /search» #issue-53301fda7739a30b
+      Region "Issue detail" = "Issue detail · response" [focusable] ctx=scanner #detail
+        ResponseView "Exchange" = «HTTP/1.1 200 OK · 110» [focusable, focused, read-only] {recast.send_to "Send to Recast" secondary, ritual.send_to "Send to Ritual (selection becomes a payload position)" secondary, transmuter.send_to "Send to Transmuter" secondary, scry.send_to "Send to Scry" secondary, exchange.show_in_traffic "Show this exchange in Traffic" secondary, save.response "Save response to file…" secondary, leader.open "Open Space menu" secondary} ctx=editor entity=request:21 #viewer
+          TabList "View" #view
+            Tab "raw" [selected] {view.raw "View: raw" primary agent=read} #raw
+            Tab "decoded" {view.decoded "View: decoded (content coding undone)" primary agent=read} #decoded
+            Tab "hex" {view.hex "View: hex" primary agent=read} #hex
+          SearchBox "Find" [focusable, collapsed] {find.open "Find in message" primary agent=read, find.next "Find: next match" navigation agent=read, find.prev "Find: previous match" navigation agent=read, find.mode "Find: mode…" secondary, find.case "Find: match case" secondary, find.selection "Find: selection only" secondary, find.close "Find: close" secondary agent=read} ctx=text_input #find
+          Status "Size" = "110 B · 51 ms" #size

@@ -6,7 +6,7 @@ expression: app.screen()
  intercept off │ held ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
  Jobs ▾ tools  scans  ┃  ↦   Send to Recast                             Ctrl+R █
 ─ Jobs ───────────────┃  ↦   Send to Ritual                              Alt+I █
-   Status        #   A┃      Create finding from this      no request selected █
+   Status        #▼  A┃      Create finding from this      no request selected █
  ▸ ✓ done        #9  f┃      Add as evidence to…           no request selected █
                       ┃  ↻   Run again from here…                              █
                       ┃────────────────────────────────────────────────────────█

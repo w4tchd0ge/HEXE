@@ -7,9 +7,18 @@
 //! regex matches (the flag is a finding draft: nothing writes findings
 //! directly). A post-receive hook may name a Rhai `script` instead of a
 //! `match` (P0.5, [`script`]): it runs off the insert task, sandboxed,
-//! and returns its own findings. Later kinds (capture rules, match &
-//! replace on proxied traffic, user passive checks, pre-send scripts) are
-//! further [`HookAction`] variants over the same file, order and toggle.
+//! and returns its own findings. Later kinds (capture rules, user passive
+//! checks, pre-send scripts) are further [`HookAction`] variants over the
+//! same file, order and toggle.
+//!
+//! **Match and replace on the proxy** (user request 2026-12-15, MR phase 1,
+//! [`rules`]): a pre-send hook whose `tools` names `proxy` explicitly also
+//! rewrites proxied requests, before scope and the intercept hold. A hook
+//! without `tools` never touches proxied traffic (no silent change). Such
+//! a rule may carry a display `name`, `in_scope = true` (only requests in
+//! the project scope) and, on `replace`, `in` (`request`, `first-line`,
+//! `headers`, `body`) and `literal = true` (the pattern is text, the
+//! replacement is copied as is).
 //!
 //! ```toml
 //! [[hook]]
@@ -44,8 +53,13 @@
 
 mod edit;
 mod observer;
+pub mod rules;
 pub mod script;
 
+#[cfg(test)]
+mod rules_review_tests;
+#[cfg(test)]
+mod rules_tests;
 #[cfg(test)]
 mod tests;
 
@@ -55,13 +69,13 @@ use std::sync::{Arc, PoisonError, RwLock};
 use regex::bytes::{Regex, RegexBuilder};
 use serde::Deserialize;
 
-pub use edit::set_enabled_in_toml;
+pub use edit::{move_hook_in_toml, remove_hook_in_toml, set_enabled_in_toml, upsert_hook_in_toml};
 pub use observer::HookObserver;
 pub use script::{HookScript, NoScripts, ScriptDir, ScriptSource, SCRIPT_API_VERSION};
 
 use crate::findings::{Severity, Side};
 use crate::history::{HistoryId, ToolSource};
-use crate::http::{HttpMessage, HttpVersion};
+use crate::http::HttpMessage;
 use crate::net::Target;
 use crate::send::{is_seeded, placeholders};
 
@@ -78,11 +92,17 @@ pub const REGEX_SIZE_LIMIT: usize = 1 << 20;
 pub const MAX_VALUE: usize = 8 * 1024;
 /// Longest finding title, in characters.
 pub const MAX_TITLE: usize = 200;
+/// Longest hook `name`, in characters.
+pub const MAX_NAME: usize = 80;
 /// Most a `replace` may grow a request, in bytes: a replacement of up to
 /// [`MAX_VALUE`] for every match could otherwise multiply a large body
 /// (a single cast prepares on the UI thread). A larger result skips the
 /// hook, reported.
 pub const MAX_REPLACE_GROWTH: usize = 1024 * 1024;
+/// Most bytes the pre-send hooks may scan and copy for one request (a
+/// proxied body is up to 64 MiB and there may be 256 rules; review
+/// finding 5). A hook that would go past it is skipped, named.
+pub const MAX_PRE_SEND_WORK: usize = 512 * 1024 * 1024;
 /// How much of each side a post-receive hook scans: the first 1 MiB. The
 /// store's insert observer must be quick; a match past it is not flagged.
 pub const SCAN_LIMIT: usize = 1024 * 1024;
@@ -176,6 +196,9 @@ pub enum HookError {
     /// [`set_enabled_in_toml`]: the file has no hook with that id.
     #[error("no hook `{0}` in the file")]
     NoSuchHook(String),
+    /// An edit HEXE does not make to this file (it says why).
+    #[error("{0}")]
+    Unsupported(String),
 }
 
 fn join_problems(problems: &[HookProblem]) -> String {
@@ -260,14 +283,22 @@ pub enum HookAction {
         /// The header name.
         name: String,
     },
-    /// Pre-send: replace every match of a regex over the whole request.
+    /// Pre-send: replace every match of a regex over the whole request,
+    /// or over one part of it (`in`).
     Replace {
-        /// The compiled pattern.
+        /// The compiled pattern (a `literal` one is the escaped text).
         pattern: Regex,
-        /// The replacement (`$1`, `${name}` expand; `$$` is a `$`).
+        /// The pattern as written (a `literal` one unescaped).
+        source: String,
+        /// The replacement (`$1`, `${name}` expand; `$$` is a `$`), or
+        /// copied as is when `literal`.
         with: Vec<u8>,
         /// Rewrite `Content-Length` to the new body length afterwards.
         fix_length: bool,
+        /// Which part of the request it searches.
+        region: ReplaceIn,
+        /// The pattern is text and the replacement is copied as is.
+        literal: bool,
     },
     /// Post-receive (P0.5): a Rhai script's `post_receive(ex)` returns
     /// the flags; run off the insert task ([`script`]).
@@ -288,13 +319,52 @@ pub enum HookAction {
     },
 }
 
+/// Which part of a request a `replace` searches (`in`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ReplaceIn {
+    /// The whole request, head and body (the default, as before MR).
+    #[default]
+    Request,
+    /// The request line (`GET /a HTTP/1.1`, without its line break).
+    FirstLine,
+    /// The header lines (each with its line break, without the empty line).
+    Headers,
+    /// The body.
+    Body,
+}
+
+impl ReplaceIn {
+    /// Every part, in form order.
+    pub const ALL: [ReplaceIn; 4] = [
+        ReplaceIn::Request,
+        ReplaceIn::FirstLine,
+        ReplaceIn::Headers,
+        ReplaceIn::Body,
+    ];
+
+    /// As written in the file: `request`, `first-line`, `headers`, `body`.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            ReplaceIn::Request => "request",
+            ReplaceIn::FirstLine => "first-line",
+            ReplaceIn::Headers => "headers",
+            ReplaceIn::Body => "body",
+        }
+    }
+}
+
 /// One hook as loaded.
 #[derive(Debug, Clone)]
 pub struct Hook {
     /// Its id (unique in its file).
     pub id: String,
+    /// Its display name, when it has one (match-and-replace rules).
+    pub name: Option<String>,
     /// Whether it runs.
     pub enabled: bool,
+    /// Only requests in the project scope (pre-send).
+    pub in_scope: bool,
     /// Only requests to this host, when set.
     pub host: Option<HostFilter>,
     /// Only traffic of these history sources ([`ToolSource::as_db`]), when
@@ -319,7 +389,12 @@ impl Hook {
         match &self.action {
             HookAction::SetHeader { name, .. } => format!("set {name}"),
             HookAction::RemoveHeader { name } => format!("remove {name}"),
-            HookAction::Replace { pattern, .. } => format!("replace /{}/", pattern.as_str()),
+            HookAction::Replace {
+                source,
+                literal: true,
+                ..
+            } => format!("replace \"{source}\""),
+            HookAction::Replace { source, .. } => format!("replace /{source}/"),
             HookAction::Flag { pattern, .. } => format!("/{}/", pattern.as_str()),
             HookAction::Script { script } => format!("script {}", script.name()),
         }
@@ -328,6 +403,25 @@ impl Hook {
     /// True when it applies to traffic of `tool` to `host`.
     fn applies(&self, tool: &ToolSource, host: &str) -> bool {
         self.enabled && self.filters_match(tool, host)
+    }
+
+    /// True when its `tools` names `proxy` explicitly: only such a
+    /// pre-send hook rewrites proxied requests (MR decision 5).
+    pub fn names_proxy(&self) -> bool {
+        self.tools
+            .as_ref()
+            .is_some_and(|t| t.iter().any(|x| x == "proxy"))
+    }
+
+    /// True for a pre-send hook that rewrites proxied traffic (a
+    /// match-and-replace rule), on or off.
+    pub fn is_proxy_rule(&self) -> bool {
+        self.phase() == HookPhase::PreSend && self.names_proxy()
+    }
+
+    /// Its `name`, else its id.
+    pub fn title(&self) -> &str {
+        self.name.as_deref().unwrap_or(&self.id)
     }
 
     /// True when its `host` and `tools` filters pass `tool` and `host`,
@@ -354,9 +448,12 @@ struct RawFile {
 #[serde(deny_unknown_fields)]
 struct RawHook {
     id: String,
+    name: Option<String>,
     on: HookPhase,
     #[serde(default = "yes")]
     enabled: bool,
+    #[serde(default)]
+    in_scope: bool,
     host: Option<String>,
     tools: Option<Vec<String>>,
     set_header: Option<RawSetHeader>,
@@ -386,8 +483,11 @@ struct RawSetHeader {
 struct RawReplace {
     pattern: String,
     with: String,
+    fix_length: Option<bool>,
+    #[serde(rename = "in")]
+    region: Option<ReplaceIn>,
     #[serde(default)]
-    fix_length: bool,
+    literal: bool,
 }
 
 #[derive(Deserialize)]
@@ -436,7 +536,8 @@ fn is_token(name: &str) -> bool {
 }
 
 /// Compiles a hook regex under the size limits; refuses one that matches
-/// the empty string (it would flag every exchange, or insert everywhere).
+/// the empty string or can match an empty span anywhere (QA-3025: it would
+/// flag every exchange, or insert everywhere).
 fn compile(pattern: &str, key: &str) -> Result<Regex, String> {
     if pattern.is_empty() {
         return Err(format!("`{key}` is empty"));
@@ -456,7 +557,33 @@ fn compile(pattern: &str, key: &str) -> Result<Regex, String> {
     if re.is_match(b"") {
         return Err(format!("`{key}` matches the empty string"));
     }
+    // QA-3025: `is_match(b"")` only sees the empty *input*; a zero-width
+    // pattern like `\b` matches no boundary there but an empty span at every
+    // word boundary of a real request, so `replace` would insert `with` at
+    // each. Refuse any pattern that can match empty anywhere: the HIR
+    // minimum match length is 0 exactly then. The parse below mirrors the
+    // settings `regex::bytes::RegexBuilder` builds with (`utf8(false)`, the
+    // rest default); a parse error here means those drifted, and the check
+    // above stays the guard.
+    if can_match_empty(pattern) {
+        return Err(format!(
+            "`{key}` can match an empty span (zero-width), so it would match everywhere"
+        ));
+    }
     Ok(re)
+}
+
+/// Whether `pattern` can produce an empty match on some input, not only on
+/// the empty one (QA-3025): the HIR minimum match length is 0 exactly then.
+fn can_match_empty(pattern: &str) -> bool {
+    let mut parser = regex_syntax::ParserBuilder::new()
+        .utf8(false)
+        .unicode(true)
+        .build();
+    let Ok(hir) = parser.parse(pattern) else {
+        return false;
+    };
+    hir.properties().minimum_len() == Some(0)
 }
 
 /// The names in `value` that would be user variables (`{{token}}`): valid
@@ -469,10 +596,11 @@ fn user_variables(value: &str) -> Vec<String> {
         .collect()
 }
 
-/// `pattern.replace_all(bytes, with)` (`$1` / `${name}` expanded), or
-/// `None` once the result grows past [`MAX_REPLACE_GROWTH`] (QA-2453: the
-/// growth is checked as it is built, so it never allocates past the cap).
-fn replace_capped(pattern: &Regex, bytes: &[u8], with: &[u8]) -> Option<Vec<u8>> {
+/// `pattern.replace_all(bytes, with)` (`$1` / `${name}` expanded, or
+/// `with` copied as is when `literal`), or `None` once the result grows
+/// past [`MAX_REPLACE_GROWTH`] (QA-2453: the growth is checked as it is
+/// built, so it never allocates past the cap).
+fn replace_capped(pattern: &Regex, bytes: &[u8], with: &[u8], literal: bool) -> Option<Vec<u8>> {
     let limit = bytes.len().saturating_add(MAX_REPLACE_GROWTH);
     let mut out = Vec::with_capacity(bytes.len());
     let mut last = 0;
@@ -481,7 +609,11 @@ fn replace_capped(pattern: &Regex, bytes: &[u8], with: &[u8]) -> Option<Vec<u8>>
             continue;
         };
         out.extend_from_slice(bytes.get(last..m.start()).unwrap_or_default());
-        caps.expand(with, &mut out);
+        if literal {
+            out.extend_from_slice(with);
+        } else {
+            caps.expand(with, &mut out);
+        }
         last = m.end();
         if out.len() > limit {
             return None;
@@ -498,6 +630,26 @@ fn build(raw: RawHook, scripts: &dyn ScriptSource) -> Result<Hook, String> {
          (at most 64)"
             .to_owned()
     })?;
+    let names_proxy = raw
+        .tools
+        .as_ref()
+        .is_some_and(|t| t.iter().any(|x| x == "proxy"));
+    let name = match raw.name {
+        None => None,
+        Some(n) => {
+            let n = n.trim().to_owned();
+            if n.is_empty() || n.chars().count() > MAX_NAME {
+                return Err(format!("`name` must be 1 to {MAX_NAME} characters"));
+            }
+            if n.chars().any(char::is_control) {
+                return Err("`name` holds a control character".to_owned());
+            }
+            Some(n)
+        }
+    };
+    if raw.in_scope && raw.on == HookPhase::PostReceive {
+        return Err("`in_scope` is for pre-send hooks".to_owned());
+    }
     let host = raw.host.as_deref().map(HostFilter::parse).transpose()?;
     let tools = match raw.tools {
         None => None,
@@ -579,10 +731,32 @@ fn build(raw: RawHook, scripts: &dyn ScriptSource) -> Result<Hook, String> {
                         MAX_VALUE / 1024
                     ));
                 }
+                let region = r.region.unwrap_or_default();
+                let pattern = if r.literal {
+                    if r.pattern.len() > MAX_PATTERN {
+                        return Err(format!(
+                            "`replace.pattern` is longer than {} KiB",
+                            MAX_PATTERN / 1024
+                        ));
+                    }
+                    compile(&regex::escape(&r.pattern), "replace.pattern")?
+                } else {
+                    compile(&r.pattern, "replace.pattern")?
+                };
                 HookAction::Replace {
-                    pattern: compile(&r.pattern, "replace.pattern")?,
+                    pattern,
+                    source: r.pattern,
                     with: r.with.into_bytes(),
-                    fix_length: r.fix_length,
+                    // A body rewrite keeps `Content-Length` right unless it
+                    // says otherwise (MR decision 4); the whole-request
+                    // default stays as before.
+                    // A proxy rule fixes it after any body change (MR
+                    // decision 4, review finding 3).
+                    fix_length: r
+                        .fix_length
+                        .unwrap_or(region == ReplaceIn::Body || names_proxy),
+                    region,
+                    literal: r.literal,
                 }
             } else {
                 // `count == 1` above: one of the three is set.
@@ -599,7 +773,7 @@ fn build(raw: RawHook, scripts: &dyn ScriptSource) -> Result<Hook, String> {
                     return Err(format!("`{key}` is for pre-send hooks"));
                 }
             }
-            if let Some(name) = raw.script {
+            if let Some(script_name) = raw.script {
                 for (set, key) in [
                     (raw.pattern.is_some(), "match"),
                     (raw.side.is_some(), "in"),
@@ -611,10 +785,12 @@ fn build(raw: RawHook, scripts: &dyn ScriptSource) -> Result<Hook, String> {
                         ));
                     }
                 }
-                let script = HookScript::load(&name, scripts)?;
+                let script = HookScript::load(&script_name, scripts)?;
                 return Ok(Hook {
                     id: raw.id,
+                    name,
                     enabled: raw.enabled,
+                    in_scope: false,
                     host,
                     tools,
                     action: HookAction::Script { script },
@@ -649,7 +825,9 @@ fn build(raw: RawHook, scripts: &dyn ScriptSource) -> Result<Hook, String> {
     };
     Ok(Hook {
         id: raw.id,
+        name,
         enabled: raw.enabled,
+        in_scope: raw.in_scope,
         host,
         tools,
         action,
@@ -722,6 +900,12 @@ pub struct HookCx<'a> {
     pub target: &'a Target,
     /// The user's variables, for a `host`-filtered hook's `{{name}}`.
     pub vars: Option<&'a crate::vars::SharedVars>,
+    /// The project scope, for an `in_scope` hook; without one such a hook
+    /// does not apply.
+    pub scope: Option<&'a crate::scope::Scope>,
+    /// The request's body was streamed past the in-memory limit (the
+    /// proxy): a `replace` over the body or the whole request is skipped.
+    pub streamed: bool,
 }
 
 /// A hook that applied but was not run on one request, and why.
@@ -766,6 +950,14 @@ pub struct HookSet {
     pub global: HookFile,
     /// The project's hooks (`<project>/hooks.toml`).
     pub project: HookFile,
+    /// The ids of the project's proxy rules the user allowed on this
+    /// machine for their current content (review finding 1; filled at
+    /// load by the caller from the
+    /// [`ConsentStore`](crate::project::consent::ConsentStore), see
+    /// [`rules::gate_project_rules`]). A project hook that names `proxy`
+    /// and is not listed does not run, for any tool. Empty by default:
+    /// fail closed.
+    pub consented: std::collections::BTreeSet<String>,
 }
 
 impl HookSet {
@@ -776,6 +968,12 @@ impl HookSet {
             .iter()
             .map(|h| (HookOrigin::Global, h))
             .chain(self.project.hooks.iter().map(|h| (HookOrigin::Project, h)))
+    }
+
+    /// True unless `hook` (of the project's file) is a proxy rule the
+    /// user has not allowed on this machine.
+    pub fn is_consented(&self, hook: &Hook) -> bool {
+        !hook.names_proxy() || self.consented.contains(&hook.id)
     }
 
     /// True when no file defines a hook.
@@ -817,24 +1015,73 @@ impl HookSet {
 
     /// Runs the enabled pre-send hooks that apply to `cx`, in order, over
     /// `request`. With nothing applied the request comes back as it was.
+    /// At most [`MAX_PRE_SEND_WORK`] bytes are scanned and copied for it.
     pub fn pre_send(&self, request: &HttpMessage, cx: &HookCx<'_>) -> PreSend {
+        self.pre_send_within(request, cx, MAX_PRE_SEND_WORK)
+    }
+
+    /// [`Self::pre_send`] with a work budget of `budget` bytes: a hook whose
+    /// run would go past it is skipped ([`rules::RuleSkip::WorkLimit`]),
+    /// and so is every one after it that would.
+    ///
+    /// The head and the body are kept apart while the hooks run (the body
+    /// a shared slice of `request`), so a header hook copies the head, not
+    /// a large body; the two are joined once at the end.
+    pub fn pre_send_within(
+        &self,
+        request: &HttpMessage,
+        cx: &HookCx<'_>,
+        budget: usize,
+    ) -> PreSend {
         let mut out = PreSend {
             request: request.clone(),
             applied: Vec::new(),
             skipped: Vec::new(),
         };
+        let mut work = Parts::of(request);
+        let mut used = 0usize;
+        // Review finding 2: a streamed body goes on with the client's
+        // framing, so no hook may change the lines that frame it.
+        let framing = cx.streamed.then(|| rules::framing_lines(&work.head));
         // The user's variables for this target, resolved once if a hook
         // needs them.
         let mut vars: Option<crate::send::Vars> = None;
-        for (_, hook) in self.iter() {
+        for (origin, hook) in self.iter() {
             if hook.phase() != HookPhase::PreSend || !hook.applies(cx.tool, &cx.target.host) {
+                continue;
+            }
+            // MR decision 5: only a hook naming `proxy` touches proxied
+            // traffic; one without `tools` keeps leaving it alone.
+            if *cx.tool == ToolSource::Proxy && !hook.names_proxy() {
+                continue;
+            }
+            // A project's proxy rule waits for the user's consent on this
+            // machine (review finding 1, [`HookSet::consented`]).
+            if origin == HookOrigin::Project && !self.is_consented(hook) {
+                continue;
+            }
+            // `in_scope`: the request as the hooks before made it (the
+            // host cannot change, the path can).
+            if hook.in_scope
+                && !cx
+                    .scope
+                    .is_some_and(|s| s.request_in_scope(cx.target, &work.head))
+            {
                 continue;
             }
             let skip = |why: String| HookSkip {
                 hook: hook.id.clone(),
                 reason: why,
             };
-            match &hook.action {
+            let cost = work.cost(&hook.action);
+            if used.saturating_add(cost) > budget {
+                tracing::warn!(hook = %hook.id, used, budget, "pre-send hook skipped: work limit");
+                out.skipped
+                    .push(skip(rules::RuleSkip::WorkLimit.to_string()));
+                continue;
+            }
+            used = used.saturating_add(cost);
+            let next = match &hook.action {
                 HookAction::SetHeader { name, value } => {
                     let value = if hook.host.is_some() && !placeholders(value.as_bytes()).is_empty()
                     {
@@ -851,61 +1098,96 @@ impl HookSet {
                             .push(skip("a variable in the value has a line break".to_owned()));
                         continue;
                     }
-                    let mut next = out.request.clone();
-                    match next.set_header(name, &value) {
-                        Ok(()) => {
-                            out.request = next;
-                            out.applied.push(hook.id.clone());
+                    let mut head = work.head.clone();
+                    match head.set_header(name, &value) {
+                        Ok(()) => work.with_head(head),
+                        Err(e) => {
+                            out.skipped.push(skip(e.to_string()));
+                            continue;
                         }
-                        Err(e) => out.skipped.push(skip(e.to_string())),
                     }
                 }
                 HookAction::RemoveHeader { name } => {
-                    let mut next = out.request.clone();
-                    match next.remove_header(name) {
-                        Ok(0) => {}
-                        Ok(_) => {
-                            out.request = next;
-                            out.applied.push(hook.id.clone());
+                    let mut head = work.head.clone();
+                    match head.remove_header(name) {
+                        Ok(0) => continue,
+                        Ok(_) => work.with_head(head),
+                        Err(e) => {
+                            out.skipped.push(skip(e.to_string()));
+                            continue;
                         }
-                        Err(e) => out.skipped.push(skip(e.to_string())),
                     }
                 }
                 HookAction::Replace {
                     pattern,
                     with,
                     fix_length,
+                    region,
+                    literal,
+                    ..
                 } => {
-                    let bytes = out.request.as_bytes();
-                    let Some(replaced) = replace_capped(pattern, bytes, with) else {
-                        out.skipped.push(skip(format!(
-                            "the replacement would grow the request by more than {} KiB",
-                            MAX_REPLACE_GROWTH / 1024
-                        )));
-                        continue;
+                    let whole = matches!(region, ReplaceIn::Body | ReplaceIn::Request);
+                    // A head part is searched in the head alone (no copy
+                    // of the body); the body parts need the whole request.
+                    let base = if whole {
+                        work.joined()
+                    } else {
+                        work.head.clone()
                     };
-                    if replaced == bytes {
-                        continue;
-                    }
-                    let mut next = HttpMessage::request(replaced);
-                    let framed = matches!(
-                        next.version(),
-                        Some(HttpVersion::Http2 | HttpVersion::Http3)
-                    );
-                    if *fix_length && !framed {
-                        match next.with_updated_content_length() {
-                            Ok(fixed) => next = fixed,
+                    let next = match rules::replace_in(
+                        &base,
+                        *region,
+                        pattern,
+                        with,
+                        *literal,
+                        cx.streamed,
+                    ) {
+                        Ok(Some(next)) => next,
+                        Ok(None) => continue,
+                        Err(why) => {
+                            out.skipped.push(skip(why.to_string()));
+                            continue;
+                        }
+                    };
+                    if !whole {
+                        work.with_head(next)
+                    } else if *fix_length && next.body() != work.body.as_ref() {
+                        // The body changed: the intercept's forward rule,
+                        // one implementation (only a `Content-Length`
+                        // already there is fixed; a `Transfer-Encoding`
+                        // body is left as written).
+                        let method =
+                            String::from_utf8_lossy(next.method().unwrap_or(b"GET")).into_owned();
+                        match crate::intercept::update_forward_length(next, &method) {
+                            Ok((fixed, _)) => Parts::of(&fixed),
                             Err(e) => {
                                 out.skipped.push(skip(e.to_string()));
                                 continue;
                             }
                         }
+                    } else {
+                        Parts::of(&next)
                     }
-                    out.request = next;
-                    out.applied.push(hook.id.clone());
                 }
-                HookAction::Flag { .. } | HookAction::Script { .. } => {}
+                HookAction::Flag { .. } | HookAction::Script { .. } => continue,
+            };
+            if framing
+                .as_ref()
+                .is_some_and(|f| *f != rules::framing_lines(&next.head))
+            {
+                tracing::warn!(
+                    hook = %hook.id,
+                    "pre-send hook skipped: it would change the framing of a streamed body"
+                );
+                out.skipped
+                    .push(skip(rules::RuleSkip::StreamedFraming.to_string()));
+                continue;
             }
+            work = next;
+            out.applied.push(hook.id.clone());
+        }
+        if !out.applied.is_empty() {
+            out.request = work.joined();
         }
         out
     }
@@ -982,6 +1264,58 @@ impl HookSet {
             }
         }
         flags
+    }
+}
+
+/// A request while the pre-send hooks run: its head as a message of its
+/// own and its body, a shared slice of the request's buffer (no copy).
+#[derive(Debug, Clone)]
+struct Parts {
+    head: HttpMessage,
+    body: bytes::Bytes,
+}
+
+impl Parts {
+    /// `msg` cut after its head.
+    fn of(msg: &HttpMessage) -> Self {
+        let raw = msg.raw();
+        let at = raw.len().saturating_sub(msg.body().len());
+        Self {
+            head: HttpMessage::request(raw.slice(..at)),
+            body: raw.slice(at..),
+        }
+    }
+
+    /// These parts with the head `head` (the body as it was).
+    fn with_head(&self, head: HttpMessage) -> Self {
+        Self {
+            head,
+            body: self.body.clone(),
+        }
+    }
+
+    /// The whole request (one copy, none without a body).
+    fn joined(&self) -> HttpMessage {
+        if self.body.is_empty() {
+            return self.head.clone();
+        }
+        let mut raw = Vec::with_capacity(self.head.len() + self.body.len());
+        raw.extend_from_slice(self.head.as_bytes());
+        raw.extend_from_slice(&self.body);
+        HttpMessage::request(raw)
+    }
+
+    /// About how many bytes running `action` scans and copies.
+    fn cost(&self, action: &HookAction) -> usize {
+        let head = self.head.len();
+        match action {
+            HookAction::Replace {
+                region: ReplaceIn::Body | ReplaceIn::Request,
+                ..
+            } => head.saturating_add(self.body.len()).saturating_mul(3),
+            HookAction::Replace { .. } => head.saturating_mul(2),
+            _ => head,
+        }
     }
 }
 

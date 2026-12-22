@@ -1,36 +1,35 @@
 ---
 source: crates/hexe-tui/src/tools/settings/tests/letters.rs
-assertion_line: 229
 expression: app.styled_at(depth)
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
-    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-80 text@surface
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0
+    · 0-1 @surface | 1-15 text_muted@surface u | 15-17 border@surface u | 17-22 text_muted@surface u | 22-35 text@surface u | 35-78 text_muted@surface u | 78-80 text@surface u
  Settings ▾ / filter…
     · 0-1 @accent | 1-10 accent_fg@accent b | 10-12 text_muted@surface | 12-14 key@surface b | 14-80 text_disabled@surface
 ─ Sections ─────────│━ ▸ Proxy · [proxy] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     · 0-1 border | 2-10 text_muted | 11-21 border | 21-22 border_focus | 23-30 accent b | 31-40 text_muted | 41-80 border_focus
- ▸ Proxy           █│ ▸ Listen address        127.0.0.1:8080            ip:port
-    · 1-2 accent b | 3-20 text_muted | 20-21 border | 21-22 @selection | 22-24 accent@selection b | 24-46 text@selection | 46-80 text_muted@selection
-   Scope           █│   Intercept on start    [ ] off
-    · 3-20 text_muted | 20-21 border | 24-42 text | 46-53 text_muted
-   Browser         █│   Verify upstream TLS ! [ ] off                      asks
-    · 3-20 text_muted | 20-21 border | 24-43 text | 44-45 warn | 46-79 text_muted
-   Display         █│   History hides         image, media, cs…
-    · 3-20 text_muted | 20-21 border | 24-37 text | 46-63 text_muted
-   Mouse           █│
-    · 3-20 text_muted | 20-21 border
+ ▸ Proxy           █│ ▸ Listen address             127.0.0.1:8080       ip:port
+    · 1-2 accent b | 3-20 text_muted | 20-21 border | 21-22 @selection | 22-24 accent@selection b | 24-51 text@selection | 51-80 text_muted@selection
+   Scope           █│   Intercept on start         [ ] off
+    · 3-20 text_muted | 20-21 border | 24-42 text | 51-58 text_muted
+   Browser         █│   Verify upstream TLS      ! [ ] off                 asks
+    · 3-20 text_muted | 20-21 border | 24-43 text | 49-50 warn | 51-79 text_muted
+   Display         █│   Update length on forward   [x] on
+    · 3-20 text_muted | 20-21 border | 24-48 text | 51-57 text_muted
+   Mouse           █│   History hides              image, medi…
+    · 3-20 text_muted | 20-21 border | 24-37 text | 51-63 text_muted
    Clipboard       █│
     · 3-20 text_muted | 20-21 border
-   Render          █│
-    · 3-20 text_muted | 20-21 border
-   Oracle          █│
-    · 3-20 text_muted | 20-21 border
-   Apprentice      █│
-    · 3-20 text_muted | 20-21 border
-   Scanner         █│
-    · 3-20 text_muted | 20-21 border
-   Jobs            █│
-    · 3-20 text_muted | 20-21 border
+   Render          █│   Match and replace ─────────────────────────────────────
+    · 3-20 text_muted | 20-21 border | 24-41 text b | 42-79 border
+   Oracle          █│   Rules rewrite requests the proxy forwards, before scope…
+    · 3-20 text_muted | 20-21 border | 24-80 text_muted
+   Apprentice      █│   [ Add rule ]
+    · 3-20 text_muted | 20-21 border | 24-36 accent
+   Scanner         █│   [ Pause all ]
+    · 3-20 text_muted | 20-21 border | 24-37 accent
+   Jobs            █│   0 rules · 0 on · 0 rewritten
+    · 3-20 text_muted | 20-21 border | 24-52 text_muted
    Findings        █│
     · 3-20 text_muted | 20-21 border
    Target          █│

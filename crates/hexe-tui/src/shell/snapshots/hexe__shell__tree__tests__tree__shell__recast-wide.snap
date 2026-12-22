@@ -1,16 +1,15 @@
 ---
 source: crates/hexe-tui/src/shell/tree_tests.rs
-assertion_line: 55
 expression: snapshot(window(&app).tree())
 ---
 Window "HEXE" #root
-  Place(recast) "Recast" ctx=recast #recast
-    TabList "Recast tabs" {recast.tab_next "Next Recast tab" navigation agent=read, recast.tab_prev "Previous Recast tab" navigation agent=read, recast.tab_new "New Recast tab" secondary} #tabs
-      Tab "#1" = «New request» [focusable, selected] {nav.confirm "Select" primary agent=read, recast.tab_rename "Rename Recast tab" secondary, mouse.recast_tab_close "Close Recast tab" destructive} #recast-tab:1
+  Place(recast) "Recast" {shell.rail_focus "Focus the rail" secondary} ctx=recast #recast
     TabPanel "#1" #recast-tab:1
       Button "Set target" = "not set" [focusable] {recast.edit_target "Edit target" secondary} #target
       Toolbar "Cast bar" #bar
         Button "Cast" {recast.cast "Cast request" primary} #cast
+        Button "Follow redirects" = "off" {cast_settings.follow_redirects "Follow redirects on or off (this request)" secondary} #redirects
+        Button "Send to Ritual" {ritual.send_to "Send to Ritual (selection becomes a payload position)" secondary} #ritual
         Button "Group…" {recast.group_dialog "Group…" secondary} #group
         Button "Cast Settings" {cast_settings.toggle "Toggle Cast Settings" secondary agent=read} #settings
         Button "+ New" {recast.tab_new "New Recast tab" secondary} #new
@@ -20,29 +19,30 @@ Window "HEXE" #root
             Tab "brief" [focusable] {view.brief "View: brief" primary agent=read} #brief
             Tab "raw" [focusable, selected] {view.raw "View: raw" primary agent=read} #raw
             Tab "hex" [focusable] {view.hex "View: hex" primary agent=read} #hex
+          SearchBox "Find" [focusable, collapsed] {find.open "Find in message" primary agent=read, find.next "Find: next match" navigation agent=read, find.prev "Find: previous match" navigation agent=read, find.mode "Find: mode…" secondary, find.case "Find: match case" secondary, find.selection "Find: selection only" secondary, find.replace_field "Find and replace in message" secondary, find.replace "Find: replace match" secondary, find.replace_all "Find: replace all" secondary, find.recipe "Find: pick recipe…" secondary, find.close "Find: close" secondary agent=read} ctx=text_input #find
+          Status "Size" = "0 B" #size
         Splitter "Divider" = "50%" {mode.resize "Mode: resize panes" secondary, layout.pane_grow "Grow focused pane" secondary, layout.pane_shrink "Shrink focused pane" secondary} #divider
         ResponseView "Response" = "not sent" [focusable, read-only] ctx=editor #response
       Region "Cast Settings" [focusable, hidden] {cast_settings.toggle "Toggle Cast Settings" secondary agent=read} ctx=cast_settings #settings
-  StatsBar "Stats bar" #stats
-    Button "Intercept" = "off" {proxy.intercept_toggle "Toggle intercept" primary} #intercept
-    Button "Held" = "0" {proxy.show_intercept "Go to Proxy intercept" navigation agent=read} #held
-    Button "Findings" = "0" {shell.findings_menu "Open the findings menu" navigation agent=read} #findings
-  Region "Rail" #rail
-    Button "Project" {app.project_open "Open project…" primary} #project
-    TabList "Lenses" #lenses
-      Tab "Traffic" {lens.traffic "Go to Traffic" primary agent=read} #traffic
-      Tab "Held" = "0" {lens.held "Go to Held" primary agent=read} #held
-      Tab "Map" = "0" {lens.map "Go to Map" primary agent=read} #map
-      Tab "Findings" {findings.show "Go to Findings" primary agent=read} #findings
-      Tab "Signals" = "0" {lens.signals "Go to Signals" primary agent=read} #signals
-      Tab "Jobs" = "0" {lens.jobs "Go to Jobs" primary agent=read} #jobs
-      Tab "Apprentice" = "0" {apprentice.show "Go to Apprentice" primary agent=read} #apprentice
-    List "Bench" #bench
-      ListItem "Recast" = "1" [selected] {bench.open.1 "Go to bench item 1" primary agent=read} #recast
-      ListItem "Ritual" = "0" {bench.open.2 "Go to bench item 2" primary agent=read} #ritual
-      ListItem "Scanner" = "0" {bench.open.3 "Go to bench item 3" primary agent=read} #scanner
-    Button "Proxy" = "127.0.0.1:8080" {proxy.show_intercept "Go to Proxy intercept" primary agent=read} #proxy
-    Button "Apprentice" {apprentice.toggle "Apprentice window" primary agent=read} #apprentice
+  Bar(top) "Stats bar" #stats
+    BarSlot(start) "Left" #left
+      Button "Intercept" = "off" {proxy.intercept_toggle "Toggle intercept" primary} #intercept
+      Button "Held" = "0" {proxy.show_intercept "Go to Proxy intercept" navigation agent=read} #held
+    BarSlot(mid) "Middle" #mid
+      Label "Traffic" = "0.0 Mb/s" #traffic
+    BarSlot(end) "Right" #right
+      Button "Findings" = "0" {shell.findings_menu "Open the findings menu" navigation agent=read} #findings
+  Bar(left) "Rail" #rail
+    BarSlot(start) "Top" #top
+      Button "Places" {recast.places "Show places in the left bar" primary agent=read} #recast-back
+    BarSlot(mid) "Middle" #mid
+      Region "Tab list" #recast-list
+        TextInput "Search tabs" = "" [focusable] {recast.search "Search Recast tabs and attempts" primary agent=read, recast.search_clear "Clear Recast search" secondary agent=read} #recast-search
+        Status "Tabs listed" = «1 tab» #recast-count
+        TabList "Recast tabs" [focusable] {mouse.recast_tabs_down "Next listed Recast tab" navigation, mouse.recast_tabs_up "Previous listed Recast tab" navigation, recast.tab_next "Next Recast tab" navigation agent=read, recast.tab_prev "Previous Recast tab" navigation agent=read, recast.tab_new "New Recast tab" secondary, recast.tabs_focus "Focus Recast tab list" secondary agent=read, nav.search "Search or filter" secondary} count=1@0 #recast-tabs
+          Tab "#1" = «New request» [focusable, selected] {nav.confirm "Select" primary agent=read, recast.tab_rename "Rename Recast tab" secondary, mouse.recast_tab_close "Close Recast tab" destructive} #recast-tab:1
+    BarSlot(end) "Bottom" #bottom
+      Button "Apprentice" {apprentice.toggle "Apprentice window" primary agent=read} #apprentice
   TabList "Places" [hidden] #places
     Tab "Recast" [selected] {recast.switch_to "Go to Recast" primary agent=read} #recast
     Tab "Ritual" {tab.select.4 "Go to Ritual" primary agent=read} #ritual

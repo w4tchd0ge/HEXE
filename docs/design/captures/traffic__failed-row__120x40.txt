@@ -1,6 +1,6 @@
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
  Traffic ▾ proxy ▾    2xx 3xx 4xx 5xx ● assets  20 of 21 │ #21 · proxy · 13:42:27 UTC
-   #▼ Method Path                           Status  Size │─ Request · 147 B ────────────────────────── brief  raw  hex ─
+   #▼ Method Path                           Status  Size │─ Request ────────────────────────────────── brief  raw  hex ─
 ▸  21 GET    /api/v1/slow                      ERR       │  1 GET /api/v1/slow HTTP/1.1
    20 GET    /search?q=shoes&sort=name&page=2  200  2844 │  2 Host: 127.0.0.1:9000
    19 GET    /account                          200   441 │  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0
@@ -17,7 +17,7 @@
     8 GET    /api/v1/users/1                   403   219 │
     7 GET    /api/v1/users/42                  200   266 │
     6 GET    /search?q=hexe&sort=name&page=1   200  2844 │
-    5 GET    /account                          200   441 │
+    5 GET    /account                          200   441 │ 147 B │ / find
     4 POST   /login                            302   217 │─ Response ───────────────────────────────────────────────────
     2 GET    /static/app.js                    200  3784 │
     1 GET    /                                 200   481 │

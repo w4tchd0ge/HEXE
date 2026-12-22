@@ -188,6 +188,60 @@ Mark rows (`shell.md` L22) apply to parent rows; Scry marks use the latest occur
 - A passive issue is a lead, not proof; confidence shows the check's own, and `tentative`
   checks read `conf` below 60.
 
+## 11. Tree schema (ST5, as built)
+
+The Jobs lens's Scans view (the Scanner, `ToolId::Scanner`) as nodes, built
+by `crates/hexe-tui/src/tools/scanner/tree.rs`, pinned by
+`tree__scanner__{empty,issues,tasks,rerun_form}` and the captures
+`tree__jobs__scans-*.txt`. Keys after `#`, actions in `{}`; `«…»` is the
+target's text (`Origin::Target`). Ported as it is (no visual change).
+
+```text
+Lens(jobs) "Jobs" = "scans"                                        #jobs
+└─ TabPanel "Scans"                                                #scans
+   ├─ Region "Scan tasks" = <drawn title> ctx=scanner               #tasks
+   │  └─ Table "Task list" ctx=list count=N@first                    #table
+   │     ├─ Row "Columns" → ColumnHeader # | Check | Point | Requests | Issues | State   #header
+   │     └─ Row "<check>" [selected, focused?] → Cell … (one per column)   #task-<n> | #scan-<request id>
+   ├─ Region "Issues" = <drawn title> ctx=scanner                   #issues
+   │  ├─ Button "Stop" {scanner.passive_sweep_cancel} [while the sweep runs]   #sweep-stop
+   │  ├─ Button "Show all sources" {scanner.source_all} [the filter hides every row]   #show-all
+   │  ├─ List "Issue list" ctx=list count=lines@first                #list
+   │  │  └─ ListItem "<check>" = "HIGH · 90 · active · ×2" — «host path» [selected, expanded | collapsed]   #issue-<hash>
+   │  │     ├─ Button "Expand" | "Collapse" {scanner.issue_expand | scanner.issue_collapse} [selected row]   #toggle
+   │  │     └─ (occurrences of the expanded row follow as ListItems)  #issue-<hash>-<occurrence id>
+   │  └─ Button "Open them in Traffic" {scanner.open_traffic} [a reloaded task's rows]   #open-traffic
+   ├─ Region "Issue detail" = <drawn title> ctx=scanner             #detail
+   │  ├─ Document "Exchange" | "Ran" | "Seen" | "<reason kind>" | "No issue selected" [read-only] ctx=editor   #viewer | #ran | #seen | #reason | #empty
+   │  └─ TabList "Stops" [a pair or step strip]                      #strip
+   │     ├─ Tab "a" | "b" | "baseline" | "<step>" = "#<txn>" [selected?] {mouse.scanner_strip_stop}   #stop-<n>
+   │     └─ Button "diff" | "response" {scanner.evidence_diff} [a pair]   #diff
+   └─ Dialog "Rerun scan" = "was N of M requests · K issues" [modal, focused] ctx=text_input   #form
+      ├─ ComboBox "Check" | "Point" | "Recipe" | "Calibrate" | "Parameters" = value — "was …" {mouse.scanner_form_open | mouse.scanner_form_field}
+      ├─ TextInput "Max requests" | «Target»;  CheckBox "Shared cookies"
+      ├─ Button "Run" [disabled while blocked] | "Run as it was" | "Cancel" {mouse.scanner_form_button}   #run | #run-as-was | #cancel
+      └─ ListBox "Choices" → ListBoxOption "<row>" {mouse.scanner_form_pick} [an open dropdown]   #choices/<i>
+```
+
+- **Chain.** `scanner` sits on each pane's region, so the focus path's
+  chain is the pane chain: the lists `list` → `scanner`, the viewer
+  `editor` → `scanner`, the open form `text_input` alone (pinned).
+- **Drawing.** Each pane's title is its region's value (else label); every
+  pane, row, button, strip stop, form field, form button and dropdown row
+  is placed as its node with the press it always had. The form keeps its
+  raw `Overlay`/`Backdrop` regions (the app finds an open overlay from
+  them); the scan parameters form over it (`ui/scan_params.rs`, shared)
+  still records raw regions, and the scroll bars stay raw (as elsewhere).
+- **Deleted.** The pane-top `source:` word search (`find_in_row`) and its
+  click: the title never carries the word under the lens shell (the
+  filter is the context line's chip), so the path was dead.
+- **Agents (§12).** Nothing is offered: every action is `Never` (scans
+  send traffic; the rest changes what runs).
+
+**Tutorial checklist (ST5 · Scanner).** `none`: screens unchanged; the
+Scan chapter's anchors (`SelectedTask`, `SelectedRow`, `Evidence`) are the
+same regions.
+
 ## Review checklist
 1. Obvious? Row, chip, count, empty states say what and what next: yes (§2, §5).
 2. Keyboard = mouse: every action in §8 has both.

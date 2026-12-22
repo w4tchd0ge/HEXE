@@ -105,12 +105,14 @@ async fn the_bar_shows_the_group_controls_in_mock_3_order() {
     let app = lens_at(mock3(), 160, 45);
     let bar = bar_line(&app);
     let order = [
-        "[ Cast ]",
+        "▶ Cast",
         "[ Cast group ]",
-        "group login flow · 3 of 3 · sequence, one connection ▾",
-        "[ Group… ]",
-        "[ Cast Settings ]",
-        "[ + New ]",
+        // Beside the tab list the chip is its name; mode and position
+        // are the status line's (below) and the chip's menu.
+        "group login flow ▾",
+        "Group…",
+        "Cast Settings",
+        "+ New",
     ];
     let mut at = 0;
     for part in order {
@@ -155,7 +157,7 @@ async fn the_bar_gives_way_without_half_buttons_from_60_to_200() {
     for w in 60..=200u16 {
         let app = lens_at(mock3(), w, 24);
         let bar = bar_line(&app);
-        assert!(bar.contains("[ Cast ]"), "[ Cast ] dropped at {w}: {bar}");
+        assert!(bar.contains("▶ Cast"), "Cast dropped at {w}: {bar}");
         assert_eq!(
             bar.matches('[').count(),
             bar.matches(']').count(),
@@ -181,7 +183,7 @@ async fn every_group_control_is_its_action_and_lights() {
             HitTarget::Button(Box::new(Action::RecastGroup(GroupCmd::ModeMenu))),
         ),
         (
-            "[ Group… ]",
+            "Group…",
             HitTarget::Button(Box::new(Action::RecastGroup(GroupCmd::Dialog))),
         ),
     ] {
@@ -200,7 +202,7 @@ async fn an_item_in_no_group_has_no_chip_and_no_cast_group() {
     let bar = bar_line(&app);
     assert!(!bar.contains("Cast group"), "{bar}");
     assert!(!bar.contains("group "), "{bar}");
-    assert!(bar.contains("[ Group… ]"), "{bar}");
+    assert!(bar.contains("Group…"), "{bar}");
 }
 
 #[tokio::test]
@@ -333,7 +335,7 @@ async fn the_dialog_state_one_adds_and_says_nothing_is_sent() {
     let cart = r.set.tabs()[3].id();
     r.set.activate(cart);
     let mut app = lens_at(r, 120, 40);
-    let (x, y) = app.find_text("[ Group… ]");
+    let (x, y) = app.find_text("Group…");
     app.click(x + 2, y);
     let screen = app.screen();
     assert!(screen.contains("Add GET /api/v1/cart to"), "{screen}");
@@ -392,7 +394,11 @@ async fn remove_this_item_and_delete_group() {
 async fn the_rail_has_one_recast_row_and_no_group_tree() {
     let app = lens_at(mock3(), 160, 45);
     let screen = app.screen();
-    // The rail's rows (the last screen row is the status line).
+    // The tab list stands there until `← Places` puts the places back.
+    assert!(screen.contains("4 tabs · "), "{screen}");
+    let mut app = app;
+    app.act(Action::RecastList(super::list_actions::ListCmd::Places));
+    let screen = app.screen();
     let rail: Vec<String> = screen
         .lines()
         .take(44)
@@ -406,7 +412,6 @@ async fn the_rail_has_one_recast_row_and_no_group_tree() {
         "{screen}"
     );
     // The navigation menu's Bench lists the tools, not the items.
-    let mut app = app;
     app.keys("ctrl+g");
     let menu = app.screen();
     assert!(!menu.contains("▼ login flow"), "{menu}");
@@ -430,16 +435,20 @@ async fn mark_rows_in_the_bench_groups_marked_items() {
         crate::shell::quick_menu::ShellCmd::MarkToggle,
     ));
     assert_eq!(recast(&app).marks.len(), 2);
-    // The switcher carries the `+` of each marked item.
-    assert!(app.screen().contains("+ 1 GET /login"), "{}", app.screen());
+    // The tab list carries the `+` of each marked item.
     assert!(
-        app.screen().contains("+ 2 GET /account"),
+        app.screen().contains("+ 1 GET    /login"),
+        "{}",
+        app.screen()
+    );
+    assert!(
+        app.screen().contains("+ 2 GET    /account"),
         "{}",
         app.screen()
     );
     // By mouse: a click on an item in the switcher shows it, the mark key
     // marks it.
-    let (x, y) = app.find_text("4 GET /api");
+    let (x, y) = app.find_text("4 GET    /api");
     app.click(x + 2, y);
     app.act(Action::Shell(
         crate::shell::quick_menu::ShellCmd::MarkToggle,
@@ -537,7 +546,7 @@ async fn a_group_cast_records_an_attempt_per_member_in_order() {
     let mut app = lens_at(r, 120, 40);
     app.attach(&rig);
     app.keys("shift+f5");
-    app.wait_for_screen(&mut rig, "attempts 1 200").await;
+    app.wait_for_screen(&mut rig, " 1 200 ").await;
     for _ in 0..50 {
         if recast(&app)
             .set
@@ -578,7 +587,8 @@ async fn a_member_never_reached_says_why_in_its_response_pane() {
     if let Some(ui) = r.tabs.get_mut(&search) {
         ui.not_sent = Some("{{csrf}} not found in GET /login's response".into());
     }
-    let app = lens_at(r, 120, 40);
+    // Wide enough for the reason on one line beside the tab list.
+    let app = lens_at(r, 200, 60);
     let screen = app.screen();
     assert!(
         screen.contains("not sent · {{csrf}} not found in GET /login's response"),
@@ -763,25 +773,30 @@ async fn the_cast_group_confirm_snapshot() {
 #[tokio::test]
 async fn the_collapse_key_folds_the_group_in_the_switcher() {
     let mut app = lens_at(mock3(), 160, 45);
-    let top = |app: &App| app.screen().lines().nth(1).unwrap_or_default().to_owned();
-    assert!(
-        top(&app).contains("1 GET /login  2 GET /account"),
-        "{}",
-        top(&app)
-    );
+    // The tab list's rows (the first 36 cells).
+    let top = |app: &App| {
+        app.screen()
+            .lines()
+            .map(|l| l.chars().take(36).collect::<String>())
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    assert!(top(&app).contains("1 GET    /login"), "{}", top(&app));
+    assert!(top(&app).contains("2 GET    /account"), "{}", top(&app));
     app.keys("ctrl+shift+f5");
     let line = top(&app);
     // /search is shown and is a member: it stands for the group.
-    assert!(line.contains("▶ (3) 3 GET /search"), "{line}");
-    assert!(!line.contains("GET /login"), "{line}");
-    assert!(!line.contains("GET /account"), "{line}");
-    assert!(line.contains("4 GET /api/v1/cart"), "{line}");
+    assert!(line.contains("3 GET    ▶ (3) /search"), "{line}");
+    assert!(!line.contains("/login"), "{line}");
+    assert!(!line.contains("/account"), "{line}");
+    assert!(line.contains("4 GET    /api/v1/cart"), "{line}");
     assert_eq!(recast(&app).set.len(), 4, "nothing closed");
     insta::assert_snapshot!("recast_group_bench_collapsed_160x45", app.screen());
     // The key expands it again.
     app.keys("ctrl+shift+f5");
     let line = top(&app);
-    assert!(line.contains("1 GET /login  2 GET /account"), "{line}");
+    assert!(line.contains("1 GET    /login"), "{line}");
+    assert!(line.contains("2 GET    /account"), "{line}");
     assert!(!line.contains('▶'), "{line}");
 }
 
@@ -791,7 +806,7 @@ async fn the_collapse_key_folds_the_group_in_the_switcher() {
 #[tokio::test]
 async fn an_item_has_the_group_rows_in_its_right_click_menu() {
     let mut app = lens_at(mock3(), 160, 45);
-    let (x, y) = app.find_text("1 GET /login");
+    let (x, y) = app.find_text("1 GET    /login");
     app.right_click(x + 3, y);
     let menu = app.screen();
     for row in [
@@ -914,7 +929,8 @@ async fn not_sent_stands_alone_over_an_older_response() {
             ui.not_sent = Some("{{tok}} not found in POST /xlogin's response".into());
         }
     }
-    let mut app = App::with_state(app_with(r), 120, 40);
+    // Wide enough for the reason on one line beside the tab list.
+    let mut app = App::with_state(app_with(r), 200, 60);
     app.lens();
     let screen = app.screen();
     assert!(
@@ -927,7 +943,7 @@ async fn not_sent_stands_alone_over_an_older_response() {
     );
     assert!(!screen.contains("\"alice\"}"), "stale body: {screen}");
     assert!(!screen.contains("200 OK"), "stale status: {screen}");
-    insta::assert_snapshot!("recast_group_not_sent_alone_lens_120x40", screen);
+    insta::assert_snapshot!("recast_group_not_sent_alone_lens_200x60", screen);
     app.act(Action::RecastHistorySelect(Some(0)));
     let screen = app.screen();
     assert!(!screen.contains("not sent ·"), "{screen}");

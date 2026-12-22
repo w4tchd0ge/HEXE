@@ -13,14 +13,12 @@ use hexe_core::tree::NodeId;
 use ratatui::layout::{Constraint, Layout as Split, Rect};
 use ratatui::text::Line;
 
-use super::input::target_label;
 use super::render::{
     settings_layout, SettingsFit, MAX_TAB_TITLE, QUERY_HINT, SENDING_GLYPH, SETTINGS_BOUNDARY,
 };
 use super::tree::{Ids, RecastTree, TreeCx};
 use super::{
-    bytes_label, display_text, history_label, strip_titles, time_label, Recast, TabUi, REQUEST,
-    RESPONSE,
+    bytes_label, display_text, strip_titles, time_label, Recast, TabUi, REQUEST, RESPONSE,
 };
 use crate::action::{Action, InsertionCmd};
 use crate::keymap::Context;
@@ -90,6 +88,8 @@ pub(crate) struct Look<'a> {
     pub response: Option<ResponseLook>,
     /// The keymap chain of the response pane (the Render view's keys).
     pub response_chain: Vec<Context>,
+    /// What the panes' bottom bars say, `[request, response]`.
+    pub bars: [crate::ui::roles::message::find::Meta; 2],
     /// The in-flight status on the response's rule: its text and whether
     /// the Raw | Render chips take room.
     pub sending: Option<(String, bool)>,
@@ -224,13 +224,27 @@ pub(crate) struct SettingsLook {
 }
 
 /// The tree context of `r` this frame.
-fn tree_cx<'k>(r: &Recast, cx: &RenderCx, points_key: Option<&'k str>) -> TreeCx<'k> {
-    let _ = r;
+fn tree_cx<'k>(
+    r: &Recast,
+    cx: &RenderCx,
+    points_key: Option<&'k str>,
+    cast_keys: &'k [Option<String>; 2],
+) -> TreeCx<'k> {
     TreeCx {
         show_focus: cx.show_focus,
         scope_enforced: cx.scope_enforced,
         points_key,
+        cast_keys: [cast_keys[0].as_deref(), cast_keys[1].as_deref()],
+        page: r.page_shown(cx),
+        rail: cx.side_page,
     }
+}
+
+/// The live labels the cast block names: cast, cancel.
+fn cast_keys(r: &Recast, cx: &RenderCx) -> [Option<String>; 2] {
+    let chain = r.pane_chain(REQUEST);
+    [Action::CastRequest, Action::RecastCancelSend]
+        .map(|a| cx.labels.compact_preferring(&a, &chain, None))
 }
 
 /// The insertion key Cast Settings names.
@@ -245,12 +259,13 @@ fn points_key(r: &Recast, cx: &RenderCx) -> Option<String> {
 /// The model of a Recast frame drawn into `area`.
 pub(crate) fn build<'a>(r: &'a Recast, area: Rect, cx: &RenderCx) -> Model<'a> {
     let points = points_key(r, cx);
+    let keys = cast_keys(r, cx);
     let RecastTree {
         spec,
         resolve,
         hints,
         ids,
-    } = super::tree::build(r, &tree_cx(r, cx, points.as_deref()));
+    } = super::tree::build(r, &tree_cx(r, cx, points.as_deref(), &keys));
     let tree = TreeBuilder::new().build(spec);
     let mut paint = Paint::new();
     let mut look = Look {
@@ -311,6 +326,11 @@ pub(crate) fn build<'a>(r: &'a Recast, area: Rect, cx: &RenderCx) -> Model<'a> {
     if let Some([req, resp]) = ids.panes {
         paint.put(req, PaintItem::Editor(&ui.request));
         paint.put(resp, PaintItem::Editor(&ui.response));
+        // The bottom bars' find state, on their `SearchBox` nodes.
+        let bar = crate::ui::roles::message::find::bar_key();
+        paint.put(req.child(&bar), PaintItem::Find(&ui.find[REQUEST]));
+        paint.put(resp.child(&bar), PaintItem::Find(&ui.find[RESPONSE]));
+        look.bars = [r.bar_meta(tab, ui, REQUEST), r.bar_meta(tab, ui, RESPONSE)];
         if r.render.enabled() {
             paint.put(
                 resp.child(&hexe_core::tree::NodeKey::slot("view")),
@@ -457,19 +477,17 @@ fn request_look<'a>(
     fix: Option<&str>,
 ) -> RequestLook<'a> {
     let auto = tab.options().update_content_length;
-    let size = crate::tools::proxy::columns::size(ui.request.message().len() as u64);
-    // Scry: the attempt shown is anchor A.
+    // Scry: the attempt shown is anchor A. The size is the bottom bar's
+    // (F5: one owner).
     let a = if r.shows_anchor(tab) { " · A" } else { "" };
-    let mut titles = vec![format!("Request · {size}{a}")];
+    let mut titles = vec![format!("Request{a}")];
     // B7: the fix on cast is the default; the rule marks a tab that has it
     // switched off.
     if !auto {
-        titles.insert(0, format!("Request · {size}{a} · length as written"));
-    }
-    if !a.is_empty() {
-        titles.push(format!("Request{a}"));
+        titles.insert(0, format!("Request{a} · length as written"));
     }
     titles.push("Request".to_owned());
+    titles.dedup();
     let sent = sent_caveats(tab);
     let mut advice = false;
     let mut hold = None;
@@ -693,8 +711,6 @@ fn lens_look(
     let code = resp.status_code().filter(|_| show_status);
     let reason = reason(resp);
     let status_full = code.map(|c| format!("{c}{reason}"));
-    let size = response_size(r, tab, resp);
-    let time = item.map(|i| time_label(i.elapsed));
     // Scry: the response shown is anchor A (kept in every narrowing).
     let head = if r.shows_anchor(tab) {
         "Response · A"
@@ -710,22 +726,21 @@ fn lens_look(
     };
     let trunc = truncated.then(|| "truncated".to_owned());
     let code_only = code.map(|c| c.to_string());
+    // The size and time are the bottom bar's (F5: one owner); the Render
+    // view has no bar, so there the rule keeps them.
+    let size = rendering.then(|| response_size(r, tab, resp));
+    let time = item.filter(|_| rendering).map(|i| time_label(i.elapsed));
     let mut titles = vec![
         join(vec![
             status_full.clone(),
-            Some(size.clone()),
+            size.clone(),
             trunc.clone(),
             time.clone(),
             redirects,
         ]),
-        join(vec![
-            status_full.clone(),
-            Some(size.clone()),
-            trunc.clone(),
-            time,
-        ]),
-        join(vec![status_full.clone(), Some(size.clone()), trunc]),
-        join(vec![status_full.clone(), Some(size)]),
+        join(vec![status_full.clone(), size.clone(), trunc.clone(), time]),
+        join(vec![status_full.clone(), size.clone(), trunc]),
+        join(vec![status_full.clone(), size]),
         join(vec![status_full]),
         join(vec![code_only]),
     ];
@@ -789,11 +804,8 @@ pub(crate) fn context_hints(r: &Recast, ids: &Ids, cx: &RenderCx) -> ContextHint
     };
     hints.target = Some(match tab.target() {
         Some(t) => {
-            let label = target_label(t);
-            let (scheme, rest) = match label.split_once("://") {
-                Some((s, rest)) => (format!("{s}://"), rest.to_owned()),
-                None => (String::new(), label.clone()),
-            };
+            // F2: compact; the `Host` header stays in the request (F1).
+            let (scheme, rest) = super::input::compact_target(t);
             TargetHint {
                 scheme,
                 authority: display_text(&rest, u16::MAX),
@@ -813,7 +825,9 @@ pub(crate) fn context_hints(r: &Recast, ids: &Ids, cx: &RenderCx) -> ContextHint
         }
     });
     hints.target_focused = cx.show_focus && r.modal.is_none();
-    hints.trail = history_label(tab, ui);
+    // Each fact once: the attempts and the position are the action row's
+    // cells (§A.5); the line keeps neither.
+    let _ = ui;
     if let (Some(a), Some(list)) = (r.anchor_attempt(tab.id()), ids.attempts) {
         hints.anchor = Some(list.child(&hexe_core::tree::NodeKey::Ordinal(
             u32::try_from(a).unwrap_or(u32::MAX),
@@ -836,6 +850,15 @@ pub(crate) fn context_hints(r: &Recast, ids: &Ids, cx: &RenderCx) -> ContextHint
             display_text(g.name(), 24),
             g.members().len()
         ));
+    } else if let Some(hit) = r.hit_position().filter(|_| !dialog) {
+        // F14: where the walk through the search's hits is.
+        hints.position = Some(format!("Recast › {hit}"));
+    }
+    // The tab list or its search has the keys: the status line says so
+    // (the place is no pane's).
+    if r.list.has_keys() && !dialog {
+        let place = if r.list.typing { "Search" } else { "Tab list" };
+        hints.position = Some(format!("Recast › {place}"));
     }
     hints
 }
@@ -848,7 +871,8 @@ pub(crate) fn context_line<'a>(
     r: &'a Recast,
     cx: &RenderCx,
 ) -> crate::shell::context_line::ContextLine<'a> {
-    let built = super::tree::build(r, &tree_cx(r, cx, None));
+    let keys = [None, None];
+    let built = super::tree::build(r, &tree_cx(r, cx, None, &keys));
     let ids = built.ids;
     let tree = TreeBuilder::new().build(built.spec);
     let hints = context_hints(r, &ids, cx);
@@ -860,32 +884,38 @@ pub(crate) fn context_line<'a>(
     crate::ui::roles::context::line(
         crate::tools::ToolId::Recast.title(),
         &tree,
-        tree.get(ids.tabs),
+        // With the page drawn the tab list is there, not on the line.
+        tree.get(ids.tabs).filter(|_| !r.page_shown(cx)),
         ids.target.and_then(|id| tree.get(id)),
-        ids.attempts.and_then(|id| tree.get(id)),
-        Some(Action::RecastHistoryPrev),
+        None,
+        None,
         &hints,
         &actions,
         &paint,
     )
 }
 
-/// The attempts strip of the shown item, as the context line draws it.
+/// The attempts of the shown item as the action row draws them: its
+/// cells, widest form (§A.5).
 #[cfg(test)]
-pub(crate) fn attempts(r: &Recast) -> Option<crate::shell::context_line::Attempts> {
-    let km = crate::keymap::Keymap::defaults().ok()?;
-    let theme = crate::theme::Theme::dark();
-    let cx = RenderCx {
-        theme: &theme,
-        labels: crate::keymap::label::Labeler::new(&km, false, crate::config::KeyLabels::Physical),
-        show_focus: true,
-        values: super::tests::no_values(),
-        images: Default::default(),
-        level: Default::default(),
-        now: crate::tools::wall_now(),
-        scope_enforced: true,
-    };
-    context_line(r, &cx).attempts
+pub(crate) fn attempts(r: &Recast) -> Vec<crate::ui::roles::toolbar::Cell> {
+    let built = super::tree::build(
+        r,
+        &TreeCx {
+            show_focus: true,
+            scope_enforced: true,
+            points_key: None,
+            cast_keys: [None, None],
+            page: true,
+            rail: false,
+        },
+    );
+    built
+        .ids
+        .attempts
+        .and_then(|id| built.hints.get(&id))
+        .and_then(|h| h.strips.first().cloned())
+        .unwrap_or_default()
 }
 
 /// The request border's caveat when the shown attempt went on the wire as

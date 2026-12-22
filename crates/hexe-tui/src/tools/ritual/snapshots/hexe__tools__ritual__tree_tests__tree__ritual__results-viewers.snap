@@ -1,0 +1,95 @@
+---
+source: crates/hexe-tui/src/tools/ritual/tree_tests.rs
+expression: snapshot(&tree)
+---
+Window "HEXE" #root
+  Place(ritual) "Ritual" = "Results" ctx=ritual #ritual
+    TabList "Attacks" count=1@0 #attacks
+      Tab "#1" = «POST /login?q=abc» [selected] {mouse.ritual_tab "Select Ritual tab" primary} #attack-1
+      Button "New attack" {ritual.tab_new "New Ritual tab" primary} #new
+    TabList "Views" #views
+      Tab "Positions" {ritual.show_positions "Show Ritual positions" primary} #positions
+      Tab "Payloads" {ritual.show_payloads "Show Ritual payloads" primary} #payloads
+      Tab "Options" {ritual.show_options "Show Ritual options" primary} #options
+      Tab "Results" = "3" [selected] {ritual.show_results "Show Ritual results" primary} #results
+    Toolbar "Attack" #attack
+      Status "State" = "3/6" #state
+      Button "Pause" {ritual.pause "Pause or resume attack" primary} #pause
+      Button "Cancel" {ritual.cancel "Cancel attack" primary} #cancel
+    Region "Results" [focusable] ctx=results #results
+      Status "Progress" = "3/6 · running · 1 err" #progress
+      Toolbar "Filters" #filters
+        Button "differs" = "off" {ritual.filter.differs "Toggle results filter: differs from the baseline" primary} #filter-differs
+        Button "refl" = "off" {ritual.filter.reflected "Toggle results filter: reflected / Canary hit" primary} #filter-refl
+        Button "outliers" = "off" {ritual.filter.outliers "Toggle results filter: outliers only" primary} #filter-outliers
+        Button "2xx" = "off" {ritual.filter.2xx "Toggle results filter: 2xx" primary} #filter-2xx
+        Button "3xx" = "off" {ritual.filter.3xx "Toggle results filter: 3xx" primary} #filter-3xx
+        Button "4xx" = "off" {ritual.filter.4xx "Toggle results filter: 4xx" primary} #filter-4xx
+        Button "5xx" = "off" {ritual.filter.5xx "Toggle results filter: 5xx" primary} #filter-5xx
+        Button "error" = "off" {ritual.filter.error "Toggle results filter: errors" primary} #filter-error
+        Button "match" = "off" {ritual.filter.match "Toggle results filter: grep match" primary} #filter-match
+      Table "Result list" [focusable] ctx=list count=3@0 #table
+        Row "Columns" #header
+          ColumnHeader "#" = "ascending" {ritual.sort.index "Sort results by request number" primary} #index
+          ColumnHeader "Payload" {ritual.sort.payload "Sort results by payload" primary} #payload
+          ColumnHeader "Status" {ritual.sort.status "Sort results by status" primary} #status
+          ColumnHeader "Length" {ritual.sort.length "Sort results by length" primary} #length
+          ColumnHeader "W" {ritual.sort.words "Sort results by words" primary} #words
+          ColumnHeader "L" {ritual.sort.lines "Sort results by lines" primary} #lines
+          ColumnHeader "Δ" {ritual.sort.diff "Sort results by difference from the baseline" primary} #diff
+          ColumnHeader "◆" {ritual.sort.signal "Sort results by reflection / Canary hit" primary} #signal
+          ColumnHeader "Time" {ritual.sort.time "Sort results by time" primary} #time
+          ColumnHeader "Welcome" {ritual.sort.grep "Sort results by grep match" primary} #match-1
+          ColumnHeader "Error" {ritual.sort.error "Sort results by error" primary} #error
+        Row "Request 1" [focusable, focused, selected] #result-0
+          Cell "#" = "1" #index
+          Cell "Payload" = "admin! · 1" #payload
+          Cell "Status" = "200" #status
+          Cell "Length" = "100" #length
+          Cell "W" = "" #words
+          Cell "L" = "" #lines
+          Cell "Δ" = "" #diff
+          Cell "◆" = "  " #signal
+          Cell "Time" = "10ms" #time
+          Cell "Welcome" = "✓" #match-1
+          Cell "Error" = "" #error
+        Row "Request 2" #result-1
+          Cell "#" = "2" #index
+          Cell "Payload" = "root! · 1" #payload
+          Cell "Status" = "302" #status
+          Cell "Length" = "101" #length
+          Cell "W" = "" #words
+          Cell "L" = "" #lines
+          Cell "Δ" = "" #diff
+          Cell "◆" = "  " #signal
+          Cell "Time" = "11ms" #time
+          Cell "Welcome" = "" #match-1
+          Cell "Error" = "" #error
+        Row "Request 3" #result-2
+          Cell "#" = "3" #index
+          Cell "Payload" = "admin!" #payload
+          Cell "Status" = "—" #status
+          Cell "Length" = "102" #length
+          Cell "W" = "" #words
+          Cell "L" = "" #lines
+          Cell "Δ" = "" #diff
+          Cell "◆" = "  " #signal
+          Cell "Time" = "12ms" #time
+          Cell "Welcome" = "✓" #match-1
+          Cell "Error" = "connection refused" #error
+    Region "Request" [focusable] #request
+      RequestView "Request" = «POST /login?q=abc HTTP/1.1 · 141» [focusable, read-only] {recast.send_to "Send to Recast" secondary, ritual.send_to "Send to Ritual (selection becomes a payload position)" secondary, transmuter.send_to "Send to Transmuter" secondary, scry.send_to "Send to Scry" secondary, exchange.show_in_traffic "Show this exchange in Traffic" secondary, save.request "Save request to file…" secondary, leader.open "Open Space menu" secondary} ctx=editor entity=request:7 #viewer
+        TabList "View" #view
+          Tab "brief" {view.brief "View: brief" primary agent=read} #brief
+          Tab "raw" [selected] {view.raw "View: raw" primary agent=read} #raw
+          Tab "hex" {view.hex "View: hex" primary agent=read} #hex
+        SearchBox "Find" [focusable, collapsed] {find.open "Find in message" primary agent=read, find.next "Find: next match" navigation agent=read, find.prev "Find: previous match" navigation agent=read, find.mode "Find: mode…" secondary, find.case "Find: match case" secondary, find.selection "Find: selection only" secondary, find.close "Find: close" secondary agent=read} ctx=text_input #find
+        Status "Size" = "141 B" #size
+    Region "Response" [focusable] #response
+      ResponseView "Response" = «HTTP/1.1 200 OK · 58» [focusable, read-only] {recast.send_to "Send to Recast" secondary, ritual.send_to "Send to Ritual (selection becomes a payload position)" secondary, transmuter.send_to "Send to Transmuter" secondary, scry.send_to "Send to Scry" secondary, exchange.show_in_traffic "Show this exchange in Traffic" secondary, save.response "Save response to file…" secondary, leader.open "Open Space menu" secondary} ctx=editor entity=request:7 #viewer
+        TabList "View" #view
+          Tab "raw" [selected] {view.raw "View: raw" primary agent=read} #raw
+          Tab "decoded" {view.decoded "View: decoded (content coding undone)" primary agent=read} #decoded
+          Tab "hex" {view.hex "View: hex" primary agent=read} #hex
+        SearchBox "Find" [focusable, collapsed] {find.open "Find in message" primary agent=read, find.next "Find: next match" navigation agent=read, find.prev "Find: previous match" navigation agent=read, find.mode "Find: mode…" secondary, find.case "Find: match case" secondary, find.selection "Find: selection only" secondary, find.close "Find: close" secondary agent=read} ctx=text_input #find
+        Status "Size" = "58 B" #size

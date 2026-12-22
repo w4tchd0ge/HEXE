@@ -135,12 +135,15 @@ gives the pair two meanings; a tool that gains a second sequence picks
 another pair. Editors leave `Alt+←/→` unbound for this reason.
 
 Legacy-safe primaries with no alternate needed (B3-UI/D-UI review):
-`Ctrl+T` toggle intercept, `Ctrl+F` / `Ctrl+D` forward / drop (global
-binding; outside Proxy › Intercept, HTTP history included, they only
-toast where to go), `Ctrl+N` new
+`Ctrl+T` toggle intercept, `Ctrl+Space` / `Ctrl+D` forward / drop
+(Forward is bound in `[proxy]` since 2026-12-21, the chord that casts in
+Recast; Drop is global and outside Proxy › Intercept only toasts where to
+go), `Ctrl+N` new
 Recast tab, `F2` rename tab, `Ctrl+L` edit Recast target.
-**Ctrl+F is taken by Forward**, so editor find uses `Alt+/` (find next /
-previous `F3` / `Shift+F3`) in editors and `/` in non-text panes. `Alt+F`
+**Ctrl+F is Find everywhere** (user decision 2026-12-21; it was Forward):
+it opens the search of whatever has the focus, a message's bottom bar
+(`message-views.md` §3) or a list's filter; `/` still filters in non-text
+panes. `Alt+F`
 is Create finding from this (V2/V3 review, `findings.md` §8).
 **No default may be a kitty-only chord whose legacy collapse is
 consequential** (`Ctrl+Shift+<letter>` → `Ctrl+<letter>`, `Ctrl+Enter` →
@@ -494,6 +497,98 @@ action. No node, key or action is added.
 *Tutorial checklist (K6):* main tutorial none · first visit none · live tip
 none · practice none · last card/help none (the menus are already taught;
 the setting is in Settings › Display) · data and test not needed.
+
+### 8.2 Shortcuts in dropdown menus, coloured like the Go to menu [UA7] — **build after ST5**
+
+Status: spec, 2026-12-19, no code; **build after ST5** (the menus are
+ported to `Menu` / `MenuItem` nodes and the menu role renderer first; this
+item then changes that renderer only). The inventory of the menus it
+touches, read from the code on main `91d6daea`, is in `menu-layout.md` §11.
+
+**What is wrong today.** Every dropdown and context menu is drawn by one
+renderer, `crates/hexe-tui/src/ui/menu.rs`, and two things in it read as
+uncoloured next to the ` Go to ` / ` Mode ` / ` Space ` quick menus:
+
+1. **The chord column** (`Ctrl+C` at a row's right) is drawn
+   `Style::default().fg(theme.key)` with **no bold**. The `key` token's
+   default is the text colour in every built-in palette (`theme.md` §6.1
+   `#d8dce3`, §6.2 `#1f2328`), and the token is meant to be used *with*
+   bold (`Theme::key_label()`, as the status line, the palette's chord
+   column and help draw it). So the menus are the one place a chord looks
+   like body text.
+2. **The mnemonic letter is invisible.** A typed letter already runs the
+   only enabled row starting with it (§8 rule 4), but nothing on the row
+   shows which letter that is. The quick menus draw that letter with the
+   shared `ui/quick_menu.rs::letter_style` (`accent`, bold, underlined,
+   `shell.md` L19: "the glyph that takes your next keystroke"), and so does
+   Settings' Sections list.
+
+The findings dropdown (`ui/findings_menu.rs`, under the stats bar's
+`findings N`) draws its bottom-edge key line (`enter open · f filter · ^R
+to Recast · esc close`) all in `text_muted`, and the context menus' footers
+(`Menu::footer`, Quick Cast's) the same: the keys in them are not set off
+from their verbs.
+
+**The rule (one style per meaning, shared with the quick menus):**
+
+| What | Style | Helper |
+|---|---|---|
+| A row's **mnemonic letter**, when that letter runs this row (it is the only enabled row whose label starts with it, and the row does not start a tool, §8 rule 10) | `accent`, bold, underlined, inside the label (its first letter) | `quick_menu::letter_style` + `lettered` (the same functions, moved to `ui/roles/` with the menu role renderer so both renderers call one) |
+| A letter shared by two or more enabled rows (it only moves), a row that starts a tool, a disabled row | no mark (a visible letter never lies; L19) | — |
+| The **chord column** of an enabled row | `accent`, bold (user 2026-12-19: "accent color for memorable shortcuts") | the label text from `Labeler::primary_full`, styled with `accent` + bold |
+| The chord column of a disabled row | `text_disabled`, its reason in place of the key (unchanged, §8 rule 6) | — |
+| A row's tag (danger) or note (muted) | unchanged | — |
+| **Key labels inside a footer or key line** (`menu.footer`, the findings dropdown's bottom edge) | the key in `key_label()`, its verb `text_muted`, joined by ` · ` (the status line's hint form, L12) | the status bar's hint spans |
+| The selected row | one style: the `selection` band with bold; the letter keeps `accent` + bold + underline over the band (`theme.tint(base, accent, sel)`), the chord column keeps `accent` + bold over the band, tinted the same way as the letter. In 16 colours and `none` (reverse states) the row is one reverse run and the letter keeps only bold + underline | `Theme::tint`, as L19 |
+| Hover | the row's `hovered()` background; letter and chord keep their foreground | — |
+
+**Labels come from the live keymap**, never from text in the menu's code:
+the chord is `Labeler::primary_full(action, chain)` as today (the item's
+first binding in the chain the menu opened from, full label, `kitty`
+alternates first only when kitty is active, §5); the mnemonic is the
+label's first letter as the menu's matcher reads it (case-insensitive, the
+same function `Menu::mnemonic` uses, so the drawn letter and the key that
+runs it cannot disagree; a test types every drawn letter and checks it runs
+its row). A rebinding changes the chord column in the next frame (hot
+reload), never a menu's label.
+
+**Contrast across themes.** No new token. The pairs this uses are already
+in the contrast table (`theme.md` §4: `accent` on `surface` ≥ 4.5 in every
+built-in palette; `accent` on `selection` 4.4 dark, 7.5 in
+`high-contrast-light`; the chord column now uses the same `accent` pairs as the letter). The item
+adds the menu's three cases to the contrast test for every built-in palette
+(`graphite`, `graphite-light`, `nightshade`, `high-contrast`,
+`high-contrast-light`, `ansi`) **and** for a user accent (`[ui] accent`,
+§6.7: the same validation warns when a chosen accent fails `accent` on
+`selection`): mnemonic on `surface`, mnemonic on `selection`, chord on
+`surface`, chord on `selection`. Non-colour cue: the letter is bold + underlined and the chord
+bold in every depth, so `color = "none"` still shows both.
+
+**Not changed.** The quick menus (` Go to `, ` Mode `, ` Space `) are the
+reference and stay as they are, including their muted direct-chord trail
+(L19 anatomy: "the direct chord (muted)"); the menu's widths, order, icons
+(§8.1), anchors and mnemonic behaviour; dialog buttons' letters (G1,
+`button_letter_style`, which deliberately uses `text` because the button
+fill is `accent`).
+
+**Sizes.** No width changes: the letter is inside the label, the chord
+column keeps its cells. 80×24 and 60×16 snapshots of a pane menu, the pivot
+popup, the method picker and the findings dropdown, each in truecolor, 16
+colours and `none`.
+
+*Tree schema:* nothing new. A `MenuItem` node already carries its action;
+the role renderer derives the drawn letter from the node's label and the
+dispatcher's mnemonic rule, and the chord from the keymap chain on the
+focus path (as help and the palette, ST3). The drawn letter is exported
+as the `MenuItem`'s access key (AccessKit's access-key property, name
+**(verify)** in ST4), only when it runs the row, so a screen reader learns
+the same letter the user sees; no new action or node.
+
+*Tutorial checklist (UA7):* main tutorial none · first visit none · live
+tip none · practice none · last card/help none (no new action; menus are
+already taught) · data and test: not needed beyond the snapshots above; the
+tutorial test runs unchanged (no tutorial anchor is a menu's letter or
+chord cell).
 
 ## 9. E1–E3 sign-off review (at `3a7a646`)
 

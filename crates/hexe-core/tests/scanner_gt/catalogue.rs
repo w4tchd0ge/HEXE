@@ -9,14 +9,19 @@ use crate::passive::PassiveFixture;
 /// The SC2 passive checks (plan §5 table order).
 pub const PASSIVE_CHECKS: &[&str] = &[
     "hsts-missing",
+    "hsts-weak",
     "csp-missing",
     "csp-weak",
     "framing-missing",
     "referrer-policy-missing",
+    "content-sniffing-allowed",
+    "permissions-policy-missing",
     "http-no-https-redirect",
+    "mixed-content-observed",
     "cookie-flags",
     "cookie-domain-broad",
     "cookie-prefix-violation",
+    "cookie-sent-over-http",
     "cors-reflected-origin",
     "cors-null-origin",
     "cors-wildcard-credentials",
@@ -100,11 +105,42 @@ pub fn all() -> Vec<Fixture> {
     v.extend(checks::sc5::all());
     v.extend(checks::sc6::all());
     v.extend(checks::sc7::all());
+    v.extend(checks::sr2::all());
     v
 }
 
 /// The SC7 detector checks (plan §8).
 pub use checks::sc7::SC7_CHECKS;
+
+/// The SR2 safe host/URL surface checks (roadmap §5 M2).
+pub use checks::sr2::SR2_CHECKS;
+
+#[test]
+fn every_sr2_check_is_catalogued_with_tp_and_twin() {
+    let all = all();
+    for c in SR2_CHECKS {
+        for case in [crate::fixture::Case::Tp, crate::fixture::Case::Twin] {
+            assert!(
+                all.iter().any(|f| f.check == *c && f.case == case),
+                "{c}: no {case:?} fixture"
+            );
+        }
+        assert!(
+            !SC1_CHECKS.contains(c)
+                && !PASSIVE_CHECKS.contains(c)
+                && !SC4_CHECKS.contains(c)
+                && !SC5_CHECKS.contains(c)
+                && !SC6_CHECKS.contains(c)
+                && !SC7_CHECKS.contains(c),
+            "{c}: id clash"
+        );
+        assert_ne!(
+            crate::fixture::budget(c),
+            usize::MAX,
+            "{c}: no stated budget"
+        );
+    }
+}
 
 #[test]
 fn every_sc7_check_is_catalogued_with_tp_and_twin() {

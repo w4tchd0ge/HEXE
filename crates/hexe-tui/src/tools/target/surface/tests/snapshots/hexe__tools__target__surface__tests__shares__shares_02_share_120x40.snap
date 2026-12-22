@@ -1,0 +1,44 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests/shares.rs
+expression: app.screen()
+---
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+ ← Places     Map hosts │ / filter…                                                                           7 entries 
+                        │ ← services  fs01.corp.acme.test  › Finance$            Re-list  Find ^F  Download…  Copy path 
+ 3 hosts · 2 in scope   │                                                                                               
+                        │ all  changed 4  interesting 3  not opened 2                         as CORP\svc_backup · read 
+ [x] http(s)          4 │                                                                                               
+ [x] smb              1 │     Name                                      Size     Modified  │ Archive\                   
+ [x] ssh              1 │ ▸   Archive\                               0 items 14 Dec 02:00  │                            
+ [x] rdp/vnc          1 │     Backups\                               7 items 14 Dec 02:00  │ 14 Dec 02:00 UTC           
+ [x] other            1 │     Invoices\                              2 items 14 Dec 02:00  │ 18 Dec 14:40               
+                        │     Payroll\                                     — 14 Dec 02:00  │ 21 Dec 14:40 by nxc as     
+ ● shop.acme.test    23 │     Reports\                                denied 14 Dec 02:00  │ corp\svc_backup            
+▸● fs01.corp.acme.test  │     budget_2027_draft.xlsx                 470 KiB 14 Dec 02:00  │ 0 entries                  
+ × cdn.acme.test     12 │     desktop.ini                              282 B 14 Dec 02:00  │                            
+                        │                                                                  │ \\192.0.2.20\Finance$\     
+                        │                                                                  │ Archive                    
+                        │                                                                  │                            
+                        │                                                                  │                            
+                        │                                                                  │                            
+                        │                                                                  │                            
+                        │                                                                  │                            
+                        │                                                                  │                            
+                        │                                                                  │                            
+                        │                                                                  │                            
+                        │                                                                  │                            
+                        │                                                                  │                            
+                        │                                                                  │                            
+                        │                                                                  │                            
+                        │                                                                  │                            
+                        │                                                                  │                            
+                        │                                                                  │                            
+                        │                                                                  │                            
+                        │                                                                  │                            
+                        │                                                                  │                            
+  Scope rules       3 › │                                                                  │                            
+  Credentials         › │                                                                  │                            
+                        │                                                                  │                            
+  Apprentice          0 │                                                                  │                            
+  ○ off                 │ 1 of 7             listed 21 Dec 14:40 by nxc as corp\svc_backup · from the store, no request 
+ Map › \\fs01.corp.acme.test\Finance$ │ Intercept off         Enter open · Left up · ^G go to · ^P palette · Space menu

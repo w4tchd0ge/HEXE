@@ -422,6 +422,9 @@ pub struct HitMap {
     /// What the pointer does on each [`HitTarget::Node`] region's node
     /// (ST3): its gesture as the drawn tree resolved it.
     gestures: std::collections::HashMap<hexe_core::tree::NodeId, HitTarget>,
+    /// What a wheel notch runs over a node with a wheel of its own (up,
+    /// down), [`HitMap::wheel_node`].
+    wheels: std::collections::HashMap<hexe_core::tree::NodeId, (Action, Action)>,
 }
 
 /// The focused editor's status and its host's caveat forms (longest first),
@@ -604,6 +607,54 @@ impl HitMap {
             }
         }
         self.push(rect, HitTarget::Node(node));
+    }
+
+    /// Records what a wheel notch over node `node` runs: `up` and `down`
+    /// (a role's wheel, rule 12: the `TabList` role steps its tabs). The
+    /// node must be placed with [`HitMap::place_node`]; over anything
+    /// else the wheel scrolls what is under the pointer, as before.
+    pub fn wheel_node(&mut self, node: hexe_core::tree::NodeId, up: Action, down: Action) {
+        self.wheels.insert(node, (up, down));
+    }
+
+    /// What a wheel notch at a cell runs when the topmost region there is
+    /// a node with a wheel of its own ([`HitMap::wheel_node`]).
+    pub fn wheel_at(&self, column: u16, row: u16, down: bool) -> Option<&Action> {
+        let (up, dn) = self.wheels.get(&self.node_at(column, row)?)?;
+        Some(if down { dn } else { up })
+    }
+
+    /// How many regions are recorded so far (ST5: the mark a lens adopts
+    /// a shared widget's regions from, [`HitMap::adopt_since`]).
+    pub fn mark(&self) -> usize {
+        self.regions.len()
+    }
+
+    /// Re-records each region pushed since `from` that `pick` names a node
+    /// for as that node's region (ST5: a shared widget's controls placed as
+    /// the lens's nodes): the region becomes [`HitTarget::Node`] at the
+    /// same place in push order, and its old target the node's gesture.
+    pub fn adopt_since(
+        &mut self,
+        from: usize,
+        mut pick: impl FnMut(&HitTarget) -> Option<hexe_core::tree::NodeId>,
+    ) {
+        let end = self.regions.len();
+        for i in from..end {
+            let Some((rect, target)) = self.regions.get_mut(i) else {
+                break;
+            };
+            if matches!(target, HitTarget::Node(_)) {
+                continue;
+            }
+            let Some(node) = pick(target) else {
+                continue;
+            };
+            let rect = *rect;
+            let old = std::mem::replace(target, HitTarget::Node(node));
+            self.layout.push((rect, node, crate::ui::roles::Part::Body));
+            self.gestures.insert(node, old);
+        }
     }
 
     /// `target` as the pointer meets it: a [`HitTarget::Node`] becomes its
@@ -988,6 +1039,15 @@ impl<C: Clock> ClickTracker<C> {
                 | MouseEventKind::ScrollLeft
                 | MouseEventKind::ScrollRight
         );
+        // A node with a wheel of its own (a tab list steps its tabs).
+        let notch = match ev.kind {
+            MouseEventKind::ScrollUp => Some(false),
+            MouseEventKind::ScrollDown => Some(true),
+            _ => None,
+        };
+        if let Some(a) = notch.and_then(|down| hits.wheel_at(ev.column, ev.row, down)) {
+            return Some(a.clone());
+        }
         let target = if wheel {
             hits.wheel_target(ev.column, ev.row)
         } else {

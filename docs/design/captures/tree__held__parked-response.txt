@@ -1,0 +1,13 @@
+Lens(held) "Held" = "on" ctx=proxy #held
+  Toolbar "Held actions" #bar
+    Button "Forward" {proxy.forward "Forward intercepted message" primary} #forward
+    Button "Drop" {proxy.drop "Drop intercepted message" secondary} #drop
+    Button "Forward all" {proxy.forward_all "Forward all intercepted messages" secondary} #forward-all
+    Button "Intercept is on" {proxy.intercept_toggle "Toggle intercept" secondary} #switch
+    Button "Responses off" {proxy.intercept_responses "Toggle intercepting responses" secondary} #responses
+  ResponseView "Intercept · response 1 of 1" = «HTTP/1.1 200 OK · 103» [focusable, focused] ctx=editor #message
+    Label "Held message" = «← 200 for GET http://example.com/a · from 127.0.0.1:50001 · 22:13:21» #info
+    SearchBox "Find" [focusable, collapsed] {find.open "Find in message" primary agent=read, find.next "Find: next match" navigation agent=read, find.prev "Find: previous match" navigation agent=read, find.mode "Find: mode…" secondary, find.case "Find: match case" secondary, find.selection "Find: selection only" secondary, find.replace_field "Find and replace in message" secondary, find.replace "Find: replace match" secondary, find.replace_all "Find: replace all" secondary, find.recipe "Find: pick recipe…" secondary, find.close "Find: close" secondary agent=read} ctx=text_input #find
+    Status "Size" = "103 B" #size
+  List "Pending" [focusable] ctx=list count=1@0 #pending
+    ListItem "1" = «← 200 http://example.com/a 22:13:21» [selected] #intercept:1

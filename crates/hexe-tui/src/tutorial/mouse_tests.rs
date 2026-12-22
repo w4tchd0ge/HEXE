@@ -191,7 +191,9 @@ fn control(app: &App, id: &str) -> Option<(u16, u16)> {
         HitTarget::Label { press, .. } => Some((**press).clone()),
         _ => None,
     };
-    let regions: Vec<(Rect, HitTarget)> = app.hits().regions().to_vec();
+    // Lowered: a control placed as a tree node is its gesture here.
+    let regions: Vec<(Rect, HitTarget)> =
+        app.hits().lowered().map(|(r, t)| (r, t.clone())).collect();
     regions
         .iter()
         .rev()
@@ -219,10 +221,9 @@ fn menu_row(app: &App, label: &str) -> Option<(u16, u16)> {
 fn find_target(app: &App, t: &HitTarget) -> Option<(u16, u16)> {
     let regions: Vec<Rect> = app
         .hits()
-        .regions()
-        .iter()
-        .filter(|(_, x)| x == t)
-        .map(|(r, _)| *r)
+        .lowered()
+        .filter(|(_, x)| *x == t)
+        .map(|(r, _)| r)
         .collect();
     regions.into_iter().find_map(|r| cell_in(app, r, Some(t)))
 }
@@ -279,10 +280,9 @@ fn other_row(app: &App) -> Option<(u16, u16)> {
         .map(|(r, _)| *r);
     let rows: Vec<(Rect, HitTarget)> = app
         .hits()
-        .regions()
-        .iter()
+        .lowered()
         .filter(|(r, t)| matches!(t, HitTarget::Row { .. }) && selected.is_none_or(|s| s.y != r.y))
-        .cloned()
+        .map(|(r, t)| (r, t.clone()))
         .collect();
     rows.into_iter()
         .find_map(|(r, t)| cell_in(app, r, Some(&t)))
@@ -318,8 +318,7 @@ fn anchor_arrow(app: &App) -> Option<(u16, u16)> {
         return None;
     }
     app.hits()
-        .regions()
-        .iter()
+        .lowered()
         .rev()
         .find(|(r, t)| {
             r.y == y
@@ -425,14 +424,13 @@ async fn gesture(app: &mut App, rig: &mut RealEngine, g: G) -> Result<(), String
             let want = Action::RecastHistorySelect(Some(n));
             let found: Vec<(Rect, HitTarget)> = app
                 .hits()
-                .regions()
-                .iter()
+                .lowered()
                 .filter(|(_, t)| match t {
                     HitTarget::Button(a) | HitTarget::ReleaseButton(a) => **a == want,
                     HitTarget::Label { press, .. } => **press == want,
                     _ => false,
                 })
-                .cloned()
+                .map(|(r, t)| (r, t.clone()))
                 .collect();
             match found.iter().find_map(|(r, t)| cell_in(app, *r, Some(t))) {
                 Some((x, y)) => {

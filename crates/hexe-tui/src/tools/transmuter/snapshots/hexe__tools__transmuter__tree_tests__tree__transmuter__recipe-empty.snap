@@ -1,0 +1,23 @@
+---
+source: crates/hexe-tui/src/tools/transmuter/tree_tests.rs
+assertion_line: 117
+expression: checked(app)
+---
+Window "HEXE" #root
+  Place(transmuter) "Transmuter" = "recipe" ctx=transmuter_recipe #transmuter
+    Region "Operations" = "146 of 146" ctx=transmuter_catalog #catalog
+      TextInput "Search" #search
+      ListBox "Operations" [focusable] count=146@0 #operations
+        ListBoxOption "Operation" = "Find & replace" [selected] #find-replace
+        ListBoxOption "Operation" = "Upper case" #upper-case
+        ListBoxOption "Operation" = "Lower case" #lower-case
+        ListBoxOption "Operation" = "Filter" #filter
+        ListBoxOption "Operation" = "Sort" #sort
+    Region "Recipe" = "0 steps" #recipe
+      Group "Steps" ctx=transmuter_steps #steps
+        List "Steps" [focusable, focused] ctx=list count=0@0 #list
+    MultilineTextInput "Input" [focusable] ctx=editor #input
+    Document "Output" = "no steps · 0 B" [focusable, read-only] ctx=editor #output
+      Toolbar "Output actions" #bar
+        Button "Text" [selected] {mouse.transmuter_recipe "Text" primary} #text
+        Button "Hex" {mouse.transmuter_recipe "Hex" primary} #hex

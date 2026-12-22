@@ -8,9 +8,11 @@
 //! builds, so a later edit cannot slip one in; [`check_extra_flags`] is the
 //! stricter rule for `[browser] extra_flags` (note §14).
 //!
-//! The one exception is Hexglass, HEXE's own extension
-//! (`docs/design/hexglass.md` §4): the argv may load exactly
-//! `<profile>/hexglass`. `extra_flags` can still never name an extension.
+//! The one exception is the extension pair HEXE builds itself: Hexglass,
+//! HEXE's own extension (`docs/design/hexglass.md` §4), at
+//! `<profile>/hexglass`, and the user extensions the user allowed (BX-E),
+//! copied to `<profile>/extensions/<name>` ([`check_managed_argv_with`]).
+//! `extra_flags` can still never name an extension.
 //!
 //! **`--no-sandbox` is never used.** Chromium refuses to start its sandbox
 //! as root; HEXE then says why and stops, it never weakens the sandbox to
@@ -107,7 +109,8 @@ pub fn check_argv(args: &[OsString]) -> Result<(), String> {
     Ok(())
 }
 
-/// The two extension switches HEXE may set itself, for Hexglass only.
+/// The two extension switches HEXE may set itself (Hexglass and the
+/// allowed user extensions).
 const EXTENSION_PAIR: [&str; 2] = ["--disable-extensions-except", "--load-extension"];
 
 /// `<profile>/hexglass` when `args` name exactly one `--user-data-dir` and
@@ -129,17 +132,55 @@ fn own_extension_dir(args: &[OsString]) -> Option<String> {
     (!own.contains(',')).then_some(own)
 }
 
+/// [`check_argv`] plus [`MANAGED_FORBIDDEN`]: the managed browser's guard,
+/// with no user extension allowed ([`check_managed_argv_with`]).
+pub fn check_managed_argv(args: &[OsString]) -> Result<(), String> {
+    check_managed_argv_with(args, &[])
+}
+
+/// The extension lists the argv may carry with user extensions `user`:
+/// with Hexglass (`<P>/hexglass` first) and without it. `None` when a name
+/// is not a catalogue name, is repeated, or the profile is unusable.
+fn allowed_lists(args: &[OsString], user: &[String]) -> Option<(String, Option<String>)> {
+    let hexglass = own_extension_dir(args)?;
+    let profile = hexglass.strip_suffix(super::extension::DIR)?;
+    let mut seen = std::collections::HashSet::new();
+    let mut dirs = Vec::with_capacity(user.len());
+    for n in user {
+        if !super::user_ext::valid_name(n) || !seen.insert(n.as_str()) {
+            return None;
+        }
+        dirs.push(format!("{profile}{}/{n}", super::user_ext::DIR));
+    }
+    let with = std::iter::once(hexglass.clone())
+        .chain(dirs.iter().cloned())
+        .collect::<Vec<_>>()
+        .join(",");
+    let without = (!dirs.is_empty()).then(|| dirs.join(","));
+    Some((with, without))
+}
+
 /// [`check_argv`] plus [`MANAGED_FORBIDDEN`]: the managed browser's guard.
 ///
-/// One exception (`docs/design/hexglass.md` §4): exactly one
-/// `--disable-extensions-except` and one `--load-extension`, both naming
-/// HEXE's own `<profile>/hexglass` (the profile from the one
-/// `--user-data-dir`), and then no `--disable-extensions`. Any other path, a
-/// list, a second pair or half a pair is refused. The bypass list is HEXE's
-/// `<-loopback>`, optionally plus one `127.0.0.1:<port>` (the bridge).
-pub fn check_managed_argv(args: &[OsString]) -> Result<(), String> {
+/// The one exception (`docs/design/hexglass.md` §4, BX-E): exactly one
+/// `--disable-extensions-except` and one `--load-extension`, both carrying
+/// the same list, which must be exactly what HEXE builds: HEXE's own
+/// `<profile>/hexglass` (the profile from the one `--user-data-dir`) and/or
+/// `<profile>/extensions/<name>` for each of `user` (the allowed user
+/// extensions, in order), and then no `--disable-extensions`. Any other
+/// path or list, a second pair or half a pair is refused. The bypass list
+/// is HEXE's `<-loopback>`, optionally plus one `127.0.0.1:<port>` (the
+/// bridge).
+pub fn check_managed_argv_with(args: &[OsString], user: &[String]) -> Result<(), String> {
     check_argv(args)?;
-    let own = own_extension_dir(args);
+    let allowed = allowed_lists(args, user);
+    if !user.is_empty() && allowed.is_none() {
+        return Err(
+            "refusing to launch the browser with an extension name that is not a plain name"
+                .to_owned(),
+        );
+    }
+    let mut value_seen: Option<String> = None;
     let mut pair = [0usize; 2];
     let mut disabled = false;
     for a in args {
@@ -147,12 +188,21 @@ pub fn check_managed_argv(args: &[OsString]) -> Result<(), String> {
         let flag = flag_name(&s);
         if let Some(i) = EXTENSION_PAIR.iter().position(|f| *f == flag) {
             let value = s.split_once('=').map(|(_, v)| v);
-            if own.is_none() || value != own.as_deref() {
+            let ok = match (&allowed, value) {
+                (Some((with, without)), Some(v)) => {
+                    // Both flags carry the same list.
+                    value_seen.as_deref().is_none_or(|seen| seen == v)
+                        && (v == with || without.as_deref() == Some(v))
+                }
+                _ => false,
+            };
+            if !ok {
                 return Err(format!(
                     "refusing to launch the browser with {flag} (only HEXE's own extension \
-                     in the profile is loaded)"
+                     and the allowed ones copied into the profile are loaded)"
                 ));
             }
+            value_seen = value.map(str::to_owned);
             if let Some(n) = pair.get_mut(i) {
                 *n += 1;
             }
@@ -340,6 +390,70 @@ mod tests {
         );
         // Extensions off is still fine.
         assert!(check_managed_argv(&os(&[own[0], "--disable-extensions"])).is_ok());
+    }
+
+    /// BX-E (T0): the pair may list exactly the allowed user extensions'
+    /// copies, Hexglass first or absent; nothing else, both flags alike.
+    #[test]
+    fn user_extensions_pass_only_as_built() {
+        let p = "--user-data-dir=/p/browser/profile";
+        let user = ["a".to_owned(), "b".to_owned()];
+        let with = "/p/browser/profile/hexglass,/p/browser/profile/extensions/a,\
+                    /p/browser/profile/extensions/b";
+        let without = "/p/browser/profile/extensions/a,/p/browser/profile/extensions/b";
+        for list in [with, without] {
+            let args = os(&[
+                p,
+                &format!("--disable-extensions-except={list}"),
+                &format!("--load-extension={list}"),
+            ]);
+            assert!(check_managed_argv_with(&args, &user).is_ok(), "{list}");
+            // Not allowed without the names.
+            assert!(check_managed_argv(&args).is_err(), "{list}");
+        }
+        let refused: [(&str, &str); 6] = [
+            // Different lists in the two flags.
+            (with, without),
+            // Another order, a missing one, an extra one.
+            (
+                "/p/browser/profile/extensions/b,/p/browser/profile/extensions/a",
+                "/p/browser/profile/extensions/b,/p/browser/profile/extensions/a",
+            ),
+            (
+                "/p/browser/profile/extensions/a",
+                "/p/browser/profile/extensions/a",
+            ),
+            (
+                "/p/browser/profile/extensions/a,/p/browser/profile/extensions/b,/x",
+                "/p/browser/profile/extensions/a,/p/browser/profile/extensions/b,/x",
+            ),
+            // The user's own folder, not the copy.
+            ("/home/u/ext/a,/home/u/ext/b", "/home/u/ext/a,/home/u/ext/b"),
+            // Hexglass not first.
+            (
+                "/p/browser/profile/extensions/a,/p/browser/profile/extensions/b,/p/browser/profile/hexglass",
+                "/p/browser/profile/extensions/a,/p/browser/profile/extensions/b,/p/browser/profile/hexglass",
+            ),
+        ];
+        for (e, l) in refused {
+            let args = os(&[
+                p,
+                &format!("--disable-extensions-except={e}"),
+                &format!("--load-extension={l}"),
+            ]);
+            assert!(check_managed_argv_with(&args, &user).is_err(), "{e} | {l}");
+        }
+        // Names that are not catalogue names, or repeated, are refused
+        // whatever the argv says.
+        for bad in [
+            vec!["../x".to_owned()],
+            vec!["a".into(), "a".into()],
+            vec!["a,b".into()],
+        ] {
+            assert!(check_managed_argv_with(&os(&[p]), &bad).is_err(), "{bad:?}");
+        }
+        // Allowed names but nothing loaded is fine (extensions disabled).
+        assert!(check_managed_argv_with(&os(&[p, "--disable-extensions"]), &user).is_ok());
     }
 
     /// QA (BX2): `--disable-extensions` in `extra_flags` with Hexglass on

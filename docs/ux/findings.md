@@ -1060,3 +1060,110 @@ Folds 11 (as re-specified in §17), 12, 14, 15, 17 and 23–25 remain.
 - Main tutorial:  none. First visit: none. Live tip: none. Practice: none.
 - Last card/help: none.
 - Data and test:  none needed; regression `graph::tests::a_scan_issue_finding_reaches_its_request_through_its_evidence`.
+
+## 21. Tree schema [ST5, built]
+
+Findings' semantic tree (`docs/arch/semantic-tree.md`, D13, WP-T5; builder
+`crates/hexe-tui/src/tools/findings/tree.rs`, pinned by the
+`tree__findings__<scenario>` snapshots in `tools/findings/snapshots/` and
+the captures `docs/design/captures/tree__findings__<state>.txt`). Ported as
+the lens is (user, 2026-12-17: ST5 ports lenses as they are). Keys after
+`#`, actions in `{}` (keymap ids; `agent=read` marks the only agent-exposed
+ones), `«…»` is text a finding holds (`Origin::Target`: a finding may come
+from a scan, an import or a target's bytes). Size-independent: the columns
+a narrow list drops, the deck below 80 columns and the chip rows a short
+pane hides are layout, never nodes taken away.
+
+```text
+Window "HEXE"                                                       #root
+└─ Lens(findings) "Findings" ctx=findings {findings.new, findings.export, findings.import}   #findings
+   ├─ Region "List" ctx=finding_list                                #list
+   │  ├─ Toolbar "Filters"                                          #filters
+   │  │  ├─ Group "Severity" → CheckBox "crit" … "none" [selected while on] {findings.filter.<sev> (agent=read)}   #severity/<chip>
+   │  │  ├─ Group "Status" → CheckBox "draft" … "retest" [selected while on] {findings.filter.<status> (agent=read)}   #status/<chip>
+   │  │  └─ Button "Clear filters" {findings.filter.clear (agent=read)}   #clear   (while a filter is on)
+   │  └─ Table "Findings" ctx=list count={total, first on screen} [focusable, focused?]   #rows
+   │     ├─ Row "Columns" → ColumnHeader "#" | "Sev" | "Status" | "Title" | "Host" | "CVSS" | "Updated"
+   │     │    = "ascending" | "descending" [selected: the sort column; hidden: shed by the width] {findings.sort.<col> (agent=read)}   #header/<col>
+   │     ├─ Button "Filter" = «text» {nav.search (agent=read)}       #filter
+   │     │    (TextInput "Filter" [focused] ctx=text_input while typed)
+   │     ├─ Row "F-3" = «title» — «severity · status · host · CVSS 7.1» [selected?]
+   │     │    {mouse.findings_open (agent=read)}                    #finding:<id>   (from the first row on screen to the end of the loaded window; `Row "Loading"` #ordinal:i above it)
+   │     │    └─ Cell per column: "#" = "F-3", "Sev", "Status", "Title" = «title», "Host" = «host», "CVSS", "Updated"   #seq, #severity, …
+   │     └─ Paragraph "Empty" = "No findings yet" | "No matching findings" | "Loading findings…"   #empty
+   ├─ Region "Detail" = "F-3 · v2 · saving…" ctx=finding_detail     #detail
+   │  └─ List "Rows" ctx=list count=n [focusable, focused?]         #rows
+   │     ├─ ListItem "Notice" = version-conflict text               #notice
+   │     ├─ ListItem "Possible duplicate" = "F-2 (same host, CWE-79)" — «its title»   #finding:<other id>
+   │     │    └─ Button "Open" {mouse.findings_open (agent=read)} · Button "Merge" {mouse.findings_merge} · Button "Dismiss" {mouse.findings_dismiss}   #open, #merge, #dismiss
+   │     ├─ ListItem "More duplicates" = n → Button "List them" {mouse.findings_duplicates (agent=read)}   #more-duplicates/list
+   │     ├─ ListItem "Title" = «title» [selected?]                   #title
+   │     │    └─ TextInput "Edit" = «text» [focused] ctx=text_input  #input   (any row being edited)
+   │     ├─ ListItem "Status" = "Draft" → Button per status [selected: current] {findings.status.<s>}   #status/<chip>
+   │     ├─ ListItem "Severity" = "High" | "follows CVSS (High)" → Button per severity {findings.severity.<s>}   #severity/<chip>
+   │     ├─ ListItem "CVSS 4.0" = "8.7 High CVSS:4.0/…" | "not set" [expanded | collapsed]   #cvss
+   │     ├─ ListItem "<metric name>" = "<value name>" → Button per value [selected] {mouse.findings_cvss}   #metric-<key>/<value key>   (pickers open)
+   │     ├─ ListItem "More metrics" [expanded | collapsed]           #more-metrics
+   │     ├─ Group "Assets" → ListItem "Asset" = «host / URL» #ordinal:i, ListItem "Add asset" #add   #assets
+   │     ├─ Group "References" → ListItem "Reference" = «ref» #ordinal:i, ListItem "Add reference" #add   #references
+   │     ├─ ListItem "Tags" = «tags»                                 #tags
+   │     ├─ ListItem "Description" | "Risk" | "Remediation" = «first line» count=lines   #description, #risk, #remediation
+   │     ├─ Group "Evidence" → ListItem "Evidence" = «1 Exchange GET /login · 1 highlight»   #evidence/ordinal:i
+   │     └─ Paragraph "Empty" = "No finding selected" | "Loading finding…"   #empty   (none open)
+   ├─ Region "Viewer" ctx=editor [focusable, focused?]              #viewer
+   │  ├─ MultilineTextInput "Description" | "Risk" | "Remediation" = «first line» — "unsaved"? count=lines {findings.save}   #text
+   │  ├─ TabList "Side" → Tab "Request" {findings.view_prev (agent=read)} | Tab "Response" {findings.view_next (agent=read)} [selected: shown]   #side/request, #side/response   (an exchange)
+   │  ├─ Document "Request" | "Response" | "Note" | "Attachment" | "Job" = «first line» — "Evidence 2" [read-only] count=lines   #evidence
+   │  └─ Paragraph "Empty" = "Nothing open"                         #empty
+   └─ Dialog "Export findings" | "Import findings" [modal, focused] ctx=text_input   #transfer
+      ├─ Field(choice) "Format" = "Markdown" → ListBoxOption "Markdown" | "Markdown folder" | "JSON" [selected] {mouse.findings_transfer}   #format/<format>
+      ├─ Field(choice) "Findings" → ListBoxOption "All" = n | "Filtered" = n | "Selected" = "F-3" [selected, disabled when unavailable] {mouse.findings_transfer}   #scope/<scope>
+      ├─ Group "Status" → CheckBox per status [selected while included] {mouse.findings_transfer}   #statuses/<chip>
+      ├─ Field(bool) "Evidence" | "Redact" = on|off {mouse.findings_transfer}   #bytes, #redact
+      ├─ Field(text) "Path" = «path» {mouse.findings_transfer}       #path   (import: the only row)
+      ├─ Alert "Error" = «why it failed» · Status "Waiting" = "Exporting…"   #error, #waiting
+      └─ Toolbar "Buttons" → Button "Export" | "Import" {nav.confirm (primary)} · Button "Cancel" {nav.cancel}   #buttons/submit, #buttons/cancel
+```
+
+The focused pane's node (`Table "Findings"`, Detail's `List "Rows"`, the
+Viewer's `Region`), a typed field under it, or the open dialog is the
+focus, so the dispatcher's chain is the lens's as before: `text_input`
+(typing) · `list` · `finding_list` | `finding_detail` · `findings`, the
+Viewer `editor` · `findings`, the dialog `text_input` · `findings`. A test
+over every tree scenario pins chain-from-tree = the lens's own chain and
+every chord's dispatched action = the keymap's.
+
+**Keys.** Finding rows and possible duplicates are keyed by the finding
+(`NodeKey::Finding`), so a row keeps its id when the list re-sorts,
+scrolls or refetches. Detail rows are named slots; a CVSS metric is
+`metric-<key>`; assets, references and evidence items have no id in the
+tree vocabulary and are `Ordinal`s inside their group (an `Evidence`
+key is a request to the D13 lane).
+
+**Agent exposure** (`Read`): the sort headers, the filter chips and Clear,
+the filter field's focus, opening a finding (a row, a duplicate's link,
+the duplicates list), an exchange's Request | Response. **Never**: New,
+Export, Import, Save, every status / severity / CVSS change, Merge,
+Dismiss, every dialog control and its buttons (they write a finding or a
+file).
+
+**Mouse (ST5).** Every click region the lens draws is placed as its node
+(`HitMap::place_node`, rule 10): the chips, the filter field, the detail
+chips and links, the viewer's side labels and the dialog's controls press
+their node's action as the tree resolves it; the panes keep the press
+they had (focus, the editor's gestures). **The list is drawn by the
+`Table` role** (`ui/roles/table.rs`, lane A): its headings are nodes whose
+gesture sorts (drawn label plus a cell each side, UX-03-04), its rows keep
+`HitTarget::Row` (select, double click opens) beside their node; the
+severity cell keeps its colour (bold now, the table's status tone), Host
+and Updated are muted. Detail rows, the filter bar and the Viewer are
+still drawn by the lens (no description-list role yet; the evidence
+viewer keeps its caret, which the read-only `Document` role drops).
+
+### Tutorial checklist: the Findings tree (ST5, 2026-12-19)
+- Main tutorial:  none (no new behaviour; the lens is the same on screen and under the keys)
+- First visit:    none
+- Live tip:       none
+- Practice:       none
+- Last card/help: none (help and the palette now group the Findings keys by node: `Findings`, `Findings · List`, `Findings · Detail`, from the same bindings)
+- Data and test:  not needed; tests `tools/findings/tree_tests.rs` (tree snapshots per scenario, chain and key parity, every click region a node, a header click sorts through its node)

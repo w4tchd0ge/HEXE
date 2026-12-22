@@ -63,9 +63,10 @@ Nothing loads at startup and HEXE does not remember the loaded set: press <kbd>l
 | Transmuter operation | A bytes-to-bytes operation listed in the Transmuter under Plugins as `plugin.<plugin id>.<name>`. | `operations()`, `run_operation(name, input, args)` |
 | Map data | Components, relation kinds, reactions to changes, and pivots in the Map's entity graph (up to 64 components, 32 relation kinds, 8 systems and 8 pivot providers per plugin). | `graph()`, `graph_set`, `graph_get`, `graph_relate`, `on_graph_change(changes)`, `graph_pivots(entity)`, `graph_invoke(item, key)` |
 | A tab of its own | A plugin view. See [Plugin views](/docs/guides/tools/plugin-views). | `views()`, `view(id)`, `on_view_event(id, ev)` |
+| A tool an engine caller runs as a job | Engine-only pure-data computation (plugin API 1.8): lines stream into job scrollback and findings become drafts. Never auto-run, no external process or capability, no hidden settings/store/state or callbacks. Declared args are validated data; a scope policy is mandatory and the default asks for confirmation. No Jobs-tab row or Action exists yet. | `tools()`, `tool_run(id, input, args)` |
 | Scan matcher | A matcher for scan checks. Native plugins only; not available to scripts. | |
 
-Scripts also get a small store kept between calls, `state_get(key)` and `state_set(key, value)` (64 keys, 256 KiB, cleared on reload or unload), and the helpers `header(msg, name)`, `finding(title, severity[, side, start, end])` and `find_bytes(blob, text)`.
+Hook functions other than the pure PC10 tool functions also get a small store kept between calls, `state_get(key)` and `state_set(key, value)` (64 keys, 256 KiB, cleared on reload or unload), and the helpers `header(msg, name)`, `finding(title, severity[, side, start, end])` and `find_bytes(blob, text)`. `tools()` and `tool_run(id, input, args)` deliberately receive none of the hidden settings, secrets, stores or state: their values come only from explicit `input` and validated `args`.
 
 A plugin never creates a finding by itself. What it reports is a draft in the **Activity** log of the Extensions tool (the last 100 entries), which you turn into a finding with **Create finding from this**.
 

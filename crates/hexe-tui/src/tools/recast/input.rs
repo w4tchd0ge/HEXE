@@ -51,6 +51,26 @@ pub fn target_label(target: &Target) -> String {
     };
     format!("{}://{host}:{}", target.scheme.as_str(), target.port)
 }
+
+/// The target, compact (F2), as its scheme part and its authority: HTTPS
+/// on 443 is the silent default (`shop.test`), anything else is said
+/// (`shop.test:8443`, `http 127.0.0.1:8080`).
+pub fn compact_target(t: &Target) -> (String, String) {
+    let host = if t.host.contains(':') {
+        format!("[{}]", t.host)
+    } else {
+        t.host.clone()
+    };
+    let https = t.scheme == hexe_core::net::Scheme::Https;
+    let default = if https { 443 } else { 80 };
+    let authority = if t.port == default {
+        host
+    } else {
+        format!("{host}:{}", t.port)
+    };
+    let scheme = if https { "" } else { "http " };
+    (scheme.to_owned(), authority)
+}
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -1,0 +1,34 @@
+---
+source: crates/hexe-tui/src/tools/settings/tests/rules.rs
+expression: app.screen()
+---
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
+ Settings ▾ / filter…                                                           
+─ Sections ─────────│━ ▸ Proxy · [proxy] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ ▸ Proxy            │   Listen address             127.0.0.1:8080       ip:port 
+  ┏ Edit rule swap-role ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  
+  ┃                                                                          ┃s 
+  ┃ ▸ Name           Swap role                                               ┃  
+  ┃   Action         replace ▾                                               ┃  
+  ┃   In             body ▾                                                  ┃  
+  ┃   Match          role=user                                               ┃─ 
+  ┃   Replace with   role=admin                                              ┃e…
+  ┃   Literal        [x] on                                                  ┃ct
+  ┃   Fix length     [x] on                                                  ┃ …
+  ┃   Host                                                                   ┃in
+  ┃   In scope only  [ ] off                                                 ┃  
+  ┃                                                                          ┃  
+  ┃ id swap-role · project hooks.toml                                        ┃  
+  ┃ Test on #7 POST /login · 69 B → 71 B                                     ┃  
+  ┃ - Content-Length: 9                                                      ┃  
+  ┃ - role=user                                                              ┃  
+  ┃ + Content-Length: 10                                                     ┃  
+ ─┃ + role=admin                                                             ┃  
+  ┃                                                                          ┃  
+  ┃ [ Save ]  [ Test ]  [ Delete ]  [ Cancel ]                               ┃  
+  ┃ Tab next field · Space or ←→ change · Enter saves · Esc cancels          ┃  
+  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  
+   Files            │ [proxy] ──────────────────────────────────────────────────
+                    │                                                           
+                    │                                                           
+ Settings › Proxy │ Intercept off

@@ -626,6 +626,10 @@ fn a_right_press_outside_opens_the_pane_menu_and_keeps_the_window() {
     // Recast's request editor: a menu with enabled rows (Paste…).
     app.act(Action::SelectTab(crate::tools::ToolId::Recast.tab()));
     app.act(Action::RecastNewTab);
+    // The left bar hidden: the request pane starts at the left edge.
+    app.act(Action::Shell(
+        crate::shell::quick_menu::ShellCmd::RailToggle,
+    ));
     app.settle();
     app.state.set_apprentice_snapshot(pending_state());
     app.keys("ctrl+shift+a");
@@ -2385,6 +2389,51 @@ fn a_waiting_request_taller_than_the_sheet_scrolls_into_view_at_80x24() {
     app.settle();
     let screen = app.screen();
     assert!(screen.contains("needs you"), "{screen}");
+}
+
+/// QA-2462: at 60x16 the pending send's button row was cut where it ran out
+/// of room, so `[ Approve ]` was never drawn and could not be clicked; the
+/// row now wraps and every button stays on screen and a hit target. The
+/// request carries a Cookie, so all four buttons show (QA-2350).
+#[test]
+fn a_pending_send_at_60x16_wraps_its_button_row_so_approve_stays_clickable() {
+    let url = "http://127.0.0.1:23702/json?id=7&next=/admin";
+    let mut s = with(
+        running(Tier::Send, 1),
+        vec![handoff(
+            1,
+            HandoffState::Pending,
+            Payload::Send(send_payload(url)),
+        )],
+    );
+    s.pending = vec![PendingConfirmView {
+        id: 1,
+        handoff: 1,
+        method: "POST".into(),
+        url: url.into(),
+        request: std::sync::Arc::from(AUDIT_REQUEST),
+        digest: crate::engine::apprentice::request_digest(AUDIT_REQUEST),
+        at: std::time::UNIX_EPOCH,
+    }];
+    let mut app = open(60, 16, s);
+    app.settle();
+    for _ in 0..6 {
+        app.keys("pgdn");
+    }
+    app.settle();
+    let screen = app.screen();
+    for label in [
+        "[ Deny ]",
+        "[ View request ]",
+        "[ Show values ]",
+        "[ Approve ]",
+    ] {
+        assert!(screen.contains(label), "{label} is not drawn\n{screen}");
+    }
+    app.find(press_target(1, CardButton::Deny));
+    app.find(press_target(1, CardButton::ViewRequest));
+    app.find(press_target(1, CardButton::Reveal));
+    app.find(press_target(1, CardButton::Approve));
 }
 
 /// UX-03-08 #1: `about` opens its menu even while the prompt is disabled

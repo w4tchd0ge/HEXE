@@ -413,8 +413,14 @@ header of that name, added at the end of the head when absent),
 `remove_header` (every header of that name) or `replace` (a regex over the
 whole request, every match; `$1` and `${name}` in `with` expand, `$$` is a
 `$`; a `replace` that would grow the request by more than 1 MiB is skipped
-and reported). A `replace` never touches `Content-Length` unless it says
-`fix_length = true`. A post-receive hook has `match` and, optionally, `in` and
+and reported). A `replace` may name the part it runs on with `in`:
+`"request"` (the default, the whole request), `"first-line"`, `"headers"` or
+`"body"`; with `literal = true` the pattern is plain text and `with` is copied
+as written (no `$1`). `fix_length` says whether `Content-Length` is updated
+to the new body length; it defaults to `true` for `in = "body"` and `false`
+otherwise. A body `replace` is skipped, and the skip named, when the body is
+chunked, compressed (`Content-Encoding`) or was too large to hold in memory:
+its bytes there are not the body the rule means. A post-receive hook has `match` and, optionally, `in` and
 `finding` (`severity`: `none`, `info`, `low`, `medium`, `high`, `critical`;
 without `finding` the flag is titled `Hook <id> matched`, severity `info`).
 Regexes are Rust `regex` syntax over bytes, at most 4 KiB, size-limited when
@@ -424,7 +430,9 @@ compiled, and may not match the empty string.
 connects to, never the request's `Host` header (`*.example.com` is its
 subdomains, not `example.com` itself). `tools` names the traffic by
 its Logger source: `proxy`, `recast`, `ritual`, `scanner`, `apprentice`,
-`extension`.
+`extension`. A pre-send hook with `in_scope = true` runs only on requests in
+the project scope (read strictly: with no include rule nothing is in scope).
+`name` is an optional display title (Settings lists it beside the id).
 
 **Order.** Hooks run in file order, the global file's first, then the
 project's; each sees what the one before it made.
@@ -435,7 +443,7 @@ project's; each sees what the one before it made.
 |---|---|---|
 | Recast (a cast, each followed redirect hop, group casts) | yes, as `recast` | yes |
 | Scanner (Quick Cast, insertion scans) | yes, as `scanner`; the scope check sees the hooked request, so a hook that moves the path out of scope gets nothing sent | yes |
-| Proxied traffic | **no** (match and replace on the proxy is a later item) | yes, as `proxy` |
+| Proxied traffic | yes, as `proxy`, **only** for a hook whose `tools` names `proxy` (see Match and replace) | yes, as `proxy` |
 | Ritual | no (its own sender; a later item) | yes |
 | The Apprentice's sends | **never** (it gets no variables either) | yes |
 
@@ -498,6 +506,71 @@ with a check mark; Enter or a click turns one on or off and the menu stays
 open on that row. The change applies at once and is written back to its file
 by changing only that hook's `enabled` value (comments, order and everything
 else are kept). `Reload hooks` re-reads both files after you edit them.
+
+### Match and replace (proxy rules)
+
+A pre-send hook whose `tools` names `proxy` is a **proxy rule**: the proxy
+runs it on each request it forwards, so a browser's traffic can be rewritten
+on the way (a header added or dropped, a token swapped, a path changed). A
+hook without `tools`, or with a `tools` list that does not name `proxy`,
+never touches proxied traffic (so a Recast header does not leak into the
+browser's requests). There is no second rule format: Settings › Proxy ›
+`Match and replace` writes `[[hook]]` tables into `hooks.toml`.
+
+```toml
+[[hook]]
+id = "swap-role"
+name = "Swap role"
+on = "pre-send"
+tools = ["proxy"]
+in_scope = true
+replace = { in = "body", pattern = "\"role\":\"user\"", with = "\"role\":\"admin\"", literal = true }
+```
+
+- **When.** Rules run on the buffered request **before** the scope check and
+  before the intercept hold, so a held request already shows what the rules
+  made (its title says `rule <id> applied`), and what you edit and forward
+  is what is sent. A rule that moves a path out of scope is judged on the
+  rewritten request.
+- **What history keeps.** The row's request is the request **as sent**;
+  the bytes the client sent are kept beside it. A rewritten row shows `⇄` in
+  the list, and above its request `⇄ rewritten by <ids> · [ show original ]`;
+  `traffic.show_original` (palette: Show original) switches between the two.
+- **Length.** A proxy rule that changes the body updates `Content-Length`
+  (`fix_length` defaults to true for every proxy rule, and for `in = "body"`
+  hooks of other tools), with the same code as an edited intercept; a rule
+  that changes only the head leaves the client's length as it came.
+- **Bodies a rule never touches.** A chunked (`Transfer-Encoding`),
+  compressed (`Content-Encoding`) or streamed (past the in-memory limit)
+  body is not searched: an `in = "body"` rule is skipped, an
+  `in = "request"` rule searches the head only (skipped, named, when only
+  the body matched). On a streamed request a rule that would change
+  `Content-Length` or `Transfer-Encoding` is skipped (the body goes on with
+  the client's framing). The rules together may scan and copy at most
+  512 MiB per request; past it the rest are skipped, named.
+- **A project's rules wait for your consent.** Rules in a project's
+  `hooks.toml` (any `[[hook]]` naming `proxy`) rewrite nothing until you
+  allow them **on this machine**: when the project opens, a dialog lists
+  the ones that are on (`Allow` / `Not now`, Not now the default); until
+  then Settings › Proxy marks them `waiting for consent` and the chip reads
+  `M&R n · k waiting`. `proxy.rules.allow_project` asks again. The answer is
+  kept outside the project in `<data dir>/trust/consent.toml` (0600), bound
+  to the project's id, its folder (path and identity) and each rule's
+  content: a copied, received or re-created project, or a rule whose
+  content changed, asks again (turning a rule on or off does not). Rules
+  you write in Settings on this machine are allowed as written; your own
+  global `hooks.toml` never asks.
+- **Requests only.** Response rules are a later phase.
+- **Shipped rule.** `no-gzip` (remove `Accept-Encoding`, so responses come
+  back readable and body rules can match) ships **off**. Turning it on in
+  Settings writes it, enabled, into the project's `hooks.toml` (the global one
+  when no project is open); turning it off again keeps it there, off.
+- **On screen.** While any proxy rule is on, the top bar shows `M&R n` in
+  the warning colour; a click opens the rules. `proxy.rules.pause_all`
+  stops every rule for this session without writing a file.
+- **Where new rules go.** Settings writes new rules into the project file by
+  default (its File choice offers global); an edit stays in the rule's file.
+  Comments and the order of other hooks are kept.
 
 ### Script hooks
 
@@ -716,6 +789,7 @@ write, and the file stays the source of truth:
 | `glyphs` | `"auto"` | Which glyphs the lens shell draws (`docs/ux/shell.md` L15). `"unicode"`: the Traffic list's size bars in eighths (`▏▎▍▌▋▊▉█`, 4 cells = 32 steps) and the minimap's `▀` cells. `"plain"`: ASCII fallbacks — a bar is one `#` per started cell, the dashed rule `┄` is `-`, and the minimap is not drawn (its path cells go back to the Path column). `"auto"`: plain on the Linux console (`TERM=linux`) or when the locale (`LC_ALL`, then `LC_CTYPE`, then `LANG`, the first one set) is not UTF-8; Unicode otherwise (also when no locale is set). Any other value is a warning and means `"auto"`. Applies at once on reload and from Settings › Display. The classic shell draws none of these glyphs. |
 | `dim_unfocused` | `true` | Lens shell: draws the panes that do not have focus **one step muted** (playtest K5, `docs/ux/shell.md` L6): their body text is drawn in `text_muted` instead of `text`, and the text of their selected row in `text_muted` where that keeps 4.5:1 on the band, else in `selection_fg` (batch 3 fix round); the selected row keeps its band and its `▸`, and status, severity, syntax and scope colours are left as they are. The focused pane keeps full contrast, its `━` rule and its accent title. Only in truecolor and 256 colours: in 16 colours and with `color = "none"` nothing is dimmed and the cue is the rule's weight, the `▸` and the bold title, as before. `false` draws every pane at full contrast. Applies at once on reload and from Settings › Display ("Dim unfocused panes"). |
 | `menu_icons` | `true` | Draws a small icon before the common rows of context menus (playtest K6, `docs/ux/interaction.md` §8.1): copy `□`, paste `▣`, send to another tool `↦`, save or export `↓`, delete or clear `−`, filter or search `≡`, open `↗`, add to scope `●`, exclude from scope `×`, run or scan `↻`. One cell each, in one column, so labels stay aligned; rows without an icon leave the column blank, and a menu with no icon at all has no column. With `[ui] glyphs = "plain"` the icons are ASCII (`=` `"` `>` `v` `-` `%` `^` `*` `x` `~`). `false` draws menus without the column (two cells narrower). Applies at once on reload and from Settings › Display. |
+| `tree_watch` | `false` | The **live tree watch** (`docs/arch/semantic-tree.md` §11 "Local watch"): HEXE listens on a local Unix socket, `$XDG_RUNTIME_DIR/hexe/tree-<pid>.sock` (without `XDG_RUNTIME_DIR`: `~/.local/state/hexe/`), and `hexe ui snapshot`, `hexe ui watch` and `hexe ui focus` (`--pid N`, `--redact`, `watch --since <seconds>`) print the window's semantic tree in the tree snapshot format, its focus path, the view and size, and a stream of what happens: focus changes, each action run (its id, key / mouse / palette, the node it ran on), view switches, overlays opening and closing, toasts. **Read-only**: no request acts, sends traffic or changes scope. **It shows whatever is on screen**, captured traffic too (a target's text, marked `«…»`); `--redact` replaces a target's text (and an entity's host or path) with its length in bytes, `‹12 bytes›`. Local only (no TCP): the directory is 0700, the socket 0600, and a peer of another uid is refused (`SO_PEERCRED`). The status bar says `Tree watch on` (narrow: `Watched`) while it listens. The socket is removed on exit and by the panic hook. Linux only. Applies at once on reload and from Settings › Display ("Tree watch (local)"). |
 | `shell` | `"lens"` | Which shell (screen chrome) hexe draws (`docs/ux/shell.md`). `"lens"` (the only shell): no tool tab bar or sub-tab strips; a context line per column (lens, views, filter, chips, count), frameless panes (each pane is a header rule plus its content, the focused pane's rule is `━` with `▸ Title`), side-by-side panes split by one `│` that is also the drag handle for resizing (a stacked split is resized by dragging the lower pane's rule), a rail of lenses and a bench from 150 columns, the peek, the Space menu, and the focused editor's line, column and caveat in the status line (an unfocused pane with a caveat shows `!` after its title). `"classic"` names the classic shell, removed in ST0: an old config with it still loads, without a warning, hexe draws lens and says `classic shell removed · using lens` once at start (a toast, never an error). Any other value is a warning and means `"lens"`. The key is not in `config.default.toml` or Settings any more. |
 | `shell` | `"lens"` | Which shell (screen chrome) hexe draws (`docs/ux/shell.md`). `"lens"` (the only shell): no tool tab bar or sub-tab strips; a context line per column (lens, views, filter, chips, count), frameless panes (each pane is a header rule plus its content, the focused pane's rule is `━` with `▸ Title`), side-by-side panes split by one `│` that is also the drag handle for resizing (a stacked split is resized by dragging the lower pane's rule), a rail of lenses and a bench from 150 columns, the peek, the Space menu, and the focused editor's line, column and caveat in the status line (an unfocused pane with a caveat shows `!` after its title). `"classic"` names the classic shell, removed in ST0: an old config with it still loads, without a warning, hexe draws lens and says `classic shell removed · using lens` once at start (a toast, never an error). Any other value is a warning and means `"lens"`. The key is not in `config.default.toml` or Settings any more; Settings › Display never lists it as an unknown key (either value; QA-2770). |
 | `glyphs` | `"auto"` | Which glyphs the lens shell draws (`docs/ux/shell.md` L15). `"unicode"`: the Traffic list's size bars in eighths (`▏▎▍▌▋▊▉█`, 4 cells = 32 steps) and the minimap's `▀` cells. `"plain"`: ASCII fallbacks — a bar is one `#` per started cell, the dashed rule `┄` is `-`, and the minimap is not drawn (its path cells go back to the Path column). `"auto"`: plain on the Linux console (`TERM=linux`) or when the locale (`LC_ALL`, then `LC_CTYPE`, then `LANG`, the first one set) is not UTF-8; Unicode otherwise (also when no locale is set). Any other value is a warning and means `"auto"`. Applies at once on reload and from Settings › Display. |
@@ -725,6 +799,53 @@ write, and the file stays the source of truth:
 | `traffic_layout` | `"auto"` | Where Traffic (Traffic › proxy and Traffic › all) shows the selected exchange beside its list (playtest E3, `docs/ux/proxy-history.md` §14). `"auto"`: list │ exchange from 100 columns; under 100 the list alone, and the peek (`v`) opens under it (the behaviour before this key). `"side"`: list │ exchange at every width (under 100 the two get about half each). `"bottom"`: the list on top and the request │ response pair under it (stacked under 80 columns), focusable like the exchange column. An opened exchange (`Enter`) is the same in every layout. Drag the divider between list and exchange (the `│`, or the pair's or the peek's top rule) or use Resize panes to size it; the size is kept in `[layout.proxy]` / `[layout.logger]` `ratio` (third number: the side-by-side list share, fourth: the stacked list share). Set from the palette (*Traffic layout: …*, no default key), which writes this key, or Settings › Display. Any other value is a warning and means `"auto"`. Applies at once. |
 | `recast_layout` | `"auto"` | How Recast shows the request and the response (playtest E3, `docs/ux/recast.md` §2.1). `"auto"`: request │ response from 80 columns of Recast area, the request above the response under 80 (the behaviour before this key). `"side"`: request │ response at every width. `"stacked"`: the request above the response at every width. Drag the divider (the `│` side by side, the response's rule stacked) or use Resize panes to size it; the share is the first number of `[layout.recast] ratio` in every layout. Set from the palette (*Recast layout: …*, no default key), by turning Recast's split (*Toggle split orientation*, or *Resize: turn the split* in Resize panes: the other fixed layout), or Settings › Display; each writes this key. Replaces `[layout.recast] orientation`, which is no longer read. Any other value is a warning and means `"auto"`. Applies at once. |
 | `set_title` | `true` | Shows the open project in the terminal's window title (OSC 2): `acme · hexe`, or `hexe` without a project, hidden characters drawn as `·`. The previous title is saved on start (`CSI 22;2t`) and restored on exit, before a restart into another project, while the external editor runs, and after a crash (`CSI 23;2t`). Terminals without a title stack ignore both. `false` leaves the title alone. |
+| `eyecandy` | `false` | **Eye candy** (`docs/ux/theme.md` §11): short visual effects drawn over the finished frame, visual only (no byte, row or tree node changes): a new Traffic row fades from the accent; a new Oracle hit pulses its row and the rail's Signals badge; a held request pulses the Held badges; a toast sweeps in and fades out; the newly focused pane's rule sweeps in; a lens switch sweeps the view in; the row Recast's tab list moved to fades from the accent. Each lasts at most 400 ms; a flood of traffic fades at most one row per 120 ms. The event loop draws frames (30 fps) only while an effect runs. Truecolor and 256 colours get the effects (256: their colours mapped to the nearest index); 16 colours and `color = "none"` get one step (bold for the first half); under 60×16 none. Off by default. Applies at once on reload and from Settings › Display ("Eye candy"); the palette's *Toggle eye candy* (`ui.eyecandy.toggle`, no default key) turns it on or off for the session. |
+| `reduced_motion` | `false` | Keeps eye candy off whatever `eyecandy` says. So does any of the environment variables `NO_MOTION`, `HEXE_NO_MOTION` or `REDUCED_MOTION` set to a non-empty value (read at start). Settings › Display ("Reduced motion"). |
+
+### `[ui.bars]` (F13)
+
+Where the entries of the shell's two bars sit (`docs/arch/semantic-tree.md` §8.2). Each
+bar has three slots: the top bar `left`, `mid`, `right`; the left bar (the rail) `top`,
+`mid`, `bottom`. Every entry has a default slot and order; the bar packs each slot
+(left-aligned, centred, right-aligned; top, centred, bottom), so moving, hiding or adding an
+entry snaps without any other setting. One table per bar, keyed by entry id; a bare string
+is the slot.
+
+```toml
+[ui.bars.top]
+findings = "left"                      # slot only
+clock    = { hide = true }
+traffic  = { slot = "right", order = 5 }
+
+[ui.bars.left]
+apprentice = { slot = "top", order = 99 }
+```
+
+| Field | Meaning |
+|---|---|
+| `slot` | The bar's slot names (above). |
+| `order` | Integer (−32768…32767), ascending within the slot; an entry moved to another slot without an `order` packs last there (`findings = "left"` lands after held); ties keep the default order, then the id. |
+| `hide` | `true` draws nothing; the entry stays in the semantic tree (`HIDDEN`) and every action it offers stays reachable from the palette and keys. |
+
+Entries and their defaults. Top bar: `left` intercept 10, held 20, rules 30 (`M&R n`, only
+while rules are on), ext 40 (only while browser extensions are loaded); `mid` traffic 10,
+ram 20; `right` findings 10, project 20, clock 30. Left bar: `top` project 10, lenses 20,
+bench 30; `bottom` apprentice 10. A view with its own page on the left bar (Recast's tab
+list, F9) names its entries the same way (`recast-tabs = "mid"`); on that page the places
+entries are left out except those placed at the bottom.
+
+**Narrow terminals.** While a bar does not fit, entries step to shorter forms or go by
+their yield rank: top bar — the RAM sparkline, the traffic sparkline, the clock, RAM, the
+project, then the findings' `· N new` shortens to `+N`; intercept, held, the traffic number
+and findings never go. Left bar — the blank rows, the Apprentice block folds to one row,
+the Bench label, the Bench rows, the Apprentice block. On equal ranks the middle slot
+yields first, then the right (bottom), then the left (top); with nothing left to yield the
+middle slot collapses.
+
+An unknown bar, entry id, slot name or field, or a value of the wrong type, is a warning in
+the config-load report (`[ui.bars.top] unknown entry `x` ignored`) and that entry keeps its
+default. Read at start and on reload. An entry's id in the semantic tree does not include
+its slot (`#stats/findings` in any slot).
 
 ### `[mouse]`
 
@@ -937,6 +1058,7 @@ nothing uses, so check spelling if a setting seems ignored.
 | `listen` | `"127.0.0.1:8080"` | Address and port of the intercepting proxy. Must be `ip:port`; host names are rejected. Only use `0.0.0.0` on networks you trust. |
 | `intercept_on_start` | `false` | Start with interception on. |
 | `upstream_tls_verify` | `false` | Verify upstream server certificates. Off by default, so hosts with self-signed or private-CA certificates work out of the box; while it is off HEXE accepts any certificate from the servers you test, which hides attacks on your own connection (HEXE's browser strip and launch dialog say so). Set it to `true` to verify against the public roots. Applies at the next start. |
+| `intercept_update_content_length` | `true` | When you forward a held request or response you edited, HEXE rewrites its `Content-Length` to the edited body's length in bytes (the same rewrite as Recast's per-tab *Auto length*). It only acts on an edited message that already has a `Content-Length` header: none is added (a GET stays without one), repeated headers become one correct header, a message with `Transfer-Encoding` (chunked) is sent as written, and a response to HEAD or with status 1xx, 204 or 304 keeps its header. HTTP/2 messages with the header are updated the same way. An unedited forward is never changed. While it is on, the Held pane's rule shows `Content-Length 12 → 16 on forward` instead of the framing warning, and the toast says `Forwarded edited · Content-Length 12 → 16`. Set it to `false` to send edits exactly as typed (for request-smuggling tests). Settings › Proxy › Update length on forward; the palette row **Toggle updating Content-Length on forward** (`proxy.intercept_update_content_length`, unbound) flips and saves it. Applies at once. |
 | `history_hide` | `["image", "media", "css", "font", "sourcemap"]` | What **Proxy history** (Traffic › `proxy`) hides when it opens — a default filter, not a rule: the `assets` chip in the filter line turns the list off and on for the session by click, the palette row **Toggle history filter: hide page assets (the hide list)** does it by key (`history.filter.hide_list`, unbound by default), and **Clear history filters** turns it off with the rest. While rows are hidden the count reads `N of M`. Hidden rows are only filtered from the view: they stay in the project, the Logger shows them, and text search and every other filter compose with the list. Classes: `image` (images, SVG included: any `image/*` type), `media` (audio and video), `css`, `font`, `sourcemap` (a request path ending in `.map`, such as `app.js.map`; the query string is ignored), `script` (JavaScript — not in the default, so scripts stay visible; add it to hide them too). A class is read from the stored response kind, its media type and the request path, never from a body, and a request without a response is never hidden. `[]` hides nothing and removes the chip. An unknown name is an error. This is separate from the `static` chip, which is unchanged and hides images, fonts, CSS, **scripts** and media while it is on. Settings › Proxy › History hides (comma-separated; empty writes `[]`). Applies at once: a changed list starts applied. |
 
 The proxy starts in the background when hexe starts. If it cannot listen
@@ -1212,8 +1334,9 @@ called the table `[collaborator]`; that name is still read (see *Renamed names /
 | Key | Default | Meaning |
 |---|---|---|
 | `backend` | `"none"` | `"none"` (off), `"interactsh"` (a public or self-hosted [interactsh](https://github.com/projectdiscovery/interactsh) server) or `"hexe-oracle"` (your own `hexe-oracle` server, see [ORACLE.md](ORACLE.md)). |
-| `server_url` | none | The server, e.g. `https://oast.example` (a bare host means https; `http://host:port` for a local server). Required for interactsh and hexe-oracle; there is no default server. For hexe-oracle it is the server's own domain (`https://<domain>`): payloads are made under that host. A URL the client would refuse (another scheme, credentials, a query) is a load warning, so Settings refuses it inline. |
+| `server_url` | none | The server, e.g. `https://oast.example` (a bare host means https; `http://host:port` for a local server). Required for interactsh and hexe-oracle; there is no default server. For hexe-oracle it is usually the server's own domain (`https://<domain>`): payloads are made under that host unless `payload_domain` is set; `http://` is refused unless the host is this machine (`localhost`, `127.0.0.1`, `[::1]`), because every call carries the secret key. A URL the client would refuse (another scheme, credentials, a query) is a load warning, so Settings refuses it inline. |
 | `token` | none | interactsh: the `Authorization` value for a token-protected server. hexe-oracle: the server's access token (its `api_token_file`), sent only when registering. Kept out of logs. |
+| `payload_domain` | none | hexe-oracle only: the server's `domain`, for when its API is reached under another name or port than that domain (a reverse proxy, another host name, an IP). Payloads are minted under it while registering and polling go to `server_url`. A DNS name alone (`"oast.example.com"`): no scheme, path or port, no IP address; it is lower-cased and a trailing dot dropped. An invalid value is a load warning and is ignored (payloads then use `server_url`'s host); with another backend it is ignored with a warning. See [ORACLE.md](ORACLE.md#api-behind-another-name-or-port). |
 | `poll_interval_secs` | `5` | Seconds between polls, `1`..=`3600`. While the server is unreachable polls back off, doubling up to 60 s, and return to the interval on the first success. |
 | `accept_invalid_certs` | `false` | Skip TLS certificate checks. Only for a self-hosted server with a self-signed certificate: anyone on the path to the server can then read and change interactions and see your token. |
 
@@ -1382,13 +1505,16 @@ blind. Every launch shows the exact command in a confirm dialog first.
 | `binary` | unset | A name on `PATH` or an absolute path. Unset searches `PATH` for `chromium`, `chromium-browser`, `ungoogled-chromium`, `brave-browser`, `google-chrome`, `google-chrome-stable`, `chrome`, `microsoft-edge`, open-source builds first. Branded builds are supported with a warning (more background services; HEXE refuses their traffic; a vendor's separate updater is not covered). Snap and Flatpak builds are refused: their confinement cannot use HEXE's profile. A distribution launcher script with a known real binary (Debian's `/usr/bin/chromium` → `/usr/lib/chromium/chromium`) is bypassed so its own flags do not apply. |
 | `profile` | `"project"` | `"project"`: `<project>/browser/profile` (0700), kept with the project; its cookies and saved logins (plain SQLite) are **engagement data** — protected like the rest of the project, never committed. `browser.reset_profile` deletes it. `"throwaway"`: a fresh profile per launch, removed when the browser closes. |
 | `block_out_of_scope` | `false` | **Off (the default): sites outside the project scope load** and are recorded, not held; the launch dialog and the landing page say so. **A host that a scope exclude rule names is refused whatever this key says** (`X-Hexe-Refused: excluded`; the block page names the rule and where to change it, Map › Scope). `true` (Settings › Browser › Refuse out of scope, an opt-in since 2026-12-12) refuses sites outside the project scope (navigations get HEXE's block page, sub-resources a plain `403`; nothing is dialled). That takes effect once the scope has an include rule; until then (no scope) everything the browser asks for loads and is recorded, this machine and the local network included — exclude rules still refuse their hosts. Add a scope rule to narrow it. Refused whatever the scope and this key say: the browser's own background traffic (update, sign-in, Safe Browsing, … — a host list shipped with HEXE; a listed host is refused even in scope, since the browser's own requests to it cannot be told from yours), HEXE's own listeners, and link-local / cloud-metadata addresses (also when a name resolves to one). |
-| `extension` | `true` | **Hexglass**, HEXE's own extension (`docs/design/hexglass.md`). On: every launch writes it into `<profile>/hexglass/` (0700, files 0600) with `bridge.json` (the control channel's port and a fresh per-launch secret), loads exactly that one directory (`--disable-extensions-except` + `--load-extension`, nothing else) and opens a control channel on `127.0.0.1:<ephemeral port>` that only this extension can use (Origin check plus a mutual HMAC handshake). That one port bypasses the proxy; the browser's listener still refuses it like HEXE's other ports. The channel never makes HEXE send a request to a target. The launch dialog shows an `Extension` line (`Hexglass 0.1 · channel 127.0.0.1:<port>`). The channel closes when the browser does. `false`: no extension and no channel; the command line has the same flags as before Hexglass (`--disable-extensions`, bypass `<-loopback>`), in a slightly different order. With `true`, `--disable-extensions` in `extra_flags` is refused and the error names `extension = false`. On Google Chrome the browser starts without it (Chrome ignores `--load-extension`) and the dialog says so; use Chromium. Config file only (no Settings row yet). |
+| `extension` | `true` | **Hexglass**, HEXE's own extension (`docs/design/hexglass.md`). On: every launch writes it into `<profile>/hexglass/` (0700, files 0600) with `bridge.json` (the control channel's port and a fresh per-launch secret), loads exactly that one directory (`--disable-extensions-except` + `--load-extension`, nothing else) and opens a control channel on `127.0.0.1:<ephemeral port>` that only this extension can use (Origin check plus a mutual HMAC handshake). That one port bypasses the proxy; the browser's listener still refuses it like HEXE's other ports. The channel never makes HEXE send a request to a target. The launch dialog shows an `Extension` line (`Hexglass 0.1 · channel 127.0.0.1:<port>`). The channel closes when the browser does. `false`: no extension and no channel; the command line has the same flags as before Hexglass (`--disable-extensions`, bypass `<-loopback>`), in a slightly different order. With `true`, `--disable-extensions` in `extra_flags` is refused and the error names `extension = false`. On Google Chrome the browser starts without it (Chrome ignores `--load-extension`) and the dialog says so; use Chromium. **Watch canaries** (BX7, the menu's `w` row) is off by default: turned on for a site, it puts two scripts into that site's pages for this browser session, one in the page's own JavaScript world that wraps markup and code sinks (`innerHTML`, `document.write`, `Function`, …); a page **can detect** those wrappers and learn that HEXE's browser watches it (never which canaries: the list stays in the extension's worker). Config file only (no Settings row yet). |
 | `extra_flags` | `[]` | Flags appended to the command line (`--flag` or `--flag=value`). Refused, blocking the launch with the flag named: sandbox switches (`--no-sandbox` is never used), debugging ports and pipes, `--ignore-certificate-errors`, extensions (also Hexglass's own path: only `extension` loads it), host rules, every way around the proxy, `--headless`, `--test-type`, and every flag HEXE sets itself (`--user-data-dir`, `--proxy-*`, the pin, `--disable-features`, `--enable-features`). |
 | `extra_disable_features` | `[]` | Feature names merged into the one `--disable-features`. |
+| `[browser.extensions]` | empty | **Your extensions** (BX-E): unpacked extension folders HEXE's browser may load, `name = "/abs/folder"` (or `"~/folder"`); a name is 1–32 of letters, digits, `-`, `_`; at most 64. Listing one loads nothing: each project turns its own on (Settings › Browser › Extensions, stored in `project.toml` `[settings.browser] extensions = ["name", …]`), and turning one on allows its files as they are now on this machine. At each launch HEXE reads the folder (untrusted): `manifest.json` ≤ 1 MiB with `manifest_version = 3`; ≤ 2,000 files, ≤ 64 MiB, no symlinks; no comma in the path. A folder asking for `proxy`, `privacy`, `nativeMessaging`, `debugger`, `management`, `certificateProvider` or `enterprise.*` (also as optional permissions), or whose `key` is Hexglass's, is **refused**. The files are hashed; when the hash (with the folder path) is not the one allowed on this machine (files changed, or a received or copied project) the launch asks first (`Not now` the default). Allowed folders are copied into `<profile>/extensions/<name>` while hashed (what loads is what was checked) and join Hexglass in the one `--disable-extensions-except` / `--load-extension` pair. Consent lives in `<data dir>/trust/consent.toml` (item `browser-ext:<name>`). The top bar shows `ext n` while some are loaded. Google Chrome ignores `--load-extension`: there they show as unavailable. |
 
 Read at each launch; `block_out_of_scope` also changes a running browser at
-once. Global only: no key is read from `project.toml`, so a shared project
-cannot change the command line. Rows are ordinary proxy rows with the
+once. Global only: no key above is read from `project.toml`, so a shared
+project cannot change the command line — except which of **your**
+`[browser.extensions]` it turns on, and those load only once allowed on this
+machine. Rows are ordinary proxy rows with the
 listener's port in `listener_port`. Linux first; HEXE runs the browser as
 the current user (running HEXE as root makes it unavailable: Chromium
 refuses its sandbox as root and HEXE never disables it), and it needs a
@@ -1411,9 +1537,23 @@ from is described under [Scanner checks](#scanner-checks).
 |---|---|---|
 | `plugin_ops_outside_workbench` | `false` | Plugin operations (TX-T10, [EXTENSIONS.md](EXTENSIONS.md#transmutation-operations)) always run in the Transmuter's recipe view. Where a recipe runs unattended — per payload (scanner checks, Ritual, Casts) or as the Apprentice's sample run — they are refused unless this is `true`; then each such run may spend 250 ms in plugin operations (a time budget: the bytes may then depend on timing). Only this file sets it: a recipe, a check or a share string never can, and it is not in the Settings tool. |
 
+| `process_steps` | `true` | Process steps (`shell`, `python`; playtest PT-L3.3, PT-L2.2) may run. They run only in the Transmuter's recipe view, only on Bake, and only once you confirmed the exact command or code (`Run once` / `Run and remember`); they are refused at build anywhere a recipe runs unattended (scanner checks, Ritual, Casts, the Apprentice), whatever this key says. `false` switches them off everywhere. Only this file sets it, never a project or a recipe. |
+| `python.interpreter` | `""` | The python 3 a `python` step runs (`[transmutations.python] interpreter`): a path, or a name on `PATH`; name a virtual environment's interpreter to use its packages. Empty: the first `python3` on `PATH`, else a `python` that reports version 3 (Windows: `py -3`). Started as `<interpreter> -I -B`. |
+
 Applied when the engine starts and on every reload of `config.toml`. A recipe
 keeps the setting it was built under: a scanner check built before a change
 keeps it until checks are loaded again.
+
+Process steps run in a new empty folder with HEXE's own environment variables
+removed, in their own process group (killed on timeout, cancel, a new bake
+and quit), and without network where `bwrap` or `unshare` can isolate it
+(otherwise the step says `network: not isolated on this machine` and still
+runs). A python step's `script = "name.py"` is read from `scripts/python/`
+next to `config.toml`. Approvals are machine-local, in
+`<data dir>/trust/projects.toml` (see the project trust store,
+`docs/design/proposals/playtest-L3-shell-step.md` §4.2): a changed byte of a
+command or a script, or a changed `network`, asks again. A share string, an
+export or an imported file carries a process step switched off.
 
 ### `[tutorial]`
 
@@ -1481,6 +1621,27 @@ override file next to this `config.toml` is loaded last:
 function given the config) or `ghostty.local.conf`. A path HEXE cannot
 write safely into that format (a newline anywhere; `$` for kitty; `"` for
 Ghostty) stops the launch with an error.
+
+### `[a11y]`
+
+| Key | Default | Meaning |
+|---|---|---|
+| `enabled` | `false` | Publish HEXE's window to local assistive technology (screen readers) through AT-SPI (Linux). Needs a build with the `a11y` cargo feature (`cargo build --features a11y`; off by default); a build without it shows one toast saying so. |
+
+While it is off (the default) or the build has no `a11y` feature, nothing
+contacts D-Bus and no tree is built for it. While it is on, HEXE publishes
+its window's semantic tree from a dedicated thread whenever it changes:
+roles, names, values, state, the visible window of a long list with its
+total and each row's position. Text a target or a plugin wrote is escaped
+(no control, bidi or zero-width characters) and marked (AT-SPI class
+`hexe-untrusted`); it never becomes a node's name. Only navigation can be
+run from outside (open a lens, a place, a tab, a menu or a view: the same
+allowlist as the Apprentice's `ui_act`); nothing that sends traffic,
+changes scope, forwards or drops an intercepted message or writes a file.
+Requests are refused while a dialog, a menu or a mode is open. If the
+platform's accessibility layer fails (an unrecoverable D-Bus error), the
+export turns itself off with a toast and stays off until HEXE restarts; the
+session and the terminal are not affected. Hot-reloaded.
 
 ### `[clipboard]`
 

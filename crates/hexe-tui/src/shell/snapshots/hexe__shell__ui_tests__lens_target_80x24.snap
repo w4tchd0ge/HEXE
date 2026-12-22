@@ -2,20 +2,20 @@
 source: crates/hexe-tui/src/shell/ui_tests.rs
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
  Map ▾ surface  scope 1  creds   / filter…    in scope hide:404 hide:static   2 
-   Host, service, path   ● in scope · ○ partly                  Req Status Sev. 
-▸  ▶ cdn.test  443 https                                          1 ▄▄▄▄▄▄      
- ● ▼ shop.test                                                    6 ▄▄▄▄▄▄      
-     ▼ 443 https                                                  5 ▄▄▄▄▄▄      
- ○       /  GET                                                   1 ▄▄▄▄▄▄      
-       ▼ /api                                                     2 ▄▄▄▄▄▄      
-           login  GET                                             1 ▄▄▄▄▄▄      
-           users  GET  ?id ?page                                  1 ▄▄▄▄▄▄      
-         /missing  GET                                            1 ▄▄▄▄▄▄      
-         /static/app.css  GET                                     1 ▄▄▄▄▄▄      
-     ▼ 8080 http                                                  1 ▄▄▄▄▄▄      
-         /admin  GET                                              1 ▄▄▄▄▄▄      
+ all  • visited 7  ◌ found 0                              ● in scope · ○ partly 
+▸  ▶ cdn.test  443 https                                         1 2xx          
+ ● ▼ shop.test                                                   6 2·3·4        
+     ▼ https 443                                                 5 2·3·4        
+       • /  GET                                                  1 2xx          
+       ▼ /api                                                    2 2·3          
+         • login  GET                                            1 3xx          
+         • users  GET  ?id ?page                                 1 2xx          
+       • /missing  GET                                           1 4xx          
+       • /static/app.css  GET                                    1 2xx          
+     ▼ http 8080                                                 1 2xx          
+       • /admin  GET                                             1 2xx          
                                                                                 
                                                                                 
                                                                                 

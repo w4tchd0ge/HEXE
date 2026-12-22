@@ -526,6 +526,47 @@ fn command_rows_wrap_at_spaces() {
     assert_eq!(body, cmd, "every character kept");
 }
 
+/// QA-2965: a continuation row whose content starts with a space (the
+/// separator before a group's expanded flags) takes that space as its
+/// prefix's second cell, so the flags align with the argv indent instead
+/// of sitting one cell right; every character is still drawn.
+#[test]
+fn command_rows_align_a_row_that_starts_with_a_space() {
+    // "aaaa" fills the row, so the space before "b" would start the next.
+    let rows = crate::ui::overlay::command_rows("aaaa b", "$ ", 6);
+    assert_eq!(rows[0], "$ aaaa", "{rows:?}");
+    assert_eq!(rows[1], "  b", "{rows:?}");
+
+    // The Hexglass case: the atom ends exactly at the row's edge, so the
+    // separator space before the expanded flags starts the next row.
+    let text = "chromium --user-data-dir=/tmp/p".to_owned();
+    let code = crate::dialog::CommandBlock {
+        text: text.clone(),
+        prompt: "$ ",
+        after: Vec::new(),
+        optional: 0,
+        group: Some(crate::dialog::CommandGroup {
+            label: "Hexglass 0.1".to_owned(),
+            flags: vec![
+                "--disable-extensions-except=abc".to_owned(),
+                "--no-experiments".to_owned(),
+            ],
+            at: text.len(),
+            expanded: true,
+        }),
+    };
+    let (rows, _) = crate::ui::overlay::code_rows(&code, 48);
+    assert!(
+        rows[1].starts_with("  --disable-extensions-except=abc"),
+        "the flags sit one cell right of the argv indent: {rows:?}"
+    );
+    let drawn: String = rows.concat();
+    assert!(
+        drawn.contains("--disable-extensions-except=abc") && drawn.contains("--no-experiments"),
+        "every character kept: {rows:?}"
+    );
+}
+
 // ---- snapshots over Target › Services ----------------------------------------------------
 
 /// Target › Services with 443/tcp selected and its Run rows answered.

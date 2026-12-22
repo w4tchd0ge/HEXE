@@ -6,7 +6,9 @@
 //! (with `menu`, BX3, and `scope_generation`, BX4), `hexe.go` (BX3),
 //! `scope.check`, `scope.add_host` and `intercept.set` (BX4),
 //! `history.find`, `traffic.show`, `recast.open` and `ritual.open` (BX5,
-//! [`send`]); every other typed request gets an explicit `internal` error
+//! [`send`]), `capture.state` and `credential.offer` (BX6, [`capture`]),
+//! `canary.watchlist` and `canary.sighting` (BX7, [`watch`]);
+//! every other typed request gets an explicit `internal` error
 //! naming the phase that builds it, never a silent no-op. The bridge is started with HEXE's
 //! browser (BX2, `engine/browser.rs`).
 //!
@@ -45,11 +47,20 @@ use tokio::sync::oneshot;
 use super::notice::EngineNotice;
 use super::EngineHandle;
 
+#[path = "bridge_capture.rs"]
+mod capture;
 #[path = "bridge_send.rs"]
 mod send;
+#[path = "bridge_watch.rs"]
+mod watch;
+pub(crate) use capture::open_observations;
+pub use capture::{Captured, CredAnswer, CredAsk};
 pub use send::{Prepared, Provenance, SendAnswer, SendAsk, SendTool, SendWhat};
 #[cfg(test)]
 pub use send::{SendKind, MAX_FOUND};
+pub(crate) use watch::open_sightings;
+pub use watch::Sighted;
+pub(crate) use watch::{SightingsWriter, SAVE_EVERY};
 
 /// How long `hexe.go` waits for the UI's answer before `busy` (the popup
 /// gives up after 3 s).
@@ -59,7 +70,7 @@ const MAX_HOST: usize = 253;
 
 /// The request types this HEXE answers (`status.capabilities`): the popup
 /// draws a row whose verb is missing as `not yet · BXn`.
-pub const CAPABILITIES: [&str; 10] = [
+pub const CAPABILITIES: [&str; 14] = [
     "ping",
     "status",
     "hexe.go",
@@ -70,6 +81,10 @@ pub const CAPABILITIES: [&str; 10] = [
     "traffic.show",
     "recast.open",
     "ritual.open",
+    "capture.state",
+    "credential.offer",
+    "canary.watchlist",
+    "canary.sighting",
 ];
 /// Most URLs one `scope.check` takes.
 pub const MAX_CHECK_URLS: usize = 64;
@@ -316,6 +331,9 @@ struct BridgeStateInner {
     pusher: Option<Pusher>,
     /// The scope last seen and its generation (`status.scope_generation`).
     scope_seen: Option<(Arc<Scope>, u64)>,
+    /// The watchlist last seen and its generation (BX7,
+    /// `status.canary_generation`).
+    canary_seen: Option<(Vec<String>, u64)>,
     /// Tests: every push asked for, live bridge or not.
     #[cfg(test)]
     pushed: Vec<(String, Value)>,
@@ -389,6 +407,25 @@ impl BridgeState {
         }
     }
 
+    /// The generation of the canary watchlist `ids` (BX7): it grows by one
+    /// each time the list differs from the last one seen, so the worker
+    /// asks `canary.watchlist` again only when it changed.
+    pub(crate) fn canary_generation(&self, ids: &[String]) -> u64 {
+        let mut g = self.lock();
+        match &mut g.canary_seen {
+            Some((seen, n)) if seen.as_slice() == ids => *n,
+            Some((seen, n)) => {
+                *seen = ids.to_vec();
+                *n += 1;
+                *n
+            }
+            None => {
+                g.canary_seen = Some((ids.to_vec(), 1));
+                1
+            }
+        }
+    }
+
     /// Stores `menu`; true the first time its shortcuts differ from the
     /// running browser's (they apply at its next launch: §3.4 toast).
     fn set(&self, menu: BridgeMenu) -> bool {
@@ -417,6 +454,7 @@ impl EngineHandle {
 
 /// The `status` body (also pushed as `event.status`).
 pub(crate) fn status_body(handle: &EngineHandle, project: &str) -> Value {
+    let (canary_generation, ids) = watch::watchlist(handle);
     json!({
         "version": VERSION,
         "project": project,
@@ -425,13 +463,16 @@ pub(crate) fn status_body(handle: &EngineHandle, project: &str) -> Value {
         "intercept": intercept_body(handle),
         "menu": handle.inner.bridge.menu_body(),
         "capabilities": CAPABILITIES,
+        "canary_generation": canary_generation,
+        "canaries": ids.len(),
     })
 }
 
 /// The pushes a new `status` body calls for, against the last one pushed:
 /// `event.intercept {on, pending}` and `event.scope_changed {generation}`
-/// when those parts moved (the badge and the scope readers listen for
-/// them), then `event.status` when anything did.
+/// and `event.canary_changed {generation}` (BX7) when those parts moved
+/// (the badge, the scope readers and the canary watch listen for them),
+/// then `event.status` when anything did.
 pub(crate) fn changes(last: Option<&Value>, now: &Value) -> Vec<(&'static str, Value)> {
     let mut out = Vec::new();
     if last == Some(now) {
@@ -445,6 +486,12 @@ pub(crate) fn changes(last: Option<&Value>, now: &Value) -> Vec<(&'static str, V
         out.push((
             "event.scope_changed",
             json!({ "generation": now["scope_generation"] }),
+        ));
+    }
+    if part("canary_generation") != now.get("canary_generation") {
+        out.push((
+            "event.canary_changed",
+            json!({ "generation": now["canary_generation"] }),
         ));
     }
     out.push(("event.status", now.clone()));
@@ -789,7 +836,7 @@ fn phase_of(kind: RequestType) -> &'static str {
         | RequestType::TrafficShow
         | RequestType::RecastOpen
         | RequestType::RitualOpen => "BX5",
-        RequestType::CaptureState => "BX6",
+        RequestType::CaptureState | RequestType::CredentialOffer => "BX6",
         RequestType::CanaryWatchlist | RequestType::CanarySighting => "BX7",
     }
 }
@@ -810,6 +857,10 @@ impl Handler for EngineBridge {
             RequestType::TrafficShow => self.traffic_show(&req).await,
             RequestType::RecastOpen => self.open(&req, SendTool::Recast).await,
             RequestType::RitualOpen => self.open(&req, SendTool::Ritual).await,
+            RequestType::CaptureState => self.capture(&req).await,
+            RequestType::CredentialOffer => self.offer(&req).await,
+            RequestType::CanaryWatchlist => self.watchlist(),
+            RequestType::CanarySighting => self.sighting(&req).await,
             kind => Err(Failure {
                 code: ErrorCode::Internal,
                 message: format!("{} is not built in this HEXE yet", kind.as_str()),

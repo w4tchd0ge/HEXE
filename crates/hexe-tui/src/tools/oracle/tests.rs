@@ -14,6 +14,7 @@ use hexe_core::oast::{
     StoredInteraction,
 };
 
+use super::render::Col;
 use super::*;
 use crate::engine::EngineNotice;
 use crate::testkit::{assert_screen, App};
@@ -343,6 +344,30 @@ fn select(t: &mut Oracle, fake: &Fake, i: usize) {
         Some(fake),
         &mut c,
     );
+}
+
+/// Eye candy: Oracle over the sample hits and, with `extra`, one more
+/// HTTP hit (seq 14), as a new interaction would add it.
+pub(crate) fn eyecandy_oracle(extra: bool) -> Oracle {
+    let fake = Fake::default();
+    let mut t = loaded(&fake);
+    if extra {
+        let r = summary(
+            14,
+            InteractionKind::Http,
+            1,
+            Some("ssrf1"),
+            "203.0.113.9",
+            "GET /callback HTTP/1.1",
+            at(22, 24, 2),
+        );
+        t.notice(
+            &EngineNotice::OastInteraction(Box::new(r)),
+            Some(&fake),
+            &mut cx(),
+        );
+    }
+    t
 }
 
 /// The tool installed in an app at `w`x`h`, Oracle active.
@@ -1163,6 +1188,99 @@ fn qa_table_and_its_in_flight_buffer_stay_capped() {
     assert_eq!(t.table.rows().len(), table::CAP);
     assert_eq!(t.table.rows().front().map(|r| r.seq.0), Some(51));
     assert_eq!(t.table.rows().back().map(|r| r.seq.0), Some(n));
+}
+
+/// Roles-tables (docs/design/roles/tables.md §2.1): the interactions table
+/// sorts by the column a header click runs — again on the same column
+/// reverses — the selection (an arrival number) survives the re-order, and
+/// a live hit lands at its sorted position. The default arrival sort keeps
+/// today's order; Note is display-only.
+#[test]
+fn the_interactions_table_sorts_by_column_and_keeps_the_selection() {
+    let mut t = ready();
+    let hit = |seq: i64, kind: InteractionKind, detail: &str| {
+        summary(seq, kind, 1, None, "192.0.2.1", detail, at(1, 0, 0))
+    };
+    for (seq, kind, detail) in [
+        (1, InteractionKind::Dns, "b query"),
+        (2, InteractionKind::Http, "a request"),
+        (3, InteractionKind::Dns, "a query"),
+    ] {
+        t.table.on_added(&hit(seq, kind, detail));
+    }
+    let seqs = |t: &Oracle| t.table.rows().iter().map(|r| r.seq.0).collect::<Vec<_>>();
+    assert_eq!(seqs(&t), [1, 2, 3], "arrival order by default");
+
+    // Select #2, then sort by Type: Dns (rank 0) before Http (rank 1),
+    // stable within a kind.
+    t.table.select(1);
+    assert!(t.table.sort_by(Col::Type));
+    assert_eq!(seqs(&t), [1, 3, 2]);
+    assert_eq!(
+        t.table.selected(),
+        Some(OastSeq(2)),
+        "the selection survives"
+    );
+
+    // The same column again reverses.
+    assert!(t.table.sort_by(Col::Type));
+    assert_eq!(seqs(&t), [2, 1, 3]);
+    assert_eq!(t.table.selected(), Some(OastSeq(2)));
+
+    // A new column starts ascending: back to the arrival order.
+    assert!(t.table.sort_by(Col::Seq));
+    assert_eq!(seqs(&t), [1, 2, 3]);
+
+    // A live hit appends under the arrival sort…
+    t.table.on_added(&hit(4, InteractionKind::Dns, "c query"));
+    assert_eq!(seqs(&t), [1, 2, 3, 4]);
+
+    // …and lands at its sorted position under another sort.
+    assert!(t.table.sort_by(Col::Detail));
+    assert_eq!(
+        seqs(&t),
+        [3, 2, 1, 4],
+        "a query, a request, b query, c query"
+    );
+    assert_eq!(t.table.selected(), Some(OastSeq(2)));
+    t.table.on_added(&hit(5, InteractionKind::Dns, "aa query"));
+    assert_eq!(
+        seqs(&t),
+        [3, 2, 5, 1, 4],
+        "the hit lands at its sorted place"
+    );
+    assert_eq!(t.table.selected(), Some(OastSeq(2)));
+
+    // Note is display-only.
+    assert!(!t.table.sort_by(Col::Note));
+}
+
+/// Roles-tables: a press on a sortable header heading is a node whose
+/// press sorts by that column (again: reverses) — the click the tree
+/// offers, run through the app's own mouse handling.
+#[test]
+fn a_header_press_sorts_the_interactions_table() {
+    let mut a = http_detail_app(120, 40);
+    let utc = Action::Oast(OastCmd::SortBy(Col::Utc));
+    let (x, y) = a.find(|t| matches!(t, HitTarget::Button(b) if **b == utc));
+    assert!(
+        a.hits().node_at(x, y).is_some(),
+        "the UTC heading is a node"
+    );
+    let line_of = |a: &App, text: &str| {
+        a.screen()
+            .lines()
+            .position(|l| l.contains(text))
+            .unwrap_or_else(|| panic!("{text} on screen:\n{}", a.screen()))
+    };
+    let (ns, smtp) = (line_of(&a, "NS query"), line_of(&a, "220 oast.fun ESMTP"));
+    assert!(ns < smtp, "arrival order by default");
+    // A press sorts ascending (the arrival order here); a second press on
+    // the same heading reverses it.
+    a.click(x, y);
+    a.click(x, y);
+    let (ns, smtp) = (line_of(&a, "NS query"), line_of(&a, "220 oast.fun ESMTP"));
+    assert!(smtp < ns, "descending after the second press");
 }
 
 #[test]
@@ -2454,4 +2572,121 @@ fn snapshot_provider_off_with_the_reason() {
         "{screen}"
     );
     assert_screen!(a, "oracle_provider_off");
+}
+
+/// ST5 lane C: Signals › oracle on the semantic tree (`tree.rs`, schema
+/// in `docs/ux/oracle.md` §20): the chain is the pane chain in
+/// every state, the snapshot, and the drawn controls are nodes.
+mod oracle_tree {
+    use super::*;
+    use crate::dispatch::View as TreeView;
+    use crate::tools::ToolView as _;
+
+    fn view_of(t: &Oracle) -> TreeView {
+        TreeView::ported(t.tree())
+    }
+
+    fn check(t: &Oracle, what: &str) {
+        let v = view_of(t);
+        assert_eq!(v.tree().problems(), [], "{what}: build problems");
+        assert_eq!(v.chain(), t.focus_chain(), "{what}");
+    }
+
+    /// Behaviour unchanged: the tree's focus path gives the pane chain.
+    #[test]
+    fn the_chain_is_the_pane_chain_in_every_state() {
+        let fake = Fake::default();
+        let mut t = loaded(&fake);
+        check(&t, "table");
+        select(&mut t, &fake, 2);
+        t.interaction_panes.set_focus(DETAIL);
+        check(&t, "detail");
+        let mut c = cx();
+        t.act(&Action::Oast(OastCmd::ShowPayloads), Some(&fake), &mut c);
+        check(&t, "payloads");
+        t.act(
+            &Action::Oast(OastCmd::CopyPayloadCustom),
+            Some(&fake),
+            &mut c,
+        );
+        check(&t, "custom field");
+        check(&Oracle::default(), "off");
+        check(&ready(), "no rows");
+    }
+
+    /// No Oracle action is offered to agents, except how the shown
+    /// message is viewed (the message role's switch: `read`, §12) and a
+    /// sort, which only reorders what the view shows (roles-tables: `read`).
+    #[test]
+    fn nothing_is_an_agents() {
+        let fake = Fake::default();
+        let mut t = loaded(&fake);
+        select(&mut t, &fake, 2);
+        let v = view_of(&t);
+        let (mut views, mut sorts) = (0, 0);
+        for n in v.tree().preorder() {
+            for a in &n.actions {
+                if n.role == hexe_core::tree::Role::Tab && a.name.as_str().starts_with("view.") {
+                    assert_eq!(a.agent, hexe_core::tree::AgentExposure::Read, "{n:?}");
+                    views += 1;
+                    continue;
+                }
+                if matches!(
+                    v.resolve(n.id, a.name.as_str()),
+                    Some(Action::Oast(OastCmd::SortBy(_)))
+                ) {
+                    assert_eq!(a.agent, hexe_core::tree::AgentExposure::Read, "{n:?}");
+                    sorts += 1;
+                    continue;
+                }
+                // The message role's bottom bar: find is `read`.
+                if crate::ui::roles::message::find::agent_readable(a.name.as_str()) {
+                    continue;
+                }
+                assert_eq!(a.agent, hexe_core::tree::AgentExposure::Never, "{n:?}");
+            }
+        }
+        assert!(
+            views >= 2,
+            "the selected interaction's view switch is in the tree"
+        );
+        assert!(sorts >= 2, "the sortable headings are in the tree");
+    }
+
+    /// Every verb the shown interaction's nodes offer is one Oracle takes.
+    #[test]
+    fn the_interaction_viewers_verbs_are_handled() {
+        let fake = Fake::default();
+        let mut t = loaded(&fake);
+        select(&mut t, &fake, 2);
+        t.panes_mut_ref().set_focus(DETAIL);
+        crate::ui::roles::message::tests::verbs_are_handled(&mut t);
+    }
+
+    /// The tree with the rows loaded and an HTTP interaction shown.
+    #[test]
+    fn tree_snapshot() {
+        let fake = Fake::default();
+        let mut t = loaded(&fake);
+        select(&mut t, &fake, 2);
+        let v = view_of(&t);
+        insta::assert_snapshot!("tree__signals__oracle", crate::tree::snapshot(v.tree()));
+    }
+
+    /// The chips, the copy button, the part tabs and the rows drawn are
+    /// nodes; a chip's press is its filter.
+    #[test]
+    fn the_drawn_controls_are_nodes() {
+        let a = http_detail_app(120, 40);
+        for want in [
+            Action::Oast(OastCmd::FilterKind(InteractionKind::Dns)),
+            Action::Oast(OastCmd::CopyPayload),
+            Action::Oast(OastCmd::ViewNext),
+        ] {
+            let (x, y) = a.find(|t| matches!(t, HitTarget::Button(b) if **b == want));
+            assert!(a.hits().node_at(x, y).is_some(), "{want:?} is a node");
+        }
+        let (x, y) = a.find(|t| matches!(t, HitTarget::Row { .. }));
+        assert!(a.hits().node_at(x, y).is_some(), "a row is a node");
+    }
 }

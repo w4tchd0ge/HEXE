@@ -1,0 +1,49 @@
+---
+source: crates/hexe-tui/src/tools/recast/tests.rs
+expression: screen
+---
+ intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
+ ← Places                           │ Recast ▾ shop.test                                                                                                        
+                                    │   ▶ Cast ^Space       ‹   1 200   ›  POST ▾  redirects off  → Ritual                         Group…  Cast Settings  + New 
+ / search tabs                      │━ ▸ Request ━━━ hook add-h applied on cast ━ brief  raw  hex ━│─ Response ────────────────────────── raw  decoded  render ─
+ 1 tab · shop.test                  │  1 POST /api/login HTTP/1.1                                  │  1 HTTP/1.1 200 OK                                         
+▸ 1 POST   /api/login           200 │  2 Host: shop.test                                           │  2 Content-Type: application/json                          
+                                    │  3 Content-Type: application/json                            │  3 Content-Length: 27                                      
+                                    │  4 Content-Length: 27                                        │  4                                                         
+                                    │  5 Cookie: sid=abc123                                        │  5 {"ok":true,"user":"alice"}                              
+                                    │  6                                                           │                                                            
+                                    │  7 {"user":"alice","pass":"x"}                               │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+  Apprentice                      0 │                                                              │                                                            
+  ○ off                             │ 144 B │ / find                                               │ 97 B · 0 ms │ / find                                       
+ Recast › Request │ Intercept off  1:1   hooks applied  ^Space cast · M-Sh-. history · M-. next tab · ^N new tab · F8 mode · ^G go to · ^P palette · M-; menu

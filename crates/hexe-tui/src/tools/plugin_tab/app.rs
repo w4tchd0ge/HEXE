@@ -122,6 +122,17 @@ impl AppState {
                 };
                 rows.push((action, label));
             }
+            // ST6.4: the selected row's own actions (a `Rows` pane).
+            for (action, a) in tab.selected_row_actions() {
+                let label = match &a.blocked {
+                    Some(reason) => format!(
+                        "{marker} Plugin · {plugin}: {} on the row (unavailable · {reason})",
+                        a.label
+                    ),
+                    None => format!("{marker} Plugin · {plugin}: {} on the row", a.label),
+                };
+                rows.push((action, label));
+            }
         }
         rows
     }

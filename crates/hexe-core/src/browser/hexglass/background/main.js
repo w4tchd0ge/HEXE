@@ -8,11 +8,20 @@
 // is refused and counted (origin.js `Gate`, R3-1). BX5 also keeps each tab's document
 // request (webRequest, observe only) so HEXE can find its history row, and reads a
 // form only through a one-shot executeScript after the user's context-menu click.
+// BX6 (§9): Capture state reads the page the same way, only after the user's capture
+// choice (the popup's `capture` message or a context-menu item), only for a page HEXE
+// says is in scope; `capture.state` and `credential.offer` leave from here only then.
+// BX7 (§10): Watch canaries is the user's per-site switch (the popup's `watch`
+// message); only then are the content scripts registered (watch.js), and the one
+// message a content script may send, `canary.sighting`, is matched here against the
+// watchlist only this worker holds.
 
 import { api } from "../browser.js";
 import { BRIDGE_FILE, Bridge } from "./bridge.js";
 import { Gate, POPUP_VERBS } from "./origin.js";
-import { badgeOf, contextItems, hostOf, interceptFlip, pageKind, rowOfCommand, sanitizeTheme } from "../ui/menu_model.js";
+import { badgeOf, captureModeOf, contextItems, hostOf, interceptFlip, pageKind, rowOfCommand, sanitizeTheme } from "../ui/menu_model.js";
+import { CAPS, MODES, readPage, runCapture, verbOf } from "./capture.js";
+import { Watch, originOf } from "./watch.js";
 import { PageLog, findBody, findState, formBody, linkBody, pageRecord, readForm, rowBody, sendSource } from "./send.js";
 
 const menus = new Set();
@@ -25,6 +34,15 @@ const gate = new Gate(api.runtime.id);
 /** A short badge shown over the held count, and its timer. */
 let flash = null;
 
+/** Watch canaries (BX7): the watched sites, the watchlist, the registrations. */
+const watch = new Watch({
+  call: (verb, body) => bridge.call(verb, body),
+  register: (scripts) => api.scripting.registerContentScripts(scripts),
+  unregister: (ids) => api.scripting.unregisterContentScripts({ ids }),
+  scopeOf: (url) => scopeOf(url),
+  save: (json) => { api.storage.session.set({ watch: json }).catch(() => {}); },
+});
+
 const bridge = new Bridge({
   readConfig: async () => {
     const r = await fetch(api.runtime.getURL(BRIDGE_FILE), { cache: "no-store" });
@@ -34,6 +52,7 @@ const bridge = new Bridge({
   makeSocket: (url) => new WebSocket(url),
   onState: (state) => {
     broadcast({ type: "glass.state", state: withDrops(state) });
+    watch.onStatus(state.connected ? state.status : null).catch(() => {});
     refreshContextMenu();
     drawBadge();
   },
@@ -79,9 +98,33 @@ function broadcast(m) {
   for (const port of menus) port.postMessage(m);
 }
 
-/** The state the popup sees: the bridge's, plus how many page messages were refused. */
+/** The state the popup sees: the bridge's, plus how many page messages were refused
+ * and the watched sites (BX7). */
 function withDrops(state) {
-  return { ...state, dropped: gate.dropped };
+  return { ...state, dropped: gate.dropped + watch.dropped, watch: watch.summary() };
+}
+
+/** The popup's Watch row (BX7, §10.1): turns watching on for the tab's site (only
+ * in scope and with an active canary), or off (always). */
+async function watchSwitch(tabId, on) {
+  const tab = Number.isSafeInteger(tabId) ? await api.tabs.get(tabId).catch(() => null) : null;
+  const origin = originOf(tab && tab.url);
+  if (!origin) return { ok: false, code: "not_web" };
+  if (on) {
+    const status = bridge.state.status || {};
+    if (!bridge.state.connected) return { ok: false, code: "not_connected" };
+    if (!(Number(status.canaries) > 0)) return { ok: false, code: "no_canaries" };
+    const scope = await scopeOf(tab.url);
+    if (!scope || scope.status !== "in") return { ok: false, code: "out_of_scope" };
+    await watch.onStatus(status);
+  }
+  try {
+    await watch.set(origin, on);
+  } catch {
+    return { ok: false, code: "error" };
+  }
+  broadcast({ type: "glass.state", state: withDrops(bridge.state) });
+  return { ok: true, body: { on, host: new URL(origin).hostname } };
 }
 
 // ---- the popup ------------------------------------------------------------------
@@ -99,6 +142,18 @@ api.runtime.onConnect.addListener((port) => {
       if (!gate.admit("history.find", port.sender)) return;
       const tab = Number.isSafeInteger(m.tabId) ? await api.tabs.get(m.tabId).catch(() => null) : null;
       port.postMessage({ type: "glass.find", id: m.id, reply: await findPage(m.tabId, 0, tab && tab.url) });
+      return;
+    }
+    // BX6: the user picked a capture choice in the popup.
+    if (m && m.type === "capture") {
+      if (!MODES.includes(m.mode) || !gate.admit(verbOf(m.mode), port.sender)) return;
+      port.postMessage({ type: "glass.reply", id: m.id, ...(await capture(m.tabId, 0, m.mode)) });
+      return;
+    }
+    // BX7: the user's Watch switch for the tab's site.
+    if (m && m.type === "watch") {
+      if (typeof m.on !== "boolean") return;
+      port.postMessage({ type: "glass.reply", id: m.id, ...(await watchSwitch(m.tabId, m.on)) });
       return;
     }
     if (!m || m.type !== "call" || !POPUP_VERBS.includes(m.verb)) return;
@@ -119,12 +174,26 @@ api.runtime.onConnect.addListener((port) => {
   focusAsk = null;
 });
 
-// R3-1: one-off messages come only from content scripts and pages; nothing acts on
-// them yet (canary reports land in BX7), and every refused one is counted.
+// R3-1: one-off messages come only from content scripts and pages; every refused one
+// is counted. A `canary.sighting` from a watched site's relay goes to watch.js (BX7);
+// nothing is answered to the page.
 api.runtime.onMessage.addListener((m, sender) => {
-  gate.admit(m && m.type, sender);
+  const type = m && m.type;
+  if (!gate.admit(type, sender)) return false;
+  if (type === "canary.sighting") {
+    watch.report(m, sender).then(() => {}, () => {});
+  }
   return false;
 });
+// BX7: with WATCH_BY_DEFAULT (watch.js) a tab's navigation to an in-scope site turns
+// watching on for it (on since the user's decision of 2026-12-19).
+api.webNavigation.onCommitted.addListener((d) => {
+  if (d && d.frameId === 0) watch.noticeVisit(d.url).catch(() => {});
+});
+api.storage.session.get("watch").then((v) => {
+  watch.restore(v && v.watch);
+  return watch.reconcile();
+}, () => {}).catch(() => {});
 
 // ---- the badge ----------------------------------------------------------------------
 
@@ -236,6 +305,9 @@ const PAGE_CONTEXTS = ["page", "frame", "link"];
 const CONTEXTS = Object.freeze({
   "show-traffic": PAGE_CONTEXTS,
   "add-scope": PAGE_CONTEXTS,
+  "capture-state": ["page", "frame"],
+  "capture-values": ["page", "frame"],
+  "save-credential": ["page", "frame"],
   "send-recast": [...PAGE_CONTEXTS, "editable"],
   "send-ritual": [...PAGE_CONTEXTS, "editable"],
 });
@@ -268,7 +340,8 @@ async function refreshContextMenu() {
   } catch {
     url = "";
   }
-  for (const item of contextItems(bridge.state.connected, pageKind(url))) {
+  const items = contextItems(bridge.state.connected, pageKind(url), await captureState(url));
+  for (const item of items) {
     api.contextMenus.update(item.id, { title: item.title, enabled: item.enabled, visible: item.visible }).catch(() => {});
   }
 }
@@ -281,6 +354,13 @@ api.windows.onFocusChanged.addListener(() => { refreshContextMenu(); });
 
 api.contextMenus.onClicked.addListener(async (info, tab) => {
   const id = info.menuItemId;
+  const mode = captureModeOf(id);
+  if (mode) {
+    // The user's click on this extension's own item (R3-1); the clicked frame's page.
+    const r = await capture(tab && tab.id, info.frameId ?? 0, mode);
+    badge(!r.ok ? "!" : mode === "credential" ? "?" : "✓");
+    return undefined;
+  }
   if (id === "send-recast" || id === "send-ritual") return sendFromMenu(id === "send-recast" ? "recast.open" : "ritual.open", info, tab);
   if (id !== "show-traffic" && id !== "add-scope") return undefined;
   // onClicked fires only for this extension's own menu items, after the
@@ -302,6 +382,48 @@ api.contextMenus.onClicked.addListener(async (info, tab) => {
     badge("!");
   }
 });
+
+/** The capture items' state for the active tab's `url`: whether HEXE offers
+ * `capture.state`, and `scope.check`'s answer for the page (asked once per URL and
+ * scope generation). */
+let captureScope = { key: "", scope: null };
+async function captureState(url) {
+  const status = bridge.state.status || {};
+  const cap = bridge.state.connected && (status.capabilities || []).includes("capture.state");
+  if (!cap || pageKind(url) !== "web") return { cap, scope: null };
+  const key = `${url}\n${status.scope_generation ?? ""}`;
+  if (captureScope.key !== key) captureScope = { key, scope: await scopeOf(url) };
+  return { cap, scope: captureScope.scope };
+}
+
+/** `scope.check`'s answer for one URL: `{status, why}`, or null when HEXE did not say. */
+async function scopeOf(url) {
+  try {
+    const reply = await bridge.call("scope.check", { urls: [url] });
+    const r = reply.body && Array.isArray(reply.body.results) ? reply.body.results[0] : null;
+    return r && typeof r === "object" ? { status: String(r.status ?? ""), why: String(r.why ?? "") } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Capture state (BX6, §9) of the tab's frame after the user's choice `mode`: the
+ * flow is `runCapture` (capture.js, tested in node) with this browser's pieces. Only
+ * the checked document is read (`documentIds` where the browser has them), and what
+ * was read must be on the checked origin (BX6 review: no TOCTOU). */
+async function capture(tabId, frameId, mode) {
+  return runCapture({
+    frames: (id) => api.webNavigation.getAllFrames({ tabId: id }),
+    tab: (id) => api.tabs.get(id),
+    scopeOf,
+    read: async (target) => {
+      const [res] = await api.scripting.executeScript({ target, func: readPage, args: [CAPS.keys, CAPS.endpoints] });
+      return res && res.result;
+    },
+    cookies: (url) => api.cookies.getAll({ url }),
+    call: (verb, body) => bridge.call(verb, body),
+  }, tabId, frameId, mode);
+}
 
 /** The URL of the document a context-menu click was in. */
 function frameUrl(info, tab) {

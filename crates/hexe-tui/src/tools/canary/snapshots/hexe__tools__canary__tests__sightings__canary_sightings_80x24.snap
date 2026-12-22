@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/canary/tests.rs
+expression: "draw_tool(&tool, 80, 24)"
+---
+─ Canaries · 7 new ───────────│─ Forms ─────────────────────────────────────────
+ ●⇄cnry_AAAAbbbb11  admin-id  │[x]raw·1 [x]url-encode·0 [x]url-encode-all·0     
+ ● cnry_CCCCdddd22  csrf-x    │[x]double-url·0 [x]base64·1 [x]hex·1             
+                              │[x]html-entity·0 [x]unicode-escape·0             
+                              │━ ▸ Hits (2) · browser DOM ━━━━━━━━━━━━━━━━━━━━━━
+                              │  when     where        page                   × 
+                              │▸ 10:03:12 innerHTML    shop.example/… page    3 
+                              │  10:02:40 setAttribute shop.example/…         1 
+                              │                                                 
+                              │                                                 
+                              │                                                 
+                              │                                                 
+                              │                                                 
+                              │                                                 
+                              │                                                 
+─ Sighting ─────────────────────────────────────────────────────────────────────
+DOM sighting · page-reported                                                    
+Where    innerHTML                                                              
+Page     https://shop.example/profile · page #12                                
+Frame    https://shop.example/profile                                           
+Seen     2025-12-19 10:03:12 UTC · 3 times                                      
+Snippet  <div class="bio">cnry_AAAAbbbb11</div>                                 
+Stack    at render (https://shop.example/app.js:12:5)                           
+         at https://shop.example/app.js:40:1

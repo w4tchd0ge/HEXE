@@ -55,6 +55,32 @@ pub enum Invocation {
     /// `hexe docs-shots`: render the documentation's screenshots (hidden
     /// dev command, not shown in `--help`; see [`crate::docs_shots`]).
     DocsShots(DocsShotsOptions),
+    /// `hexe ui …`: read a running HEXE's tree watch ([`crate::watch`]).
+    Ui(UiOptions),
+}
+
+/// What `hexe ui` asks for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UiCommand {
+    /// The visible tree, focus, view and size.
+    Snapshot,
+    /// The stream of events until Ctrl+C.
+    Watch,
+    /// The focused node with its ancestors and actions.
+    Focus,
+}
+
+/// `hexe ui snapshot|watch|focus [--pid N] [--redact] [--since S]`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UiOptions {
+    /// The request.
+    pub command: UiCommand,
+    /// `--pid`: this HEXE (default: the newest that answers).
+    pub pid: Option<u32>,
+    /// `--redact`: a target's text as its byte length.
+    pub redact: bool,
+    /// `--since`: `watch` replays the events of the last S seconds first.
+    pub since: Option<u64>,
 }
 
 /// `hexe docs-shots --scenes <FILE> --out <DIR> [--only <NAME>]... [--text]`.
@@ -132,6 +158,7 @@ A terminal workbench for web application security testing.
 
 Usage: hexe [OPTIONS]
        hexe launch [--term kitty|wezterm|ghostty] [--no-user-style] [-- OPTIONS]
+       hexe ui snapshot|watch|focus [--pid N] [--redact] [--since SECONDS]
 
 Commands:
   launch             Open HEXE in its own terminal window with a HEXE-owned
@@ -143,6 +170,17 @@ Commands:
     --term <TERMINAL>
                      The terminal to open (kitty, wezterm or ghostty)
     --no-user-style  Leave your own terminal config (colours, font) out
+  ui                 Read a running HEXE's semantic tree over its local tree
+                     watch socket ([ui] tree_watch = true, Settings › Display):
+                     snapshot (the visible tree, focus, view, size), watch
+                     (focus changes, actions, views, dialogs, toasts; until
+                     Ctrl+C) or focus (the focused node, its ancestors and
+                     actions). It shows whatever is on screen, captured
+                     traffic too
+    --pid <N>        That HEXE (default: the newest one running)
+    --redact         Replace a target's text with its length in bytes
+    --since <SECONDS>
+                     watch: first replay the events of the last SECONDS
 
 Options:
   --debug            Log hexe's own modules at debug level (default: info)
@@ -200,6 +238,10 @@ where
     if args.peek().is_some_and(|a| a == "launch") {
         args.next();
         return parse_launch(args);
+    }
+    if args.peek().is_some_and(|a| a == "ui") {
+        args.next();
+        return parse_ui(args);
     }
     // Hidden dev command: the documentation's screenshots.
     if args.peek().is_some_and(|a| a == "docs-shots") {
@@ -276,6 +318,75 @@ where
     }
 }
 
+/// Parses what follows `ui`: the request, then its flags.
+fn parse_ui<I>(mut args: I) -> Result<Invocation, ArgError>
+where
+    I: Iterator<Item = OsString>,
+{
+    let Some(cmd) = args.next() else {
+        return Err(ArgError::MissingValue("ui"));
+    };
+    let command = match cmd.to_string_lossy().as_ref() {
+        "-h" | "--help" => return Ok(Invocation::Help),
+        "snapshot" => UiCommand::Snapshot,
+        "watch" => UiCommand::Watch,
+        "focus" => UiCommand::Focus,
+        other => return Err(ArgError::Unknown(format!("ui {other}"))),
+    };
+    let mut opts = UiOptions {
+        command,
+        pid: None,
+        redact: false,
+        since: None,
+    };
+    while let Some(arg) = args.next() {
+        let text = arg.to_string_lossy().into_owned();
+        let (flag, inline) = match text.split_once('=') {
+            Some((f, v)) => (f.to_owned(), Some(v.to_owned())),
+            None => (text.clone(), None),
+        };
+        match flag.as_str() {
+            "-h" | "--help" => return Ok(Invocation::Help),
+            "--redact" if inline.is_none() => {
+                if opts.redact {
+                    return Err(ArgError::Duplicate("--redact"));
+                }
+                opts.redact = true;
+            }
+            "--pid" | "--since" => {
+                let name: &'static str = if flag == "--pid" { "--pid" } else { "--since" };
+                let value = inline
+                    .or_else(|| args.next().map(|v| v.to_string_lossy().into_owned()))
+                    .filter(|v| !v.is_empty())
+                    .ok_or(ArgError::MissingValue(name))?;
+                if name == "--pid" {
+                    if opts.pid.is_some() {
+                        return Err(ArgError::Duplicate(name));
+                    }
+                    opts.pid = Some(
+                        value
+                            .parse()
+                            .map_err(|_| ArgError::Unknown(format!("--pid {value}")))?,
+                    );
+                } else {
+                    if opts.since.is_some() {
+                        return Err(ArgError::Duplicate(name));
+                    }
+                    if command != UiCommand::Watch {
+                        return Err(ArgError::Conflict("--since", "snapshot/focus"));
+                    }
+                    let s: u64 = value
+                        .parse()
+                        .map_err(|_| ArgError::Unknown(format!("--since {value}")))?;
+                    opts.since = Some(s);
+                }
+            }
+            _ => return Err(ArgError::Unknown(text)),
+        }
+    }
+    Ok(Invocation::Ui(opts))
+}
+
 /// Parses what follows `launch`: its own flags, then `--` and the
 /// arguments for the launched hexe (checked here, so a mistake is reported
 /// now and not in a window that closes at once).
@@ -339,6 +450,7 @@ where
                 Invocation::PrintDefaultConfig => "--print-default-config",
                 Invocation::RenderWorker(_) => "--render-worker",
                 Invocation::DocsShots(_) => "docs-shots",
+                Invocation::Ui(_) => "ui",
                 Invocation::Launch(_) | Invocation::Run(_) => "launch",
             };
             return Err(ArgError::NotLaunchable(flag.to_owned()));

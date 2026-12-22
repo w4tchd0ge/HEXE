@@ -1,6 +1,5 @@
 ---
 source: crates/hexe-tui/src/config/schema.rs
-assertion_line: 1711
 expression: dump
 ---
 Problems · - · - · read-only
@@ -8,6 +7,7 @@ Proxy · [proxy] · proxy · editable
   [proxy] listen | Listen address | Str { hint: "ip:port" } | Restart | Some(NonLoopback) | None | None
   [proxy] intercept_on_start | Intercept on start | Bool | Restart | None | None | None
   [proxy] upstream_tls_verify | Verify upstream TLS | Bool | Restart | Some(StopVerifying) | None | None
+  [proxy] intercept_update_content_length | Update length on forward | Bool | Now | None | None | None
   [proxy] history_hide | History hides | Str { hint: "comma-separated" } | Now | None | None | None
 Scope · [scope] · scope · editable
   [scope] manual_enforcement | Manual request scope enforcement | Bool | Now | None | None | None
@@ -27,8 +27,11 @@ Display · [ui] · ui · editable
   [ui] traffic_layout | Traffic layout | Enum([Choice { value: "auto", doc: "Side by side from 100 columns, else a peek", unavailable: None }, Choice { value: "side", doc: "List and exchange side by side at any width", unavailable: None }, Choice { value: "bottom", doc: "List on top, request │ response under it", unavailable: None }]) | Now | None | None | None
   [ui] recast_layout | Recast layout | Enum([Choice { value: "auto", doc: "Side by side from 80 columns, else stacked", unavailable: None }, Choice { value: "side", doc: "Request │ response at any width", unavailable: None }, Choice { value: "stacked", doc: "Request above response at any width", unavailable: None }]) | Now | None | None | None
   [ui] set_title | Window title | Bool | Now | None | None | None
+  [ui] eyecandy | Eye candy | Bool | Now | None | None | None
+  [ui] reduced_motion | Reduced motion | Bool | Now | None | None | None
   [ui] dim_unfocused | Dim unfocused panes | Bool | Now | None | None | None
   [ui] menu_icons | Menu icons | Bool | Now | None | None | None
+  [ui] tree_watch | Tree watch (local) | Bool | Now | None | None | None
 Mouse · [mouse] · mouse · editable
   [mouse] double_click_ms | Double-click | Int { min: 50, max: 2000, step: 50, unit: "ms", special: None } | Now | None | None | None
   [mouse] scroll_lines | Scroll lines | Int { min: 1, max: 100, step: 1, unit: "lines", special: None } | Now | None | None | None
@@ -61,6 +64,7 @@ Render · [render] · render · editable
 Oracle · [oracle] · oracle · editable · restart
   [oracle] backend | Backend | Enum([Choice { value: "none", doc: "Oracle off: no server sees anything", unavailable: None }, Choice { value: "interactsh", doc: "An interactsh server at the server URL", unavailable: None }, Choice { value: "hexe-oracle", doc: "Your own hexe-oracle at the server URL", unavailable: None }]) | Restart | None | None | None
   [oracle] server_url | Server URL | Str { hint: "https://…" } | Restart | Some(PlainHttp) | Some("no server") | None
+  [oracle] payload_domain | Payload domain | Str { hint: "oast.example.com" } | Restart | None | Some("server URL's host") | None
   [oracle] token | Token | Secret | Restart | None | Some("no token") | None
   [oracle] poll_interval_secs | Poll interval | Int { min: 1, max: 3600, step: 1, unit: "s", special: None } | Restart | None | None | None
   [oracle] accept_invalid_certs | Invalid certs | Bool | Restart | Some(SkipCertChecks) | None | None

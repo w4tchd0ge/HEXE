@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/tests.rs
-assertion_line: 1365
 expression: screen
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                                                                    
+ intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0 
  ◆               │ proxy ▾   / filter…       2xx 3xx 4xx 5xx  static scope   20 │                                                                                                                       
                  │   #▲ Method Host             Path               Status  Size │─ Request ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 ▸ Traffic     20 │    1 POST   www.example.com  /login?next=/account  302  1037 │                                                                                                                       
@@ -13,11 +12,11 @@ expression: screen
   Signals      0 │    5 POST   www.example.com  /                     200  1185 │                                                                                                                       
   Jobs         0 │    6 GET    api.example.com  /login?next=/account  302  1222 │                                                                                                                       
                  │    7 GET    www.example.com  /api/v1/users/42      ERR       │                                                                                                                       
-                 │    8 GET    www.example.com  /static/app.js        500  1296 │                                                                                                                       
-  Bench          │    9 POST   api.example.com  /search?q=hexe        200  1333 │                                                                                                                       
-  Recast       0 │   10 GET    www.example.com  /                     200  1370 │                                                                                                                       
-  Ritual       0 │   11 GET    www.example.com  /login?next=/account  302  1407 │                                                                                                                       
-  Scanner      0 │   12 GET    api.example.com  /api/v1/users/42      404  1444 │                                                                                                                       
+  Bench          │    8 GET    www.example.com  /static/app.js        500  1296 │                                                                                                                       
+  Recast       0 │    9 POST   api.example.com  /search?q=hexe        200  1333 │                                                                                                                       
+  Ritual       0 │   10 GET    www.example.com  /                     200  1370 │                                                                                                                       
+  Scanner      0 │   11 GET    www.example.com  /login?next=/account  302  1407 │                                                                                                                       
+                 │   12 GET    api.example.com  /api/v1/users/42      404  1444 │                                                                                                                       
                  │   13 POST   www.example.com  /static/app.js        500  1481 │                                                  No request selected                                                  
                  │   14 GET    www.example.com  /search?q=hexe        200  1518 │                                                 Select one in Traffic                                                 
                  │   15 GET    api.example.com  /                     200  1555 │                                             Ctrl+R Recast · Alt+I Ritual                                              
@@ -54,12 +53,12 @@ expression: screen
                  │                                                              │                                                                                                                       
                  │                                                              │                                                                                                                       
                  │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
+                 │                                                              │                                                                                                                       
   Apprentice   0 │                                                              │                                                                                                                       
   ○ off          │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-  Proxy          │                                                              │                                                                                                                       
-  ○ 127.0.0.1    │                                                              │                                                                                                                       
-    :8080        │                                                              │                                                                                                                       
-  Intercept off  │                                                              │                                                                                                                       
  Traffic › 0/20 │ Intercept off                                           Enter open · ^R recast · M-I ritual · . pivot · / filter · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

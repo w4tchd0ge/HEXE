@@ -141,6 +141,7 @@ fn share(name: &str, write: bool, remark: Option<&str>) -> SmbShare {
         read: true,
         write,
         remark: remark.map(str::to_owned),
+        kind: None,
     }
 }
 

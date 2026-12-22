@@ -15,7 +15,7 @@ use crate::testkit::{assert_screen, App};
 /// The engine stand-in: records each call; [`Fake::run`] carries them out
 /// with the real writer and loader and delivers the answers.
 #[derive(Default)]
-struct Fake {
+pub(super) struct Fake {
     calls: Mutex<Vec<Call>>,
     next: Mutex<RequestId>,
     /// Test connection calls (playtest #9), with the config they carried.
@@ -24,6 +24,10 @@ struct Fake {
     secrets: Mutex<std::collections::BTreeMap<String, String>>,
     /// The Oracle providers plugins registered (PC7).
     providers: Mutex<Vec<hexe_core::plugin::OracleProviderInfo>>,
+    /// BX-E: the project's extension list and this machine's consent
+    /// (name to fingerprint).
+    ext_on: Mutex<std::collections::BTreeSet<String>>,
+    ext_allowed: Mutex<std::collections::BTreeMap<String, String>>,
 }
 
 enum Call {
@@ -36,6 +40,15 @@ enum Call {
     Secret(RequestId, String, String, Option<String>),
     /// PC2: read a plugin secret for the reveal.
     Reveal(RequestId, String, String),
+    /// BX-E: inspect the extension list (after a change, when given).
+    Ext(Vec<(String, String)>, ExtChange),
+}
+
+/// What a BX-E call changes before the list is inspected.
+enum ExtChange {
+    None,
+    Set(String, bool),
+    Allow(Vec<(String, String)>),
 }
 
 impl Fake {
@@ -145,6 +158,7 @@ impl Fake {
                     result: Ok(()),
                 }
             }
+            Call::Ext(catalogue, change) => self.ext_answer(&catalogue, change),
             Call::Reveal(request, key, field) => {
                 let account = crate::engine::plugin_settings::secret_account(&key, &field);
                 let value = self
@@ -161,6 +175,58 @@ impl Fake {
                 }
             }
         }
+    }
+
+    /// BX-E: the engine's answer, over the real folder inspection.
+    fn ext_answer(&self, catalogue: &[(String, String)], change: ExtChange) -> EngineNotice {
+        use crate::engine::browser_ext::{Allowed, ExtReport, ExtView};
+        use hexe_core::browser::user_ext;
+        let fp = |path: &str| {
+            user_ext::inspect(Path::new(path))
+                .map(|i| user_ext::fingerprint(Path::new(path), &i.hash))
+                .unwrap_or_default()
+        };
+        match change {
+            ExtChange::None => {}
+            ExtChange::Set(name, on) => {
+                if on {
+                    self.ext_on.lock().unwrap().insert(name.clone());
+                    if let Some((_, p)) = catalogue.iter().find(|(n, _)| *n == name) {
+                        self.ext_allowed.lock().unwrap().insert(name, fp(p));
+                    }
+                } else {
+                    self.ext_on.lock().unwrap().remove(&name);
+                }
+            }
+            ExtChange::Allow(items) => self.ext_allowed.lock().unwrap().extend(items),
+        }
+        let on = self.ext_on.lock().unwrap().clone();
+        let allowed = self.ext_allowed.lock().unwrap().clone();
+        let views = catalogue
+            .iter()
+            .map(|(name, path)| {
+                let status = user_ext::inspect(Path::new(path));
+                let fingerprint = fp(path);
+                ExtView {
+                    name: name.clone(),
+                    path: path.clone(),
+                    on: on.contains(name),
+                    status,
+                    allowed: match allowed.get(name) {
+                        Some(f) if *f == fingerprint && !f.is_empty() => Allowed::Yes,
+                        Some(_) => Allowed::Changed,
+                        None => Allowed::New,
+                    },
+                    fingerprint,
+                }
+            })
+            .collect();
+        let unlisted = on
+            .iter()
+            .filter(|n| !catalogue.iter().any(|(c, _)| c == *n))
+            .cloned()
+            .collect();
+        EngineNotice::BrowserExtensions(Arc::new(ExtReport { views, unlisted }))
     }
 
     /// Answers the queued saves with `result` instead of writing.
@@ -235,10 +301,31 @@ impl SettingsApi for Fake {
             .push(Call::Reveal(id, key, field));
         Some(id)
     }
+
+    fn browser_ext_inspect(&self, catalogue: Vec<(String, String)>) {
+        self.calls
+            .lock()
+            .unwrap()
+            .push(Call::Ext(catalogue, ExtChange::None));
+    }
+
+    fn browser_ext_set(&self, catalogue: Vec<(String, String)>, name: String, on: bool) {
+        self.calls
+            .lock()
+            .unwrap()
+            .push(Call::Ext(catalogue, ExtChange::Set(name, on)));
+    }
+
+    fn browser_ext_allow(&self, catalogue: Vec<(String, String)>, items: Vec<(String, String)>) {
+        self.calls
+            .lock()
+            .unwrap()
+            .push(Call::Ext(catalogue, ExtChange::Allow(items)));
+    }
 }
 
 /// A config dir holding `text` as config.toml (absent when `None`).
-fn dir_with(text: Option<&str>) -> tempfile::TempDir {
+pub(super) fn dir_with(text: Option<&str>) -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
     if let Some(t) = text {
         std::fs::write(dir.path().join("config.toml"), t).unwrap();
@@ -247,7 +334,7 @@ fn dir_with(text: Option<&str>) -> tempfile::TempDir {
 }
 
 /// The whole UI on `dir`'s config, Settings shown, with the fake engine.
-fn app_on(dir: &Path, w: u16, h: u16) -> (App, Arc<Fake>) {
+pub(super) fn app_on(dir: &Path, w: u16, h: u16) -> (App, Arc<Fake>) {
     let config = crate::config::load(dir).unwrap();
     let mut state = AppState::from_config(&config);
     let fake = Arc::new(Fake::default());
@@ -267,7 +354,7 @@ fn app_on(dir: &Path, w: u16, h: u16) -> (App, Arc<Fake>) {
     (app, fake)
 }
 
-fn open(app: &mut App, section: SectionId) {
+pub(super) fn open(app: &mut App, section: SectionId) {
     app.act(Action::Settings(SettingsCmd::OpenSection(section)));
     app.settle();
 }
@@ -277,7 +364,7 @@ fn file(dir: &Path) -> String {
 }
 
 /// Selects the row whose label is `label` by key (`j`).
-fn select(app: &mut App, label: &str) {
+pub(super) fn select(app: &mut App, label: &str) {
     for _ in 0..40 {
         let screen = app.screen();
         if screen.lines().any(|l| l.contains(&format!("▸ {label}"))) {
@@ -973,6 +1060,41 @@ fn oracle_server_urls_use_the_clients_check() {
     assert!(!file(dir.path()).contains("server_url"));
 }
 
+/// QA-3066: the Payload domain row refuses a URL or a port inline (the
+/// loader's reason) and saves a DNS name.
+#[test]
+fn oracle_payload_domain_is_refused_inline_unless_a_dns_name() {
+    let dir = dir_with(Some(
+        "[oracle]\nbackend = \"hexe-oracle\"\nserver_url = \"https://api.example:8443\"\n",
+    ));
+    let (mut app, fake) = app_on(dir.path(), 120, 30);
+    open(&mut app, SectionId::Oracle);
+    for (typed, why) in [
+        ("https://oast.example", "no scheme, only a DNS name"),
+        ("oast.example:53", "no port, only a DNS name"),
+    ] {
+        select(&mut app, "Payload domain");
+        app.keys("enter ctrl+u");
+        app.type_text(typed);
+        app.tick(200); // the live dry-run is debounced (QA-173)
+        assert!(app.screen().contains(why), "{typed}: {}", app.screen());
+        app.keys("enter");
+        assert!(fake.saves().is_empty(), "{typed}: refused inline");
+        app.keys("esc");
+    }
+    select(&mut app, "Payload domain");
+    app.keys("enter ctrl+u");
+    app.type_text("coven.hexe-proxy.com");
+    app.keys("enter");
+    assert_eq!(fake.saves().len(), 1);
+    fake.run(&mut app);
+    assert!(
+        file(dir.path()).contains("payload_domain = \"coven.hexe-proxy.com\""),
+        "{}",
+        file(dir.path())
+    );
+}
+
 /// QA-172: a locked config.toml reads `Not saved · config.toml is
 /// read-only` and titles the pane read-only (without repeating why).
 #[test]
@@ -1242,6 +1364,7 @@ fn the_five_guards_trip_on_unsafe_values_only() {
 }
 
 mod api_key;
+mod browser_ext;
 mod letters;
 mod model_setup;
 mod plugin;
@@ -1249,6 +1372,8 @@ mod qa;
 mod wordlists;
 
 mod keymap;
+mod rules;
+mod tree;
 
 /// F-KA-11 (ux-loop iter 2, security): a secret typed into an empty token
 /// row is never drawn in clear, during or after the entry, at any size;

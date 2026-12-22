@@ -69,9 +69,17 @@ test("the worker answers page messages with no send-to verb (R3-1, BX5)", () => 
   const onMessage = main.slice(main.indexOf("api.runtime.onMessage.addListener"));
   const body = onMessage.slice(0, onMessage.indexOf("});") + 3);
   assert.doesNotMatch(body, /bridge\.call|recast\.open|ritual\.open|traffic\.show|executeScript/);
-  // executeScript runs only inside the context-menu path.
+  // executeScript runs only inside the context-menu path and, since BX6, the capture
+  // the user chose (the popup's `capture` message or a capture context item).
   const uses = [...main.matchAll(/api\.scripting\.executeScript/g)].length;
-  assert.equal(uses, 1);
-  const send = main.slice(main.indexOf("async function sendFromMenu"));
-  assert.match(send.slice(0, send.indexOf("\n}\n")), /executeScript/);
+  assert.equal(uses, 2);
+  const fnBody = (name) => {
+    const s = main.slice(main.indexOf(`async function ${name}(`));
+    return s.slice(0, s.indexOf("\n}\n"));
+  };
+  assert.match(fnBody("sendFromMenu"), /executeScript/);
+  assert.match(fnBody("capture"), /executeScript/);
+  const calls = [...main.matchAll(/await capture\(/g)].length;
+  assert.equal(calls, 2, "the popup's capture choice and the context-menu click only");
+  assert.doesNotMatch(body, /capture/);
 });

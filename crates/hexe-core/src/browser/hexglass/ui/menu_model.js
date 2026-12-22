@@ -5,10 +5,7 @@
 
 /** The phase each page row's backend lands in (§1.5). A row leaves this table when
  * its capability ships; until then the row is drawn disabled with `not yet · BXn`. */
-export const PHASE = Object.freeze({
-  capture: "BX6",
-  watch: "BX7",
-});
+export const PHASE = Object.freeze({});
 
 /** Every row, left column then right (reading order, also Tab order). `to` is the
  * `hexe.go` place; `cap` the capability a row needs in `status.capabilities`; `page`
@@ -26,7 +23,7 @@ export const ROWS = Object.freeze([
   { id: "intercept", name: "Intercept", column: 1, cap: "intercept.set" },
   { id: "scope", name: "Add to scope", column: 1, page: true, cap: "scope.add_host" },
   { id: "capture", name: "Capture state…", column: 1, page: true, cap: "capture.state" },
-  { id: "watch", name: "Watch canaries", column: 1, page: true, cap: "canary.watch" },
+  { id: "watch", name: "Watch canaries", column: 1, page: true, cap: "canary.sighting" },
   { id: "settings", name: "Settings", column: 1, to: "settings" },
 ].map(Object.freeze));
 
@@ -74,6 +71,8 @@ const REFUSED_WORDS = Object.freeze({
 export function rowReason(row, ctx) {
   if (ctx.phase === "down") return "not connected";
   if (ctx.phase === "connecting") return null;
+  // BX7: a watched site can always be switched off.
+  if (row.id === "watch" && ctx.watch && ctx.watch.on) return null;
   if (ctx.noProject) return "no project";
   if (row.page) {
     if (ctx.page === "hexe") return "HEXE's page";
@@ -84,8 +83,82 @@ export function rowReason(row, ctx) {
     if (!caps.includes(row.cap)) return `not yet · ${PHASE[row.id] ?? "later"}`;
   }
   if (row.id === "scope") return scopeReason(ctx.scope);
+  if (row.id === "capture") return captureReason(ctx.scope);
+  if (row.id === "watch") return watchReason(ctx.scope, ctx.canaries);
   if (row.send) return sendReason(ctx.find, ctx.scope);
   return null;
+}
+
+/** Why Capture cannot read this page, or null (BX6, §9): only a page `scope.check`
+ * says is in scope (an empty scope holds nothing). Unknown yet: null (running it
+ * waits for the answer). */
+export function captureReason(scope) {
+  const s = scope && typeof scope === "object" ? scope : null;
+  if (!s) return null;
+  return s.status === "in" ? null : "out of scope";
+}
+
+/** Why Watch cannot be turned on for this page's site, or null (BX7, §10.1): only
+ * in scope (strict, like Capture) and while HEXE has an active canary. */
+export function watchReason(scope, canaries) {
+  const s = scope && typeof scope === "object" ? scope : null;
+  if (s && s.status !== "in") return "out of scope";
+  if (Number.isSafeInteger(canaries) && canaries <= 0) return "no canaries";
+  return null;
+}
+
+/** This page's site in the worker's watch summary: `{on, seen, throttled, unknown}`. */
+export function watchOf(summary, url) {
+  const w = summary && typeof summary === "object" ? summary : {};
+  let origin = "";
+  try {
+    const u = new URL(String(url));
+    if (u.protocol === "http:" || u.protocol === "https:") origin = u.origin;
+  } catch {
+    origin = "";
+  }
+  const on = origin !== "" && Array.isArray(w.origins) && w.origins.includes(origin);
+  const n = on && w.seen && typeof w.seen === "object" ? Number(w.seen[origin]) : 0;
+  const t = on && w.throttled && typeof w.throttled === "object" ? Number(w.throttled[origin]) : 0;
+  const unknown = Number(w.unknown);
+  return {
+    on,
+    seen: Number.isSafeInteger(n) && n > 0 ? n : 0,
+    throttled: Number.isSafeInteger(t) && t > 0 ? t : 0,
+    unknown: Number.isSafeInteger(unknown) && unknown > 0 ? unknown : 0,
+  };
+}
+
+/** A count short enough for the detail column (`999+` past 999). */
+function shortCount(n) {
+  return n > 999 ? "999+" : String(n);
+}
+
+/** Watch's detail (§10.1), short enough for the popup's detail column (QA-3050):
+ * `off`, `on · this site`, `on · 2 seen`, `2 seen · 41 dropped`. Throttled and
+ * unknown ids are one `dropped` count here; `watchTitle` spells them out. */
+export function watchDetail(w) {
+  if (!w || !w.on) return "off";
+  const dropped = (w.throttled > 0 ? w.throttled : 0) + (w.unknown > 0 ? w.unknown : 0);
+  const seen = w.seen > 0 ? `${shortCount(w.seen)} seen` : "";
+  if (dropped === 0) return seen ? `on · ${seen}` : "on · this site";
+  return `${seen || "on"} · ${shortCount(dropped)} dropped`;
+}
+
+/** Watch's whole detail, for the row's tooltip: `on · 2 seen · 40 throttled · 1
+ * unknown dropped` (§10.1). Empty when off. */
+export function watchTitle(w) {
+  if (!w || !w.on) return "";
+  const parts = ["on", w.seen > 0 ? `${w.seen} seen` : "this site"];
+  if (w.throttled > 0) parts.push(`${w.throttled} throttled`);
+  if (w.unknown > 0) parts.push(`${w.unknown} unknown dropped`);
+  return parts.join(" · ");
+}
+
+/** The footer after the Watch switch (§10.1). */
+export function watchText(body, host) {
+  const name = middleCut(host || (body && body.host) || "", 28);
+  return body && body.on ? `Watching ${name} · reload the page to watch it from its start` : `Not watching ${name}`;
 }
 
 /** Why Recast and Ritual cannot take this page's request, or null (BX5): a page the
@@ -220,7 +293,7 @@ export function headerParts(status, host, scope = null) {
 /** A row's muted detail: a count (`–` unknown), `this host` for Traffic and Map on a
  * web page, the switch for Intercept (`status.intercept`), what Add to scope does.
  * `zero` says to draw it as disabled text. */
-export function rowDetail(row, counts, host, intercept = null, scope = null, find = null) {
+export function rowDetail(row, counts, host, intercept = null, scope = null, find = null, watch = null) {
   const found = find && find.state === "found";
   if (row.show && found) return { text: "this page", zero: false };
   if (row.host) return { text: host ? "this host" : "", zero: false };
@@ -233,6 +306,8 @@ export function rowDetail(row, counts, host, intercept = null, scope = null, fin
     const refused = scope && scope.status === "refused";
     return { text: refused ? "refused · asks in HEXE" : "asks in HEXE", zero: false };
   }
+  if (row.id === "capture") return { text: "keys and digests", zero: false };
+  if (row.id === "watch") return { text: watchDetail(watch), zero: !(watch && watch.on), title: watchTitle(watch) };
   if (!row.count) return { text: "", zero: false };
   const n = counts && typeof counts === "object" ? counts[row.count] : undefined;
   if (!Number.isSafeInteger(n) || n < 0) return { text: "–", zero: false };
@@ -342,6 +417,12 @@ export function errorText(code) {
     case "not_recorded": return "! refused · not recorded";
     case "out_of_scope": return "! out of scope · add the host first";
     case "not_found": return "! not recorded · reload the page";
+    case "no_token": return "! no token on this page";
+    case "unreadable": return "! could not read this page";
+    case "navigated": return "! the page changed while reading · try again";
+    case "too_large": return "! too much to capture · try Keys and digests";
+    case "no_canaries": return "! no active canary in HEXE · make one in Signals › canary";
+    case "not_web": return "! not a web page";
     default: return `! HEXE said no · ${code || "error"}`;
   }
 }
@@ -386,8 +467,10 @@ export function rowOfCommand(name) {
 /** The context menu's items for the bridge state and the page (§4): each
  * { id, title, enabled, visible }. All live since BX5: `show-traffic` (this page's
  * row, a link's host), `send-recast` / `send-ritual` (a link, the form of the
- * clicked field, or the page's own request) and `add-scope` (exact host). */
-export function contextItems(connected, page) {
+ * clicked field, or the page's own request) and `add-scope` (exact host). BX6 adds
+ * the three capture choices, enabled only when HEXE offers `capture.state` and the
+ * active tab's `scope.check` said `in` (`capture`: { cap, scope }). */
+export function contextItems(connected, page, capture = null) {
   const down = !connected;
   const web = page === "web";
   const item = (id, title, live) => {
@@ -404,7 +487,40 @@ export function contextItems(connected, page) {
     item("send-recast", "Send to Recast", true),
     item("send-ritual", "Send to Ritual", true),
     item("add-scope", "Add host to scope", true),
+    ...captureItems(connected, page, capture),
     { id: "hexe-page", title: "HEXE's page", enabled: false, visible: page === "hexe" },
     { id: "not-web", title: "not a web page", enabled: false, visible: page === "other" },
   ];
+}
+
+/** The three capture items (BX6, §4): disabled with the reason in the title, not
+ * hidden. */
+function captureItems(connected, page, capture) {
+  const c = capture && typeof capture === "object" ? capture : {};
+  const scope = c.scope && typeof c.scope === "object" ? c.scope : null;
+  let reason = "";
+  if (!connected) reason = "not connected";
+  else if (!c.cap) reason = "not in this HEXE";
+  else if (!scope) reason = "checking scope…";
+  else if (scope.status !== "in") reason = "out of scope";
+  return [
+    ["capture-state", "Capture state"],
+    ["capture-values", "Capture values"],
+    ["save-credential", "Save as credential"],
+  ].map(([id, title]) => ({
+    id,
+    title: reason ? `${title} · ${reason}` : title,
+    enabled: page === "web" && reason === "",
+    visible: page === "web",
+  }));
+}
+
+/** The capture choice of a context-menu item, or null. */
+export function captureModeOf(itemId) {
+  switch (itemId) {
+    case "capture-state": return "digests";
+    case "capture-values": return "values";
+    case "save-credential": return "credential";
+    default: return null;
+  }
 }

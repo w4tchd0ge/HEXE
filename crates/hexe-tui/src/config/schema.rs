@@ -627,6 +627,17 @@ pub const SETTINGS: &[Setting] = &[
         ),
         Guard::StopVerifying,
     ),
+    // User request 2026-12-15: the intercept counterpart of Recast's
+    // per-tab `Auto length`.
+    setting(
+        S::Proxy,
+        &["proxy"],
+        "intercept_update_content_length",
+        "Update length on forward",
+        Kind::Bool,
+        Now,
+        "Fix an edited held message's Content-Length on forward",
+    ),
     // B8: a list row; an empty one writes `[]` (hide nothing), since the
     // key has a default of its own.
     setting(
@@ -786,6 +797,24 @@ pub const SETTINGS: &[Setting] = &[
     setting(
         S::Display,
         &["ui"],
+        "eyecandy",
+        "Eye candy",
+        Kind::Bool,
+        Now,
+        "Short fades and sweeps on new rows, toasts, focus",
+    ),
+    setting(
+        S::Display,
+        &["ui"],
+        "reduced_motion",
+        "Reduced motion",
+        Kind::Bool,
+        Now,
+        "Keeps eye candy off (so does NO_MOTION)",
+    ),
+    setting(
+        S::Display,
+        &["ui"],
         "dim_unfocused",
         "Dim unfocused panes",
         Kind::Bool,
@@ -800,6 +829,15 @@ pub const SETTINGS: &[Setting] = &[
         Kind::Bool,
         Now,
         "A small icon before common menu rows",
+    ),
+    setting(
+        S::Display,
+        &["ui"],
+        "tree_watch",
+        "Tree watch (local)",
+        Kind::Bool,
+        Now,
+        "hexe ui reads the screen's tree over a local socket",
     ),
     // [mouse]
     setting(
@@ -1076,6 +1114,20 @@ pub const SETTINGS: &[Setting] = &[
             "no server",
         ),
         Guard::PlainHttp,
+    ),
+    unset(
+        setting(
+            S::Oracle,
+            &["oracle"],
+            "payload_domain",
+            "Payload domain",
+            Kind::Str {
+                hint: "oast.example.com",
+            },
+            Restart,
+            "The hexe-oracle domain when the API host differs",
+        ),
+        "server URL's host",
     ),
     unset(
         setting(
@@ -1649,8 +1701,10 @@ pub(crate) mod tests {
                 Some(&"jobs" | &"oracle" | &"apprentice" | &"scanner" | &"logging" | &"startup")
             ) && !driver_key
                 && !scanner_live)
-                // B8: the hide list reaches the open history view at once.
-                || (s.dotted().starts_with("proxy.") && s.key != "history_hide");
+                // B8: the hide list reaches the open history view at once;
+                // the Content-Length update reaches the engine at once.
+                || (s.dotted().starts_with("proxy.")
+                    && !matches!(s.key, "history_hide" | "intercept_update_content_length"));
             assert_eq!(s.applies == Applies::Restart, restart, "{}", s.dotted());
         }
         assert!(SectionId::Jobs.restart());

@@ -2,7 +2,7 @@
 
 **Status: approved 2026-12-12 by the user, with two changes: option C (not C′) and the lens
 shell only (the classic shell is removed).** Decision **D13** in
-`docs/arch/plugin-contributions.md` §1. O1–O10 settled the same day (§19). WP-T0 starts after `PC6` is handed over. Design written 2026-12-12. Core types, builder, diff and snapshot format built in ST1 (WP-T1, 2026-12-13). ST2 (2026-12-13): Recast's tree is built every frame and its cast bar and message bodies draw from it; the rest of Recast still draws through the compat seam (§17 "As built").
+`docs/arch/plugin-contributions.md` §1. O1–O10 settled the same day (§19). WP-T0 starts after `PC6` is handed over. Design written 2026-12-12. Core types, builder, diff and snapshot format built in ST1 (WP-T1, 2026-12-13). ST2 (2026-12-13): Recast's tree is built every frame and its cast bar and message bodies draw from it; the rest of Recast still draws through the compat seam (§17 "As built"). ST5 (lane B, 2026-12-19): Findings and the Jobs lens's Tools view are dispatched from their trees and every click region they draw is a node (`tools/lens_tree.rs`); their tables (the Findings list, the jobs table) draw through the `Table` role; detail rows and the log wait for their roles (schemas in `docs/ux/findings.md` §21 and `docs/ux/jobs.md`). ST5 (lane C, 2026-12-19): Held, sockets, Signals, Scry, Transmuter, Extensions, Settings, the Dashboard, the Jobs lens's Scans view and the Apprentice lens are on the tree too (§5 "As built" notes); ST5 (lane E, 2026-12-19): Ritual and Target (the Map lens, Scope, Credentials, Services) are on the tree too; the `Opaque` shim remains only for plugin tabs (ST6) and test probes. ST6 part 1 (2026-12-20): plugin tabs are on the tree (ST6.1, `tools/plugin_tab/tree.rs`) and the `Opaque` shim is gone (ST6.2): `ToolView::tree` returns a `LensTree` with no default, so a view without a tree does not compile and rule 10 holds for every view.
 
 The brief called this decision "D7". The Phase 0 design was already approved (D1–D12,
 2026-12-06) and its D7 is the `VIEW_API_VERSION` decision, so this one is **D13**. Linked
@@ -95,6 +95,7 @@ pub struct TreeText { pub text: String, pub origin: Origin }
 bitflags! { pub struct NodeState: u16 {
     const FOCUSABLE; const FOCUSED; const SELECTED; const EXPANDED; const COLLAPSED;
     const DISABLED; const BUSY; const INVALID; const READ_ONLY; const HIDDEN; const MODAL;
+    const VISITED;   // MAP-E2: the thing was requested (a Map path); one only found lacks it
 } }
 
 pub struct NodeAction {
@@ -163,7 +164,7 @@ role description (the description property name is **(verify)**):
 | `Split` | a resizable split; its divider is a child `Splitter` | `Group` + `Splitter` | `SetValue(ratio)` on the splitter |
 | `StatsBar` | the lens shell's top bar | `Status` (not a live region) | — |
 | `Field(FieldKind)` | a form field; value is a `FieldValue` | Text/Path/Bytes → `TextInput`; Bool/Toggle → `CheckBox`; Choice → `ComboBox`; Int/Float → `TextInput` with numeric value; List → `List`; Map → `DescriptionList` | `SetValue`, field actions |
-| `Opaque` | a legacy view not yet described (§14) | `Group` | its keymap bindings |
+| ~~`Opaque`~~ | removed in ST6.2 (2026-12-20): every view has a tree (§14) | — | — |
 
 **One field vocabulary.** `Field` uses `hexe_core::field::FieldKind` (the same ten kinds as
 `ops::ArgKind`, PC2), so settings contributions, Cast Settings, recipe arguments, plugin
@@ -190,6 +191,174 @@ anything else as a row of toned `Piece`s after an optional cue (`▸` / `›`). 
 Recast's group dialog and Cast Settings' Edit decoded / Transmute… (schema in
 `docs/ux/recast.md`); a value is set through the field's own actions today (`SetValue`
 waits for an agent surface that may set fields, ST4).
+
+**As built (ST5 roles, 2026-12-19).** Two shared role renderers for the
+remaining lenses. `Table` (`ui/roles/table.rs`): the table's first child is a
+`Row` keyed `header` holding one `ColumnHeader` per column in display order (a
+column the width sheds stays, `HIDDEN`; the sorted one's value is `ascending` or
+`descending`; its `Primary` action sorts), then one `Row` per row of the
+virtualised window, keyed by its domain id (`Ordinal(index)` only for a row not
+loaded yet), `SELECTED` / `FOCUSED`, each holding one `Cell` per column in the
+headers' order; the table's `Count` is `{ total, first_shown }`. Its look (layout
+hints, `table::Look`): column widths and alignment, a heading drawn instead of
+the label, a `Tone` per column or per cell (text, strong, muted, a status
+colour, a path with its query muted, a bar), fitted cell texts, the row's mark
+cell, the scroll bar or minimap, the empty lines, the tutorial anchors. The row
+look (lead cue `▸`, selection bar, reversed in 16 colours and `none` only while
+focused) is defined there once. A sortable heading is placed as its node
+(`HitTarget::Node`, gesture = its sort, now covered by `dispatch::gesture` for
+`ColumnHeader`) over the drawn label plus one cell each side; a row keeps the
+lens's `HitTarget::Row` (select, open, mark: the list's own gestures) and is
+recorded in the layout map. `Document` (`ui/roles/document.rs`): a read-only
+viewer; an editor payload draws the raw bytes through the editor (non-UTF-8 as
+`\xNN`) with no caret, otherwise the node's value line by line through the
+escape model. Exposure (`shell::tree::exposure`): how a view shows what it
+holds is `Read` (a table's sort, a message's raw / hex / brief / decoded switch,
+the peek); the Render view, filters, highlights, comments and anything that
+sends stay `Never`. Core: `NodeSpec::description`. A lens asks the role owner
+(ST5 lane A) for any further role.
+
+**As built (ST5 · Traffic, 2026-12-19).** `tools/traffic_view.rs` builds
+Traffic › proxy and › all (schema `docs/ux/proxy-history.md` §17) twice from
+one `Src`: without layout for the dispatcher (`ToolView::tree`; the table's
+window is the list's page) and with it for the frame (shed columns and
+undrawn parts `HIDDEN`, never the focused node), then draws from the second
+(`traffic_view::model` + `draw`). Rows keep the lens's `HitTarget::Row`
+gestures; headings are node gestures. Held and the sockets view still use
+the `Opaque` shim (QA-3048).
+
+**As built (ST5 lane C · Held and sockets, 2026-12-19).** Held
+(`tools/proxy/intercept_render.rs`, schema `docs/ux/intercept.md` "Tree
+schema") and Traffic › sockets (`tools/proxy/websockets/view.rs`, schema
+`docs/ux/websockets.md` §9) follow the same `model` → `draw` recipe, so
+QA-3048 is fixed and Proxy has no `Opaque` view left. Held's bar is a
+`Toolbar` whose buttons offer the bindable actions (`proxy.forward`, …)
+while their gestures are the id-carrying release targets they were drawn
+for (a layout hint); it keeps its own look (one-cell gaps, coloured verbs)
+instead of the `Toolbar` role's, so the screen does not change. Pending is
+a `List` of `ListItem`s keyed `intercept:<id>`; the sockets table's rows
+are keyed by the new `NodeKey::WsMessage` (`ws-message:<id>`, additive).
+Screens unchanged.
+
+**As built (ST5 lane C · Signals and Comparer, 2026-12-19).** Oracle and
+Canary (the Signals lens, `tools/oracle/tree.rs`, `tools/canary/tree.rs`, schema
+`docs/ux/oracle.md` §20) and Scry (`tools/scry/tree.rs`, schema `docs/ux/scry.md`
+§11) are dispatched from their trees and drawn from a frame tree built with the
+windows, columns and bar groups the frame draws (the rest `HIDDEN`): pane titles,
+headings, cells, rows, chips, tabs and buttons come from the nodes and every click
+region is placed as its node (`Nodes::tree`, additive in `tools/lens_tree.rs`).
+Rows and viewers keep their `Row` / pane presses; a row's styled line is still
+the lens's look over the node's cells. No core `NodeKey` was added: interactions,
+payloads, canaries, hits and Scry items are slots spelled from their domain ids.
+Screens unchanged. Not nodes yet: the context-line crumbs (shell), the response's
+Raw | Render chips (`render_view`, shared) and the scroll bars.
+
+**As built (ST5 lane C · Transmuter, Extensions, Settings, 2026-12-19).**
+Each tab builds its tree from state (`tools/transmuter/tree.rs`,
+`tools/transmuter/recipe/tree.rs`, `tools/extensions/tree.rs`,
+`tools/settings/tree.rs`; the rule form reuses `settings/rules_form.rs`)
+and its render places every pane, row and button as that tree's node with
+the press it always had (`Nodes::place_as`, shared `lens_tree::Placer`;
+additive: `Nodes::get`). Two patterns new here: (1) **controls the frame
+discovers** — Settings and Extensions draw buttons inside laid-out text
+(chips, steps, footers, wrapped Details buttons), so the tab keeps the
+buttons the last frame placed (read back in `on_layout`) and the next
+frame's and the dispatcher's tree list them; Settings keys each button by
+its action (`settings::tree::control_key`: action id + a hash of the whole
+action) and hangs it under the row on its line, else under `Controls`;
+(2) **overlays stay raw too** — the recipe picker, dialogs and Suggest are
+placed as nodes *and* keep their raw `Overlay` region, because the app
+finds an open overlay's rectangle from the raw regions. The only
+agent-exposed actions are the Transmuter panels' view chips (`exposure`
+gains that arm). Screens unchanged; one tree per scenario (no theme
+variants: none of these tabs draws a theme-dependent structure).
+
+**As built (ST5 lane C · Dashboard, Scanner, Apprentice, 2026-12-19).**
+The last three tab views without a tree. The Dashboard
+(`tools/dashboard.rs`: `Place(dashboard)`, one `Region` per pane, schema
+`docs/ux/shell.md` L27.1) draws its pane titles from its regions. The
+Jobs lens's Scans view (`tools/scanner/tree.rs`: `Lens(jobs)` ›
+`TabPanel "Scans"`, schema `docs/ux/scanner-issues.md` §11) and the
+Apprentice lens (`tools/apprentice/tree.rs`: `Lens(apprentice)`, schema
+`docs/ux/apprentice.md` §17.11.1) follow the Signals recipe: the frame
+computes the windows it draws first (`tasks_window`, `issues_window`,
+`view_body`), builds the frame tree with them, draws pane titles from the
+regions and places every pane, row, button, strip stop, form field and
+dropdown row as its node with the press it always had (`Placer`). New
+here (additive): `HitMap::mark` / `HitMap::adopt_since` and
+`Nodes::adopt_since` — the Apprentice detail draws the window's shared
+card component, whose regions are adopted as the card's nodes after it
+pushed them (same push order, the old target becomes the node's
+gesture). Nothing in these views is offered to agents; a test pins that
+no card button (Approve, Run, Deny, Import, …) nor `send_approve` /
+`send_deny` passes `agent_may_run`, so the confirm queue stays
+fail-closed against `ui_act`. Screens unchanged; one tree capture per
+scenario, no theme variants. The `Opaque` shim still stands for Target
+(Map), Ritual and plugin tabs, which have no `ToolView::tree` yet
+(QA-3063), so it stays.
+
+**As built (ST5 lane E · Ritual and Target, 2026-12-19).** The last
+built-in views. Ritual (`tools/ritual/tree.rs`: `Place(ritual)`, schema
+`docs/ux/ritual.md` §17) follows the Signals recipe: the frame computes the
+form rows, result rows and results columns it draws (`frame_windows`), builds
+the frame tree with them (shed columns `HIDDEN`), draws pane titles, the
+attack bar's state and the progress line from the nodes and places every
+pane, row, step mark, button, heading, chip and the rename field as its
+node; the strip's dead tab-drawing branch (the shell's context line draws
+the attack tabs) is deleted. Nothing is offered to agents; a test pins that
+no `ritual.*` action (Start, Pause, Cancel, points, steps) passes
+`agent_may_run` and that `ui_act` refuses each. Target
+(`tools/target/nodes.rs`: `Lens(map)`, schema `docs/ux/map.md` §30; the
+site-map model keeps the name `target/tree.rs`) nests one node per context
+of each pane's chain, so the focus path's chain is the view's exactly in
+every view, with a filter field (a `TextInput` under its list) or a modal
+(a `MODAL` `Dialog`) open. Its drawing code records presses through a
+Target-local `nodes::Placer` whose `push` places each press as the node
+the frame tree registered for it (pane, row, row toggle, modal frame) —
+the drawing functions are unchanged otherwise. Buttons drawn inside laid
+out text are **discovered controls** (the Settings pattern): read back in
+`on_layout` (`nodes::discovered`), listed under `Toolbar "Controls"`
+keyed by action id + hash by the next frame's and the dispatcher's tree.
+The shared Edit command dialog (also drawn by Jobs) records into the bare
+map; its regions are adopted afterwards (`Placer::adopt_since`, over lane
+D's `Nodes::adopt_since`). Screens unchanged; one tree per scenario, the
+Map's WP-01 variant has its base state's tree. With these two ported the
+`Opaque` shim is used only by plugin tabs (`PluginTab`, ST6: view kit v2
+describes them as nodes) and test probes, so it stays until ST6 removes
+it with `View::opaque`, `opaque_chain` and the `Opaque` arm of
+`View::chain`.
+
+**As built (ST6 part 1, 2026-12-20).** ST6.1: `PluginTab` is on the tree
+(`tools/plugin_tab/tree.rs`, schema `docs/ux/plugin-views.md` "Tree schema:
+a plugin tab"; design `plugin-view-kit-v2.md` §3.4, §4): `Place(plugin)`
+keyed `plugin:<id>:<view>` with the view's actions, the action bar, and one
+`Region` per v1 pane (`List`, `Table`, `Document`, `DescriptionList`, a
+`Status` for an unsupported widget); all plugin text `Origin::Plugin`, every
+action a plugin causes `never` (O3); presses placed as their nodes, screens
+and the PC1 corpus cell pins unchanged, tree pins per corpus view
+(`corpus_tree_pins.rs`) and `tree__plugin__*` captures. ST6.2: the `Opaque`
+shim is removed — `View::opaque`, `opaque_chain`, the `Opaque` arm of
+`View::chain`, the `node_groups` special case and `Role::Opaque` (core);
+`ToolView::tree` is required and returns a `LensTree`, so `AppState::ui_view`
+always has a ported view; the test probes build small trees standing for
+their pane chain (`dispatch::chain_tree`, test-only). QA-3063 is fixed.
+
+**`Field(Path)` carries completion (rule 12, 2026-12-20).** Behaviour
+belongs to the role: every `Field(Path)` offers `field.complete` ("Complete
+path", Secondary, agent `Never` because the answer lists the local file
+system), added only by `ui/roles/field::with_complete` and resolved to
+`Action::FieldComplete`. The dispatcher owns its key: `ROLE_KEYS` says it
+rides `focus.next`, so `Tab` (or a bare Tab typed into the field) on the
+focused path field runs it (`View::key`, `dispatch::completes`); it has no
+chord of its own and help lists it on `Tab`; a press never runs it
+(`gesture` skips role-owned actions). The state is the kit's
+`ui/kit/form::PathComplete` (asks `AssetsApi::complete` off the UI thread,
+drops a stale answer, a Tab that would change nothing moves on); the node's
+description is the last answer's `CompletionNote`, drawn muted on the
+field's problem row. Users: the save prompt (shell `#prompt` dialog), Settings'
+wordlist path, the Map's path prompts, the Jobs form's wordlist. The tree
+vocabulary test (`testkit/capture/vocabulary.rs`) fails on a path-named
+`TextInput` / `Field(Text)` and on a `Field(Path)` without the action.
 
 ## 6. Built-in pivot
 
@@ -229,7 +398,7 @@ plugin effect ─► (its own NodeId, ActionName) ──────┘
   blind typing), and only actions exposed to them (§12).
 
 **As built (ST3 part 1, 2026-12-15).** `crates/hexe-tui/src/dispatch.rs`: a `View` is the
-window root plus the active view's subtree (`ToolView::tree()`, Recast) or the `Opaque` shim
+window root plus the active view's subtree (`ToolView::tree()`, Recast) or the `Opaque` shim (removed in ST6.2: every view has a tree)
 (§14); `View::resolve` honours "offered by that node as it is now" and skips `DISABLED`
 nodes; `View::key` runs the keymap's action on the deepest focus-path node offering its id,
 else keeps the keymap's action (the shim and `global`); `AppState::tool_chain` is
@@ -299,6 +468,206 @@ rewrite:
   remove meaning.
 - `Shell` stays an enum with one variant after WP-T0, so the second shell is an added
   variant, a navigation builder and a layout set.
+
+### 8.2 Bar slots (F13, user ask 2026-12-21)
+
+The user: *"make the semantic tree know 3 areas in the top bar and the left bar — left mid
+right / top mid bottom. And when we add new or remove entries from there they automatically
+snap. That would also allow much deeper customization!"* The shell's two bars stop being
+hand-placed rows: each is a `Bar` node with three `BarSlot` children, every entry is a node
+inside one slot, and the bar role packs each slot. Adding, removing, hiding or moving an
+entry never needs a layout edit, and every bar entry is placed, measured and yielded by the
+same code (rule 12).
+
+**Tree shape.** Both bars always have all three slots (an empty slot has no children and
+is not `HIDDEN`); entries are their slot's children in packed order:
+
+```text
+Bar(top) "Stats bar"                                        #stats
+├─ BarSlot(start) "Left"                                    #left  (entries: #stats/<id>)
+│  ├─ Button "Intercept" = "off" {proxy.intercept_toggle}   #intercept
+│  └─ Button "Held" = "0" {proxy.show_intercept}  …         #held, #rules, #ext
+├─ BarSlot(mid) "Middle"                                    #mid
+│  └─ Status "Traffic" = "1.2 Mb/s" · Status "Memory"       #traffic, #ram
+└─ BarSlot(end) "Right"                                     #right
+   └─ Button "Findings" {shell.findings_menu} · Label "Project" · Label "Clock"
+Bar(left) "Rail"                                            #rail
+├─ BarSlot(start) "Top"     → Button "Project" #project, TabList "Lenses" #lenses,
+│                             List "Bench" #bench                         #top
+├─ BarSlot(mid) "Middle"    (empty by default)                            #mid
+└─ BarSlot(end) "Bottom"    → Button "Apprentice" #apprentice             #bottom
+```
+
+The slot is meaning (the user named the areas, and an agent or screen reader hears
+"Rail › Bottom › Apprentice"), so it is a node; order within a slot, yield ranks and cell
+sizes are layout hints and stay out of `NodeSpec` (§4).
+
+**Ids do not include the slot** (coordinator ruling 2026-12-21, rule 10). A `BarSlot`
+node is *transparent* for ids: its children's ids fold from the bar's id, not the slot's
+(`tree::build::transparent`; `Tree::path` leaves the slot out, so `by_path` and
+`NodeId::of_path` agree). Findings is `#stats/findings` whether `[ui.bars]` puts it left,
+mid or right; the Apprentice is `#rail/apprentice` in any slot; tree-watch references,
+`ui_act` targets, focus restore and pins survive a move. The slot nodes themselves are
+`#stats/left|mid|right` and `#rail/top|mid|bottom`, so no entry may be keyed like a slot
+of its bar (the builder would report an `IdCollision`).
+
+**Core vocabulary (additive, `hexe-core/src/tree/role.rs`).**
+
+```rust
+/// Which shell bar a `Bar` node is.
+pub enum BarEdge { Top, Left }
+/// One of a bar's three areas, along the bar's axis (start = left / top).
+pub enum SlotPos { Start, Mid, End }
+// Role:
+Bar(BarEdge),      // replaces `StatsBar`; exported as a toolbar, as `StatsBar` was (a11y/map.rs)
+BarSlot(SlotPos),  // exported as a group labelled with the slot's name
+```
+
+Slot keys and config names: top bar `left | mid | right`, left bar `top | mid | bottom`
+(`SlotPos::name(edge)` / `SlotPos::parse(edge, &str)`).
+
+**Entry declaration (`hexe-tui/src/shell/bars.rs`).** Every built-in entry has one static
+definition; the builder and the renderer both read it, and the config overrides it by id:
+
+```rust
+pub struct EntryDef {
+    pub id: &'static str,     // node key and config key: "findings"
+    pub edge: BarEdge,
+    pub slot: SlotPos,        // default slot
+    pub order: i16,           // default order within the slot, ascending
+}
+pub const ENTRIES: &[EntryDef];               // the built-in entries, both bars
+/// Where an entry sits after `[ui.bars]`: slot, order, hidden.
+pub struct Placement { pub slot: SlotPos, pub order: i16, pub hidden: bool }
+pub struct BarLayout { /* id → Placement, per edge; built once from config */ }
+impl BarLayout {
+    pub fn from_config(cfg: &BarsConfig, warn: &mut Vec<String>) -> Self;
+    pub fn place(&self, edge: BarEdge, def: &EntryDef) -> Placement;
+}
+```
+
+Default placement — top bar: `left` intercept 10, held 20, rules 30 (`M&R n`, only while
+rules are on), ext 40 (only while browser extensions are loaded); `mid` traffic 10, ram 20;
+`right` findings 10, project 20, clock 30 (F12: Findings snaps right). Left bar: `top`
+project 10, lenses 20, bench 30; `bottom` apprentice 10 (F11: it sits on the bottom edge
+instead of floating above blank rows). The rail's Proxy block (listener, `Intercept off`)
+is no entry any more (F3): intercept lives in the top bar, its click action
+(`proxy.show_intercept`) is `#stats/left/held`'s, the listener stays on the status line.
+
+**Packing (the `Bar` role, `ui/roles/bar.rs`).** The role renderer gets the bar node, its
+rect and one `BarItem` per entry (a layout hint keyed by `NodeId`):
+
+```rust
+pub struct BarItem<'a> {
+    pub id: NodeId,
+    pub forms: Vec<Form<'a>>,   // widest / tallest first; the last may be "gone"
+}
+pub struct Form<'a> {
+    pub size: Size,             // Row: cells; Column: Rows(n) | Fill { min }
+    pub rank: u16,              // yield order of the step *to* this form (lower goes first)
+    pub paint: ItemPaint<'a>,   // Spans(Vec<Span>) for one-row items, or Draw(&dyn Fn(Rect, &mut Buffer, &mut HitMap))
+}
+pub fn pack(edge: BarEdge, len: u16, slots: [&[BarItem]; 3]) -> Packed;  // pure; tested alone
+```
+
+- **Row (top bar).** `start` packs from the left edge (one cell margin), `end` flush right
+  (one cell margin), entries in a slot joined by ` │ ` in `border`. `mid` is centred on the
+  whole bar; when centring would come within a separator of `start` or `end` it slides
+  into the free gap and is centred there.
+- **Column (left bar).** `start` packs from the top, `end` from the bottom (its last entry
+  on the bar's last row), entries in a slot one blank row apart; `mid` is centred in the
+  gap between them. A `Fill` form takes all rows its slot is left (one `Fill` per slot; a
+  `Fill` in `mid` makes `mid` take the whole gap, which is how a view's list fills the
+  bar).
+- **Narrow widths / short heights.** While the packed slots do not fit, the next yield
+  step with the lowest rank is taken: an entry steps to its next form (shorter text, fewer
+  rows) or, past its last, is gone. Ties: `mid` before `end` before `start`, and within a
+  slot the last entry first. Column gaps are yield steps of rank 0 (they go first). After
+  every step is taken, `mid` collapses whole, then the rest is clipped at the bar's end
+  (never a panic, never a wrap). Today's give-way orders are kept as ranks: top bar — RAM
+  sparkline, traffic sparkline, clock, RAM, project, findings `· n new` → `+n`; intercept,
+  held, the traffic number and findings never go. Left bar — gaps, the Apprentice state row
+  folds, the bench label, the bench rows, the Apprentice block; the project row and lens
+  rows never go.
+- **Placement.** Each entry's packed rect is recorded in the layout map as its node
+  (`HitMap::place`); its presses stay the chrome's `HitTarget::Button`s until the shell
+  chrome is drawn from the tree (§9 "ST3 part 2"): a `Line` form carries its press, a
+  `Draw` form (lenses, bench, a view's list) records its own. A yielded entry is simply not
+  drawn; its node keeps its place in the tree (only a config `hide` makes it `HIDDEN`).
+
+**As built (bar slots, 2026-12-21).** `ItemPaint` is `Line { spans, press }` (a one-row
+entry and what a press on it runs), `Draw(Box<dyn Fn(Rect, &mut Buffer, &mut HitMap)>)` or
+`Gone`; `Form::line(spans, press, rank)`, `Form::draw(size, rank, f)`, `Form::gone(rank)`;
+`bar::render(edge, area, slots, &Look, buf, hits) -> Packed` draws and returns where each
+entry went. `Packed.slots[s][i] = Placed { form, rect: Option<Rect> }`.
+
+**Config (`[ui.bars]`, `docs/CONFIG.md`).** One table per bar, keyed by entry id; a bare
+string is the slot:
+
+```toml
+[ui.bars.top]
+findings = "left"                       # slot only
+clock    = { hide = true }
+traffic  = { slot = "right", order = 5 }
+
+[ui.bars.left]
+apprentice = { slot = "top", order = 99 }
+```
+
+Fields: `slot` (that bar's slot names), `order` (integer; an entry moved to another slot without an order packs last there; ties by default order, then id),
+`hide` (the node stays in the tree `HIDDEN`, its actions reachable; a layout may hide,
+never remove). An unknown bar, entry id, slot name or field, or a wrong type, is one
+warning in the config-load report (`[ui.bars.top] unknown entry \`x\` ignored`) and the
+entry keeps its default; nothing panics. Applied at load and on reload.
+
+**A view's page on the left bar (F9: the Recast tab list).** The left bar shows one *page*
+at a time: the `places` page (the entries above) or the shown view's page. A view offers one
+through `ToolView` (all three default to `None`):
+
+```rust
+/// The view's own left-bar entries while it is shown (F9), else `None`.
+fn side_page(&self) -> Option<SidePage> { None }
+pub struct SidePage {
+    pub entries: Vec<EntryDef>,   // edge Left; ids unique to the view, never a slot name
+    pub width: Option<u16>,       // cells the page asks for; `None` = the bar's 17
+}
+/// The entry's subtree (key = `id`), resolving its actions under `at`
+/// (`at` = the bar's id `.child(id)`: ids never include the slot).
+fn side_entry(&self, id: &str, at: NodeId, resolve: &mut Vec<(NodeId, ActionName, Action)>)
+    -> Option<NodeSpec> { None }
+/// Its forms for the packer (pure; `node` is the entry's node in the window tree).
+fn side_item<'a>(&'a self, id: &str, node: &'a Node) -> Option<BarItem<'a>> { None }
+```
+
+- **Width.** The bar is 17 cells (plus its `│`) on the `places` page. A page's `width` widens
+  it only while that page is shown, clamped to `17 ..= terminal width / 3`
+  (`bars::side_width`).
+- **Narrow terminals.** The `places` page shows from 150 columns (L10). While the shown view
+  has a page, the bar shows from **100** columns; under 100 it stays hidden and the view
+  falls back to its own switcher (`levels::rail_shown(width, hidden, has_page)`).
+- **Focus.** Unlike the shell's chrome (never `FOCUSED`), a page entry's nodes may carry
+  `FOCUSED` and a `context`: they join the focus path, the keymap chain and key resolution
+  exactly like the view's own nodes (the dispatcher already takes the last `FOCUSED` node in
+  tree order, and the bar comes after the view, so the view marks only one of the two).
+  The focus path as keys is the id path (`Tree::path`, slots left out), so `restore` finds a
+  page entry again by id.
+- On a view's page the `places` entries are left out, except those in the `bottom` slot
+  (the Apprentice stays put); the view's entries take its slots by the same packing and the
+  same `[ui.bars.left]` overrides (keyed by the view's entry ids, e.g. `recast-tabs`). The
+  way back (`← Places`) is one of the view's entries, offering an action that shows the
+  `places` page until the view changes; the view owns that state and the list's scrolling.
+
+**Plugins.** No plugin API adds bar entries today. When one does, its entries are keyed
+`plugin:<id>:<key>`, carry `Origin::Plugin` text, use the same slots and the same
+`[ui.bars]` keys (`"plugin:<id>:<key>" = "right"`), default to `mid`, and every action they
+cause is `never` for agents (§12).
+
+**F4 (the top bar's edge).** The top bar's row is underlined across its whole width in
+`border` (`underline_color`; where a terminal cannot colour an underline, and in 16 colours
+and `none`, a plain underline), so it no longer runs into the context line and the rail's
+project row. Built this way instead of a rule row: a rule row would move every row of the
+body down one (every pinned position), and the underline reads as the bar's lower edge at
+every width and in every colour depth.
 
 ## 9. Mouse
 
@@ -375,27 +744,86 @@ pub trait TreeSink {                         // implemented by MoleratSink (feat
 pub struct NodeRequest { pub node: NodeId, pub action: ActionName, pub data: Option<ActionData> }
 ```
 
-- **Only what changed.** HEXE diffs consecutive trees (`TreeDiff`) and the adapter turns it
-  into one `accesskit::TreeUpdate` with exactly AccessKit's rule: every new or changed node,
-  sent whole; a parent whenever its child list changed; removed children by omission; `focus`
-  on every update; `tree` only the first time. It calls `Molerat::update(TreeUpdate)`, not
-  `publish(..)` (which rebuilds the whole tree each call).
+- **Only what changed decides, the whole tree goes out** (user decision 2026-12-17, as
+  built in ST4). HEXE diffs consecutive trees (`TreeDiff`); an empty diff publishes nothing.
+  A non-empty one is sent as a **full** tree through `Molerat::publish(..)`, not
+  `Molerat::update(TreeUpdate)`: in molerat 0.1.0 `update` clears the action registry, so
+  AT-SPI action requests for nodes sent that way would be dropped. molerat keeps the latest
+  full tree for a screen reader that connects late (`ActivationHandler::request_initial_tree`).
 - **Virtualised lists**: a list exports the visible window plus the focused row, and its total
-  (`Count { total, first_shown }`, exported as AccessKit's set-size / row-count properties —
-  **(verify)** names). Scrolling an agent's view is the `ScrollDown`/`ScrollIntoView` action.
-- **Threading**: `Molerat` is `!Send`; it lives on the UI thread, requests are drained between
-  frames (molerat's own model). Publishing never blocks: the adapter drops intermediate diffs
-  if a transport lags and sends a full update when it catches up.
-- **Feature flags**: `a11y` off by default; `a11y-atspi` (`molerat/atspi`, Linux) and
-  `a11y-mcp` (`molerat/mcp`, which brings `rmcp`, `ipc-rpc`, `schemars`, `tokio`, a
-  `molerat-mcp` bridge binary). New crates go through `dep-vetter` before WP-T4.
+  (`Count { total, first_shown }`, exported as AccessKit's `size_of_set` on the list and
+  `position_in_set` on each row). Scrolling an agent's view is the `ScrollDown`/`ScrollIntoView` action.
+- **Threading**: `Molerat<M>` is `!Send` (its handlers are `Box<dyn Fn>`); it is built and
+  lives on a dedicated `hexe-a11y` thread, fed by a bounded channel of whole trees (newest
+  wins; the UI thread never waits and never touches D-Bus). Action requests come back to the
+  UI thread over a channel and are drained between frames. A panic on the a11y thread is
+  contained there and turns a11y off with a toast.
+- **Feature flag**: one cargo feature, `a11y` (off by default): `molerat = "=0.1.0"`,
+  `default-features = false`, `features = ["atspi"]` (Linux). molerat's `mcp` feature is
+  never enabled (it needs rustc 1.93 through `ipc-rpc`, over the 1.88 MSRV; agents use the
+  Apprentice server, O1). The dep-vetter's 2026-12-15 REJECT of molerat is overridden by the
+  user's decision of 2026-12-17 under these conditions (`docs/design/decisions.md`).
 
-**Agents (open decision O1).** HEXE already has an MCP server with tiers, an allowlist and
+**Spike (ST4, 2026-12-19).** On this box (Debian 13, `at-spi2-core` present, no
+`pyatspi`) the probe ran headless on a **private** session bus (`dbus-run-session`, own
+`XDG_RUNTIME_DIR`, `org.a11y.Status.IsEnabled = true`; the user's desktop bus untouched),
+through the ignored test `a11y::molerat_sink::tests::live_atspi_probe` and `busctl` on the
+a11y bus: the app registers with `org.a11y.atspi.Registry`, the tree reads back (`HEXE` →
+`Rows` → two `Row`s with names), and `org.a11y.atspi.Action.DoAction(0)` ("click") on a
+node published through `publish(..)` reaches HEXE's handler as a `NodeRequest`. Findings:
+(1) `accesskit_unix` 0.23 exposes only the **primary** action over AT-SPI (`NActions = 1`,
+`DoAction(1)` → false): molerat's custom actions do not reach AT-SPI clients, so secondary
+node actions stay on the MCP path (`ui_act`); (2) the AT-SPI application's name is the
+executable's file name (AccessKit's choice), HEXE's window is its child named `HEXE`;
+(3) the same requests after `update(..)` are dropped (pinned by
+`requests_reach_the_handler_after_publish_but_not_after_update`). A real screen reader
+(Orca) on a desktop session is untested here (QA-3029).
+
+**Agents (decided O1, built in ST4).** Wire names `ui_snapshot` / `ui_act` (common MCP
+clients accept only `[A-Za-z0-9_-]` in tool names). Offered to an MCP client at every
+tier; not to the built-in driver (it runs inside HEXE), a background or a Tier-3 role. The UI thread answers through `engine::ui_tree::UiBridge` (queue ≤ 16, 3 s reply
+deadline); `ui_act` runs only an action the node lists with exposure `Read` (or `Act` in
+the reviewed `a11y::allow::ACT_TABLE`, empty) **and** whose resolved `Action` is in
+`a11y::allow::agent_may_run`, through `AppState::apply`; refused while a dialog, menu or
+mode is open. The same allowlist gates AT-SPI requests.
+
+**Agents (open decision O1, original text).** HEXE already has an MCP server with tiers, an allowlist and
 the scope cage (`hexe-core/src/apprentice/protocol.rs`, `ToolAllow`, `ScopeCage`). The
 recommendation is to give agents the tree through **that** server as two tools,
 `ui.snapshot` (the visible tree, filtered per §12) and `ui.act` (node + action), and to use
 `molerat` for AT-SPI first, with its MCP transport as an experimental second sink. One MCP
 surface means one allowlist, one tier model and one audit trail.
+
+**Local watch (tree watch, 2026-12-20).** A third sink, read-only, for a local session
+(Claude) that watches the operator use HEXE: `[ui] tree_watch` (off by default; Settings ›
+Display › "Tree watch (local)"; the status bar says `Tree watch on` while it listens) opens a
+Unix socket at `$XDG_RUNTIME_DIR/hexe/tree-<pid>.sock` (else `~/.local/state/hexe/`; dir
+0700, socket 0600, peers of another uid refused by `SO_PEERCRED`; removed on exit and by the
+panic hook, rule 6; Linux only). Module `hexe-tui/src/watch/`.
+- **Frame hook, not `UiBridge`.** After each drawn frame (`AppState::drawn`, next to
+  `a11y_drawn`) the UI thread stores the window tree it built in a shared slot and turns
+  what changed into events; `AppState::apply` adds the outermost action it runs (and the
+  palette's run). Both are a lock and a push; the socket's threads read only that shared
+  state and never reach `AppState`, so no request can act (rule 5; pinned by
+  `watch::tests::nothing_on_the_socket_changes_state`).
+- **Protocol**: newline-delimited JSON, one request line
+  `{"req":"snapshot"|"focus"|"watch","redact":bool,"since":seconds}`; unknown fields or
+  requests are refused. `snapshot`: the root and the view's subtree in **the tree snapshot
+  format** (§15, equal to the `tree__*` capture of a scenario), the shell's nodes, the focus
+  path, view, overlay, size, time. `focus`: the focus path's nodes with their actions.
+  `watch`: one event per line (`focus`, `view`, `action` with its id, source
+  `key`/`mouse`/`palette`/`other` and target node, `open`/`close` of an overlay, `toast`) from
+  a ring of the last 500 (`since` replays the last N seconds); a client that falls behind
+  gets `{"kind":"dropped","n":N}`.
+- **Privacy**: the socket shows what is on screen, a target's text too, with its `Origin`
+  markers kept (`«…»`). `redact` replaces a target's text, a plugin's text and own keys
+  (`plugin(id)‹12 bytes›`: a plugin may show what it read from a target), an entity ref's
+  host or path (role detail, `entity=` and `entity:` keys) and a toast's text with its byte
+  length (`‹12 bytes›`). Overlays are not tree nodes yet, so only their kind is named.
+- **Client**: `hexe ui snapshot|watch|focus [--pid N] [--redact] [--since S]` (the newest
+  socket that answers without `--pid`). The client checks the server's uid too
+  (`SO_PEERCRED`) and refuses a socket another uid serves, so a planted socket cannot write
+  to the operator's terminal.
 
 ## 12. Security
 
@@ -437,12 +865,13 @@ text form). Nothing is built for Coven now.
 
 - **Plugins on API 1.2 / TV1–TV6** keep working unchanged. Their `PaneModel`s map to nodes
   without plugin changes: `List` → `List`/`ListItem`, `Table` → `Table`/`Row`/`Cell`, `Text` →
-  `Document`, `KeyValue` → `DescriptionList`, `Unsupported` → `Opaque`. Menu items and view
+  `Document`, `KeyValue` → `DescriptionList`, `Unsupported` → a `Region` with a `Status`
+  (ST6.1; `Opaque` is gone). Menu items and view
   keys become the nodes' actions; all text is `Origin::Plugin`.
-- **Built-in views not yet ported** go through the shim: `ToolView` gains a defaulted
-  `fn tree(&self, cx) -> Option<NodeSpec>`; `None` yields an `Opaque` node labelled with the
-  pane title, carrying as actions the bindings declared in its keymap contexts. Its cells and
-  `HitMap` keep working until it is ported.
+- **Built-in views not yet ported** went through the shim: `ToolView` had a defaulted
+  `fn tree(&self) -> Option<…>`; `None` yielded an `Opaque` node standing for the view's own
+  chain. **Removed in ST6.2 (2026-12-20):** every view is ported, `ToolView::tree` has no
+  default and returns a `LensTree`, so a view without a tree does not compile.
 - **Conformance test**: for every plugin in the frozen PC1 corpus, the generated subtree is
   pinned, and its action set equals what the view offered before (menu + keys). Cell
   snapshots of plugin tabs stay byte-identical.
@@ -569,6 +998,15 @@ plus a layout**:
 | O9 | Where Recast's tab id becomes durable | **Decided (user, as recommended):** WP-T5 or the Coven work, not the pilot | Only Coven needs cross-machine ids |
 
 ## 20. Risks found in `molerat` (0.1.0)
+
+**Decision 2026-12-17 (user):** the dep-vetter's 2026-12-15 REJECT of molerat is overridden by
+the user's decision of 2026-12-17. Conditions applied: exact pin `=0.1.0`; optional; only
+under hexe-tui's feature `a11y` (off by default); `default-features = false`,
+`features = ["atspi"]` only — `mcp` never (rustc 1.93 via `ipc-rpc` 3.0.1, a second MCP
+stack); nothing of it compiles without the feature; no molerat type outside `a11y/`;
+**`publish(..)`** instead of `update(..)` (item 2 below is answered: `update` clears the
+action registry, so requests for nodes sent that way never reach `handle_action`); it lives
+on its own thread (item 3) with panics contained there.
 
 1. **Very new and small**: 0.1.0 published 2026-12-09 (0.1.0-rc.0 on 2026-11-03), one
    maintainer, 26 downloads, pre-1.0. Expect breaking changes; pin exactly; keep it behind

@@ -2,34 +2,34 @@
 source: crates/hexe-tui/src/shell/ui_tests.rs
 expression: app.styled()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
-    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-80 text@surface
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0
+    · 0-1 @surface | 1-15 text_muted@surface u | 15-17 border@surface u | 17-22 text_muted@surface u | 22-35 text@surface u | 35-78 text_muted@surface u | 78-80 text@surface u
  Map ▾ surface  scope 1  creds   / filter…    in scope hide:404 hide:static   2
     · 0-1 @accent | 1-5 accent_fg@accent b | 5-6 text_muted@surface | 6-7 @selection | 7-15 selection_fg@selection b | 15-16 @surface | 16-33 text_muted@surface | 33-35 key@surface b | 35-46 text_disabled@surface | 46-78 text_muted@surface | 78-80 text@surface b
-   Host, service, path   ● in scope · ○ partly                  Req Status Sev.
-    · 3-79 text_muted
-▸  ▶ cdn.test  443 https                                          1 ▄▄▄▄▄▄
-    · 0-3 accent@selection b | 3-5 text_muted@selection | 5-68 selection_fg@selection | 68-80 border@selection
- ● ▼ shop.test                                                    6 ▄▄▄▄▄▄
-    · 1-4 text_muted | 5-14 text b | 66-67 text | 68-72 border | 72-73 info | 73-74 warn
-     ▼ 443 https                                                  5 ▄▄▄▄▄▄
-    · 5-6 text_muted | 7-67 text | 68-72 border | 72-73 info | 73-74 warn
- ○       /  GET                                                   1 ▄▄▄▄▄▄
-    · 1-2 text_muted | 9-10 text | 12-15 text_muted | 66-67 text | 68-74 border
-       ▼ /api                                                     2 ▄▄▄▄▄▄
-    · 7-8 text_muted | 9-67 text | 68-71 border | 71-74 info
-           login  GET                                             1 ▄▄▄▄▄▄
-    · 11-16 text | 18-21 text_muted | 66-67 text | 68-74 info
-           users  GET  ?id ?page                                  1 ▄▄▄▄▄▄
-    · 11-16 text | 18-32 text_muted | 66-67 text | 68-74 border
-         /missing  GET                                            1 ▄▄▄▄▄▄
-    · 9-22 text_muted | 66-67 text | 68-74 warn
-         /static/app.css  GET                                     1 ▄▄▄▄▄▄
-    · 9-29 text_muted | 66-67 text | 68-74 border
-     ▼ 8080 http                                                  1 ▄▄▄▄▄▄
-    · 5-6 text_muted | 7-67 text | 68-74 border
-         /admin  GET                                              1 ▄▄▄▄▄▄
-    · 9-20 text_muted | 66-67 text | 68-74 border
+ all  • visited 7  ◌ found 0                              ● in scope · ○ partly
+    · 1-4 text bu | 6-28 text | 58-79 text_muted
+▸  ▶ cdn.test  443 https                                         1 2xx
+    · 0-3 accent@selection b | 3-5 text_muted@selection | 5-67 selection_fg@selection | 67-80 text_muted@selection
+ ● ▼ shop.test                                                   6 2·3·4
+    · 1-4 text_muted | 5-14 text b | 65-66 text | 67-69 text_muted | 69-70 info | 70-71 text_muted | 71-72 warn
+     ▼ https 443                                                 5 2·3·4
+    · 5-6 text_muted | 7-66 text | 67-69 text_muted | 69-70 info | 70-71 text_muted | 71-72 warn
+       • /  GET                                                  1 2xx
+    · 7-8 text_muted | 9-10 text | 12-15 text_muted | 65-66 text | 67-70 text_muted
+       ▼ /api                                                    2 2·3
+    · 7-8 text_muted | 9-66 text | 67-69 text_muted | 69-70 info
+         • login  GET                                            1 3xx
+    · 9-10 text_muted | 11-16 text | 18-21 text_muted | 65-66 text | 67-70 info
+         • users  GET  ?id ?page                                 1 2xx
+    · 9-10 text_muted | 11-16 text | 18-32 text_muted | 65-66 text | 67-70 text_muted
+       • /missing  GET                                           1 4xx
+    · 7-22 text_muted | 65-66 text | 67-70 warn
+       • /static/app.css  GET                                    1 2xx
+    · 7-29 text_muted | 65-66 text | 67-70 text_muted
+     ▼ http 8080                                                 1 2xx
+    · 5-6 text_muted | 7-66 text | 67-70 text_muted
+       • /admin  GET                                             1 2xx
+    · 7-20 text_muted | 65-66 text | 67-70 text_muted
 
 
 

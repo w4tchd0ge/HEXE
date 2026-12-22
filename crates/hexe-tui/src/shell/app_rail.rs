@@ -22,7 +22,25 @@ impl AppState {
     /// True when the rail is drawn in a frame `width` cells wide (lens
     /// shell, from 150 cells, not hidden).
     pub fn rail_shown_at(&self, width: u16) -> bool {
-        crate::shell::levels::rail_shown(width, self.rail.hidden)
+        crate::shell::levels::rail_shown(width, self.rail.hidden, self.side_page().is_some())
+    }
+
+    /// The shown view's own rail page (F9, §8.2), if it offers one.
+    ///
+    /// While the rail itself has the keys (walking the places,
+    /// `shell.rail_focus`) the places stay: a page must not swap them away
+    /// under the selection; it comes when the keys leave the rail.
+    pub fn side_page(&self) -> Option<crate::shell::bars::SidePage> {
+        if self.rail.focused {
+            return None;
+        }
+        self.active_tool().and_then(|t| t.side_page())
+    }
+
+    /// The rail's columns with its `│` at a terminal `width` (a view's
+    /// page may widen it, clamped: [`crate::shell::bars::side_width`]).
+    pub fn rail_cols(&self, width: u16) -> u16 {
+        crate::shell::bars::side_width(self.side_page().as_ref(), width).saturating_add(1)
     }
 
     /// True when the rail is on screen (the last frame's size).
@@ -165,10 +183,6 @@ impl AppState {
             active_lens: active_bench.is_none().then(|| self.lens_shown()).flatten(),
             bench: self.bench(),
             active_bench,
-            listener: self.proxy.listener.clone(),
-            listening: matches!(self.proxy.run, super::ProxyRun::Running),
-            intercept: self.proxy.intercept,
-            pending: self.proxy.pending,
             focused: self.rail_focused(),
             apprentice: Some(self.rail_apprentice()),
         }
@@ -194,7 +208,21 @@ impl AppState {
 
     /// `shell.rail_focus`: moves focus to the rail, when it is shown.
     pub(super) fn rail_focus(&mut self) {
-        if self.rail_shown() {
+        // A view's page stands on the rail: the keys go into the page.
+        if self.rail_shown() && self.side_page().is_some() {
+            let took = self
+                .tools
+                .view_mut(self.active)
+                .is_some_and(|t| t.side_focus());
+            if took {
+                self.dirty = true;
+                return;
+            }
+        }
+        // The places take the keys: they must have room without a view's
+        // page (a page alone shows the rail from 100 cells).
+        let width = self.screen.map_or(0, |r| r.width);
+        if crate::shell::levels::rail_shown(width, self.rail.hidden, false) {
             self.rail.focused = true;
         } else if self.rail.hidden {
             self.toast("The rail is hidden", ToastLevel::Info);
@@ -292,6 +320,12 @@ impl AppState {
         if self.tool_chain().first() == Some(&Context::TextInput) {
             return false;
         }
+        // A view's page stands on the rail: `Tab` at the view's edge is
+        // the view's (its page is part of its own Tab order), the places
+        // are not there to take the keys.
+        if self.side_page().is_some() {
+            return false;
+        }
         if self.active_tool().is_some_and(|t| t.focus_at_edge(forward)) {
             self.rail.focused = true;
             return true;
@@ -320,10 +354,6 @@ mod tests {
             active_lens: Some(Lens::Traffic),
             bench: Vec::new(),
             active_bench: None,
-            listener: String::new(),
-            listening: false,
-            intercept: false,
-            pending: 0,
             focused: true,
             apprentice: None,
         };

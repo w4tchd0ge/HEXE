@@ -2,43 +2,43 @@
 source: crates/hexe-tui/src/tools/insertion/inside_tests.rs
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
- Recast ▾ 1 GET /account  to https://shop.test:443                                                                      
- [ Cast ]  [ GET ▾ ]                                                           [ Group… ]  [ Cast Settings ]  [ + New ] 
-━ ▸ Request · 318 B · 4 + 6 + 20 points ━━ brief  raw  hex ━│─ Response ────────────────────────────────────────────────
-  1 GET /account?q=1 HTTP/1.1                               │                                                           
-  2 Host: shop.test                                         │                                                           
-  3 Cookie: prefs=eyJrMCI6InYiLCJrMSI6InYiLCJrMiI6InYiLCJrMy│                                                           
-    I6InYiLCJrNCI6InYiLCJrNSI6InYiLCJrNiI6InYiLCJrNyI6InYiLC│                                                           
-    JrOCI6InYiLCJrOSI6InYiLCJrMTAiOiJ2IiwiazExIjoidiIsImsxMi│                                                           
-    I6InYiLCJrMTMiOiJ2IiwiazE0IjoidiIsImsxNSI6InYiLCJrMTYiOi│                                                           
-    J2IiwiazE3IjoidiIsImsxOCI6InYiLCJrMTkiOiJ2In0=          │                                                           
-  4                                                         │                                                           
-  5                                                         │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                      No response yet                      
-                                                            │            Appears after you send the request             
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
- Structural  method  path  /suffix  +header  +param  names  │                                                           
- Inside  prefs>k0  prefs>k1  prefs>k2  prefs>k3  +16 more   │                                                           
- path.segment  path[0]=account   1/4                        │                                                           
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+ ← Places                           │ Recast ▾ shop.test                                                                
+                                    │   ▶ Cast ^Space    GET ▾  redirects off  → Ritual    Group…  Cast Settings  + New 
+ / search tabs                      │━ ▸ Request ━━━━━━━━━━━━ brief  raw  hex ━│─ Response ─────────────────────────────
+ 1 tab · shop.test                  │  1 GET /account?q=1 HTTP/1.1             │                                        
+▸ 1 GET    /account?q=1             │  2 Host: shop.test                       │                                        
+                                    │  3 Cookie: prefs=eyJrMCI6InYiLCJrMSI6InYi│                                        
+                                    │    LCJrMiI6InYiLCJrMyI6InYiLCJrNCI6InYiLC│                                        
+                                    │    JrNSI6InYiLCJrNiI6InYiLCJrNyI6InYiLCJr│                                        
+                                    │    OCI6InYiLCJrOSI6InYiLCJrMTAiOiJ2Iiwiaz│                                        
+                                    │    ExIjoidiIsImsxMiI6InYiLCJrMTMiOiJ2Iiwi│                                        
+                                    │    azE0IjoidiIsImsxNSI6InYiLCJrMTYiOiJ2Ii│                                        
+                                    │    wiazE3IjoidiIsImsxOCI6InYiLCJrMTkiOiJ2│                                        
+                                    │    In0=                                  │                                        
+                                    │  4                                       │                                        
+                                    │  5                                       │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │             No response yet            
+                                    │                                          │   Appears after you send the request   
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │ Structural ▸ 6                           │                                        
+                                    │ Inside  prefs>k0  prefs>k1  +18 more     │                                        
+  Apprentice                      0 │ path.segment  path[0]=account   1/4      │                                        
+  ○ off                             │ 318 B │ / find                           │                                        
  INSERTION  1/30 path.segment            Tab next · Enter checks · palette › structural · s repeat · m mark · Esc leave

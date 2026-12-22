@@ -1,16 +1,15 @@
 ---
 source: crates/hexe-tui/src/tools/target/tests/l9.rs
-assertion_line: 577
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
  Map ▾ surface  scope 5  creds   / filter…    in scope hide:404 hide:static   3 
-   Host, service, path   ● in scope · ○ partly                  Req Status Sev. 
+ all  • visited 0  ◌ found 0                              ● in scope · ○ partly 
    ▼ Open Ports Identified  2 hosts                                             
 ▸  ▶ www.example  192.0.2.10  22 ssh · 443 https                                
  ● ▼ 192.0.2.20                                                                 
-       25 smtp  Postfix smtpd                                                   
-       53/udp domain                                                            
+       smtp 25  Postfix smtpd                                                   
+       domain 53/udp                                                            
    ▶ No Ope┏ Run nmap: Scripts + versions? ━━━━━━━━━━━━━━━━━━━━━━━━━┓           
            ┃                                                        ┃           
            ┃  /usr/bin/nmap -sC -sV -oX - 192.0.2.0/24 app.test     ┃           

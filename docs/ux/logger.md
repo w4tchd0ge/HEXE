@@ -204,6 +204,14 @@ chip to toggle it, click the filter text to edit, `pause`/`resume` and
 wheel scrolls the hovered pane, right-click a row or a message for its
 menu.
 
+### 8.1 Tree schema [ST5, built]
+
+Traffic › all is the same tree as Traffic › proxy (`proxy-history.md` §17,
+builder `tools/traffic_view.rs`): the Lens is `= "all"` with `ctx=logger`, the
+table is `"Log"` with the Tool column, and the response's view switch is raw /
+decoded / hex (no Render). Pinned by the chain-and-resolve test in
+`tools/logger/tests.rs` and the `tree__traffic__all-logger.txt` capture.
+
 ## 9. Open questions
 
 1. Ritual's storage of very large attacks (a per-attack "don't store

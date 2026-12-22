@@ -664,6 +664,15 @@ impl PromptKind {
         }
     }
 
+    /// The role of the prompt's field (rule 12): the save path is a
+    /// `Field(Path)` and completes on Tab; the rest are plain text.
+    pub fn role(self) -> hexe_core::tree::Role {
+        match self {
+            PromptKind::SaveFile => crate::ui::roles::field::PATH,
+            _ => hexe_core::tree::Role::TextInput,
+        }
+    }
+
     /// What an empty field says.
     pub fn placeholder(self) -> &'static str {
         match self {

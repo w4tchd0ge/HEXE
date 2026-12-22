@@ -26,6 +26,6 @@ expression: "render_annotated(&mut e, 60, 14)"
     · 1-3 muted | 4-5 json.punctuation
 
 
-Ln 1, Col 1 · 0/168 B                    JSON · ascii · CRLF
-    · 0-2 muted | 3-5 muted | 6-9 muted | 10-11 muted | 12-13 muted | 14-19 muted | 20-21 muted | 41-45 muted | 46-47 muted | 48-53 muted | 54-55 muted | 56-60 muted
+Ln 1, Col 1 · offset 0                   JSON · ascii · CRLF
+    · 0-2 muted | 3-5 muted | 6-9 muted | 10-11 muted | 12-13 muted | 14-20 muted | 21-22 muted | 41-45 muted | 46-47 muted | 48-53 muted | 54-55 muted | 56-60 muted
 cursor at (4, 0)

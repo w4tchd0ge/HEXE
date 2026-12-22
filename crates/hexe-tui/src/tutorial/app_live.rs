@@ -318,7 +318,7 @@ impl AppState {
         }
         let width = self.screen.map_or(0, |r| r.width);
         let rail = if self.rail_shown() {
-            crate::shell::levels::RAIL_COLS
+            self.rail_cols(width)
         } else {
             0
         };
@@ -479,15 +479,42 @@ impl AppState {
             self.offer_tip(Moment::InterceptOn);
         }
         match notice {
+            // BX-E: the first launch with user extensions loaded.
+            EngineNotice::Browser(crate::engine::browser::BrowserNotice::Started {
+                extensions,
+                ..
+            }) if *extensions > 0 && self.live_on() => {
+                self.offer_tip(Moment::BrowserExtensions);
+                return;
+            }
             EngineNotice::HistoryAdded { summary, .. }
                 if summary.source == hexe_core::history::ToolSource::Proxy && self.live_on() =>
             {
                 let out = self.engine.as_ref().is_some_and(|e| {
                     let scope = e.scope().get();
-                    !scope.is_empty() && !scope.url_in_scope(&summary.url)
+                    // The summary's `url` is the path and query only, so it
+                    // cannot be parsed as an absolute URL: the parts come
+                    // from the summary's own scheme, host and port
+                    // (QA-2460: parsing the path made every row look out of
+                    // scope and the tip fired for in-scope rows).
+                    let parts = hexe_core::scope::UrlParts::new(
+                        summary.scheme,
+                        &summary.host,
+                        summary.port,
+                        &summary.url,
+                    );
+                    !scope.is_empty() && !scope.is_in_scope(&parts)
                 });
                 if out {
                     self.offer_tip(Moment::OutOfScope);
+                }
+                // MR: the first request a rule changed this session.
+                if summary.rewritten_by.is_some() && !self.tutorial.rule_rewrote_noted {
+                    let before = self.tutorial.tip;
+                    self.offer_tip(Moment::RuleRewrote);
+                    if self.tutorial.tip.is_some() && self.tutorial.tip != before {
+                        self.tutorial.rule_rewrote_noted = true;
+                    }
                 }
                 return;
             }
@@ -812,6 +839,14 @@ impl AppState {
         // G2: the typed Edit command is open (its card lights its parts).
         if self.edit_command_open() {
             out.push(TourWhen::EditCommand);
+        }
+        // MR: a match-and-replace rule selected in Settings › Proxy.
+        if active(ToolId::Settings)
+            && tool
+                .and_then(|t| t.tutorial())
+                .is_some_and(|t| t.rule_row_selected())
+        {
+            out.push(TourWhen::MatchReplace);
         }
         out
     }

@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tutorial/app_tests.rs
-assertion_line: 612
 expression: styled
 ---
- intercept off │ held 0 │ 0.0 Mb/s │ findings 4 · 4 new         ◆ example :9000
+ intercept off │ held 0      0.0 Mb/s      findings 7 · 7 new │ ◆ example :9000
     · 0-1 @surface | 1-80 border@surface
  Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx  static scope ● assets   19 of 20 flows
     · 0-1 @surface | 1-21 border@surface | 21-24 key@surface b | 24-36 border@surface | 36-41 text_muted@surface b | 41-80 border@surface

@@ -113,6 +113,14 @@ pub fn rows(t: &Settings, section: SectionId) -> Vec<Row> {
                 out.push(Row::Blank);
                 out.extend(unknown.into_iter().map(Row::Unknown));
             }
+            // MR: the proxy's match-and-replace rules, under its settings.
+            if s == SectionId::Proxy {
+                super::rules_ui::rows(t, &mut out);
+            }
+            // BX-E: the user's extensions, under the browser's settings.
+            if s == SectionId::Browser {
+                super::browser_ext::rows(t, &mut out);
+            }
         }
         SectionId::Editors => editors_rows(t, &mut out),
         SectionId::Wordlists => wordlist_rows(t, &mut out),
@@ -364,6 +372,34 @@ pub fn lines(t: &Settings, section: SectionId) -> Vec<LineSpec> {
                 }
                 continue;
             }
+            Row::Extension(name) => {
+                if let Some((_, error)) = t.input_line(&format!("browser.extensions.{name}")) {
+                    if let Some(note) = t.path_candidates() {
+                        out.push(LineSpec {
+                            row: Some(i),
+                            kind: LineKind::Names(note.clone()),
+                        });
+                    }
+                    if let Some(e) = error {
+                        out.push(sub(format!("  {e}"), true));
+                    }
+                }
+                continue;
+            }
+            Row::Button(ButtonId::AddExtension, _) => {
+                if let Some((_, _, error)) = t.adding_extension() {
+                    if let Some(note) = t.path_candidates() {
+                        out.push(LineSpec {
+                            row: Some(i),
+                            kind: LineKind::Names(note.clone()),
+                        });
+                    }
+                    if let Some(e) = error {
+                        out.push(sub(format!("  {e}"), true));
+                    }
+                }
+                continue;
+            }
             Row::Button(ButtonId::AddWordlist, _) => {
                 if let Some((_, _, error)) = t.adding_wordlist() {
                     if let Some(note) = t.path_candidates() {
@@ -455,6 +491,10 @@ fn cross_field(t: &Settings, s: &Setting) -> Option<&'static str> {
 }
 
 /// Draws the tool.
+/// Layout-note slot of the whole Settings area (ST5: where the frame's
+/// buttons are collected for the next tree).
+pub(super) const TREE_AREA: usize = 900;
+
 pub fn render(
     t: &Settings,
     index: TabId,
@@ -471,13 +511,27 @@ pub fn render(
     }
     let focus = t.focus();
     let title = fields_title(t);
+    // ST5: the frame's tree; every pane, row and button below is placed
+    // as its node (`tree.rs`), and the buttons the frame draws in `area`
+    // become the next tree's controls (`Settings::on_layout`).
+    hits.note(index, TREE_AREA, LayoutNote::Area(area));
+    let nodes = super::tree::build(t, cx.show_focus).nodes();
+    let hits = &mut super::tree::Hits {
+        map: hits,
+        nodes: &nodes,
+        rows: Vec::new(),
+    };
     for (pane, rect) in rects.iter().copied().enumerate() {
         if rect.width == 0 || rect.height == 0 {
             continue;
         }
         let focused = cx.show_focus && focus == pane;
         // The pane first: the deck titles pushed by its block sit on top.
-        hits.push(rect, HitTarget::Pane { tool: index, pane });
+        hits.node(
+            rect,
+            super::tree::Ids::pane(pane),
+            HitTarget::Pane { tool: index, pane },
+        );
         let block = if deck {
             let titles = [
                 deck::Title {
@@ -531,6 +585,10 @@ pub fn render(
             super::plugin_render::draw_editor(t, *pane, frame, hits, cx.theme);
         }
     }
+    // MR: the rule form, over the Settings area.
+    if let Some(f) = &t.rules.form {
+        super::rules_form::draw(f, area, frame, hits, cx.theme);
+    }
 }
 
 /// U2 (ST0): what a pane's list hides, on its header rule, right-aligned
@@ -569,7 +627,7 @@ fn scroll_cue(rect: Rect, above: usize, below: usize, frame: &mut Frame, theme: 
 }
 
 /// `Mouse · [mouse]` plus `· restart` / `· read-only`.
-fn fields_title(t: &Settings) -> String {
+pub(super) fn fields_title(t: &Settings) -> String {
     if let Some(sec) = t.plugin_section() {
         return super::plugin_render::title(t, sec);
     }
@@ -651,7 +709,7 @@ fn render_sections(
     focused: bool,
     deck: bool,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut super::tree::Hits<'_>,
     cx: &RenderCx,
 ) {
     use crate::ui::quick_menu::{lead_label, letter_style, lettered};
@@ -679,8 +737,9 @@ fn render_sections(
                 if let Some(sec) = t.plugins.registry.plugin(key) {
                     let selected = t.plugins.selected.as_deref() == Some(key.as_str());
                     super::plugin_render::section_row(t, sec, selected, focused, row, frame, theme);
-                    hits.push(
+                    hits.node(
                         row,
+                        super::tree::Ids::section(n),
                         HitTarget::Row {
                             tool: index,
                             pane: SECTIONS,
@@ -783,8 +842,9 @@ fn render_sections(
         ]);
         let line = Line::from(spans);
         frame.render_widget(Paragraph::new(line), row);
-        hits.push(
+        hits.node(
             row,
+            super::tree::Ids::section(n),
             HitTarget::Row {
                 tool: index,
                 pane: SECTIONS,
@@ -897,7 +957,7 @@ fn render_fields(
     focused: bool,
     deck: bool,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut super::tree::Hits<'_>,
     cx: &RenderCx,
 ) -> (usize, usize) {
     let theme = cx.theme;
@@ -912,7 +972,7 @@ fn render_fields(
         frame.render_widget(Paragraph::new(Line::styled(text.clone(), *style)), r);
         if let Some(b) = button {
             let w = width(text.trim_start());
-            hits.push(
+            hits.control(
                 Rect::new(inner.x + 3, y, w.min(inner.width.saturating_sub(3)), 1),
                 HitTarget::Button(Box::new(Action::Settings(SettingsCmd::Button(*b)))),
             );
@@ -943,7 +1003,7 @@ fn render_fields(
                     )),
                     r,
                 );
-                hits.push(
+                hits.control(
                     r,
                     HitTarget::Button(Box::new(Action::Shell(
                         crate::shell::quick_menu::ShellCmd::Extensions,
@@ -1104,7 +1164,7 @@ fn draw_row(
     wide: bool,
     r: Rect,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut super::tree::Hits<'_>,
     theme: &Theme,
     labels: &crate::keymap::label::Labeler,
 ) {
@@ -1116,8 +1176,9 @@ fn draw_row(
     let marker = if selected { "▸" } else { " " };
     // The row first: its widget buttons are pushed later, so they win.
     if row.selectable() {
-        hits.push(
+        hits.node(
             r,
+            super::tree::Ids::row(i),
             HitTarget::Row {
                 tool: index,
                 pane: FIELDS,
@@ -1135,6 +1196,13 @@ fn draw_row(
         Row::Blank => return,
         Row::Plugin(n) => {
             super::plugin_render::row_spans(t, *n, base, label_w, r, hits, theme, &mut spans);
+        }
+        Row::Rule(n) => {
+            // MR: the `match-replace` tour lights the selected rule.
+            if selected {
+                hits.name(r, crate::tutorial::anchor::Region::RuleRow);
+            }
+            super::rules_ui::row_spans(t, *n, base, label_w, r, hits, theme, &mut spans);
         }
         Row::KeyContext | Row::KeySearch | Row::Binding(_) => {
             super::keys_render::row_spans(
@@ -1164,9 +1232,24 @@ fn draw_row(
             frame.render_widget(Paragraph::new(Line::styled(format!("   {text}"), st)), r);
             return;
         }
-        Row::Button(ButtonId::AddWordlist, text) => {
+        Row::Extension(name) => {
+            super::browser_ext::row_spans(t, name, base, label_w, r, hits, theme, &mut spans);
+        }
+        Row::Button(b @ (ButtonId::AddWordlist | ButtonId::AddExtension), text) => {
             // §4.6: the add row turns into the name, then the path input.
-            match t.adding_wordlist() {
+            let adding = if *b == ButtonId::AddExtension {
+                t.adding_extension()
+            } else {
+                t.adding_wordlist()
+            };
+            if adding.is_none() {
+                let w = width(text).min(r.width.saturating_sub(3));
+                hits.control(
+                    Rect::new(r.x + 3, r.y, w, 1),
+                    HitTarget::Button(Box::new(Action::Settings(SettingsCmd::Button(*b)))),
+                );
+            }
+            match adding {
                 Some((name, line, _)) => {
                     let lead = match name {
                         None => "name ".to_owned(),
@@ -1183,7 +1266,7 @@ fn draw_row(
             // Q8: a box like the tips' (all ticked: on).
             let on = t.tutorial_rows.tips.iter().all(|r| r.on);
             let mark = if on { "[x] " } else { "[ ] " };
-            hits.push(
+            hits.control(
                 Rect::new(r.x + 3, r.y, 4, 1),
                 HitTarget::Button(Box::new(Action::Settings(SettingsCmd::Button(
                     ButtonId::AllTips,
@@ -1200,7 +1283,7 @@ fn draw_row(
                 return;
             };
             let mark = if tip.on { "[x] " } else { "[ ] " };
-            hits.push(
+            hits.control(
                 Rect::new(r.x + 3, r.y, 4, 1),
                 HitTarget::Button(Box::new(Action::Tutorial(
                     crate::tutorial::TutorialCmd::TipBox(*n),
@@ -1243,10 +1326,14 @@ fn draw_row(
                     | ButtonId::ApprenticeStart
                     | ButtonId::ApprenticeStartTier2
                     | ButtonId::ApprenticeStop
+                    | ButtonId::AddRule
+                    | ButtonId::PauseRules
+                    | ButtonId::AllowRules
+                    | ButtonId::AllowExtensions
             ) {
                 // A click runs it (the mouse path to `terminal.choose`).
                 let w = width(text).min(r.width.saturating_sub(3));
-                hits.push(
+                hits.control(
                     Rect::new(r.x + 3, r.y, w, 1),
                     HitTarget::Button(Box::new(Action::Settings(SettingsCmd::Button(*b)))),
                 );
@@ -1460,7 +1547,7 @@ fn draw_row(
                 let w = width(&text);
                 if let Some(a) = action {
                     if x < r.x + r.width {
-                        hits.push(
+                        hits.control(
                             Rect::new(x, r.y, w.min(r.x + r.width - x), 1),
                             HitTarget::Button(Box::new(a)),
                         );
@@ -1486,7 +1573,7 @@ fn draw_row(
                         }),
                     ));
                     if reveal {
-                        hits.push(
+                        hits.control(
                             Rect::new(hx, r.y, width(&h), 1),
                             HitTarget::Button(Box::new(Action::Settings(SettingsCmd::RevealAt(i)))),
                         );
@@ -1746,7 +1833,7 @@ fn widget(
 }
 
 /// `text` cut in the middle to `max` cells (both ends identify it).
-fn middle_cut(text: &str, max: u16) -> String {
+pub(super) fn middle_cut(text: &str, max: u16) -> String {
     if width(text) <= max || max < 5 {
         return ellipsize(text, max);
     }
@@ -1768,7 +1855,7 @@ fn draw_footer(
     f: Rect,
     deck: bool,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut super::tree::Hits<'_>,
     theme: &Theme,
     _labels: &crate::keymap::label::Labeler,
 ) {
@@ -1816,6 +1903,43 @@ fn draw_footer(
                 "A text file, one word per line · Enter edits the path, Del removes it".to_owned(),
                 info,
             )
+        }
+        // BX-E: an extension row and its add steps.
+        (Some(Row::Extension(name)), _) => {
+            let editing = t
+                .input_line(&format!("browser.extensions.{name}"))
+                .is_some();
+            (
+                format!("[browser.extensions] {name}"),
+                "An unpacked extension folder · Space: on for this project · Enter: folder · \
+                 Del: remove"
+                    .to_owned(),
+                if editing {
+                    path_keys()
+                } else {
+                    vec![
+                        "On: its files as they are now are allowed on this machine".to_owned(),
+                        "Changed files ask again before HEXE's browser loads them".to_owned(),
+                    ]
+                },
+            )
+        }
+        (Some(Row::Button(ButtonId::AddExtension, _)), _) if t.adding_extension().is_some() => {
+            match t.adding_extension().and_then(|(name, _, _)| name) {
+                None => (
+                    "[browser.extensions] new entry".to_owned(),
+                    "A name for the extension: 1-32 of letters, digits, - and _".to_owned(),
+                    vec![
+                        "Enter goes on to the folder".to_owned(),
+                        "Esc drops it".to_owned(),
+                    ],
+                ),
+                Some(name) => (
+                    format!("[browser.extensions] {name}"),
+                    "The unpacked folder holding manifest.json · ~ is your home".to_owned(),
+                    path_keys(),
+                ),
+            }
         }
         // `+ add wordlist` open: the footer follows its step (review
         // should-fix 6).
@@ -1926,7 +2050,7 @@ fn draw_footer(
         spans.push(Span::styled(sep, theme.muted()));
         let x = f.x + 1 + width(&text) + width(sep);
         spans.push(Span::styled(b.clone(), Style::default().fg(theme.accent)));
-        hits.push(
+        hits.control(
             Rect::new(
                 x,
                 f.y + 2,
@@ -2038,7 +2162,7 @@ fn draw_candidates(
     note: &CompletionNote,
     r: Rect,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut super::tree::Hits<'_>,
     theme: &Theme,
 ) {
     if r.width == 0 {
@@ -2068,7 +2192,7 @@ fn draw_candidates(
         frame
             .buffer_mut()
             .set_style(cell, Style::default().fg(theme.accent));
-        hits.push(
+        hits.control(
             cell,
             HitTarget::Button(Box::new(Action::Settings(SettingsCmd::PathPick(n)))),
         );

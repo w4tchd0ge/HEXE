@@ -6,18 +6,28 @@
 // with its subdomains); a choice's digit, a click, Enter and Space go through ask().
 // BX5: the page's history row is looked up once per URL and scope generation;
 // Recast and Ritual open it (never sent), Traffic selects it.
+// BX6: Capture state… opens its own choice (§9.2: keys and digests, also values, save
+// as credential); the choice goes to the worker as a `capture` message, which reads
+// the page and sends the verb itself.
+// BX7: Watch canaries switches watching for the tab's site (a `watch` message; the
+// worker registers the scripts, §10.1).
 
 import { api } from "../browser.js";
 import { LAUNCH_HINT, statusLine } from "../background/bridge.js";
 import {
   ROWS, DEFAULT_LETTERS, rowReason, letterOf, nameParts, rowForKey, moveFocus, firstEnabled,
   sanitizeTheme, headerParts, rowDetail, goBody, errorText, okText, footerKeys, hostOf, pageKind,
-  interceptFlip, interceptText, scopeChoices, scopeAskText, decisionText,
+  interceptFlip, interceptText, scopeChoices, scopeAskText, decisionText, watchOf, watchText,
 } from "./menu_model.js";
 import { findState, rowBody, sentText } from "../background/send.js";
+import { CAPTURE_CHOICES, OFFER_TEXT, capturedText } from "../background/capture.js";
 
 /** How long a row waits for HEXE's answer, and how long a done result shows. */
 const ANSWER_MS = 3_000;
+/** A capture reads and hashes the page first: it waits longer. */
+const CAPTURE_MS = 10_000;
+const ADD_TO_SCOPE = "Add to scope · HEXE asks you to confirm";
+const CAPTURE_TITLE = "Capture state · this page";
 const CLOSE_MS = 600;
 
 const el = (id) => document.getElementById(id);
@@ -35,6 +45,7 @@ const view = {
   // Add to scope's choice (D9) while open, its focus, and the host last asked.
   choices: null,
   choiceFocus: 0,
+  chooseTitle: ADD_TO_SCOPE,
   asked: null,
   // The tab's URL is known (a shortcut's focus waits for it: its reason depends on it).
   urlKnown: false,
@@ -55,7 +66,10 @@ function status() {
 function ctx() {
   const s = view.state;
   const phase = !s ? "connecting" : s.connected ? "up" : s.reason && s.reason !== "connecting" ? "down" : "connecting";
-  return { phase, noProject: view.noProject, page: pageKind(view.url), capabilities: status().capabilities, scope: view.scope, find: view.find };
+  return {
+    phase, noProject: view.noProject, page: pageKind(view.url), capabilities: status().capabilities, scope: view.scope, find: view.find,
+    watch: watchOf(s && s.watch, view.url), canaries: status().canaries,
+  };
 }
 
 function menuData() {
@@ -81,10 +95,15 @@ function footer(text, warn = false) {
 
 /** Sends `verb` through the worker; `done` gets { ok, kind, body } or { ok:false, code }. */
 function call(verb, body, done) {
+  port.postMessage({ type: "call", id: wait(ANSWER_MS, done), verb, body });
+}
+
+/** A new message id whose answer goes to `done` (or `timeout` after `ms`). */
+function wait(ms, done) {
   const id = view.nextId++;
-  const timer = setTimeout(() => answered(id, { ok: false, code: "timeout" }), ANSWER_MS);
+  const timer = setTimeout(() => answered(id, { ok: false, code: "timeout" }), ms);
   view.waiting.set(id, { timer, done });
-  port.postMessage({ type: "call", id, verb, body });
+  return id;
 }
 
 function answered(id, m) {
@@ -157,9 +176,10 @@ function drawRows() {
     if (view.running === row.id) detail.textContent = "…";
     else if (reason && (row.page || row.cap)) detail.textContent = reason;
     else {
-      const d = rowDetail(row, counts, host, status().intercept, view.scope, view.find);
+      const d = rowDetail(row, counts, host, status().intercept, view.scope, view.find, c.watch);
       detail.textContent = d.text;
       if (d.zero) detail.classList.add("zero");
+      if (d.title) detail.title = d.title;
     }
     const key = document.createElement("span");
     key.className = "letter";
@@ -179,6 +199,7 @@ function drawChoices() {
   const open = Array.isArray(view.choices);
   el("choose").hidden = !open;
   el("cols").hidden = open;
+  el("h-choose").textContent = view.chooseTitle;
   const list = el("choices");
   list.replaceChildren();
   if (!open) return;
@@ -308,6 +329,8 @@ function run(row) {
   if (reason) return footer(`${row.name}: ${reason}`);
   if (view.running) return undefined;
   if (row.id === "scope") return choose();
+  if (row.id === "capture") return chooseCapture();
+  if (row.id === "watch") return switchWatch(c.watch);
   let verb;
   let body;
   const found = view.find && view.find.state === "found";
@@ -340,6 +363,20 @@ function run(row) {
   return undefined;
 }
 
+/** Watch canaries (BX7, §10.1): on or off for the tab's site; the worker answers. */
+function switchWatch(w) {
+  const on = !(w && w.on);
+  view.running = "watch";
+  footer("");
+  drawRows();
+  const id = wait(ANSWER_MS, (m) => {
+    if (!m.ok) return failed(m);
+    return done(watchText(m.body, hostOf(view.url)));
+  });
+  port.postMessage({ type: "watch", id, tabId: view.tabId, on });
+  return undefined;
+}
+
 /** Add to scope: the D9 choice, or the one rule an address or a bare name has. */
 function choose() {
   const choices = scopeChoices(hostOf(view.url));
@@ -350,8 +387,36 @@ function choose() {
   }
   view.choices = choices;
   view.choiceFocus = 0;
+  view.chooseTitle = ADD_TO_SCOPE;
   footer("digit or Enter picks · Esc back");
   draw();
+}
+
+/** Capture state…: the §9.2 choice, Keys and digests first (D4: values are the second,
+ * explicit choice). */
+function chooseCapture() {
+  if (!view.scope) return footer("checking this page's scope… try again");
+  view.choices = CAPTURE_CHOICES.map((c) => ({ ...c }));
+  view.choiceFocus = 0;
+  view.chooseTitle = CAPTURE_TITLE;
+  footer("digit or Enter picks · Esc back");
+  draw();
+  return undefined;
+}
+
+/** Runs one capture choice: the worker reads the page and sends the verb. */
+function capture(choice) {
+  const i = view.choices.indexOf(choice);
+  view.running = `choice${i}`;
+  drawChoices();
+  const id = wait(CAPTURE_MS, (m) => {
+    view.running = null;
+    view.choices = null;
+    if (!m.ok) return failed(m);
+    draw();
+    return done(choice.mode === "credential" ? OFFER_TEXT : capturedText(m.body));
+  });
+  port.postMessage({ type: "capture", id, tabId: view.tabId, mode: choice.mode });
 }
 
 /** Leaves the choice for the menu. */
@@ -364,6 +429,10 @@ function back() {
 /** `scope.add_host` for one choice: HEXE asks its user; the answer follows. */
 function ask(choice) {
   if (view.running) return;
+  if (choice.mode) {
+    capture(choice);
+    return;
+  }
   const i = Array.isArray(view.choices) ? view.choices.indexOf(choice) : -1;
   view.running = i >= 0 ? `choice${i}` : "scope";
   drawRows();

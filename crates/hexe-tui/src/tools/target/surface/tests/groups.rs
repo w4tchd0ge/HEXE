@@ -3,7 +3,9 @@
 //! and `No Open Ports Identified`; the second starts collapsed, both open
 //! and close by keyboard and mouse, and the filter works through them.
 
+use super::super::super::SURF_TREE;
 use super::*;
+use crate::tools::ToolView;
 
 /// The mock plus two scanned hosts without an open port: one whose only
 /// port is closed, one with no port at all.
@@ -132,6 +134,27 @@ fn a_header_only_opens_and_closes() {
     assert!(t.remove_plan().is_err());
 }
 
+/// QA-2976: Enter on a group header folds or unfolds it, as its arrow
+/// click and its menu row do; it never opens an (empty) card.
+#[test]
+fn enter_on_a_header_toggles_it_and_opens_no_card() {
+    let mut t = swept_target();
+    select(&mut t, "No Open Ports Identified");
+    let mut cx = crate::tools::ToolCx::default();
+    // Enter opens the collapsed group, the tree keeps the keys.
+    t.handle(&Action::Confirm, &mut cx);
+    assert!(has(&t, "quiet.acme.test"), "{:?}", labels(&t));
+    assert!(group(&t, HostGroup::NoOpen).expanded);
+    assert!(!t.surface.card_open, "no card over the body");
+    assert_eq!(t.surface_panes.focus(), SURF_TREE);
+    // Enter again folds it; still no card.
+    t.handle(&Action::Confirm, &mut cx);
+    assert!(!has(&t, "quiet.acme.test"), "{:?}", labels(&t));
+    assert!(!group(&t, HostGroup::NoOpen).expanded);
+    assert!(!t.surface.card_open);
+    assert_eq!(t.surface_panes.focus(), SURF_TREE);
+}
+
 /// On screen at 80×24 and 160×45; the arrow and a double click toggle.
 #[test]
 fn the_groups_by_mouse_and_on_screen() {
@@ -163,8 +186,13 @@ fn the_groups_by_mouse_and_on_screen() {
         // QA H1: the collapsed header keeps its count, and the status line
         // names the key that opens or closes the selected header.
         let screen = a.screen();
+        // (On the hosts page the count stands in the page's count column.)
+        let line = screen
+            .lines()
+            .find(|l| l.contains("▶ No Open Ports Identified"))
+            .unwrap_or_default();
         assert!(
-            screen.contains("▶ No Open Ports Identified  2 hosts"),
+            line.contains("Identified  2 hosts") || (w >= 100 && line.contains(" 2 │")),
             "{screen}"
         );
         assert!(screen.contains("expand group"), "{screen}");

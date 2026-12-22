@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/settings/tests/rules.rs
+expression: app.screen()
+---
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
+ Settings ▾ / filter…                                                           
+─ Sections ─────────│─ Proxy · [proxy] ─────────────────────────────────────────
+ ▸ Proxy           █│   Listen address             127.0.0.1:8080       ip:port 
+   Scope           █│   Intercept on start         [ ] off                      
+ ┏ Allow this project's proxy rules? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ 
+ ┃                                                                            ┃ 
+ ┃  This project's hooks.toml has 2 proxy rules that would change requests    ┃ 
+ ┃  the proxy forwards. They do nothing until you allow them on this          ┃ 
+ ┃  machine:                                                                  ┃ 
+ ┃  · Swap role · replace "role=user" → "role=admin" in body                  ┃…
+ ┃  · trace · set header X-Trace: hexe · in scope only, host *.shop.test      ┃…
+ ┃  An allowed rule runs until its content changes; a copied or received      ┃…
+ ┃  project asks again. Not now: they stay off.                               ┃…
+ ┃                     Tab then Enter allows · Esc not now                    ┃n
+ ┃                                                                            ┃ 
+ ┃                          [ Allow ]   [ Not now ]                           ┃ 
+ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
+     Tutorial      █│   3 rules · 0 on · 0 rewritten · 2 waiting for consent    
+   Logging         █│                                                           
+   Keymap           │ [proxy] ──────────────────────────────────────────────────
+ ── read-only ──    │                                                           
+   Editors          │                                                           
+ Settings › Allow this project's proxy rules? │ Intercept off

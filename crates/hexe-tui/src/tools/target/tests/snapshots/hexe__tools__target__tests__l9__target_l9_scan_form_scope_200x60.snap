@@ -2,63 +2,63 @@
 source: crates/hexe-tui/src/tools/target/tests/l9.rs
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                                                                    
- ◆               │ surface  scope 5  creds     in scope hide:404 hide:static  3 │ www.example                                                                                       host · out of scope 
-                 │   ● in scope · ○ partly                      Req Status Sev. │                                                                                                                       
-  Traffic      – │   ▼ Open Ports Identified  2 hosts                           │                                                                                                                       
-  Held         0 │▸  ▶ www.example  192.0.2.10  22 ssh · 443 h…                 │                                                                                                                       
-▸ Map          3 │ ● ▼ 192.0.2.20                                               │                                                                                                                       
-  Findings     – │       25 smtp  Postfix smtpd                                 │                                                                                                                       
-  Signals      0 │       53/udp domain                                          │                                                                                                                       
-  Jobs         0 │   ▶ No Open Ports Identified  1 host                         │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-  Bench          │                                                              │                                                                                                                       
-  Recast       0 │                                                              │                                                                                                                       
-  Ritual       0 │                                                              │                                                                                                                       
-  Scanner      0 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                           ┏ Scan with nmap ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                           
-                 │                                           ┃                                                                                              ┃                                           
-                 │                                           ┃  Target › 192.0.2.0/24 app.test                                                              ┃                                           
-                 │                                           ┃           From scope · 4 include rules · 2 left out: *.corp.test (wildcard),                 ┃                                           
-                 │                                           ┃           198.51.100.0/30 (has an excluded address)                                          ┃                                           
-                 │                                           ┃                                                                                              ┃                                           
-                 │                                           ┃    Quick (top 1000)            -sV -T4 --top-ports 1000                                      ┃                                           
-                 │                                           ┃    All TCP ports               -p- -sV -T4                                                   ┃                                           
-                 │                                           ┃  ▸ Scripts + versions          -sC -sV                                                       ┃                                           
-                 │                                           ┃    UDP top 100 (root)          -sU --top-ports 100                                           ┃                                           
-                 │                                           ┃                                                                                              ┃                                           
-                 │                                           ┃  Runs as a job after you review the command                                                  ┃                                           
-                 │                                           ┃                                                                                              ┃                                           
-                 │                                           ┃  Enter reviews · ↑↓ profile · Tab target/profiles · Esc cancels                              ┃                                           
-                 │                                           ┃                                                                                              ┃                                           
-                 │                                           ┃                                   [ Review ]   [ Cancel ]                                    ┃                                           
-                 │                                           ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                           
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-  Apprentice   0 │                                                              │                                                                                                                       
-  ○ off          │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-                 │                                                              │                                                                                                                       
-  Proxy          │                                                              │                                                                                                                       
-  ○ 127.0.0.1    │                                                              │                                                                                                                       
-    :8080        │                                                              │                                                                                                                       
-  Intercept off  │                                                              │                                                                                                                       
+ intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0 
+ ← Places            Map hosts │ / filter…                 in scope hide:404 hide:static   3 hosts │ www.example                                                                    host · out of scope 
+                               │ all  • visited 0  ◌ found 0                 ● in scope · ○ partly │ Traffic  ● Include  Run…                                                                           
+ 3 hosts · 1 in scope          │     ssh 22  OpenSSH 9.7p1                                         │                                                                                                    
+                               │     https 443  nginx 1.24.0 · not browsed · not in last scan      │                                                                                                    
+ [x] http(s)                 1 │                                                                   │                                                                                                    
+ [x] ssh                     1 │                                                                   │                                                                                                    
+ [x] mail                    1 │                                                                   │                                                                                                    
+ [x] other                   2 │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+ ▼ Open Ports Identified     2 │                                                                   │                                                                                                    
+▸  www.example                 │                                                                   │                                                                                                    
+ ● 192.0.2.20                  │                                                                   │                                                                                                    
+ ▶ No Open Ports Identified  1 │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                    ┏ Scan with nmap ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                    
+                               │                                    ┃                                                                                              ┃                                    
+                               │                                    ┃  Target › 192.0.2.0/24 app.test                                                              ┃                                    
+                               │                                    ┃           From scope · 4 include rules · 2 left out: *.corp.test (wildcard),                 ┃                                    
+                               │                                    ┃           198.51.100.0/30 (has an excluded address)                                          ┃                                    
+                               │                                    ┃                                                                                              ┃                                    
+                               │                                    ┃    Quick (top 1000)            -sV -T4 --top-ports 1000                                      ┃                                    
+                               │                                    ┃    All TCP ports               -p- -sV -T4                                                   ┃                                    
+                               │                                    ┃  ▸ Scripts + versions          -sC -sV                                                       ┃                                    
+                               │                                    ┃    UDP top 100 (root)          -sU --top-ports 100                                           ┃                                    
+                               │                                    ┃                                                                                              ┃                                    
+                               │                                    ┃  Runs as a job after you review the command                                                  ┃                                    
+                               │                                    ┃                                                                                              ┃                                    
+                               │                                    ┃  Enter reviews · ↑↓ profile · Tab target/profiles · Esc cancels                              ┃                                    
+                               │                                    ┃                                                                                              ┃                                    
+                               │                                    ┃                                   [ Review ]   [ Cancel ]                                    ┃                                    
+                               │                                    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+  Scope rules              5 › │                                                                   │                                                                                                    
+  Credentials                › │                                                                   │                                                                                                    
+                               │                                                                   │                                                                                                    
+  Apprentice                 0 │                                                                   │                                                                                                    
+  ○ off                        │                                                                   │                                                                                                    
  Map › www.example │ Intercept off

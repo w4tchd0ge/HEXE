@@ -25,6 +25,8 @@
 //! - [`profile`]: the profile directory and its seed;
 //! - [`extension`]: Hexglass, HEXE's own extension, written into the profile
 //!   at every launch (`docs/design/hexglass.md` §4);
+//! - [`user_ext`]: the user's own extensions (BX-E): manifest check, hash
+//!   pin, copy into the profile;
 //! - [`policy`]: the per-request rule table, self-traffic list and pages;
 //! - [`listener`]: the managed listener (loopback, ephemeral, no tunnel);
 //! - [`process`]: the tracked child (process group, stderr, terminate).
@@ -42,6 +44,7 @@ pub mod policy;
 pub mod process;
 pub mod profile;
 pub mod trust;
+pub mod user_ext;
 
 #[cfg(test)]
 mod listener_tests;
@@ -134,6 +137,10 @@ pub struct BrowserSettings {
     /// Load Hexglass and start its bridge with the browser (on by default;
     /// `false` gives Q10's argv with `--disable-extensions`).
     pub extension: bool,
+    /// The user's extension catalogue (BX-E, `[browser.extensions]`):
+    /// `(name, folder)`, in name order. Which ones load is the project's
+    /// list and the user's consent ([`user_ext`]).
+    pub user_extensions: Vec<(String, String)>,
 }
 
 impl Default for BrowserSettings {
@@ -145,6 +152,7 @@ impl Default for BrowserSettings {
             extra_flags: Vec::new(),
             extra_disable_features: Vec::new(),
             extension: true,
+            user_extensions: Vec::new(),
         }
     }
 }

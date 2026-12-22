@@ -36,7 +36,7 @@ fn row(
     }
 }
 
-fn sample_rows() -> Vec<PluginRow> {
+pub(super) fn sample_rows() -> Vec<PluginRow> {
     vec![
         row(
             "hexe.demo",
@@ -394,7 +394,7 @@ fn loading_rows() -> Vec<PluginRow> {
 }
 
 /// An app on the Extensions tab with `rows`, row `selected` selected.
-fn listed(w: u16, h: u16, rows: Vec<PluginRow>, selected: usize) -> App {
+pub(super) fn listed(w: u16, h: u16, rows: Vec<PluginRow>, selected: usize) -> App {
     let mut ext = Extensions::default();
     {
         let mut cx = ToolCx::default();
@@ -760,7 +760,7 @@ fn a_delete_with_no_plugin_selected_says_pick_one() {
 /// The plugin of QA-2700: a long id, a settings section, data in the
 /// project scope and, per `unreadable`, an unreadable user store (else
 /// data there too), on the Extensions tab at `w`×`h`.
-fn long_plugin(w: u16, h: u16, unreadable: Option<&str>) -> App {
+pub(super) fn long_plugin(w: u16, h: u16, unreadable: Option<&str>) -> App {
     use crate::engine::plugin_settings::{SettingsRow, SettingsUpdate, StoreProblemRow, StoreRow};
     use hexe_core::plugin::StoreScope;
     const ID: &str = "script.pstorelongnamethatgoesonandonandonforever";
@@ -934,7 +934,7 @@ fn the_command_cursor_lets_the_detail_scroll_at_its_ends() {
 /// A plugin with 16 commands, four refused (three rows and `+1 more
 /// refused`) and a refused view, so the `views` block sits far below the
 /// command rows: the PC3 review U1 case.
-fn crowded(w: u16, h: u16) -> App {
+pub(super) fn crowded(w: u16, h: u16) -> App {
     use crate::engine::plugin_commands::{CommandRow, CommandsUpdate, RefusedCommandRow};
     let mut ext = Extensions {
         plugins: vec![row(

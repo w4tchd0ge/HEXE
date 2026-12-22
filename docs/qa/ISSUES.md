@@ -5,6 +5,24 @@ Format: `### QA-<n>: title [status] severity`. Filed by qa-tester.
 Older issues predate the rename to HEXE; their binary, env (`HEXE_*`),
 crate and directory names were rewritten to the current `hexe` spelling.
 
+### QA-3080: Apprentice lens shows UTC clock times, the rest of HEXE shows local time   [open]  severity: minor (display)
+Found: 2026-12-21 (AT9 live run, main 79a644baa, TZ=CET). The lens activity table and the handoff detail ("Did 1 · send_request · refused 16:22:35") read 16:22–16:23 while the status bar clock read 17:22. `apprentice::clock` (`crates/hexe-tui/src/apprentice/mod.rs:545`) and `tools::apprentice::model::clock_ms` (`tools/apprentice/model.rs:481`) take the time of day modulo 86 400 s with no offset; the stats bar uses `stats_bar::local_offset()` (set in `main.rs:77`). Fix: format both with `stats_bar::local_offset()`; regression test with a pinned non-zero offset.
+
+### QA-3081: lens handoff for a Tier-3 worker's dropped send says "asked through your MCP client"   [open]  severity: minor (wording, attribution)
+Found: 2026-12-21 (AT9 live run). The two cage drops of a Tier-3 run (worker `send_request` to 127.0.0.1:18533 and 192.0.2.10) appear in the Apprentice lens inbox as `Refused send_request` handoffs; the detail's "Asked" block reads `not visible · asked through your MCP client` (`crates/hexe-tui/src/tools/apprentice/render.rs:2101`, the `None` arm), but no MCP client was connected: the Tier-3 worker asked. Fix: carry the origin (Tier-3 run / worker intent) on the handoff and name it, e.g. `asked by the Tier 3 worker · [P2] …`.
+
+### QA-3083: Tier-3 run overlay is not in the semantic tree; its mouse actions are attributed to a node under it   [open]  severity: minor (rule 10; known gap, AP7)
+Found: 2026-12-21 (AT9 live run with `[ui] tree_watch = true`). With the run panel open, `hexe ui focus` prints `# overlay apprentice is open (it is not in the tree yet)` and the focus path stays on the lens underneath. A mouse click on the panel's `Activity` tab ran `apprentice.tier3.activity` but `hexe ui watch` logged it `→ Region "Exchange" … (root/traffic/layout/exchange)`, a Traffic node the click never touched. Agents and help cannot see the panel's nodes or actions. The port is AP7 (the lens `run` tab, `docs/ux/apprentice.md` §17); until then the watch should attribute overlay actions to the overlay, not to the node beneath.
+
+### QA-3082: Tier-3 run panel wording: hide-deny logged as an operator deny, stop reason says "cancelled", dropped intents read [observed]   [open]  severity: minor (wording, audit trail)
+Found: 2026-12-21 (AT9 live run, main 79a644baa); the first point was already noted as "not done" in c348d4f33. (1) `Esc` (hide) with two rows waiting: the toast says `Window hidden · 2 pending denied`, but the run's activity log reads `oper denied PUT …` / `oper not sent … · the operator denied the send`, the same as a pressed `n`, so the audit trail cannot tell a deliberate deny from a hide. (2) `Shift+S` with one row waiting logs `run stopped · 1 waiting denied` and then `not sent DELETE … · the operator cancelled the w…` (a work-item cancel reason for a stop). (3) In Plan, intents whose only send was dropped by the scope cage ([P2], [P4]) read `[observed] … observed: 1 fact(s)` because the worker wrote a fact afterwards; nothing marks that their one action never left. Suggested: a deny reason through the policy (`hidden`, `stopped`), and a plan marker when every send of an intent was dropped.
+
+### QA-3078: AT6 untrusted-data envelope is not wired: Tier-3 tool results reach the model unframed   [open]  severity: major (prompt-injection defence)
+Found: 2026-12-21 (AT reconciliation, code read on main 79a644baa). `tier3::envelope::{frame, frame_tool_output, neutralise}` have no caller outside `envelope.rs` and its tests. The AP6 driver hands every tool result to the model through `bounded(&out, result_cap)` only (`crates/hexe-core/src/apprentice/driver/run.rs:960`), so a target's response body goes into the planner/worker context with no nonce frame and no `DATA` marker neutralising. Only the code-owned tails are wired (`driver/prompt.rs:135`), which tell the model to treat tool output as data without the frame that marks where that data starts and ends. Mitigated, not removed: the scope cage, the approval of every mutating step and the loopback-only default still hold whatever the model is talked into. Suggested fix: in `driver::run::execute`, when `offer.role.is_tier3()`, return `frame_tool_output(&nonce, out)` (one `Nonce` per message) before `bounded`, plus a test with a hostile `[[END_DATA …]]` body that stays inside the frame. Owner: Apprentice Tier-3 follow-up line.
+
+### QA-3079: AT4 decompose stage and the hunt-prompt library are built but no real run reaches them   [open]  severity: minor (function)
+Found: 2026-12-21 (AT reconciliation, main 79a644baa). `tier3::decompose::run_decompose` is called only from tests (`decompose.rs`, `orchestrator.rs:1074`); `start_tier3` seeds the operator's `goal>` lines as goals directly and the decompose prompt is still the `// AT1 prompt` placeholder. The planner is offered `set_goals`/`set_constraints`/`add_test_scope` (`Tier3Facade`, `tier3/planner.rs:332-355`; seen in the 2026-12-21 live run's tool list), but the constraints and test scope it records are read by nothing outside `run_decompose`, so a planner's "deny X" constraint has no effect. `tier3::hunt_prompts` (`HuntPromptLibrary`, `hunt_task_prompt`, `cells_for`) has no caller outside its module, so no worker ever gets a hunt methodology. Also `ApprenticeApi::tier3_wake` (`engine/apprentice.rs:4802`, AT5/AT8 "wake the planner on new in-scope traffic") has no caller (first noted under QA-2512). Not a safety problem (fail-closed); the checklist now says "not wired" for these. Suggested fix: one wiring item that runs `run_decompose` before the orchestrator in `start_tier3`, loads the hunt library in the engine and calls `tier3_wake` from the history sink for in-scope traffic.
+
 ### T2-B-1: graph-write (`record_asset`) deferred — needs a core AssetStore upsert   [deferred, not a bug]  severity: note (design)
 Found: 2026-11-30 (T2 Lane B survey). The task asked whether to add a `graph_write` tool or finalize the declared-but-inert `record_asset`/`prove_goal`. Finding: the entity graph is a **derived view** (D0.2) — there is no graph table to write; "promotion" means writing into a backing store (history `hxhi` / findings `hxfi` / assets `hxas`). Finding promotion is already covered by the Tier-3 worker `write_fact`/`report_finding` (→ ExplorationStore; the operator binds the `hxfi` identity). Asset promotion is `record_asset`, still inert: finalizing it needs a **new programmatic host/service upsert on `AssetStore`** (today it only ingests via `import_file`/`import_bytes`/`import_spec`/`import_job_output` from nmap/ffuf/nxc output — there is no direct insert). `prove_goal` is likewise blocked: its gate (`tier3::gates::prove_goal`) exists but requires facts bound to **operator-accepted `hxfi` findings** (`ProofCandidate.finding_status`), a binding workflow the agent has no path to yet. Both are genuinely outside the tools seam (core store / workflow changes, cross-lane risk) and are left for a dedicated lane. For the Tier-2 agent, graph annotation remains covered by `add_note` (quarantined, operator-reviewed).
 
@@ -13,7 +31,8 @@ Renumbered from QA-2442 when main was merged in (2026-11-27); commits before the
 Found: 2026-11-27 (QA review of the AT9 fix round 4bbeefc9). `y`/`n` from a view other than Approvals only switch to it ("Read the request, then answer it"), but `shift+a` (allow always — a standing yes for the rest of the run) and the palette's approve-all acted from any view, so the stronger answer skipped the rule the weaker one keeps. Fixed in `apprentice_tier3_cmd`: both now only show the Approvals view when it is not on screen (deny all unchanged: it sends nothing). Regression test `tier3_app_tests::allow_always_and_approve_all_from_another_view_only_show_the_request` (engine-backed, parked request stays parked, origin hit count 0).
 Load flakes re-checked in the same review (not regressions; base 404a1a1b fails them too): `tutorial_app::tests::snapshots_at_80x24` (a history row's `Time` column reads 103 ms instead of `0 ms` under load: base failed 2/5 load runs, tip 0/5) and `driver_glue::…::halt_and_pause_stop_the_observer` (`wait_for` 10 s deadline, "condition never held"; failed in other lanes' full gates on 11-23 and 11-26 without this diff; base driver_glue failed 1/15 under load, tip 0/15). Both want a sturdier test (QA follow-up).
 
-### QA-2512: AT11 `run_tool` is unreachable from a real autonomous run (`Tier3Facade` does not forward it)   [open]  severity: major (function; fail-closed)
+### QA-2512: AT11 `run_tool` is unreachable from a real autonomous run (`Tier3Facade` does not forward it)   [fixed, triage 2026-12-19]  severity: major (function; fail-closed)
+Closed 2026-12-19 (triage, code-verified): `Tier3Facade::run_tool` forwards (core/apprentice/tier3/planner.rs:247-257); tests `worker_run_tool_is_forwarded_and_logged_as_worked`, `worker_run_tool_drop_is_forwarded_and_logged_not_run` (planner.rs:1017,1054). The side note (`tier3_wake` has no caller) was out of item; file separately if wanted.
 Renumbered from QA-2441 when main was merged in (2026-11-27); commits before the merge name it QA-2441.
 Found: 2026-11-27 (AT9 fix round, the first time a run was started through the real Start path), base 404a1a1b. The orchestrator's worker runs over `tier3::planner::Tier3Facade<R>` (`run_worker(facade: &Tier3Facade<R>, …)`), whose `ApprenticeTools` impl forwards `send_request` and `run_check` to its inner facade but **not `run_tool`**, so the call lands on the trait default (`tools.rs`, `Err(ToolError::Unavailable(RUN_TOOL_DISABLED))`). Effect: in a real run a worker's `run_tool` is offered to the model (`worker_offer(Tier::Send)` lists it) and always answers "unavailable"; it never reaches `PolicyFacade::run_tool`, never parks an approval, never runs a tool. The AT11 engine tests call `PolicyFacade` / the inner facade directly and so pass. Fail-closed (no tool can run unconfirmed), but the worker's external-tool shell does not exist in practice and the Approvals view never shows a tool run from a live run. Reproduce: a scripted worker reply `run_tool {"action":…,"host":"127.0.0.1","port":445}` through `start_tier3` parks nothing (`apprentice::tier3_app_tests` parks a tool run on the run's policy directly for that reason). Suggested fix: forward `run_tool` in `Tier3Facade` for `Role::Worker` (as `send_request` is), log it as worker activity, and add a run-level test. **Not fixed in the AT9 round on purpose:** forwarding it switches on a target-touching capability that no live run has exercised yet, which wants its own review (AT11 owner).
 Also seen in the same round, not fixed (out of the item): `ApprenticeApi::tier3_wake` (AT5 "wake the planner on new in-scope traffic") has no caller; the planner wakes on its sweep and on an injected goal only.
@@ -2275,7 +2294,8 @@ Item: AP2   Build: e1e2803d
 `ui/status_bar.rs` `apprentice_chip`: the give-way form ` Apprentice ● 2 ` (as §3.4 says) leaves only the dot's colour to tell T1 from T2, and the T2 chip is not reverse + bold in 16 colours / `none` (§9: "Tier visible everywhere … non-colour cue"). Suggest ` Apprentice ● T2 2 ` as the short form and `reverse_states()` styling on the T2 dot/word; reconcile §3.4 with §9.
 Fix: every chip form keeps the tier (` Apprentice ● T1 · 2 new` → ` Apprentice ● T1 · 2` → ` ● T1 · 2`, then dropped whole); the tier word is `info`/`warn` bold, T2 reverse + bold under `reverse_states()`; §3.4 now follows §9. Regression: `the_chip_keeps_the_tier_and_marks_tier_two_without_colour` (+ `chip_t{1,2}_{none,c16}` snapshots).
 
-### QA-1643: AP2 — cage drops and skipped handoff lines are not shown anywhere yet   [open → AP3 lens]  severity: minor
+### QA-1643: AP2 — cage drops and skipped handoff lines are not shown anywhere yet   [fixed, triage 2026-12-19]  severity: minor
+Closed 2026-12-19 (triage, code-verified): the cage view reads cage_dropped/handoffs_* (tui/tools/apprentice/render.rs:1846-1922); test `the_cage_lists_the_scope_the_tier_and_every_drop` (tools/apprentice/tests.rs:845).
 Item: AP2   Build: e1e2803d
 `ApprenticeSnapshot::{cage_drops, cage_dropped, handoffs_skipped}` have no reader in the TUI since the drawer went. Confirm the lens (AP3) owns them, or toast `handoffs_skipped` at load.
 AP3: the lens's `cage` view reads them: `Dropped N` and the last 50 drops (time, `METHOD url`, reason, tool), then `refused N handoffs` / `dropped N handoffs` (this session) and `skipped N lines of handoffs.jsonl when the project opened` (the snapshot keeps counts only, so those three carry no time). Regression: `tools::apprentice::tests::the_cage_lists_the_scope_the_tier_and_every_drop` (QA to confirm and close).
@@ -2320,11 +2340,13 @@ Item: U3   Build: 2a38d11d
 Row hit targets span the full width, so the minimap cell `k` (which stands for rows ≈ `k·matched/rows`) selects viewport row `k`. Spec is silent. Either make the cell inert (a hit region of its own) or jump the viewport to its slice. Also (trivial): the default order (`#` ascending) draws no sort arrow anywhere, so the sort state is only discoverable once changed — as specified in L8 "As built", consider `▲` muted on `#`.
 Fix: scroll-to-slice. Each minimap cell is a `Button(HistoryAction::ScrollTo(row))` (not bindable, no palette row), `row` the middle of its two slices; the list scrolls it mid-view, the selection stays. Hover region per cell; the colours are kept under hover (`Theme::hovered` keeps a custom background). Sort arrow kept as specified (none on the default `#` ascending), now documented and tested in L8. Regressions: `lens_u3::a_minimap_click_scrolls_and_keeps_the_selection`, `a_minimap_cell_scrolls_to_its_slices`, `the_sort_arrow_marks_every_non_default_sort`. Known: the wheel over the minimap column hits a button, not the pane.
 
-### QA-1645: flaky `s7_smb::a_stored_lm_nt_hash_goes_through_a_file_and_its_nt_half_is_scrubbed`   [open]  severity: trivial
+### QA-1645: flaky `s7_smb::a_stored_lm_nt_hash_goes_through_a_file_and_its_nt_half_is_scrubbed`   [fixed, vibe batch 2026-12-20]  severity: trivial
+Fix: the display-command assertion checks the NT prefix `8846f7eaee8fb117` instead of the 4-char `8846` a random temp-dir path can contain, test `a_stored_lm_nt_hash_goes_through_a_file_and_its_nt_half_is_scrubbed`.
 Item: S7 (seen during AP6)   Build: 113999bc
 Failed once in a full `cargo test --workspace`, passed 3/3 on rerun. The last assertion `!rec.summary.display_command.contains("8846")` also matches any `8846` in the random temp-dir / job-file path inside the display command. Assert on the hash's NT prefix (`8846f7eaee8fb117`) as the line above does, or on the argv words only.
 
-### QA-1680: AP6 glue must deny a parked Tier-2 confirm on Stop, and own the transport rules   [open]  severity: major (glue lane)
+### QA-1680: AP6 glue must deny a parked Tier-2 confirm on Stop, and own the transport rules   [fixed, triage 2026-12-19]  severity: major (glue lane)
+Closed 2026-12-19 (triage, code-verified): met per the 2026-11-19 review; http.rs:150-153 resolve_checked + check_peer, :222/:334 connect_addr; test `stop_halt_and_shutdown_deny_a_parked_send` (engine/apprentice_driver_tests.rs:858).
 Item: AP6   Build: 55b92143
 `driver::run` awaits `call_tool` un-raced against the cancel token (by design §4.6), so at Tier 2 a mutating `send_request` parked in `ConfirmQueue` keeps the answer alive after Stop until something resolves the confirm. The `DriverSlot` must deny that exchange's pending confirm on cancel (`DenyReason::Stopped`), on halt and on shutdown; test it (stop while parked → denied, sink 0, `Stopped by you`). The real `ModelTransport` (not built yet) must: call `endpoint::resolve_checked` **once** per connection and `Client::connect_addr` to the returned address (never `connect`, which re-resolves), call `check_peer`, use its own `Client` with `UpstreamTls::Verify` + ALPN http/1.1, pass `head_timeout` = remaining answer time, `idle_timeout`, `max_head` 16 KiB and `max_body` = round cap to `send_streaming`, never follow a 3xx, and only reuse a connection that `into_connection` handed back (never after a cancelled/failed/timed-out round).
 
@@ -2339,11 +2361,13 @@ Fix: `is_own` is now the shared `net::local::reaches_listener`: a wildcard-bound
 Item: AP6   Build: 55b92143
 `wire::canonical` sorts keys, so whitespace and key order cannot evade "same call 3×", but `{"limit":1}`, `{"limit":1.0}`, `{"limit":1e0}` or an ignored extra key are three different keys. Bounded by the 16-calls-per-answer cap, so not a bypass of any limit; normalise numbers (f64 when integral) if the guard should catch it. Also trivial: a model may reuse a tool-call id from an earlier round (ids are only de-duplicated within a round), so one conversation can carry two `tool_call_id`s with the same value; prefix with the round when the id was already used.
 
-### QA-1683: SSE parser does not strip a leading UTF-8 BOM   [open]  severity: trivial
+### QA-1683: SSE parser does not strip a leading UTF-8 BOM   [fixed, vibe batch 2026-12-20]  severity: trivial
+Fix: the parser holds back the stream's first bytes and strips one leading `EF BB BF`, also split across feed pieces, test `apprentice::driver::sse::tests::qa1683_a_leading_bom_is_stripped_once`.
 Item: AP6   Build: 55b92143
 WHATWG SSE strips one leading U+FEFF. Here the first line reads as field `\u{feff}data` and the first event is silently dropped. Strip `EF BB BF` once at the start of the stream (also across a feed boundary).
 
-### QA-1684: `run::hidden` escapes fewer characters than the shared escape model   [open]  severity: trivial
+### QA-1684: `run::hidden` escapes fewer characters than the shared escape model   [fixed, vibe batch 2026-12-20]  severity: trivial
+Fix: `run`'s sanitize now escapes `http::display::is_hidden_char` (the shared model `render::text` uses) instead of a local list that missed U+2028/U+2029, U+00AD, U+180E, U+FFF9..FFFB and the tag characters, test `apprentice::driver::run::tests::qa1684_sanitize_escapes_the_shared_models_hidden_characters`.
 Item: AP6   Build: 55b92143
 Stop lines escape C0/C1, bidi controls, ZW* and BOM, but not U+2028/U+2029 (line/paragraph separators), U+00AD, U+180E, U+FFF9..FFFB or tag characters U+E0000..E007F. Reuse the core escape table used by `render::text::styled_view` instead of a local list.
 
@@ -2389,7 +2413,8 @@ Expected: the name shown as data (it is escaped but looks like the button row; w
 Actual: card title reads `▸ Recipe  [ Import ]   [ Copy ]   [ Open in Trans…`; with two pending sends both cards are drawn and the `+1 more need you · z open` row sits between them. No hit region is affected.
 Fix: (a) the recipe name is drawn quoted in the `string` role (`Recipe "[ Import ]   [ Copy ]…"`), a `"` in it escaped as `\"`, cut inside the quotes; it only ever sits on the title row (apprentice.md 4.1). (b) the spec is right (3.1: up to one pending card, `+N more need you · z open` beneath it): `cards::shown` no longer adds the latest handoff as a second card when it is itself pending. Regressions: `a_recipe_name_cannot_draw_button_lookalikes`, `a_second_pending_send_is_counted_not_drawn`; recipe-card snapshots re-blessed for the quotes.
 
-### QA-1700: "nothing leaves this machine" holds only for traffic through `net::Client`   [open]  severity: major (should, Q7 TUI half)
+### QA-1700: "nothing leaves this machine" holds only for traffic through `net::Client`   [fixed, triage 2026-12-19]  severity: major (should, Q7 TUI half)
+Closed 2026-12-19 (triage, code-verified): 2158f6fed: example engine clients are Guarded loopback_only (engine/example.rs:1-20, 197), replay.rs:210-216 does not resolve under loopback-only, Apprentice/Jobs/Oracle off; test `every_way_out_is_refused_and_opens_no_socket` (example_tests.rs:395). Caveat: the chromium render bridge is not named in the test (render uses the engine client, engine/mod.rs:1159).
 Item: Q7 (example mode)   Build: 7aa88469
 `ConnectPolicy::LoopbackOnly` gates `net::Client` only. These paths make their own connections and bypass it: `actions/replay.rs` and `apprentice/driver/endpoint.rs` (`lookup_host` resolves names itself), `oast/interactsh/mod.rs` (its own `ClientConfig`, policy `Any`), `render/chromium/bridge.rs`, and `apprentice/driver/http.rs` (`ConnectPolicy::Any` by design: the model endpoint is not a target). Before example mode's status line may say "nothing leaves this machine", example mode must disable each of them or put it under the policy (with a test that tries each against a non-loopback sink: accept count 0).
 
@@ -2432,7 +2457,8 @@ Item: AP6 step 7   Build: 861e2e23   Fix: e89caf0e
 Item: Q5   Build: 861e2e23   Fix: 04dd909c
 `r` on a loaded task whose check no longer compiled or did not match its digest ran the current registry check of that id, toasting `Rerunning #n · a new task follows it` as if it were "as it was". Fix: the toast says `Rerunning #n with the current check · the one it ran was not kept`. Regression: `tools::scanner::q5_tests::a_rerun_without_its_kept_check_says_it_runs_the_current_one`.
 
-### QA-1745: task book memory and write amplification   [open]  severity: minor (should)
+### QA-1745: task book memory and write amplification   [fixed, triage 2026-12-19]  severity: minor (should)
+Closed 2026-12-19 (triage, code-verified): core/scanner/task.rs:634 drops an over-cap base in memory; append log (engine/scanner.rs:495); tests `an_over_cap_base_is_not_kept_in_memory`, `the_append_log_reads_back_as_the_book` (core/scanner/task_tests.rs:450-480).
 Item: Q5   Build: 861e2e23
 In memory each of the 200 tasks keeps its base request even when it is over `MAX_STORED_BASE` (only the file drops it), so a few huge requests × reruns can hold hundreds of MiB; and every task change re-serialises the whole book (base64 of up to 200 × 1 MiB, cut at 48 MiB) — two full rewrites per scan. Drop an over-cap base from a finished task in memory too, and consider a per-task file or appending.
 
@@ -2563,7 +2589,8 @@ Fixed in 34bd674d (U5 review): command rows break after `=` too (a path after `=
 Item: Q10   Build: 4ea1be5c
 Rows carry `listener_port`; neither a filter term nor a status chip exposes it yet (docs/ux/browser.md "Not yet").
 
-### QA-1778: `browser::process::tests::the_whole_group_is_terminated_and_reaped` fails intermittently   [open]  severity: minor (test flake)
+### QA-1778: `browser::process::tests::the_whole_group_is_terminated_and_reaped` fails intermittently   [fixed, vibe batch 2026-12-20]  severity: minor (test flake)
+Fix: the QA-2427 `alive()` race fix (a23bca185) — a child reaped between the existence check and the /proc read no longer counts as alive, test `the_whole_group_is_terminated_and_reaped`.
 Item: Q10   Build: dc74bb45
 Seen once in a full `cargo test --workspace` run and once in five isolated runs (then 0 in 8): `no orphan left in the group` (process.rs:302) after `terminate`. The failing run took 0.34 s, the passing ones 0.32 s, so the 1 s wait loop seems to have broken early (the child read as gone or a zombie) and the child then read as alive again; cause not found. Not touched by the AP3 integration.
 
@@ -2621,15 +2648,18 @@ A bench item whose row fell right under a group heading was drawn under it and c
 Item: U5   Fix: 40e8b87e
 With the list filtered to nothing, or the selected row's load failing, the exchange column still showed the last record, as if it belonged to the (now absent) selection. Fix in `40e8b87e`: the exchange column never shows another row's exchange.
 
-### QA-1802: `+N more` opens the navigation menu, not the Space menu's bench group   [open]  severity: minor
+### QA-1802: `+N more` opens the navigation menu, not the Space menu's bench group   [obsolete, triage 2026-12-19]  severity: minor
+Closed 2026-12-19 (triage, code-verified): rail item rows and `+N more` were removed (docs/design/lens-shell-bench-statsbar.md:68-71); no `+N more` left in shell/rail.rs (only the app_quick.rs menu).
 Item: U6
 The rail's `+N more` row opens the navigation menu; the spec sends it to the Space menu's bench group, where the hidden items are listed.
 
-### QA-1803: go-to-id loads the full record   [open]  severity: minor
+### QA-1803: go-to-id loads the full record   [fixed, triage 2026-12-19]  severity: minor
+Closed 2026-12-19 (triage, code-verified): one-row summary query (tools/proxy/table.rs:1750); test at tools/proxy/tests.rs:2562.
 Item: U5
 Going to a row by id fetches the whole record (bodies included) just to select it; the summary is enough until the row is opened.
 
-### QA-1804: a late go-to-id reply moves the selection back   [open]  severity: minor
+### QA-1804: a late go-to-id reply moves the selection back   [fixed, triage 2026-12-19]  severity: minor
+Closed 2026-12-19 (triage, code-verified): a move cancels the pending go-to-id (tools/proxy/table.rs:1433,1772); test at tools/proxy/tests.rs:2614.
 Item: U5
 A go-to-id answer that arrives after the user already moved on re-selects the requested row. The reply should be dropped when the selection changed meanwhile.
 
@@ -2641,15 +2671,18 @@ When the selected Apprentice handoff disappeared, the lens keys acted on the car
 Item: AP6   Fix: abe52527
 A long request path left no room for the attached selection on the about line. Fix in `abe52527`: the about line never hides an attachment.
 
-### QA-1822: the lens header names only the remote model when an MCP client is also connected   [open, being fixed]  severity: minor
+### QA-1822: the lens header names only the remote model when an MCP client is also connected   [fixed, triage 2026-12-19]  severity: minor
+Closed 2026-12-19 (triage, code-verified): `the_trust_line_stays_true_for_the_session` asserts "prompts and tool results go to api.example.com:443 and your MCP client" (tools/apprentice/tests.rs:1720-1765).
 Item: AP3
 With both a remote model and an MCP client attached, the header names only the model.
 
-### QA-1823: the window acts on a card that took another's place   [open, being fixed]  severity: major
+### QA-1823: the window acts on a card that took another's place   [fixed, triage 2026-12-19]  severity: major
+Closed 2026-12-19 (triage, code-verified): retarget guard (apprentice/mod.rs:199-217, app_window.rs:1802); tests apprentice/tests.rs:1403,1475.
 Item: AP3
 The Apprentice window's keys resolve the card by position; when one card leaves, the next card slides under the selection and the key acts on it.
 
-### QA-1824: a test asserts only under `if pending`   [open, being fixed]  severity: minor (test)
+### QA-1824: a test asserts only under `if pending`   [fixed, triage 2026-12-19]  severity: minor (test)
+Closed 2026-12-19 (triage, code-verified): `a_pending_send_that_takes_the_place_of_the_selection_needs_a_second_look` builds two pending sends with unconditional asserts (tools/apprentice/tests.rs:566-615).
 Item: AP3
 A test's assertions sit inside `if pending { … }`, so it passes without checking anything when nothing is pending.
 
@@ -2665,7 +2698,8 @@ A group's members shared one cookie jar whatever host they targeted, so a cookie
 Item: Q3   Fix: bd256cd3
 A member reading a capture that only a later member makes sent the placeholder text as is. Fix in `bd256cd3`: such a group is refused before anything is sent.
 
-### QA-1843: a double click casts, then cancels   [open, being fixed]  severity: minor
+### QA-1843: a double click casts, then cancels   [fixed, triage 2026-12-19]  severity: minor
+Closed 2026-12-19 (triage, code-verified): test `a_double_click_on_cast_casts_once_and_never_cancels` (tools/recast/bar_tests.rs:137).
 Item: Q3
 A double click on `[ Cast ]` starts a cast and the second click cancels it.
 
@@ -2673,19 +2707,23 @@ A double click on `[ Cast ]` starts a cast and the second click cancels it.
 Item: Q3   Fix: e2877087
 A step with its own target kept the previous step's `target.*` values. Fix in `e2877087`: `target.*` is rebound per step.
 
-### QA-1845: scope is checked before captures are rendered into the path   [open, being fixed]  severity: major (security)
+### QA-1845: scope is checked before captures are rendered into the path   [fixed, triage 2026-12-19]  severity: major (security)
+Closed 2026-12-19 (triage, code-verified): the scope gate runs on the rendered request (core/send/engine.rs:54); tests `a_captured_value_that_moves_the_path_out_of_scope_stops_the_cast` and the race test (core/tests/recast_group.rs:219,274).
 Item: Q3
 The scope check reads the path before `{{…}}` captures are filled in, so a capture can move the request out of scope after it was checked.
 
-### QA-1846: the `Cast anyway` allowance is keyed by the target only   [open, being fixed]  severity: minor (security)
+### QA-1846: the `Cast anyway` allowance is keyed by the target only   [fixed, triage 2026-12-19]  severity: minor (security)
+Closed 2026-12-19 (triage, code-verified): test `cast_anyway_covers_only_what_the_confirm_showed` (tools/recast/group_tests.rs:670).
 Item: Q3
 One `Cast anyway` for a target lets any later request to it through, whatever it is.
 
-### QA-1847: change marks are computed on the UI thread   [open, being fixed]  severity: minor (performance)
+### QA-1847: change marks are computed on the UI thread   [fixed, triage 2026-12-19]  severity: minor (performance)
+Closed 2026-12-19 (triage, code-verified): marks over 64 KiB are diffed on a worker; test `large_change_marks_are_diffed_off_the_ui_thread` (tools/recast/group_tests.rs:621).
 Item: Q3
 Recast's change marks are diffed on the UI thread on each edit; a large body stalls input.
 
-### QA-1848: the Edit/Transmute dialog does not remember its tab   [open, being fixed]  severity: trivial
+### QA-1848: the Edit/Transmute dialog does not remember its tab   [fixed, triage 2026-12-19]  severity: trivial
+Closed 2026-12-19 (triage, code-verified): test `a_dialog_applies_only_to_the_tab_it_was_opened_on` (tools/recast/settings_tests.rs:375).
 Item: Q3
 Reopening the dialog always starts on its first tab.
 
@@ -2709,7 +2747,8 @@ Item: Q6   Fix: d3e1c1b2
 Item: Q6 → Q7
 Chapter 4 step 7 (change marks: no `change marks` region, and `[ Show me ]` of step 4 casts without making the -3 edit) and chapter 6 step 7 (`button:scanner.rerun` cannot resolve where the step stands) need new data; both stay on the tutorial test's PENDING list. Owned by the Q7 lane (chapters 2, 4, 6).
 
-### QA-1864: chapter 2's wide-screen variant   [open → Q7]  severity: minor
+### QA-1864: chapter 2's wide-screen variant   [fixed, triage 2026-12-19]  severity: minor
+Closed 2026-12-19 (triage, code-verified): `[chapter.step.wide]` (assets/tutorial/chapters.toml:209-217, cites QA-1864); headless PENDING is empty (tutorial/headless_tests.rs:35), variant chosen by width (:559).
 Item: Q6 → Q7
 From 100 cells the peek key focuses the exchange column, so steps 2.5 and 2.6 need a wide variant (PENDING `(from 100 cells)`). Owned by the Q7 lane.
 
@@ -2783,7 +2822,8 @@ Item: Q8   Env: 80x24
 Choosing Full took the walkthrough out from under the question; cancelling `Start the tutorial?` (or a platform with no re-exec, or no loopback) dropped it, so the certificate and proxy steps were never offered.
 Fix: the walkthrough is kept for the restart question: Cancel, no re-exec and no loopback resume it as for `tips` (the mode stays `full`); Restart and `Without sending` leave it to the last card. Test: `full_with_the_restart_cancelled_keeps_the_walkthrough`.
 
-### QA-1936: (number reserved by the QA review; its content was not handed to the fix round)   [open: QA to fill in]  severity: —
+### QA-1936: (number reserved by the QA review; its content was not handed to the fix round)   [obsolete, triage 2026-12-19]  severity: —
+Closed 2026-12-19 (triage, code-verified): placeholder heading with no content ("QA to fill in"); nothing to track.
 Item: Q8
 
 ### QA-1937: the headless test passed a tour step when one of several anchors resolved   [fixed, Q8 fix round]  severity: minor
@@ -3341,25 +3381,29 @@ Fix: a tip counts as shown only when a frame drew its strip (`live_tip_drawn` re
 ### Pass notes (no issue): U9 A1 to A6, B and C, build eff21e91
 Races (A3, 16 + 6 trials, delay 0–0.4 s, plus 6 clicks during live traffic): the confirm named the node selected at the click, never the previous one; with a confirm open, clicks/keys on the tree are swallowed; out-of-scope confirm (`Cancel` default) and intrusive confirm (`Tab` then `Enter` to run) name host:port and the exact argv (stub `u9tool` logging argv); excluded rows disabled with reason and a click toasts it, no run; Send to Recast/Ritual from a card sent nothing (server log unchanged). Values: password/token/session/cookie `••• (N)`, reveal by click on the note and by palette `Reveal a masked value`, 10 kB value masked, ESC/bidi names escaped. Counts equal Traffic rows; 600 findings `500+`. Splits (drag, keys, Resize panes, turn) work and persist for Ritual, Jobs, Scanner, Findings, Map; Services ratio restored; Oracle layout kept; toggle on Oracle says `one pane here` and writes nothing. Map tutorial chapter, keyboard and mouse only, all 7 steps; dim `/backup` row present. Not tested: error state (a locked WAL DB did not fail reads), credential rows (`HEXE_KEYCHAIN=memory` is debug-only), 300 req/s (8 parallel loops gave about 30/s), forward after crumb back.
 
-### QA-2270: a Map card's request counts stay at the first value when new traffic arrives   [open]  severity: minor
+### QA-2270: a Map card's request counts stay at the first value when new traffic arrives   [fixed, triage 2026-12-19]  severity: minor
+Closed 2026-12-19 (triage, code-verified): EG5 rewrote the card to read the world live; `graph_changed` clears the cache and re-asks (tools/target/card.rs:2353-2382); test `live_path_counts_come_from_the_answer_that_lists_the_rows` (target/surface/tests/card_world.rs:1354).
 Item: U9 (A5)   Build: 1ba376af   Env: tmux 160×45, release build, loopback site, small project
 Steps: 1. Map, select host `127.0.0.1` (tree `147`, card `these 147 requests in Traffic`) and service `18082` (tree 7, card `these 7 requests`). 2. Send 3 more requests through the proxy to 18082 (`curl -x … http://127.0.0.1:18082/zz1`). 3. The tree shows 150 / 10. Click the host and the service again, switch to Traffic and back, wait 10 s.
 Expected: the card's Next row and Facts follow the tree (`these 150 requests`, `these 10 requests`).
 Actual: the card keeps 147 / 7 for the rest of the session (a node never visited before shows the right count). `t` then opens Traffic with 150 / 10 rows, so the row's label is wrong. Same cause shows `this request in Traffic` on a service whose tree row says 7 when the card was cached before the traffic came.
 
-### QA-2271: a cookie on the card reads `in 0+ requests` while it sits in the request the card lists   [open]  severity: trivial
+### QA-2271: a cookie on the card reads `in 0+ requests` while it sits in the request the card lists   [fixed, vibe batch 2026-12-20]  severity: trivial
+Fix: the per-cookie count never reads below what the card's own listed rows to this host carry (the bounded host sample can miss an old listed row), test `a_listed_rows_cookie_never_reads_zero_plus`.
 Item: U9 (A5)   Build: 1ba376af   Env: 160/200×45, 16.5k-row project
 Steps: 1. Select `/account` (request #13 is listed, with cookies `sid`, `theme`). 2. Read the Cookies rows.
 Expected: `in 1 request` at least (small project: `in 1 req…`), or `1+`.
 Actual: `sid ••• (18)  in 0+ requests`, `theme ••• (4)  in 0+ requests`. The sample of newest rows misses the old request, and `0+` contradicts the row above it.
 
-### QA-2272: a host card's Next rows keep `needs nxc · not checked yet` for the whole session   [open]  severity: minor
+### QA-2272: a host card's Next rows keep `needs nxc · not checked yet` for the whole session   [obsolete, triage 2026-12-19]  severity: minor
+Closed 2026-12-19 (triage, code-verified): duplicate of QA-2979 [fixed]: ToolsChecked re-ask (engine/graph.rs:434, target/mod.rs:1203); tests `a_row_still_checking_says_why_and_the_check_asks_again_qa2979`, `the_tools_checked_answer_shows_without_input_qa3001` (surface/tests/card.rs:758,804).
 Item: U9 (QA-2262 follow-up)   Build: 1ba376af   Env: 160/240×45; `nxc` on PATH is a stub whose `--version` sleeps 3 s (a slow probe, the case the 400 ms wait was added for)
 Steps: 1. Start with the 16.5k project, Map, select host `localhost` (445 on it). 2. Read Next. 3. Wait a minute, select other nodes, come back; restart and wait 12 s before opening the Map.
 Expected: after the probe ended (`nxc --version` is in the stub's log) the rows read `asks first` like the service card of the same 445 and like the host card of `fs01.corp.test` (opened later).
 Actual: `nxc: host info · on 445  needs nxc · not checked yet` stays on `localhost`'s host card in both runs, while the 445 service card and fs01 show it ready. A tool that is installed looks missing; Run ▸ is not affected.
 
-### QA-2273: a host with one imported service lists only that service on its card   [open]  severity: trivial
+### QA-2273: a host with one imported service lists only that service on its card   [fixed, vibe batch 2026-12-20]  severity: trivial
+Fix: the host card merges the tree's traffic-only services into the scanned Services section (previously only a host with no asset at all got them), test `a_scanned_host_keeps_its_traffic_only_services`.
 Item: U9 (QA-2263)   Build: 1ba376af   Env: 120×40, 21 proxy rows to 18081/18082/18443, then an ffuf import that added service 18081
 Actual: before the import the card says `Services 3` (all `not scanned`); after it `Services 1` (18081) while the tree still shows three services under the host. Expected the traffic-only siblings stay listed.
 
@@ -3554,10 +3598,10 @@ Test: `tools::settings::tests::qa::the_preview_footer_never_claims_a_config_line
 
 ### QA-2329: other playtest findings left, with the reason   [open, playtest 2026-11-20]  severity: minor
 - §4 Structured filter `status:abc` / `foo:bar` match 0 rows with no error: by design an unreadable term is kept as searched text (`parse_terms`, nothing typed is dropped); a visible "searched as text" hint on the context line is a follow-up, not a contained change.
-- §6 Scanner issues list shows identical rows (same check and point) with no payload/task distinguisher, and the evidence highlight can be below the fold: needs a column/design decision (scanner UX), not contained.
+- **Closed 2026-12-19 (triage):** variant rows lead with the payload (scanner/rows.rs:73-115, render.rs:1783); test `issue_rows_differ_by_payload_at_80x24` (scanner/ua2_tests.rs:204). §6 Scanner issues list shows identical rows (same check and point) with no payload/task distinguisher, and the evidence highlight can be below the fold: needs a column/design decision (scanner UX), not contained.
 - §3 Rail shows `Jobs 0` with two scan tasks: the rail's Jobs count is tool jobs only; whether scans count there is a lens-design question (shell.md), left.
 - §4 Target › Credentials without a keychain and Oracle without a server: environmental, already explained in the UI.
-- Top 10 #1–5 and B2–B4: tutorial, owned by the other lane.
+- **Closed 2026-12-19 (triage):** QA-2300..2306 are all [fixed] with tests. Top 10 #1–5 and B2–B4: tutorial, owned by the other lane.
 ### QA-2300: tutorial cards cover the thing they teach (the filtered row, the request in brief view, the help's key rows)   [fixed, playtest 2026-11-20]  severity: major
 Item: Q6/Q8 (playtest top 10 #1, B4)   Build: 1ba376af   Env: tmux 160×45, captures 015, 017, 034, 035
 Cause: placement was per-anchor luck: `place_callout` only avoided the first anchor that resolved (and the open overlay for menus); the rows the words tell the user to read were never known to it, and a screen-tall anchor put the card inside it. The help overlay (read, not picked from) kept the card over it.
@@ -3601,7 +3645,7 @@ Test: `every_action_a_step_names_is_its_live_title`, `the_step_back_is_a_do_with
 Test: covered by the chapter runs; `a_step_keeps_naming_its_key_once_a_prompt_has_the_keyboard`.
 
 ### QA-2307: tutorial items from the playtest left open   [open]  severity: minor
-Left for a follow-up (none blocks the tutorial): `[ Show me ]` click once selected the row under the card (not reproduced); `[ Back ]` on a chapter's first step does nothing; `[ Without sending ]` in the restart question is not explained; two key notations (`M-Sh-R` in the status line, `Alt+Shift+R` in the card); the evidence highlight can sit below the fold in the issue view; six identical issue rows; `light` needs a second click in Settings; the rail's `Jobs 0` with scan tasks; the Temporary-project default row skips the walkthrough.
+Left for a follow-up (none blocks the tutorial): `[ Show me ]` click once selected the row under the card (not reproduced); `[ Back ]` on a chapter's first step does nothing; `[ Without sending ]` in the restart question is not explained; two key notations (`M-Sh-R` in the status line, `Alt+Shift+R` in the card); the evidence highlight can sit below the fold in the issue view; ~~six identical issue rows~~ (**Closed 2026-12-19 (triage):** as QA-2329 §6: variant rows lead with the payload, scanner/rows.rs:73-115; test `issue_rows_differ_by_payload_at_80x24`); `light` needs a second click in Settings; the rail's `Jobs 0` with scan tasks; the Temporary-project default row skips the walkthrough.
 
 ## Third playtest (2026-11-20 run 3, build 7c445789): Apprentice with a real model, tutorial leftovers
 
@@ -3721,8 +3765,8 @@ Fixed in b3f4cab1 (see the commit); regression `cast::tests::saving_finds_the_sa
 
 ### QA-2416: QC3/QC4 review follow-ups   [open]  severity: minor
 Item: QC3 / QC4   Build: 5af199ee
-- **Fixed (QC fix round):** Ritual Send to Recast (loaded or lazily loaded row) uses the tab's *current* target, not the row's recorded one: after editing the target bar post-attack, the preloaded Recast tab points elsewhere than the row went. Prefer the record's scheme/host/port when it differs (never auto-sent either way). Now the record's target (the tab's own when it names the same place, keeping its SNI override); copies too. Tests: `ritual::task_tests`.
-- **Fixed (QC fix round):** Reflection counts the baseline's occurrences of each form on every row (`occurrences(baseline, …, usize::MAX)`, up to 1 MiB per form per row, on the workers): cache per distinct form, or count once per payload, for 1-byte payloads against a large baseline. Now `BaselineRef::reflection`: a byte histogram built once, multi-byte forms counted once and cached (≤4096 forms of ≤256 B), and a form the row lacks never reads the baseline; same answers (`baseline_counts_are_computed_once_per_form`).
+- **Closed 2026-12-19 (triage):** test `send_to_recast_keeps_the_rows_target_after_the_tab_target_changed` (tools/ritual/task_tests.rs:200). **Fixed (QC fix round):** Ritual Send to Recast (loaded or lazily loaded row) uses the tab's *current* target, not the row's recorded one: after editing the target bar post-attack, the preloaded Recast tab points elsewhere than the row went. Prefer the record's scheme/host/port when it differs (never auto-sent either way). Now the record's target (the tab's own when it names the same place, keeping its SNI override); copies too. Tests: `ritual::task_tests`.
+- **Closed 2026-12-19 (triage):** test `baseline_counts_are_computed_once_per_form` (core/ritual/metrics.rs:959). **Fixed (QC fix round):** Reflection counts the baseline's occurrences of each form on every row (`occurrences(baseline, …, usize::MAX)`, up to 1 MiB per form per row, on the workers): cache per distinct form, or count once per payload, for 1-byte payloads against a large baseline. Now `BaselineRef::reflection`: a byte histogram built once, multi-byte forms counted once and cached (≤4096 forms of ≤256 B), and a form the row lacks never reads the baseline; same answers (`baseline_counts_are_computed_once_per_form`).
 - Outliers, two equal clusters: the status rule flags every row whose status is not the (first-reached) mode, so a 50/50 run marks half the rows. Per spec (ritual.md §8.2); consider a minority threshold.
 - Canary hits are unbounded in memory (pre-existing M7 design); the new `by_txn` index doubles the per-hit bookkeeping. History deletes do not drop hits (stale rows simply match no Ritual row).
 - No test drives `propose_cast` from an external MCP client end to end (the shared `record` path is covered by `cook_recipe`'s tests; the QC4 card only opens a form on the operator's key).
@@ -3749,6 +3793,7 @@ Actual: the menu title shows `4 bytes: \r\nHo`, the Cast starts, baseline passes
 Fixed (this commit): `NotOnBoundary` only fires for an edge *between* CR and LF; `\r\nHo` holds a whole CRLF with both edges on boundaries. New `cast::check_framing` (in `Cast::points` and the Quick Cast check path) refuses a selection holding a CR/LF of the request line or headers, or reaching from them into the body: `Quick Cast · the selection crosses a line break — select within one line`, nothing sent. Multi-line selections inside the body stay allowed. Documented in quick-cast.md. Regression: `cast::tests::qa_selections_across_head_line_breaks_are_refused` (every insert mode).
 
 ### QA-2420: Scry compares gzip responses as raw bytes   [resolved]  severity: minor
+Closed 2026-12-19 (triage, code-verified): already [resolved] (Scry gzip entry).
 Item: SCRY   Build: d7a67c0a   Env: tmux, 120x40
 Steps: 1. Origin answers `Content-Encoding: gzip`. 2. Cast twice in Recast, `shift+f12` on one, `ctrl+f12` on the other.
 Expected: the decoded bodies are diffed (Ritual's `W`/`L` columns already use the decoded body).
@@ -3763,6 +3808,7 @@ Item: QC2 / QC4   Build: d7a67c0a   Env: tmux, 80x24
 Fixed (this commit): the form's help line no longer repeats an error the preview line already shows; the off toast is `Ask Apprentice · Apprentice off · <key> opens it` (the row's own wording, start key else toggle); the Status column is 7 cells (`Status▼`). Regressions: `qc2_flow_tests::the_from_file_prompt_snapshot_and_a_relative_path` (said once), `qc4…::the_row_says_why_when_the_apprentice_is_off` (fix visible at 80 cols), `qc3_tests::sort_by_diff_puts_the_differing_rows_first` (`Status▲/▼`).
 
 ### QA-2422: Real-app run of Quick Cast + Scry [QC] — coverage note   [info]  severity: minor
+Closed 2026-12-19 (triage, code-verified): already [info], a coverage note, not a defect.
 Build: d7a67c0a. PASSED (keyboard and mouse where a mouse path exists): 256-byte canonical Cast (exactly 256 payloads + 1 baseline, upper-case `%00`..`%FF`, selection replaced byte-exact, JSON body Content-Length right, gzip W/L decoded), outlier next/prev, filters, sort by Δ, Compare with baseline, side/unified, request/response, next/prev diff, resize (down to 61x16; below 60x16 the overlay closes with a toast), Send to Recast (nothing sent), append/prepend/wrap/none insert modes, caret-only, header/JSON/form selection, scope confirm (no include rule: nothing sent before confirm, Esc sends nothing; note tool scope is per host, so a port-limited include still covers other ports of the host, as documented), New Cast from file (missing, directory, relative, `~`, 200 MB single line, non-UTF-8, CRLF/empty lines), configurator (kinds, invalid values, preview, save to config 0600, overwrite confirm defaults to Cancel, survives restart), hostile casts (unknown key, 10 MB, absolute/`..`/symlinked payload path: one warning, app fine), insertion `F9` Saved Casts + checks submenu, Scry anchors (attempt/tab/closed-tab/clear, identical, binary 2 MiB, 8 MiB response gives a clear "bytes" hint), marks (one/two/three), Ask Apprentice against a local fake model (`scripts/qa/qc_model.py`): card, Open as Quick Cast, nothing sent before Run, bidi payload shown as `·`, 10k numeric Cast stays responsive, pause/resume/cancel, 5 concurrent Casts, quit mid-run (no further requests). NOT RUN: tutorial Scan step, Scanner-row marks (no check produced an issue against the toy origin), the cancel-an-ask path while still asking (the model reply always beat the palette round trip; only "No Apprentice ask is running" seen), 50 MB request bodies, kill -9 of child tools, panic hook (existing pty scripts use the real config dir).
 
 ## Q10 managed browser: visible-window test (qa-tester, 2026-11-21, build 26f9b1c1)
@@ -3808,11 +3854,12 @@ Item: Q10   Build: 26f9b1c1
 Item: Q10   Build: 26f9b1c1
 Every `accounts.hexe.invalid` / `update.hexe.invalid` attempt (about one a minute idle, 8 in the first 10 s) is a Traffic row (403, 291 B) among the user's own requests, with nothing marking it as the browser's own. No vendor host is ever named and nothing is dialled. Consider hiding them behind the refused list.
 
-### QA-2427: test-only race in QA-1778's `alive()`   [open]  severity: minor (test)
+### QA-2427: test-only race in QA-1778's `alive()`   [fixed, vibe batch 2026-12-20]  severity: minor (test)
+Fix: `alive()` treats an unreadable `/proc/<pid>/stat` as not alive instead of alive-by-default, test `the_whole_group_is_terminated_and_reaped`.
 Item: Q10   Build: 26f9b1c1
 Cause found. `alive()` in `browser/process.rs` returns true when `/proc/<pid>/stat` cannot be read (`unwrap_or_default()`). The final `assert!(!alive(child_pid))` runs after the loop saw a zombie: if init reaps it between the `exists()` and the read, the read fails and the dead child counts as alive. Fix: treat a read error as not alive.
 
-### QA-1778 update   [open, cause found: see QA-2427]
+### QA-1778 update   [fixed, vibe batch 2026-12-20, cause fixed: see QA-2427]
 Reproduced: 0 failures in 40 unloaded runs, 1 failure in 60 runs with 6 busy loops on 16 cores (`no orphan left in the group`, process.rs:302). Fits the race above.
 
 ### Not tested (Q10 visible window)
@@ -3821,7 +3868,8 @@ Reproduced: 0 failures in 40 unloaded runs, 1 failure in 60 runs with 6 busy loo
 - Persistence of cookies in the kept profile, 50 MB and binary bodies, WebSocket pages, Wayland.
 - The early XTEST keystrokes (`zz27`) went to another user's Brave window because focus had moved; the helper checks focus before each key since.
 
-### QA-2510: browser egress test counts the local X11 display as a foreign peer   [open]  severity: minor
+### QA-2510: browser egress test counts the local X11 display as a foreign peer   [fixed, vibe batch 2026-12-20]  severity: minor
+Fix: the foreign-peer filter also excludes loopback X11 display sockets (`127.`/`::1` on ports 6000-6099), test `b_startup_and_idle_nothing_leaves` (compile-verified in the QA-1645 full-target build; not run — no browser may be launched on the user's DISPLAY).
 Renumbered from QA-2430 when main was merged in (2026-11-27): main uses QA-2430 for a pipe-result issue.
 Found: 2026-11-22 (AT2 integration gate), build d4313300 (pre-existing — reproduced on the merge tip *before* the Tier-3 module). `browser::tests::b_startup_and_idle_nothing_leaves` asserts `foreign.is_empty()` at tests.rs:376, where `foreign` filters socket peers by `!unconnected(p) && !p.ends_with(&listener)`. When the test host has a reachable X server (here `DISPLAY :10`), the launched browser connects to it over IPv6 loopback — peer `tcp6 [::1]:6010` — which the filter does not exclude, so the test fails even though nothing left the box (every refused host is `SelfTraffic`; no upstream exchange). Environment-dependent: passes when no X display is reachable. Fix: also exclude loopback X11 display sockets (`::1`/`127.0.0.1` on `60NN`) from `foreign`, or restrict the leak assertion to non-loopback peers. Not caused by the Tier-3 change (additive `hexe_core::apprentice::tier3` only). Owner: browser/Q10 lane.
 
@@ -3848,6 +3896,7 @@ Fix: `on_piped` shows the result only over the pipe prompt or nothing; over anot
 Test: `verbs::app_tests::a_late_pipe_result_does_not_replace_another_dialog`, `verbs::app_tests::replace_selection_refuses_a_changed_selection`.
 
 ### QA-2431: user variables reach every in-scope host and every check template   [fixed]  severity: minor (design)
+Closed 2026-12-19 (triage, code-verified): already [fixed].
 (a) A global/project variable is substituted into any request that contains `{{name}}`, whatever its host. A hostile page can make the browser send `?x={{token}}`; recasting or Quick Casting that row sends the user's token to that host (Recast does not gate scope). (b) `SendEngine::with_vars` seeds the **check's** namespace, so a check template (a teammate's `<project>/checks/`, an imported `hexe:check:v1:` string) can name `{{token}}` and send it to the scanned (in-scope) host; captures win over a same-named user variable, `payload.*`/`target.*` are reserved, so no collision bug, only reach.
 Expected: secrets belong in target-scoped tables (document it in CONFIG.md); substitute user variables into the operator's base request before a scan instead of seeding the check namespace; show `uses {{token}}` on the Recast cast line / attempt.
 Fixed (2026-11-26, user decision): `[vars]` fill only requests whose connection target is in the project scope (strict, `vars::UserVars`); a `[target."origin"]` table fills only its origin, in scope or not; checks never read user variables (the runner fills the base request once, `scanner::runner::fill_base`; the send engine fills only `Step::user_vars` steps); Recast group members and redirect hops are filled per target (a hop to another origin is rebuilt from the request as written, `HistoryItem::final_written` / `Hop::written`); a placeholder left as typed is on the attempt (`HistoryItem::withheld`) and the request border (`! {{token}} not filled · out of scope`); Variables… marks `[vars]` ones `in-scope hosts only`. Hooks unchanged (a `{{var}}` needs the hook's `host`). Tests: `vars::tests::*scope*`, `tests/recast.rs` (QA-2431 block), `tests/recast_group.rs::a_mixed_group_fills_each_member_for_its_own_target`, `tests/scanner_check.rs::a_check_template_step_never_reads_a_user_variable`, `verbs::app_tests::an_out_of_scope_cast_leaves_untargeted_variables_as_typed_and_says_so`, snapshots `recast_withheld_vars_*`.
@@ -3958,7 +4007,7 @@ Tests: `crates/hexe-core/tests/hooks.rs::an_auto_followed_hop_is_hooked_once`, `
 - A symlinked `hooks.toml` is read through and replaced by a regular file on the first toggle (as QA-2437 for variables).
 - A hooked attempt stores the request twice in `recast.json` (`written` + `request`).
 - `HistoryItem::hooks` records only the first request's hooks, not each hop's.
-- Docs (done in this review): `host` is the connection host, not the `Host` header; `replace` may insert line breaks (headers, a second request, broken framing) by design.
+- **Closed 2026-12-19 (triage):** wording is in docs/CONFIG.md. Docs (done in this review): `host` is the connection host, not the `Host` header; `replace` may insert line breaks (headers, a second request, broken framing) by design.
 
 ### QA-2450: the tab's "Fix Content-Length on cast" runs before pre-send hooks on a single cast   [fixed]  severity: minor
 Item: P0.3   Build: ba8ac0eb   Env: tmux, 120x40, Linux 6.12
@@ -4024,13 +4073,15 @@ A job carries clones of its hooks (`ScriptJob::hooks`). After a Reload, a toggle
 - Plugin behaviour change (`print`/`debug` silenced, `sleep` refused, three helpers added): the built-in demo plugin and the EXTENSIONS.md samples use none of them; a script's own `fn header`/`fn finding` takes precedence over the registered helper in Rhai, so no existing script breaks. `API_VERSION` covers the Rust boundary types, which did not change: no bump needed (a minor bump would be defensible if script helpers are ever versioned with it).
 - Test: the documented example now also takes its `hooks.toml` block from CONFIG.md, not a test constant (`the_documented_example_script_works`, fixed in the review).
 
-### QA-2459: a script hook's row loses `script name.rhai` when the id or host is long, or when it is `stopped`   [open]  severity: minor
+### QA-2459: a script hook's row loses `script name.rhai` when the id or host is long, or when it is `stopped`   [fixed, vibe batch 2026-12-20]  severity: minor
+Fix: row_label gives the host up whole, then cuts the head, so a script hook's `script name.rhai` stays whole when the id is long or the hook stopped, test `hooks::tests::a_script_row_keeps_the_script_name_when_the_id_is_long_or_it_stopped`.
 Item: P0.5   Build: 40fd318d   Env: tmux, lens shell, 80x24 and 60x16 (also 120x40), Linux
 Steps: 1. Project `hooks.toml` with `[[hook]] id = "hook-number-0" on = "post-receive" host = "127.0.0.1" script = "boom.rhai"` (script is `fn post_receive(ex) { throw "x" }`), 30 such hooks or one with `host = "long-host-name.example.com"` and `id = "debug-page"`. 2. Reload hooks, cast 3 exchanges so every hook stops (or leave a long host on a healthy hook). 3. Open `Hooks…` at 80x24 and 60x16.
 Expected (docs/ux/hooks.md, review fix): row `✓ id · post-receive · [host ·] script name.rhai`, the host cut first, the script's name kept.
 Actual: the host is cut (`127.0.0.…`) or kept whole and the script is dropped: `✓ hook-number-0 · post-receive · 127.0.0.…  stopped`, `✓ debug-page · post-receive · long-host-name.examp…`, `✓ a-very-long-hook-identifier · post-rece…  stopped`. The menu is 56 cells wide at every size, so the user cannot tell which script a stopped hook runs. A healthy row with a short id and a short host (`✓ slow · post-receive · script slow.rhai`) is fine.
 
-### QA-2460: the `out-of-scope` live tip fires for an in-scope proxied row, and takes the slot of the `hook-flag` tip   [open]  severity: minor
+### QA-2460: the `out-of-scope` live tip fires for an in-scope proxied row, and takes the slot of the `hook-flag` tip   [fixed, vibe batch 2026-12-20]  severity: minor
+Fix: the tip now asks the scope about the summary's own scheme, host, port and path (`UrlParts::new` + `is_in_scope`) instead of parsing the path-only `url` as an absolute URL, test `app::live_app::tests::qa2460_the_out_of_scope_tip_reads_the_rows_own_parts`.
 Item: P0.5 (tutorial gate; the tip itself is older)   Build: 40fd318d   Env: tmux 120x40, fresh `XDG_STATE_HOME`
 Steps: 1. Project scope `[[include]] host = "127.0.0.1"` (also tried with `port = 18081`); post-receive script hook without `host` (the CONFIG.md example). 2. Press a key (so the app counts the user as active), dismiss the lens note, `curl -x http://127.0.0.1:18080 http://127.0.0.1:18081/a1`. 3. Read the tip strip.
 Expected: no tip about scope (the row is in scope: the hook, which is scope-gated strictly, flagged it); the `hook-flag` tip.
@@ -4049,13 +4100,15 @@ Tutorial tip `hook-flag`: shown on the first flag (key pressed first), 3 showing
 Hostile (app stayed up, every case contained): `loop {}` (Too many operations), unbounded recursion (Stack overflow), string/array growth (Length of string too large / Script terminated), 10,000 findings, a 4 MiB title, span out of range and negative, runtime `import`, `eval` (refused at load, names the line), `sleep` (error), `print`/`debug` (silent), `os::env`, `open()` (not found), returning an integer (fault), non-UTF-8 binary body (found `ZZ` at the right byte offset); path cases (absolute, `..`, `sub/../x`, symlink out, FIFO, 70 KB script, missing, `.txt`, directory, empty, control character, symlinked `scripts/`) each refused with a named reason, hooks.toml never rewritten; same script name in global and project folders each ran its own script; out-of-scope host: no-host hook silent, `host` hook flags; variables: empty without `host`, filled with it; Reload hooks x6 during a 300-request flood fine; Ctrl+Q while 200 requests queued behind a script: exit in 1.1 s, status 0; the seven sample plugins load and flag as before. Hooks menu at 80x24 and 60x16 with 30 stopped rows: scrolls (Down, End), Esc and an outside click close it; 30x10 and 20x8 show the too-small screen.
 Not tested: a real pointer (synthetic SGR only), a pre-existing `kill -9` of the app, restoring the terminal's termios under tmux (the pane just closed), 50 MB bodies, a keyboard-only `Don't show again`.
 
-### QA-2462: Apprentice pending send at 60x16: `[ Approve ]` is cut off the button row   [open]  severity: minor
+### QA-2462: Apprentice pending send at 60x16: `[ Approve ]` is cut off the button row   [fixed, vibe batch 2026-12-20]  severity: minor
+Fix: a card's button row wraps onto the next row when it cannot hold every button, so `[ Approve ]` is drawn and clickable at 60x16, test `apprentice::tests::a_pending_send_at_60x16_wraps_its_button_row_so_approve_stays_clickable`.
 Item: UA1 (APPRENTICE-01)   Build: 3ac3a289   Env: hx.sh/tmux, 60x16, Linux
 Steps: 1. Temp project, scope 127.0.0.1, `apprentice.start_tier2`. 2. Queue a POST with `scripts/qa/ua1_mcp_send.py 8072 <port>`. 3. Resize to 60x16, PgDn to the end.
 Expected: all four buttons (or give-way that keeps Deny and Approve) reachable by mouse.
 Actual: the row reads `[ Deny ] [ View request ] [ Show values ]`; `[ Approve ]` is not drawn, so it cannot be clicked (`y` still works). 80x24 and up are fine (all four, clickable).
 
-### QA-2463: Canary list cues are cut at 80 columns   [open]  severity: minor
+### QA-2463: Canary list cues are cut at 80 columns   [fixed, vibe batch 2026-12-20]  severity: minor
+Fix: the scroll cue measures the rule's real free room (border::rule_room) instead of guessing width-8, so it gives way to its short form whole instead of being cut mid-word, test `tools::canary::tests::a_long_scroll_cue_gives_way_whole_at_80x24`. The aside about `Home` in the canary list (no ScrollTop arm) is still open.
 Item: UA1 (CANARY-01)   Build: 3ac3a289   Env: hx.sh/tmux, 80x24, Linux
 Steps: 1. 14 canaries, 50 hits on tok1. 2. Focus Hits, wheel to the middle.
 Expected: the `↑ N above · ↓ N more` cue readable.
@@ -4081,7 +4134,8 @@ Steps: 1. Run a scan, `Alt+Shift+S`, `Tab` to Issues, `Down`, `t`.
 Expected: chip reads `scan #N` (acceptance line).
 Actual: the row is selected correctly (`3/6`), but the filter reads `Scanner / scan:q-ftSNY11Otll3`.
 
-### QA-2467: NO_COLOR, Scans: unfocused task and issue lists both keep a reverse selection bar   [open]  severity: minor
+### QA-2467: NO_COLOR, Scans: unfocused task and issue lists both keep a reverse selection bar   [fixed, triage 2026-12-19]  severity: minor
+Closed 2026-12-19 (triage, code-verified): the band rule covers both lists (scanner/render.rs:695,1152; fix de7c933df); test `c16_and_none_unfocused_list_keeps_only_the_marker` (scanner/sc2_tests.rs:1121; tasks list, the issues list uses the same rule).
 Item: UA2 (SCAN-02)   Build: bb736ae1   Env: HX_ENV=NO_COLOR=1, 120x40
 Steps: 1. Run a scan, `Alt+Shift+S`, `Tab` until the Issue detail is focused. 2. Capture (`\e[7m` on the selected row of both lists).
 Expected: one focus cue on screen (U0: an unfocused list keeps only `▸`).
@@ -4209,19 +4263,22 @@ Steps: 1. Import an nmap XML with 127.0.0.2 and 127.0.0.3. 2. Map › creds: add
 Expected: the credential leaves 127.0.0.3 and appears on 127.0.0.2 (or disappears after delete).
 Actual: 127.0.0.3 still shows `Credentials 1 · cred1` (also after delete); 127.0.0.2 shows none. The classic Target › Graph view is right in the same session (`scripts/qa/eg2_cred2.py`), so only the Map card cache is stale: `surface_notice` (tools/target/surface_ops.rs) calls `card_invalidate()` for findings, imports, scope and history changes but not for a credential change.
 
-### QA-EG2-2: Map card "these N requests in Traffic" keeps the pre-delete count after history rows are deleted   [open]  severity: minor
+### QA-EG2-2: Map card "these N requests in Traffic" keeps the pre-delete count after history rows are deleted   [fixed, vibe batch 2026-12-20]  severity: minor
+Fix: when fresh Map rows land the card on screen is asked again against them — a re-ask made at the change notice, before the build landed, baked the pre-delete rows and nothing re-asked after (test `a_landed_rebuild_asks_the_card_again`).
 Item: EG2 (pre-existing, not caused by EG2)   Build: 66ab8ced + uncommitted EG2 tree (same on the main binary)   Env: tmux 160x45, lens shell, `scripts/qa/eg2_hist.py mine|ref`
 Steps: 1. 30 requests to localhost:18901 and 30 to 127.0.0.2:18902 through the proxy; Map, select localhost (card cached), pivot menu says (30). 2. Traffic: delete 1 + 10 rows. 3. Map, select localhost.
 Expected: Services row `25 requests`, card line `these 25 requests in Traffic`, pivot `requests to localhost (25)`.
 Actual: Services row and pivot say 25, but the card line still says `these 30 requests in Traffic`, also after reselecting and waiting 4 s. A card never shown before the delete (127.0.0.2) is right (24). One earlier run showed 25, so it is timing dependent.
 
-### QA-EG2-3: service row keeps its severity chip (`INFO`) in the Map card after the finding is deleted   [open]  severity: minor
+### QA-EG2-3: service row keeps its severity chip (`INFO`) in the Map card after the finding is deleted   [fixed, vibe batch 2026-12-20]  severity: minor
+Fix: the landing re-ask of QA-EG2-2 (fdec7c953) re-asks the card when the re-read rows land, so the deleted finding's chip goes (the notice-time re-ask still baked the pre-landing rows), test `a_deleted_findings_chip_asks_the_card_again_after_the_rows_land`.
 Item: EG2 (pre-existing, not caused by EG2)   Build: 66ab8ced + uncommitted EG2 tree (same on the main binary)   Env: tmux 160x45, lens shell, `scripts/qa/eg2_find.py mine|ref`
 Steps: 1. Import scan, send a request via localhost, Alt+F on it (finding on the host). 2. Findings: delete it (`Del`, `y`). 3. Map, select localhost, reselect.
 Expected: no `INFO` chip on `18901 http`, as in the surface list's Sev. column and the missing Findings section.
 Actual: the card's service row still reads `18901 http  SimpleHTTP 1.0 · 1 request  INFO`.
 
-### QA-EG2-4: pivot Enrich lines and Graph view say "tcp open" for a port nmap reported closed   [open]  severity: minor
+### QA-EG2-4: pivot Enrich lines and Graph view say "tcp open" for a port nmap reported closed   [fixed, vibe batch 2026-12-20]  severity: minor
+Fix: `scanned_ports` (the one derivation behind the host's pivot Enrich rows and the Graph view's port group) now skips ports whose reported state is neither open nor filtered, as the Map already does, test `a_closed_port_is_not_listed_as_open`.
 Item: EG2 (pre-existing wording in `graph/derive.rs` `host_pivots`: `"→ {} open ({})"`)   Build: 66ab8ced + uncommitted EG2 tree   Env: tmux, lens shell
 Steps: import an nmap XML whose host has `<port portid="22"><state state="closed"/>`; open the host's pivot menu (`.`).
 Expected: closed ports are not listed as open (Services and the card list only 18901).
@@ -4436,13 +4493,15 @@ Actual: the section keeps the newest 25, so `#35…#38` vanish, the selection fa
 Fixed (EG5 fix round, lane F1): a selected request that a live answer's newest sample no longer lists stays in the list after the section's last request with the note `kept while selected` (`CardState::pin_selected`), so the selection, its screen row and the preview stay on it; it goes at the next update once the selection has left it. The rule folds the method column only for the whole set (an endpoint's own requests, a path whose Methods section has that one method, or a list with nothing hidden), never from the shown rows alone. Tests: `card_world::a_selected_request_stays_selected_when_newer_ones_push_it_out`, `the_requests_rule_folds_the_method_only_for_the_whole_set`. The newest-25 sample itself is core's and unchanged.
 Re-checked at b98c160e: **fixed**. `/x` card, `#10 get` selected, 30 more `GET /x`: `#10` stays selected with `kept while selected`, the preview stays on it. See QA-EG5-12 for the Methods row's status.
 
-### QA-EG5-7: the host card's Services row lags one change behind   [open]  severity: minor  (pre-existing, same on the reference binary)
+### QA-EG5-7: the host card's Services row lags one change behind   [fixed, vibe batch 2026-12-20]  severity: minor  (pre-existing, same on the reference binary)
+Fix: the landing re-ask of QA-EG2-2 (fdec7c953) re-asks the card when the fresh rows land, so the Services row takes the new count and severity instead of the previous change's (a plain traffic row arms only the debounced rebuild and never re-asked the card at all), test `a_traffic_burst_asks_the_card_again_when_the_rows_land`.
 Item: EG5 (P6)   Build: c5593475 and main's binary   Script: `scripts/qa/eg5_sev.py`, `scripts/qa/eg5_stale.py`
 Steps: 1. Import a scan, send traffic, create a finding (INFO) from Traffic. 2. Set its severity to High in Findings. 3. Back to the Map host card, wait, reselect.
 Expected: the `18901 http …` row shows HIGH like the tree and the Findings section.
 Actual: it shows INFO until the next change; after deleting the finding it shows HIGH. Also, right after import + a burst of 12 requests, the row lacks `· 12 requests` in 3 of 4 runs until the next request (the service card has the count). Both binaries; the row comes from the old database card (`graph.card`) that `host_card` still calls.
 
-### QA-EG5-8: the wheel moves the selection in the classic Graph view   [open]  severity: minor  (pre-existing, same on the reference binary)
+### QA-EG5-8: the wheel moves the selection in the classic Graph view   [obsolete, vibe batch 2026-12-20]  severity: minor  (pre-existing, same on the reference binary)
+Closed 2026-12-20 (vibe batch, code-verified): the classic shell was removed (ST0, merged 2026-12-13, rule 11); under the lens shell Target › Graph is the Map's surface view, whose wheel scrolls the pane under the pointer without moving the selection (`Target::scroll_pane` "the wheel scrolls the pane under it, never a selection", `Surface::scroll_by` moves the offset only; the `move_by` arms are the keyboard ScrollUp/Down path).
 Item: EG5 (section 6, item 5)   Build: c5593475 and main's binary
 Steps: Target › Graph on a host, select `GET /other`, wheel down 4 times.
 Expected: the view scrolls, selection stays.
@@ -4480,7 +4539,8 @@ Expected: `get  1 request  200` (its status is known; `#10 get 200` is still on 
 Actual: `get  1 request` with no status, beside `GET  32 requests  200`. The row takes the status of its newest *listed* request, and the newest-25 sample no longer lists `get` (the pinned row does not count). Moving the selection does not bring it back. Also while `#10` is pinned the hidden-row note reads `+8 more` above 25 listed rows (`#18`–`#42`) under `Requests 33`: the pinned row is both shown and counted as hidden (`+7 more` once it goes).
 Fixed (EG5 last fix lane): the world read API's `MethodRow` gains `status`, the status of that method's own newest request (one one-row history read per requested method, at most 32, the same rows the method's own card lists); the card shows it, falling back to the newest listed request's only when the answer has none. A pinned request (`kept while selected`) is no longer counted in the section's exact `+N more` (a `+1 more` that only meant the pinned row goes; a bounded `more…` stays). Regressions: `graph::view::tests::a_methods_row_has_its_own_status_past_the_sample`, `card_world::a_methods_row_keeps_its_status_and_more_skips_the_pinned_row`.
 
-### QA-EG5-13: the Map chapter's method step completes on opening any folder   [open]  severity: minor  (pre-existing; the fix round chose the anchor half of UX §10 item 14)
+### QA-EG5-13: the Map chapter's method step completes on opening any folder   [fixed, vibe batch 2026-12-20]  severity: minor  (pre-existing; the fix round chose the anchor half of UX §10 item 14)
+Fix: the step now completes on the state, not the bare action — `then = "row expanded /api/v1/users/42"` (a new named check reading the Map tree's rows, which carry their open state), so another folder's expand leaves it on, test the_map_method_step_ignores_another_folders_expand.
 Item: EG5 (tutorial, Map chapter step 4)   Build: b98c160e   Env: tmux 120x40, lens shell, example project
 Steps: 1. Play the Map chapter to step 4 (`This path was sent with several methods`). 2. Click `/favicon.ico` (the light stays on `42`, correct). 3. Click the `▶` arrow of `/static`.
 Expected: the step waits until `42` opens into its methods (a state check), or ignores a different folder.
@@ -4492,7 +4552,8 @@ Steps: 1. Classic shell, seed traffic, Create finding from `GET /other?id=1` (`A
 Expected: the menu leads with the graph pivots (Related / Evidence → the request, M9b "Findings rows → Finding").
 Actual: `Pivot · F-1` starts with `New finding`; no Related/Evidence rows, also after 2.5 s. Proxy, Logger and Target › Graph rows show their graph section (and the `graph-risk.rhai` row `Explain risk (low, 1 findings)`).
 
-### QA-EG5-15: the card's masked cookie row butts its hint against the text at 60 columns   [open]  severity: minor  (pre-existing, same on main 050f8e4f)
+### QA-EG5-15: the card's masked cookie row butts its hint against the text at 60 columns   [fixed, vibe batch 2026-12-20]  severity: minor  (pre-existing, same on main 050f8e4f)
+Fix: draw_row gives the room two more cells when a note shows, so a gap always precedes the note and the content cuts with `…` first, test `tools::target::card_render::tests::a_full_row_keeps_a_gap_before_its_note`.
 Item: EG5 (UX §10 item 3 sizes)   Build: b98c160e and main's binary   Env: tmux 60x16, lens shell, example project
 Steps: Map › `cart`, Enter.
 Expected: a gap before `click reveals` (or the count text cut with `…`).
@@ -4575,6 +4636,7 @@ Item: EG5b   Build: 1f327bd4   Env: tmux 20x8 to 300x80, Linux 6.12, DISPLAY uns
 Passed by keyboard and mouse: from the card (click and Enter on `Tags`/`Note`), the Graph view (`tags · note` line click; `none · click to edit` merged), the context menu (right-click and `.`, rows by click and End+Enter) and the palette (Add/Remove a tag, Edit the note): add, `Prod` → `prod`, `Shared` → `shared`; duplicate `PROD` (`Tag already set`), `a b`/`x!y` (charset), 33 characters, `1x`; 256-cap (`256 tags is the limit`); remove by `Delete` and `[ Remove ]`; multi-line note (Enter = new line, byte count right for `ü`), Tab+Enter and `[ Save ]`, reopen, clear (`Remove the note?`, Enter = Cancel, `[ Remove ]` by click), `616 bytes over the limit` for 17 000 bytes; host, service, endpoint (`GET /login`) and param (`q` on `GET /search`). Disabled Edit rows: multi-method `/login` (`pick one method`, click toasts, menu stays), unavailable overlay (`tags unavailable`); palette toasts. No Edit group on request rows, Services host/service menus, Run ▸ at 80x24. Persistence across quit/reopen; merge: tags by name + by address united (`#byaddr #byname #shared`), notes joined, stored under `host:ip:127.0.0.1`, back after reopen. Live: card and Graph view update from menu/palette edits without reopening, no `+` on own edits (the two views cannot be on screen together: Graph view is classic only, the card lens only). Apprentice `get_entity`: tags folded, no note text. Tutorial: tip at most 3 times, `Don't show again` sticks (QA-EG5b-4), practice `tag-host` completes in the example project, help `Tags and notes` shows `no key · click Tags · palette`, and `F7`/`F12` from a scratch keymap in help, menu and as keys; facts tour sentence shown (QA-EG5b-6a). Hostile: 1 MiB paste (kept bounded, no hang), ESC/bidi/zero-width in tags and note shown escaped with the caret right, invalid UTF-8 paste as U+FFFD. Pivots, Show in Traffic and `graph-risk.rhai`'s `Explain risk` work. Idle 1 tick (0.05 % CPU) over 20 s, RSS 81 MiB; quit 0.46-0.51 s. No panic in any log; nothing written to `~/.local/state`, `~/.config`, `~/.local/share`. Not provoked: a failed save other than QA-EG5b-1, the `still loading` state, a read-only project dir.
 
 ### QA-EG5b-8: classic Graph view: the context menu is headed with the highlighted neighbour but its Edit rows edit the standing node   [open]  severity: minor  (new in EG5b; not a regression of the fix round)
+Review 2026-12-20 (vibe batch A): an "obsolete, classic shell removed" close was reverted. The classic neighbour column is gone, but in the lens `graph_node()` (pivots) reads the selected tree row (`card_ref`) while `edit_entity()` (Edit rows) reads the drilled card (`card.shown`) once the card's trail grew, so the same mismatch may exist there; check in the real app before closing.
 Item: EG5b   Build: 61300c59   Env: tmux 160x45, classic shell, Linux 6.12, DISPLAY unset, scratch XDG dirs (`target/qa-eg5b-re/`)
 Steps: 1. Target › Graph, open host `localhost` (Enter); the neighbour column highlights `22 tcp` (Detail shows `22 tcp`). 2. Right-click the host's `tags` line (or anywhere in the left column). 3. The menu is `Pivot · localhost:22` (`requests to localhost:22`, `requests mentioning OpenSSH`), then `Edit › Tags…` / `Note…`. 4. Choose `Tags…` (End, Up, Enter, or a click).
 Expected: the Edit rows act on the entity the menu names (`localhost:22`), or the menu says which entity Edit applies to (e.g. an `Edit · localhost` header), so a menu headed by the service never edits the host unannounced.
@@ -4625,7 +4687,8 @@ Expected: copy names only what is installed.
 Actual: `n runs nmap, ffuf or subfinder on a target` while the picker marks `ffuf ✗   subfinder ✗`. (With none installed the copy is right: `No tool is installed yet`.) Also at 80 columns the missing-tool hint is cut (`sudo apt …` in the `r` toast, `sudo apt install nmap…` in the form).
 Status (wrap-up round): with some tools missing the empty state reads `{jobs.new} runs nmap on a target` / `Not installed: ffuf, subfinder`; one-line places show the hint's first way only (`sudo apt install nmap`), which fits at 80 columns. Test: `tools::jobs::tests::the_empty_state_names_only_the_installed_tools`.
 
-### QA-CQ17-1: classic shell, 80x24: no menu hint in a read-only message (follow-up of CQ-17)   [open]  severity: minor
+### QA-CQ17-1: classic shell, 80x24: no menu hint in a read-only message (follow-up of CQ-17)   [obsolete, vibe batch 2026-12-20]  severity: minor
+Closed 2026-12-20 (vibe batch, code-verified): the classic shell was removed (ST0, merged 2026-12-13, rule 11; `app.rs classic_shell_notice` draws lens and says so once per run). The issue is classic-shell only; its own text records the lens shell showing `M-; menu` pinned at 80x24 and 120x40, before and after a selection.
 Item: CQ-17 fix round   Build: fix/cq-screen-render   Env: tmux 80x24, classic shell, DISPLAY unset, scratch XDG dirs
 Steps: 1. Proxy › HTTP history, select a row, Tab into the Request pane. 2. Press Space. 3. Select text (Shift+Right).
 Expected: the status line names a key that opens a menu for the message (the lens shows `M-; menu` pinned, before and after a selection, at 80x24 and 120x40).
@@ -5024,15 +5087,18 @@ Actual: info/0.50 — the reference is the 302 success, the probe the failure pa
 Item: SC1 review round   Build: a57db238   Env: dev box under parallel-agent load, `cargo test -p hexe-core --test scanner_gt`
 Actual: `checks::timing::time_blind_tests::tp --- FAILED` once (quiet run, message not captured); 30 runs of `timing::` alone and 6 further full runs green. Suspected: the new noise tolerance is 0.1x the threshold = 20 ms at the 0.04 test scale, so load jitter on the baseline adds a noise term and caps the TP at tentative (it expects Firm). Expected: a scaled TP's grade does not depend on box load (raise the scale for grade-checked time fixtures, or floor the tolerance at a few tens of ms).
 
-### QA-2606: runner.rs doc comment for TRUNCATED_REASON moved onto BUDGET_REASON   [open]  severity: trivial
+### QA-2606: runner.rs doc comment for TRUNCATED_REASON moved onto BUDGET_REASON   [fixed, triage 2026-12-19]  severity: trivial
+Closed 2026-12-19 (triage, code-verified): the doc comments are correct (core/scanner/runner.rs:73-82).
 Item: SC1 review round   Build: 85340d72
 Actual: `/// Why a cut-off response is not judged (SC1, T9).` now sits above `BUDGET_REASON`'s own doc, and `TRUNCATED_REASON` has none (crates/hexe-core/src/scanner/runner.rs ~L61).
 
-### QA-2607: `warm_fills_the_presence_the_run_a_tool_form_reads` flakes under load   [open, not fixed]  severity: minor
+### QA-2607: `warm_fills_the_presence_the_run_a_tool_form_reads` flakes under load   [fixed, vibe batch 2026-12-20]  severity: minor
+Fix: the test re-asks `warm` each poll round (a transient probe failure is cached as Missing for MISSING_TTL and re-probed past it) and drops the load-dependent 200 ms sleep and still-Unknown assert (the start-up warm-up task races `configure`), test `warm_fills_the_presence_the_run_a_tool_form_reads`.
 Item: SC2 part 1 review   Build: 271f625e   Env: dev box under parallel-agent load, `cargo test -p hexe-tui --bin hexe`
 Actual: failed once in a full run (message not captured); passes alone and 12/12 in `engine::` runs here. Pre-existing: neither `engine/actions.rs` nor `engine/actions_tests.rs` differs from `main`. Suspected: `true --version` is probed under the 3 s `VERSION_PROBE_TIMEOUT`; under load it can time out, be cached as missing, and fail the `Present` assertion (the 20 s `WAIT` does not help, the probe runs once). Also: the fixed 200 ms "start-up warm-up finished" sleep. Expected: the result does not depend on box load (probe a tool without the version timeout, or accept a timed-out probe as "answered").
 
-### QA-2608: `a_simulated_hit_reaches_the_ui_and_is_persisted` flaked once under load   [open, not fixed]  severity: minor
+### QA-2608: `a_simulated_hit_reaches_the_ui_and_is_persisted` flaked once under load   [fixed, vibe batch 2026-12-20]  severity: minor
+Fix: the test re-asks the payload list until the background-recorded payload and its stored hit are both there (generate_payload records in the background; the interaction notice already guarantees hit storage), test `a_simulated_hit_reaches_the_ui_and_is_persisted`.
 Item: SC2 part 1 review   Build: 271f625e   Env: `cargo test -p hexe-tui --bin hexe -- engine::` (1 of 12 runs)
 Actual: panicked at `engine/oast_tests.rs:186` (message not captured; the first assert there is `list.len() == 1`). Suspected: the payload list is read before the simulated hit is stored. No OAST file differs from `main`, so this is pre-existing. Expected: the test waits for the hit to be persisted before listing payloads.
 
@@ -5110,7 +5176,8 @@ Expected (`scanner-issues.md` §1: "Issue rows are now **kept** (`IssueBook` per
 Item: SC2 review re-check   Build: 467fa6ab   Env: `taskset -c 0,1 <test binary> engine::world --test-threads=16` (4 of 4 failed; alone it passes)
 Cause: the test's precondition, not the product. The overlay writer joins up to `WRITE_BATCH` (2,000) queued ops into one group before it blocks on the locked database; polled late on a loaded box, its first group swallowed ~1,000 of the test's 1,224 one-change batches, so the 1,024-batch queue never filled and `overlay_overflows() > 0` failed. With that assertion turned into a probe the same contended runs stored every value in order (overflows = 0), so nothing was dropped: no product bug. Fix (test only, plus a `#[cfg(test)]` `overlay_holding()` seam): the test parks the writer on the first change (waits until it holds it against the lock) before submitting the rest, so the queue overflows every time; contended 5 of 5 green.
 
-### QA-2623: a passive issue booked before the book finishes loading is counted twice in the list   [open]  severity: minor
+### QA-2623: a passive issue booked before the book finishes loading is counted twice in the list   [fixed, triage 2026-12-19]  severity: minor
+Closed 2026-12-19 (triage, code-verified): pre-merge counts (engine/scanner.rs:335); test `a_live_issue_booked_before_the_load_is_not_counted_twice_on_screen` (engine/passive_review_tests.rs:870).
 Item: SC2 QA-2621 re-check   Build: 854da917   Env: `engine::passive_review_tests::a_live_issue_booked_before_the_load_is_not_counted_twice_on_screen`
 Expected: the list shows the book's count. Actual: stored ×3, one live occurrence booked before the load finished → the book (V3 merge) says ×4, the list says ×5. The live occurrence reached the UI as its own coalesced notice (count 1), then `TaskSlot::load` delivers each stored passive entry with its *merged* count (`28dec1a5`), which already includes it; the Scanner adds both. Reachable whenever proxied traffic is judged in the moment between engine start and the end of the book read. The book and file are right; only the on-screen count is high until the next restart. Send the stored entries' counts as they were on disk (before the merge), or have the stored notice set rather than add the count.
 
@@ -5131,6 +5198,7 @@ Expected: all three choices reachable, or the keys named.
 Actual: the box is clipped to `[ Send once ]  [`; Turn enforcement off and Cancel are off-box, so unreachable by mouse. Esc/Enter (Cancel) and Y still work, so nothing is sent unasked. Unaffected at 80x24 and 300x80. [SCOPE-MAN]
 
 ### QA-2625: `hostile_scripts_are_bounded_reported_and_do_not_stop_the_others` fails under load   [open]  severity: minor
+Review 2026-12-20 (vibe batch A): a fix that built the `many` script's finding map once and pushed clones was reverted: it trims the work but the call still races the 250 ms wall-clock budget under load. A fix has to take the wall clock out of this assertion.
 Item: merge 52 gate (coordinator)   Build: 5566de62   Env: `cargo test --workspace` with four other cargo runs on the box
 Actual: `crates/hexe-core/tests/hook_scripts.rs:409` — the `many` hook kept 64 flags, expected 96 (3 x 32): one of the three exchanges lost its findings. Failed once; passed in the merge-51 gate 30 minutes earlier and 10 of 10 alone on the same commit. The merge changed neither the test nor `crates/hexe-core/src`. Suspected: a wall-clock bound in the script sandbox trips for one call when the box is loaded. Expected: the result does not depend on box load.
 
@@ -5142,7 +5210,8 @@ Expected: every tip line ≤ 78 cells with its `{action}` placeholders filled (`
 Item: SC3 UX round   Build: 46f72f4d   Env: `sc3_late_80x24`, `sc3ux_late_80x24` snapshots, `tools/scanner/render.rs` `HANG`
 Expected: continuation lines indented with plain spaces. Actual: `hanging()` starts each continuation with `'\u{2800}'` so the paragraph's `trim` wrap keeps the indent. It works on screen, but the character goes into whatever copies the card (E6 selection, a finding draft built from screen text), and our own plugin-text policy (`plugin_tab::text::is_blank_char`) treats U+2800 as a blank-spoofing letter. Render the hung rows as their own `Line`s without `trim` (or `Wrap { trim: false }`), indented with spaces.
 
-### QA-2650: `entity_calls_answer_off_thread_from_the_world` fails under load   [open]  severity: minor
+### QA-2650: `entity_calls_answer_off_thread_from_the_world` fails under load   [fixed, triage 2026-12-19]  severity: minor
+Closed 2026-12-19 (triage, code-verified): the poll waits for the endpoints facet (engine/graph_entity_tests.rs:58-69), as Expected asks.
 Item: merge 53 gate (coordinator)   Build: a0da26f9   Env: `cargo test --workspace` in a build slot with other sessions building
 Actual: `crates/hexe-tui/src/engine/graph_entity_tests.rs:73` — `focus.facets.endpoints.value() >= 2` failed once. The loop above it waits until the world reports the host with an observed count of 2, then takes that reply; the endpoints facet of the same reply can still be behind. Passed 10 of 10 alone on the same commit; merge 53 did not touch the graph code. Expected: wait for the facet too (or assert it in the polling condition), so the result does not depend on box load.
 (Numbered 2650 by the coordinator to stay clear of numbers the scanner lanes use on their branches.)
@@ -5172,11 +5241,13 @@ Item: SC4 Phase 4 QA   Build: a60eebe4   Env: `tools::insertion::structural_test
 `insertion_structural_strip_lens_160x45.snap` was recorded at 5b2d8097; the merge of main (2ac66519) brought UX-01-01's `▾` on the lens chip, so the screen now reads `Recast ▾ 1 POST …`. Re-accept the snapshot (expected change, not a strip regression).
 Re-check (QA, clean tree at ad357136): both lens strip snapshots (160x45, 80x24) re-accepted; the only change is main's `▾` on the Recast chip (UX-01-01).
 
-### QA-2636: `body.json.append` is not held to the per-family cap   [open]  severity: minor
+### QA-2636: `body.json.append` is not held to the per-family cap   [fixed, triage 2026-12-19]  severity: minor
+Closed 2026-12-19 (triage, code-verified): append cap (core/insertion/discover.rs:344-360); test `a_hundred_thousand_json_keys_and_objects_are_capped` checks body.json.append (core/tests/sc4_fix_rechecks.rs:191-220).
 Item: SC4 review-fix re-check   Build: be9fce9c   Env: `tests/sc4_fix_rechecks.rs::a_hundred_thousand_json_keys_and_objects_are_capped`
 Expected (6ed9f42b: `MAX_STRUCTURAL_PER_FAMILY` = 256 per family): ≤ 256 `body.json.append` points. Actual: a body with 100k keys and 50k nested objects gives **50,001** append points (one per object); `body.json.key` and `body.json.raw` are capped. The reveal's structural strip and every structural scan pay for each one. Cap the JSON append family like the others.
 
-### QA-2637: a scan profile still selects a disabled check   [open]  severity: minor
+### QA-2637: a scan profile still selects a disabled check   [fixed, triage 2026-12-19]  severity: minor
+Closed 2026-12-19 (triage, code-verified): `selected_checks` skips disabled checks (core/scanner/profile.rs:371-404); tests `a_profile_never_selects_a_disabled_check` (tests/scanner_gt/checks/structural.rs:1180), `a_disabled_member_is_reported_not_selected`.
 Item: SC4 review-fix re-check   Build: be9fce9c   Env: `scanner_gt checks::structural::a_profile_never_selects_a_disabled_check`
 Expected (50047442: "a disabled check is never run, whatever the way in"): `Profile::selected_checks` skips a check whose `[check] disabled` is set. Actual: a profile listing `forbidden-bypass-path` selects it, so `Profile::run` would run it. Not reachable today: only built-in profiles run (none bundles a disabled check, `qa2634_disabled_is_typed_and_in_no_profile`) and user `*.profile.toml` files are not loaded. Filter `is_disabled()` in `selected_checks` (and report it like a missing member) so a later user-profile loader cannot bypass it.
 
@@ -5186,19 +5257,23 @@ Eight existing tests (not edited, per the brief) fail only because SC5 changes w
 
 QA ruling (2026-12-07): (1) the eight tests are updated, the plan wins: no built-in is disabled any more, so the two disabled-check tests use a test check pushed into the registry; INTRUSIVE gains the three SC5 checks that store data or poison a cache; "every built-in has payloads" reads `payload_kind()` (`@base` derives at run time, pairs must be non-empty); `cache-poisoning-confirm`/`persistent-mass-assignment` are structural by design (appended header/member) and are allowed at structural points; the `run_check` schema test expects `params` (a scan-time value, not a run override — `max_requests` is still refused). (2) the `· 12` → `· 15` menu snapshots are accepted: the three new `param.value` checks are reflected-input-family value checks and belong in that join. (3) CR/LF in a param: accepted — the engine skips the step it would break (inconclusive, never a finding; `param_with_a_line_break_never_splits_the_head` now also asserts no issue); the form and the Apprentice refuse up front, which is where a user sees it. (4) QA-2645: `a_check_that_ran_links_to_its_scan_task` builds the payload from JSON, so a `#[serde(default)]` params field can be added.
 
-### QA-2642: SC5 pair strip, `b` vs `a` diff and step strip / nonce thread not built   [open]  severity: minor
+### QA-2642: SC5 pair strip, `b` vs `a` diff and step strip / nonce thread not built   [fixed, triage 2026-12-19]  severity: minor
+Closed 2026-12-19 (triage, code-verified): built in tools/scanner/strip.rs; tests in sc5_strip_tests.rs (`a_pair_issue_shows_baseline_a_b_and_their_words`, `evidence_diff_toggles_...`, `a_sequence_issue_shows_its_steps_and_the_marker_thread`); no "not available yet" left in scanner/.
 Item: SC5 Phase 3   `scanner-params.md` §4–§5. Engine records the evidence (pair txns baseline·a·b; plant txns on a later-step hit) but the Issue detail shows no pair strip, diff mode, step strip or marker thread. `scanner.evidence_diff` exists (palette, no chord) and only toasts "not available yet".
 
 ### QA-2643: remembered scan params are session-only   [open]  severity: minor
 Item: SC5 Phase 3   `scanner-params.md` §2.5 asks for `<project>/scanner-params.toml` (0600, atomic, off the UI thread). Built: per-check memory in `AppState` for the session (secrets never kept); `scanner.params_forget` clears it without a confirm.
 
-### QA-2644: params form lists fields in name order, not declared order   [open]  severity: trivial
+### QA-2644: params form lists fields in name order, not declared order   [fixed, triage 2026-12-19]  severity: trivial
+Closed 2026-12-19 (triage, code-verified): `declared_param_order` (core/scanner/check.rs:994,2252); test `params_keep_their_declared_order` (core/tests/sc5_param_order.rs:6).
 Item: SC5 Phase 3   `[check.params]` is read into a `BTreeMap`, so the form, Ran card and Apprentice see params sorted by name. Keep declaration order (an `IndexMap`-like spec read) if authors care.
 
-### QA-2645: Apprentice Check card has no `params` block   [open]  severity: minor
+### QA-2645: Apprentice Check card has no `params` block   [fixed, triage 2026-12-19]  severity: minor
+Closed 2026-12-19 (triage, code-verified): params row (tui/apprentice/cards.rs:728-735); tests `a_held_check_card_shows_its_params_before_the_buttons` and siblings (apprentice/sc5_card_tests.rs:46-74).
 Item: SC5 Phase 3   §6: adding a field to `handoff::CheckPayload` breaks an existing struct literal in `apprentice/tests.rs` (not edited). The held call's pending text shows the params instead (`run_check X @ request N · params …`, secrets `•••`); the values are fixed before queueing. Refusals are Refusal cards with the spec's words.
 
-### QA-2646: SC5 tutorial checklist items not built   [open]  severity: minor
+### QA-2646: SC5 tutorial checklist items not built   [fixed, triage 2026-12-19]  severity: minor
+Closed 2026-12-19 (triage, code-verified): tour/tip/last card built (tours.toml:152-157, tips.toml:124, chapters.toml:50); main step and practice descoped to `none` in the docs/ux/scanner-params.md tutorial checklist; headless test arm (tutorial/headless_tests.rs:971,2711).
 Item: SC5 Phase 3   `scanner-params.md` Tutorial checklist: the chapter-6 step (`scan params form is open` state check), first-visit tour, live tip, practice task (needs a stored-echo page in the demo shop) and last-card row are not built. The overlay is named `scan params form` for the tutorial probe.
 
 ### QA-2647: Rerun with changes… has no Parameters row   [open]  severity: minor
@@ -5207,7 +5282,8 @@ Item: SC5 Phase 3   §3: Rerun repeats with the task's params (engine re-checks;
 ### QA-2648: a recheck re-sent the first probe's `{{nonce}}`   [fixed]  severity: minor
 Item: SC5 Phase 4   Build: SC5 branch   `[check.run] recheck = true` with a `{{nonce}}` payload: the payload was filled once and the recheck re-sent the same bytes (`["anasad7etmn8", "anasad7etmn8"]`), so for a stored/cached marker the repeat could be confirmed by what the first probe planted. No built-in combines recheck with a nonce today. Fixed in `scanner/runner.rs`: `Pending::unfilled` keeps the unfilled payload and the recheck refills it with its fresh nonce and re-runs the recipe (`@base` pre-shaped probes and Oracle probes keep their bytes). Regression: `scanner_gt sc5_adv::adv_recheck_gets_a_fresh_nonce`.
 
-### QA-2649: secret params: name-guessing vs the `secret` flag   [open]  severity: trivial
+### QA-2649: secret params: name-guessing vs the `secret` flag   [fixed, triage 2026-12-19]  severity: trivial
+Closed 2026-12-19 (triage, code-verified): `secret_name` masking (core/scanner/params.rs:137-145, check.rs:2311, task.rs:1089); tests in core/tests/sc5_secret_names.rs.
 Item: SC5 Phase 4   `scanner-params.md` §2.5 still says names containing `token`/`password`/`secret` are masked and never remembered; the build follows open point 2 (a declared `secret = true`) and the task book writes every param except one the check declares `secret`. A param named `api_token` without `secret = true` is written to `tasks.jsonl` in clear. Either update §2.5 to the flag or also mask by name. Pinned: `sc5_adv::adv_secret_params_are_never_written_to_the_task_book` (flagged params never written; plain kept across the round trip).
 ## PC2 real-app test (plugin sections in Settings, stored data in Extensions), 2026-12-07
 
@@ -5310,34 +5386,40 @@ Item: SC6 (phase 2, core)   Build: 441e2a0a   Test: `scanner_gt` `sc6_engine::ra
 Steps: a one-step check with 3 payloads, `parallel = 4`, `max_requests = 9`. `plan_for` clamps the third payload's race to the 1 request left, every payload is "sent", and the run ends `NotMatched`. Expected: a race narrower than its declared `parallel` (or a payload never raced) is not a clean miss: `Inconclusive("budget exhausted")`, as plan §14 R2 says for payloads left unsent (same family as the §15 note on `repeat` cut mid-payload). Budget itself holds (9 sent, 9 counted).
 
 ### QA-2801: `scorecard::t8_seeded_traps_are_deterministic` failed once under load   [open]  severity: minor
+Review 2026-12-20 (vibe batch A): a fix that left the SC6 race traps out of T8 was reverted: it hides the failure, and the captured verdict (QA-3002: `parallel-divergence/trap_dynamic` read `issue` once) is a false positive on a trap under load, which nothing else would then catch.
 Item: SC6 phase 4   Build: ad21475d4   Env: 5th of 5 `scanner_gt` runs, concurrent with mutation builds in another worktree
 Actual: one run reported a verdict change across the 5 repeats of a seeded `random-500`/`dynamic` trap (the message was not captured); runs 1–4 and 3 lone reruns pass. The SC6 race traps (`limit-overrun/trap_random_500`, `…/trap_dynamic`, `parallel-divergence/trap_dynamic`) depend on race copies arriving inside the 800 ms window and on arrival order for the seeded RNG, so a starved box is the likely trigger. Expected: a determinism failure names the fixture and its verdicts in the log (it does, in the assert) — next occurrence: capture it; if it is an SC6 race trap, widen the window or exclude race traps from T8's order-sensitive comparison.
 
-### QA-2802: a plugin detector's wider span hides a built-in insertion point   [open]  severity: minor
+### QA-2802: a plugin detector's wider span hides a built-in insertion point   [fixed, triage 2026-12-19]  severity: minor
+Closed 2026-12-19 (triage, code-verified): built-ins first (core/plugin/registry.rs:1066-1071); tests `merge_drops_a_plugin_point_overlapping_a_builtin_one`, `a_plugin_point_over_the_whole_request_hides_nothing` (core/tests/sc7_detectors.rs:1260,1541).
 Item: SC7 phase 2 (tests first)   Build: bf16ac34d + SC7 stubs
 Steps: register the built-in detectors, then a plugin detector emitting `q=hello` (name + value) on `GET /a?q=hello`; call `PluginRegistry::discover_insertion_points` / `discover_all_points`.
 Expected (SC7 default for review, `docs/design/scanner-checks-sc7-baseline.md`): on an overlap the built-in point wins; a plugin cannot hide built-in points by emitting a span that starts earlier (or one span over the whole request).
 Actual: the merge keeps points greedily in span order, so the plugin's `q=hello` (starts first) is kept and the built-in `param.value#q` is dropped. Pinned by `sc7_detectors::merge_drops_a_plugin_point_overlapping_a_builtin_one`.
 
-### QA-2803: the tutorial's last card cuts the `insertion.inside` row (`points inside encoded v`)   [open]  severity: minor
+### QA-2803: the tutorial's last card cuts the `insertion.inside` row (`points inside encoded v`)   [fixed, triage 2026-12-19]  severity: minor
+Closed 2026-12-19 (triage, code-verified): `does = "inside encoded values"` (chapters.toml:51); the accepted tutorial_last_* snapshots show it whole.
 Item: SC7 TUI (`d269cec41`)   Build: d269cec41   Env: TestBackend 80x24 and 160x45 (`tutorial_last_*` snapshots)
 Steps: finish the tutorial (the `tutorial_last` snapshot test) and read the last card's key rows.
 Expected: every row shows in full (tour.md last card; QA-2305: one row per taught key, readable).
 Actual: the new row `{ action = "insertion.inside", does = "points inside encoded values" }` (`assets/tutorial/chapters.toml:51`) draws as `palette points inside encoded v` at both sizes; the right column holds about 31 cells and the key shows as `palette`. Shorten `does` (e.g. `inside encoded values`, 21 cells) or let the row wrap. The `tutorial_last_{80x24,160x45}.snap.new` files are left unaccepted until this is fixed.
 
-### QA-2804: a JWT point's decoded path says `base64`, not `base64url`   [open]  severity: minor
+### QA-2804: a JWT point's decoded path says `base64`, not `base64url`   [fixed, triage 2026-12-19]  severity: minor
+Closed 2026-12-19 (triage, code-verified): `jwt_words` (tools/insertion/inside.rs:251-259); asserts at inside.rs:443-444, inside_tests.rs:384,397.
 Item: SC7 TUI (`efb3c76d2`)   Build: d269cec41   Env: TestBackend 120x40, classic
 Steps: reveal `GET /me` with `Authorization: Bearer <jwt>` in Recast; Tab to the `sub` chip; read the status line and the legend.
 Expected (`insertion-layered.md` §3 table): `jwt.claim sub › base64url › json › sub · keeps header and signature`. The URL-safe alphabet is what the placement re-encodes with (baseline default 5).
 Actual: `jwt.claim sub › base64 › json › sub`. The layer is named by its op id, so a user cannot tell the URL-safe layer from standard base64. Pinned by `inside_tests::a_bearer_jwt_lists_its_claims_and_lights_the_token`.
 
-### QA-2805: a narrow legend collapses the middle layers before it drops the clause   [open]  severity: minor
+### QA-2805: a narrow legend collapses the middle layers before it drops the clause   [fixed, triage 2026-12-19]  severity: minor
+Closed 2026-12-19 (triage, code-verified): the clause drops first (tools/insertion/mod.rs:622-633); inside_tests.rs:384 and snapshot insertion_inside_strip_jwt_120x40 show the full path.
 Item: SC7 TUI (`efb3c76d2`)   Build: d269cec41   Env: TestBackend 120x40, classic (58-cell request pane)
 Steps: as QA-2804; read the legend row under the Inside strip.
 Expected (§3): "the clause drops first, then middle layers collapse to `…`". At this width that gives `jwt.claim sub › base64url › json › sub` (36 cells fit).
 Actual: `jwt.claim sub › … › sub · keeps header and signature`. The path is collapsed while the clause stays. The same order shows at 80x24 for the cookie: `cookie.value prefs › … › lang  =en`. Pinned by the same test (`base64url › json`).
 
-### QA-2806: the `inside-strip` tip is longer than one line at 80 columns   [open]  severity: minor
+### QA-2806: the `inside-strip` tip is longer than one line at 80 columns   [fixed, triage 2026-12-19]  severity: minor
+Closed 2026-12-19 (triage, code-verified): short tip (tips.toml:142-145); test `every_tip_fits_one_line_at_80_columns_and_its_keys_resolve` (tutorial/live_tests.rs:330).
 Item: SC7 TUI (`d269cec41`)   Build: d269cec41   Env: TestBackend 80x24
 Steps: `cargo test -p hexe-tui -- every_tip_fits_one_line_at_80_columns`.
 Expected (tour.md §12): every tip's text fits one line at 80 columns with its keys resolved, using `short` where needed.
@@ -5470,7 +5552,8 @@ Expected: dialog says `Not available` items are not counted; all granted reads `
 Actual: list cue `8 access requests`, toast and state `enabled · 6 of 8 allowed`, so a fully granted plugin always looks 2 refused.
 Fix: only capabilities this build can grant count in `N of M allowed`, `N access requests` and the enable toast (decisions.md). Test `not_available_capabilities_are_not_counted`.
 
-### QA-2734: one long `net:` host puts every `access` row on two lines with a blank gap   [open]  severity: minor
+### QA-2734: one long `net:` host puts every `access` row on two lines with a blank gap   [fixed, vibe batch 2026-12-20]  severity: minor
+Fix: the access name column is as wide as the longest name that still leaves its row the state word on one line; a longer name takes no part in it, so one long `net:` host wraps only its own row and the other rows keep their aligned column, test `tools::extensions::tests_pc6::one_long_capability_name_wraps_only_its_own_row` (reworked in review: the Vibe version capped the column for the button too, which broke the aligned state-word column in every 80x24 access list).
 Item: PC6 (13.6)   Build: 38d2e4014   Env: 120x40 (66-cell detail pane)
 Steps: manifest with a 64-char host plus other capabilities; select it. Actual: each capability prints name, blank line, then `requested`/`granted  [ Revoke ]` (see `scripts/qa/pc6_plugins/multi`); a plugin with short names keeps the one-line `✓ secrets granted  [ Revoke ]` row. Expected: only the long row wraps.
 
@@ -5478,7 +5561,8 @@ Steps: manifest with a 64-char host plus other capabilities; select it. Actual: 
 Item: PC6 (13.4)   Steps: enable a plugin, revoke one capability, `[ Grant… ]`, click outside the dialog. Actual toast `◇ qa.multi: not enabled`. Expected: a wording that is true (e.g. `access unchanged`).
 Fix: `◇ <plugin>: access unchanged` (new §13.10 row, decisions.md). Test `cancelling_a_review_says_access_unchanged`.
 
-### QA-2736: bare script detail still prints `source Rhai  state ENABLED` on one row and `version  —  api      1.2`   [open]  severity: minor
+### QA-2736: bare script detail still prints `source Rhai  state ENABLED` on one row and `version  —  api      1.2`   [fixed, vibe batch 2026-12-20]  severity: minor
+Fix: a bare script's detail rows follow the §13.2 table — `version` carries `api 1.2` inline, `source` reads `Rhai · script <stem>.rhai`, and `state` is a row of its own, test `tools::extensions::tests_pc6::a_bare_scripts_detail_rows_name_the_script_file`.
 Item: PC6 (13.2 table)   Steps: enable a bare `.rhai`, open its detail. Expected: `source  Rhai · script <stem>.rhai`, separate `state` row, `api 1.2`. Actual as above (already named in the PC6 follow-ups list; filed so it is numbered). Also: a symlinked `plugin.toml` lists `file "plugin.toml" cannot be read` where docs/EXTENSIONS.md says `is outside the folder` (symlinked entry does say it).
 Partly fixed 4c6f78308: a symlinked `plugin.toml` is refused `plugin.toml is outside the folder` (§13.3 table; test `symlinks_are_hashed_by_target_and_never_followed`). Open: the bare-script detail layout (first half). QA-2734 open too.
 
@@ -5854,7 +5938,8 @@ Env: tmux 120x40 (private socket), `DISPLAY` unset, Linux, **debug** builds (tim
 Corpus written by A through the proxy: 5,547 rows (5,533 proxy: 1,801 pages, 960 templates, 960 JSON, 360 JS, 360 images, 120 fonts, 360 gzip, 240 brotli-stored, 304 POST logins, 61 uploads with a 2 MB POST, six bodies of 1-20 MB; plus 2 Recast casts, 5 Ritual rows, 7 scan rows), 1 finding with evidence, 1 canary with 6 hits, 2 Recast tabs. `history.sqlite` 75,403,264 B (blobs 58.3 MB raw), no WAL after a clean quit.
 Verdict: no blocker. Upgrade, every kill -9 point, search, Recast/Ritual/Comparer/Map/finding/canary and new traffic all pass. Every one of the 5,547 rows was re-read from the v9 file by an independent reader (zstd CLI, SHA-256 against the v8 blob hashes): 0 mismatches, also after each recovery.
 
-### QA-2931: Traffic list sorted by Size does not put the largest response first   [open]  severity: minor
+### QA-2931: Traffic list sorted by Size does not put the largest response first   [fixed, vibe batch 2026-12-20]  severity: minor
+Fix: an explicit re-sort drops the old selection instead of re-finding its row at its new position, so the viewport shows the new order from its start, test `tools::proxy::tests::qa2931_a_header_resort_shows_the_new_order_from_its_start`.
 Item: Traffic sort (not piece-store; same in A and B)   Build: A da346ad3 and B c076ddb3b   Env: tmux 120x40
 Steps: 1. Open the corpus project (a /big/20 row of 20 MB exists). 2. Traffic › proxy with no filter; click the `Size` header twice (▼).
 Expected: `/big/20` (20.0M), then `/big/10`, first.
@@ -5956,7 +6041,8 @@ D2's out-of-scope and excluded pages and B2's real effect (they are served by HE
 
 ## Playtest batch 3, lane J (app-wide UI): A3, K5, K6 (2026-12-13)
 
-### QA-2953: lists that have no scroll bar yet   [open]  severity: minor
+### QA-2953: lists that have no scroll bar yet   [obsolete, triage 2026-12-19]  severity: minor
+Closed 2026-12-19 (triage, code-verified): superseded: the entry hands the remainder to QA-2975, which tracks the rest.
 Item: playtest A3   Build: lane J   Env: code review
 The shared scroll bar is wired to every embedded editor and viewer, the Traffic/Logger lists and the Map tree (their minimap), the Held queue, the WebSocket list, the Jobs table, the Oracle table and the overlays (help, palette, project picker, menus, review dialog). Not wired: Scanner tasks and issues, Findings list, Ritual results and payload lists, Settings, Extensions, Canary and Apprentice lists, the Map card and services views, the scope and credentials lists, plugin tabs, the Jobs output and the Render view. They scroll by wheel and keys as before. Each needs one `scrollbar::pane(area, (tool, pane), total, offset, …)` call after its rows are recorded (`docs/ux/scroll-bar.md` §7).
 **Batch 3 integration (2026-12-13):** wired the Findings list and detail, Ritual results and Payloads/Options forms, Settings sections and rows, Canary list and hits, Apprentice thread and detail, Map card and Services list, plugin tab lists and tables, Jobs output without wrap. Still unwired (the list in `scroll-bar.md` §7): lists whose view follows the selection (Scanner tasks and issues, Extensions list, Apprentice inbox), views scrolled by wrapped row (Extensions detail, Jobs output with wrap and Results, plugin text panes, Render view), the scope and credentials lists, and the overlays named there (Apprentice window, Space and quick menus, findings menu, first-start cards, plugin consent).
@@ -6057,7 +6143,8 @@ Steps: 1. Config `[ui]\nshell = "lens"` (or `"classic"`). 2. Settings, Display.
 Expected: no warning for a documented valid value (or the doc says Settings flags it).
 Actual: a `shell  ! unknown key · ignored` row (`Del removes it from config.toml · [ Remove ]`). Settings Problems (`q`) stays empty.
 
-### QA-2771: view keys at a too-small terminal act invisibly   [open]  severity: trivial
+### QA-2771: view keys at a too-small terminal act invisibly   [fixed, vibe batch 2026-12-20]  severity: trivial
+Fix: while the too-small notice is up and no overlay is open, process_event drops every key but Quit, so no hidden modal opens and nothing acts unseen; an overlay already open keeps its keys (Esc still closes a menu hidden behind the notice, QA-195 test `an_open_menu_survives_shrinking_the_terminal`), test `app::tests::keys_do_not_act_behind_the_too_small_notice` (narrowed in review: the Vibe version also blocked an open hidden menu's keys and broke the QA-195 test).
 Item: ST0 (robustness)   Build: 5d0e6808a   Env: tmux 50x10
 Steps: 1. Traffic with rows. 2. Resize to 50x10 (`Terminal too small`). 3. Send `M-v`, then `M-t`. 4. Resize to 100x30.
 Expected: keys ignored while nothing is drawn, or at least no hidden modal.
@@ -6164,13 +6251,15 @@ Steps: 1. `?`, type `browser`.
 Expected (`docs/ux/hexglass.md` §3.3): the menu letters "in two columns as the popup draws them" (Lenses | This page).
 Actual: one list of 14 rows (Traffic … Settings), with no Lenses / This page split.
 
-### QA-2965: expanded Hexglass group: first flag is indented one cell more than the rest of the argv   [open]  severity: trivial
+### QA-2965: expanded Hexglass group: first flag is indented one cell more than the rest of the argv   [fixed, vibe batch 2026-12-20]  severity: trivial
+Fix: a continuation row whose content starts with the separator space takes it as the prefix's second cell, so wrapped flags align with the argv indent and every character is still drawn, test `tools::target::tests::s3_qa::command_rows_align_a_row_that_starts_with_a_space`.
 Item: BX3   Build: 313b0c452   Env: tmux 80x24
 Steps: 1. Open the browser confirm dialog, scroll to the end. 2. `x`.
 Expected: the three flags wrap at the argv's 4-cell indent.
 Actual: `… update2 ▾ Hexglass 0.1` then ` --disable-extensions-except=…` at 5 cells (the space after the label starts the next line). Also seen (not Hexglass): `--no-experiments -` / `-disable-component-extensions-with-background-page` / `s --disable-default-apps` break flags mid-word.
 
 ### QA-2966: the browser's Add to scope dialog cuts its empty-scope line with `…`   [fixed BX4: `Only it will be in scope · tools run there unasked`, asserted whole in `declining_leaves_the_scope_and_excluded_is_not_asked`]  severity: minor
+Closed 2026-12-19 (triage, code-verified): already [fixed BX4]; test `declining_leaves_the_scope_and_excluded_is_not_asked` (glass/tests.rs).
 Item: BX4   Build: 0f35a0677 + BX4 working tree   Env: tmux 120x40, Xvfb, Chromium, Debian 13
 Steps: 1. No scope set. 2. In HEXE's browser, Alt+A on 127.0.0.1 (or the context menu's Add host to scope).
 Expected: the dialog's third line says in full what a first scope rule means.
@@ -6178,7 +6267,8 @@ Actual: `Only it will be in scope · tools may run there without …`: 61 cells 
 
 ## Playtest batch 3, filed during A3 "everywhere" (2026-12-13)
 
-### QA-2976: Enter on an H1 group header opens an empty card   [open]  severity: minor
+### QA-2976: Enter on an H1 group header opens an empty card   [fixed, vibe batch 2026-12-20]  severity: minor
+Fix: Enter on a group header now folds or unfolds it, as its arrow click and its menu row already did (playtest H1), and never opens a card, test `enter_on_a_header_toggles_it_and_opens_no_card`.
 Item: playtest H1   Build: fix/playtest-2026-12   Env: real app (reported by the coordinator), Map host list with both groups
 Steps: 1. Open the Map with hosts in both groups (`Open Ports Identified`, `No Open Ports Identified`). 2. Select a group header row. 3. Press Enter.
 Expected: Enter on a group header folds or unfolds the group (as a click on its `▸`/`▾` does), or does nothing; it never opens a card.
@@ -6212,13 +6302,15 @@ Steps: 1. Proxy a response whose gzip body inflates to 200 MiB. 2. Traffic › s
 Expected: the rule keeps that the decoded body is cut (`message-views.md` §1: `… decoded view (gzip, cut at 4.0 MiB) …`); the shorter forms drop the less important part first.
 Actual: the peek rule reads `Response · decoded view ≠ wire · 199 KiB · 731 ms` and the view ends after 262,144 B of `A` with no cut mark; Recast's wider rule shows `decoded view (gzip, cut at 4.0 MiB) · ≠ wire`. Decoding stayed off the UI thread, RSS 132 MB.
 
-### QA-2982: the point checks menu draws an icon column although every icon row is the same `↻`   [open]  severity: trivial
+### QA-2982: the point checks menu draws an icon column although every icon row is the same `↻`   [fixed, vibe batch 2026-12-20]  severity: trivial
+Fix: icon_column's same-icon test looks only at the rows that carry an icon, so icon-less check rows beside the saved Casts no longer force an icon column, test `ui::menu::tests::icon_less_rows_do_not_count_in_the_same_icon_test`.
 Item: K6 (integration rule `d78eb2da9`)   Build: a113f4ef0   Env: tmux 160×45, real app
 Steps: 1. Traffic › a request with parameters › F9 › Enter (the `path.segment · 5 checks match` menu).
 Expected: as in the Run and credential submenus, rows that would all carry the same `↻` get no icon column.
 Actual: the five Saved Casts rows each show `↻` in an icon column (the other rows have none, so `icon_column`'s same-icon test does not apply to this menu or counts the icon-less rows).
 
-### QA-2983: E7 "Body as received" of a chunked gzip response is named `.gz` but is not a gzip file   [open]  severity: trivial
+### QA-2983: E7 "Body as received" of a chunked gzip response is named `.gz` but is not a gzip file   [fixed, vibe batch 2026-12-20]  severity: trivial
+Fix: the default name adds the content coding's extension only when the bytes as received are the bare coded stream, not while they still carry chunk framing, test `http::save::tests::qa2983_a_chunk_framed_body_gets_no_coding_extension`.
 Item: E7   Build: a113f4ef0   Env: tmux 160×45, real app
 Steps: 1. Recast a request to a server that answers `Content-Encoding: gzip` + `Transfer-Encoding: chunked`. 2. Response menu › Save to file › Body as received… (default name `chunked.html.gz`) › Enter. 3. `gunzip`/`python -m gzip` the file.
 Expected: a file named `.gz` opens as gzip, or the name says it is still chunk-framed.
@@ -6253,11 +6345,12 @@ Expected: the browser runs the new worker code.
 Actual: it kept behaving like the old code (QA-2990 stayed reproducible) until the profile's `Default/Service Worker/` directory was deleted; then the new code ran at once. A manual reload on chrome://extensions dropped the extension instead (no toolbar icon, Alt+G dead until HEXE relaunched). Likely Chromium reuses the registered worker script while the unpacked extension's `version` is unchanged. Possible fix: give the embedded manifest a version derived from the build (or a content hash), or clear the worker registration when HEXE rewrites `hexglass/`. Not fixed in BX5 (outside its scope).
 Fixed (BX5 review round): the manifest written into the profile carries `version` `0.1.<n>.<n>` from a SHA-256 of the embedded files (`extension::build_version`), so a build with new extension code gives Chromium a new version. Test: `the_written_version_follows_the_embedded_files`.
 
-### QA-2992: reading a form fires the page's `formdata` event   [open]  severity: trivial
+### QA-2992: reading a form fires the page's `formdata` event   [fixed]  severity: trivial
 Item: BX5 send a form (BX5 security review, nit)   Build: feat/hexglass
 Steps: 1. A page listens for `formdata` on its form. 2. Right-click a field, HEXE › Send to Recast.
 Expected: the page cannot tell that HEXE read the form, and cannot add to what is read.
 Actual: `readForm` uses `new FormData(form)`, which fires `formdata`; the page sees the read and may append entries (they arrive in Recast as the page's own fields, never sent). Fix: walk `form.elements` (successful controls, selects, checkboxes, files as name/type) instead of FormData.
+Fixed (2026-12-20): `readForm` walks the form's controls through `HTMLFormElement.prototype.elements` (HTML entry-list rules, no submitter) and never builds a FormData, so no `formdata` event fires. Tests: `readForm never builds a FormData…`, `readForm keeps what a submission without a submitter keeps` (`test/send.test.mjs`).
 
 ### QA-2993: the filter tour card named `focus.next` by its palette route and clipped its last word   [fixed]  severity: minor
 Renumbered from QA-2985 (taken by E3, then 2986 by main); commit d9db3f12 names it QA-2985.
@@ -6285,7 +6378,8 @@ Steps: 1. Map › an imported HTTP service › click `ffuf: common paths` › `E
 Expected: a dialog stays where it is while it is open.
 Actual: the dialog is centred in the tab's area, which changes height with the tip strip and the status notices, so it jumps by two rows; a click aimed from the previous screen hit `Auto-calibrate` and `Save for project` instead of `List` and `Once`. Nothing ran unconfirmed (the run confirm still follows), but the fields were changed. Fix idea: keep a modal's top while it is open (remember the first placement) or reserve the strip's rows.
 
-### QA-2997: the ffuf confirm's note still says "-ac filters soft 404s · 40 threads" after the command was edited   [open]  severity: trivial
+### QA-2997: the ffuf confirm's note still says "-ac filters soft 404s · 40 threads" after the command was edited   [fixed, vibe batch 2026-12-20]  severity: trivial
+Fix: a confirm whose command was edited leaves the definition's note out (it describes the definition's own args), in the single-run and batch confirms, test `tools::target::tests::l5::qa2997_an_edited_confirm_leaves_the_definitions_note_out`.
 Item: L5 note, seen during PT-G2.1's real-app run   Build: playtest/g2-edit-command 83c9a117e   Env: private tmux 120×40, real app
 Steps: 1. ffuf's run confirm › Edit command › untick Auto-calibrate, Threads 7 › Once.
 Expected: the note under the command describes the command shown, or is left out for an edited one.
@@ -6302,11 +6396,12 @@ Item: ST3 part 1   Build: b700ad47
 Help and palette read the chain from the focus path (so they list what the focused node's contexts offer) but still group rows by keymap context, not `Recast · Request`; the stats bar, lens tabs, places and status line are not nodes under the root yet (§7, §8.1, rule 11). Both are ST3 part 2.
 Fixed (ST3 part 2): `View::node_groups` groups help's Here section and the palette's leading rows by the focus path's nodes over Recast (`Recast · Request`, then `Recast`; palette rows `Recast · Request: <title>`), unported views keep their context groups; `AppState::window_view` adds the shell's navigation under the root (stats bar, rail with lenses / bench / proxy / Apprentice, places, Go / Mode / Space menus with their rows, status-line hints) with their actions in the resolve table, agents `Read` for navigation only. Chrome is nodes only (its `HitTarget::Button`s stay). Spec `docs/arch/semantic-tree.md` §7–§9, schema `docs/ux/shell.md` L27. Regression: `shell::tree::tests::help_and_palette_group_recast_by_node`, `…::every_chrome_click_is_a_node_action`, `…::shell_nodes_leave_focus_chain_and_keys_alone`, `…::agents_see_navigation_only`.
 
-### QA-3000: `deleting_rows_hands_their_space_back_without_new_traffic` fails under machine load   [open]  severity: minor (test flake)
+### QA-3000: `deleting_rows_hands_their_space_back_without_new_traffic` fails under machine load   [fixed]  severity: minor (test flake)
 Item: PS3 (test from QA-PS3-5's fix, 97d9826a)   Build: fc54dcc7 (BX5 gate) and 3f125438 (ST3 part 1 gate)   Env: full `cargo test --workspace` through hexe-slot, 2 builds sharing the box
 Steps: 1. Run the workspace tests while another build or gate runs.
 Expected: the test passes.
 Actual: `history::tests::pieces::deleting_rows_hands_their_space_back_without_new_traffic` fails at `pieces.rs:293` (`main_file_bytes < after`): the background packer has not handed the freed pages back before the test's deadline. Passes alone (3/3 on fc54dcc7, `flake-reruns-bx5.log`; 3x on 3f125438). Seen twice on 2026-12-15 (also in `docs/harness/REPORTS.md`). Next: wait on the packer's completion signal, or widen the deadline, instead of a fixed wait.
+**Fixed (1feb9628), a test race:** the test waited only for `freelist_count` 0 and ignored its `wal_checkpoint(TRUNCATE)` result. The packer's reclaim ends with its own PASSIVE checkpoint; a test checkpoint colliding with it returns busy and truncates nothing, so the file keeps the size the job's step-16 checkpoint cut it to (the failing run: 2062 pages before, 1037 after = 16 steps of 64 pages). One of the two checkpoints always completes, so the product hands the space back. The tests now wait for the packer's job to end (`HistoryStore::packer_busy`, cfg(test)) and no free page, and retry the TRUNCATE until it is not busy (60 s deadlines that fail loudly); same for `a_file_opened_with_many_free_pages_hands_them_back`. Loops: `/home/user/.claude/jobs/8c4ae218/tmp/flakes-before.log` / `flakes-after.log` (the original did not fail in 220 loaded runs here, it needed the gate's mix; after: 0 of 250).
 
 ### QA-3001: the Map card's Next rows read "checking…" until the next input after the ST0.c port   [fixed: not reproduced; regression test]  severity: minor
 Item: Map card (found by the QA-2984 lane)   Build: 3ba4d999   Env: real app, Map opened right after start
@@ -6321,6 +6416,8 @@ Steps: 1. Run the workspace tests while another build or gate runs.
 Expected: the test passes.
 Actual: `scorecard::t8_seeded_traps_are_deterministic` (hexe-core `scanner_gt`, ~84 s alone) failed once in the gate; passes alone 3/3 on the same tip (`/home/user/.claude/jobs/8c4ae218/tmp/st3b-flake-t8.log`). Likely a time budget or ordering assumption in the seeded-trap run that load breaks. Next: find which assertion fails under load (rerun with `stress-ng` or 2 parallel builds), then make the determinism check independent of wall time.
 
+Seen again 2026-12-19 (gate on `feat/st5-findings-jobs` 96566ebe, two parallel builds), message captured: `determinism: ["parallel-divergence/trap_dynamic: [\"not matched\", \"issue\", \"not matched\"]"]` — an SC6 race trap, as QA-2801 guessed.
+
 ### QA-3004: a config reload while Resize panes has unsaved moves puts the split back to the file's share   [open]  severity: minor
 Item: playtest E3 (Recast half; found in its real-app run)   Build: playtest/e3-recast-layout before the fix   Env: tmux 80×24, lens shell, throwaway config dir
 Steps: 1. Recast, a tab, `[layout.recast] ratio` saved at 70. 2. Resize panes (Mode menu), move the divider twice (50/50 shown). 3. Turn (`o`): the layout write and its quiet reload follow.
@@ -6328,11 +6425,12 @@ Expected: side by side at 50/50.
 Actual: side by side at 70/30: every reload re-applies `[layout.*]` from the file (`AppState::apply_layouts` in `share_config`), and Resize panes saves its moves only when it ends.
 **Fixed for Recast's turn:** `recast_layout()` queues `save_tool_layout(Recast)` before its settings write on the same queue; regression test `tools::layout_tests::a_recast_turn_in_resize_panes_keeps_the_moved_share` (fails without the line: 70 against 58). **Still open:** any other reload during the mode (a Settings change from the palette, the Traffic layout action, the file watcher) does the same; a general fix would save the active tool's layout when a reload arrives in Resize panes, or skip re-applying the table of the tool the mode holds.
 
-### QA-3005: target `many_scanned_hosts_in_scope_rebuild_in_linear_time` fails under machine load   [open]  severity: minor (test flake)
+### QA-3005: target `many_scanned_hosts_in_scope_rebuild_in_linear_time` fails under machine load   [fixed]  severity: minor (test flake)
 Item: U8 (Map rebuild cost)   Build: c47305c6 (playtest E3 Recast half, gate round 2; no Target code in the diff)   Env: full `cargo test --workspace` through hexe-slot, other gates sharing the box
 Steps: 1. Run the workspace tests while another gate runs.
 Expected: the test passes.
 Actual: `rebuild 419.884891ms` against the 400 ms wall-clock cap (`tools/target/surface/tests.rs:1048`); passes alone 3/3 on the same tip in ~2 s (`/home/user/.claude/jobs/a839f1fe/tmp/e3r-flake-rerun.log`). A wall-clock cap that is 1.05× exceeded under load; a count of rows visited, or a looser cap, would hold.
+**Fixed (8c20cb10):** counted, not timed. A cfg(test) counter of host scope readings (`host_mark`, the work QA-2200 made quadratic): the first open reads each of 30k hosts exactly once, a rebuild none, a scope change each once again. Before: 1 of 60 loaded runs failed at the CPU cap; after: 0 of 120 (`flakes-after.log`).
 
 ### QA-3006: help oracle proptest finds an "aside of itself" when `tab.select.3` is rebound to Recast's own chord   [fixed]  severity: minor (help text; test finding)
 Item: J7/ST3 help oracle   Build: a3a36458 (main 13e123c0 merged into playtest/e3-recast-layout); also fails with main's `dispatch.rs`, so not the E3 change   Env: `cargo test -p hexe-tui --bin hexe -- help_matches_dispatch_with_user_overrides`
@@ -6341,7 +6439,8 @@ Expected: the help's aside names what the chord runs instead.
 Actual: `SelectTab(2)` and `recast.switch_to` are both titled `Go to Recast` (R13 merges them into one row), so the aside for the rebound chord reads as the row itself (`aside of itself`, chains `[]`, `[ApprenticePrompt, TextInput, Apprentice]`, `[List, Interactions, Oracle]`). The seed is not committed (it would fail every gate); a fix either treats the two actions as one in asides or tells them apart in the test.
 Fixed (e6f1d3a3): `help::here_row` leaves out a chord another action with the same title (an R13 twin) won: dispatch runs the twin and the help lists the chord once, live, under the twin's row, so no aside names its own row. The oracle stays strict. Regression: `help::tests::dispatch_oracle::a_chord_moved_to_a_twin_is_no_aside_of_itself` and the committed proptest seed; 1024 proptest cases found no neighbour.
 
-### QA-3007: after shrinking the window with the Map card focused, arrow keys go to the hidden card   [open]  severity: minor
+### QA-3007: after shrinking the window with the Map card focused, arrow keys go to the hidden card   [fixed, vibe batch 2026-12-20]  severity: minor
+Fix: `Target::set_level` moves the focus back to the tree when the level no longer draws the focused card pane (the opened whole card and the peek keep it), test `shrinking_moves_the_focus_off_the_hidden_card`.
 Item: PT-G2.2 (found in its real-app run; not in its diff)   Build: 2f9775d0   Env: private tmux, 120×40 → 80×24, lens shell, throwaway dirs
 Steps: 1. Map with a scanned host, 120×40. 2. Click a row of the card (`Address`), so the card has focus. 3. Resize to 80×24 (the card is no longer drawn beside the tree). 4. Press `→` on the collapsed host.
 Expected: the tree has the focus (the only pane shown) and `→` expands the host.
@@ -6392,26 +6491,393 @@ Expected: nothing of an unloaded plugin outlives it (rule 8).
 Actual: `provider_changed` stopped the poller but kept `slot.backend`, which "Start a new Oracle client" could still use.
 Fixed: `provider_changed` clears it. Regression: `engine::oast_tests::unloading_the_provider_drops_its_backend`.
 
-### QA-3017: a `net:` grant added after the provider's consent is used without a new consent   [open · user decision]  severity: minor (security review)
+### QA-3017: a `net:` grant added after the provider's consent is used without a new consent   [open · decided 2026-12-17: as recommended, to build]  severity: minor (security review)
 Item: PC7   Build: 41c71de1   Env: code review
 Steps: 1. Accept a provider's privacy notice naming `◇ <id> (a.example)`. 2. Grant the plugin `net:b.example` in Extensions.
 Expected (to decide): the user agreed to the hosts the notice listed.
 Actual: the consent is recorded on the text asked at that time, while the fetch gate checks the live grants, so the provider can reach `b.example` at once without a new notice.
 Recommendation: re-ask the consent when the provider's granted host set grows (record the host set with the consent and compare at start and on grant changes).
 
-### QA-3018: provider fetches accept plain `http://`, so `setting_secret` tokens and interaction data can travel in clear   [open · user decision]  severity: minor (security review)
+### QA-3018: provider fetches accept plain `http://`, so `setting_secret` tokens and interaction data can travel in clear   [open · decided 2026-12-17: https only, literal-loopback exception, to build]  severity: minor (security review)
 Item: PC7   Build: 41c71de1   Env: code review
 Expected (to decide): what leaves the machine with a provider's token is encrypted, or the user is told it is not.
 Actual: `FetchRequest` takes `http` and `https`; a provider may send its token and the correlation data in clear to a remote host.
 Recommendation: https only for provider fetches, with an exception for literal-IP/loopback grants (local test servers), or a visible warning in the notice and Extensions when a provider uses `http://` to a remote host.
-### QA-3008: oast `restore_sees_hits_that_arrived_while_offline` fails under machine load   [open]  severity: minor (test flake; a real write race behind it)
+### QA-3008: oast `restore_sees_hits_that_arrived_while_offline` fails under machine load   [fixed]  severity: minor (test flake; a real write race behind it)
 Item: OAST poller/store   Build: 1a82b089 (PT-G2.3 gate; no `oast` code in the diff)   Env: full `cargo test --workspace` through hexe-slot, another session's gate running
 Steps: 1. Run the workspace tests while another gate runs.
 Expected: the test passes.
 Actual: `called Option::unwrap() on a None value` at `oast/poller/tests.rs:337`: the payload record is not in the reopened store. `generate_payload` hands the record to `record_payloads`, which writes it from a detached `rt.spawn`; the test stops the rig right after, so under load the write lands after the store is reopened (or not at all). Passes alone 3/3 on the same tip (`/home/user/.claude/jobs/a839f1fe/tmp/g23-flake-rerun.log`). The same race could lose the note of a payload generated just before quitting; awaiting pending writes on stop would close both.
+**Fixed (41f63d3e), a product bug:** `OastPoller::shutdown` (awaited by the engine on quit) did not wait for the detached payload-record writes, so a payload made just before quitting could lose its note. The poller now tracks those writes and shutdown awaits them within its bound. Regression test `shutdown_waits_for_payload_records_under_way`: 7 of 120 loaded runs failed on c26b0181's poller, 0 after (`flakes-before.log` / `flakes-after.log`).
 
 ### QA-3009: a Map tour card opens over the F3 Edit command dialog, and its Esc also leaves the dialog   [open]  severity: minor
 Item: PT-G2.3 / F3 (found in its real-app run)   Build: e3cdd27a   Env: private tmux, 120×40, lens shell, throwaway dirs, fake ffuf on PATH
 Steps: 1. First Map visit, dismiss the Map tour's first card. 2. Run the Map's ffuf on a service; in Jobs › Results right-click a found URL › `Run again from here…`. 3. HEXE switches to the Map with the typed dialog open.
 Expected: the dialog alone (a tour card waits until no modal is open), or the card's dismissal key stays with the card.
 Actual: the Map tour's next card (`A card's Facts say…`) draws over the dialog's top right. Esc closes the card and also reaches the dialog ("any key carries on"), which goes back to the run's confirm (nothing runs; `e` reopens the dialog). The dialog's focus and keys are otherwise fine.
+
+### QA-3019: the history packer can stop handing pages back when a write lands mid-reclaim   [open]  severity: minor
+Item: PS3 / QA-PS3-5 (found reading the code for QA-3000)   Build: 1feb9628   Env: code read, not reproduced
+Steps: 1. Delete many rows (the packer starts handing pages back). 2. While it does, make a write that leaves no piece pending (a comment or highlight edit).
+Expected: the free pages are all handed back without new traffic.
+Actual: `Inner::reclaim` with `yield_to_writes` stops at a write within `PACK_DEBOUNCE` ("the next drain goes on"), but `pack_job` cleared `reclaim` before it and that write does not set `dirty`, so the job ends with pages still free until the next insert, delete, or an open that finds them due. A fix would set `reclaim` again when the drain yields.
+
+### QA-3020: a received project's `hooks.toml` proxy rules rewrite all proxied traffic on open, with no trust gate   [fixed 9f62a8d2]  severity: major (security review)
+Item: MR phase 1 (merge 104)   Build: 7026ae03   Env: code review (independent), confirmed by test
+Steps: 1. Open a project whose `hooks.toml` has `[[hook]] tools = ["proxy"]`, `enabled = true`. 2. Browse through the proxy.
+Expected: a project file cannot change what this machine sends without the user's say.
+Actual: `user_hooks::read_set` loaded the project file and every request (any host, in or out of scope) was rewritten from the first one; only the `M&R n` chip showed it.
+Fix: project proxy rules wait for machine-local consent (`hexe_core::project::consent::ConsentStore`, id + path + folder identity + rule content); a dialog asks on open; Settings marks them waiting; the chip reads `M&R n · k waiting`. Tests `hooks::rules_review_tests::a_project_proxy_rule_waits_for_consent_and_asks_again_when_changed`, `engine::user_hooks::tests::a_received_projects_proxy_rule_waits_for_consent` (both fail with the gate off), `project::consent::tests::*`.
+
+### QA-3021: a rule can change the framing headers of a streamed (>64 MiB) request and desync the upstream connection   [fixed 9f62a8d2]  severity: major (wire safety, review)
+Item: MR phase 1   Build: 7026ae03   Env: code review, confirmed by test
+Steps: a chunked upload past `max_body` through a `remove_header = "Transfer-Encoding"` (or a `Content-Length` set) rule.
+Expected: the upstream reads the body the proxy relays.
+Actual: the head lost its framing while `send_request_h1` relayed the client's chunks; `request_body_matches_framing` is skipped for streamed requests and the connection was not marked ambiguous (reusable).
+Fix: such a rule is skipped for a streamed request (`streamed · would change the framing`), and `Shared::rewrite` refuses any rewrite that changes a streamed request's framing lines. Test `proxy::a_streamed_chunked_upload_keeps_its_framing_under_header_rules` (failed on the unfixed rules), `hooks::rules_review_tests::a_rule_never_changes_the_framing_of_a_streamed_request`.
+
+### QA-3022: an `in = "request"` regex runs over chunk-size lines and compressed bytes, without a length fix   [fixed 9f62a8d2]  severity: minor (wire safety, review)
+Item: MR phase 1   Build: 7026ae03   Env: code review, confirmed by test
+Actual: the chunked/encoded skip covered `in = "body"` only; `fix_length` defaulted to false for `in = "request"`.
+Fix: on such a body `in = "request"` searches the head only (a named skip when only the body matched); proxy rules default `fix_length = true` and fix after any body change. Tests `hooks::rules_review_tests::a_request_regex_never_rewrites_chunk_lines_or_compressed_bytes`, `…::a_proxy_rule_that_changes_the_body_fixes_the_length`.
+
+### QA-3023: the Settings rule test's line diff is quadratic on the UI thread (a 1 MiB sample freezes the UI)   [fixed 9f62a8d2]  severity: minor (responsiveness, review)
+Fix: `changed_lines` uses hash sets (linear) and escapes only the lines shown. Test `tools::settings::rules::tests::a_large_sample_diffs_quickly` (timed out at 5 s on the unfixed code).
+
+### QA-3024: proxy rules copy the whole request per applied rule with no total work cap   [fixed 9f62a8d2]  severity: minor (review)
+Fix: `pre_send` keeps the body as a shared slice while header rules run (one join at the end) and caps the work per request at 512 MiB (`MAX_PRE_SEND_WORK`, logged, named skip). Test `hooks::rules_review_tests::the_rules_stop_at_the_work_cap`.
+
+### QA-3025: a `replace` pattern like `\b` passes the empty-match check but inserts at every word boundary   [fixed dc4dcecbb]  severity: minor (nit, review)
+Fix: `hooks::compile` refuses any pattern whose minimum match length is 0 (regex-syntax HIR), tests `zero_width_patterns_are_refused` and `patterns_with_boundaries_next_to_content_still_compile` (merge 128, dc4dcecbb).
+Item: MR / P0.3 hooks   Build: 7026ae03   Env: code read
+`hooks::compile` refuses a pattern only when it matches the empty *input* (`re.is_match(b"")`); `\b`, `(?m)^` and similar zero-width patterns still match empty spans inside a request, so `replace` inserts `with` at each (bounded by the 1 MiB growth cap). Suggested: refuse a pattern whose first match on a short sample is empty, or skip empty matches in `replace_capped`.
+
+### QA-3026: the client's original request is lost on `fail_upstream` / `client_gone` error rows of a rewritten exchange   [open]  severity: minor (review)
+Item: MR phase 1   Build: 7026ae03   Env: code read (`proxy/session.rs`)
+A rewritten request that fails upstream or whose client leaves while held is recorded through `ProxyErrorEvent`, which carries the sent bytes only: the history row has no `rewritten_by` and no original. Suggested: carry `request_original` and the rule ids on the error event.
+
+### QA-3027: rewritten-request originals are stored as inline blobs outside the piece dedup   [open]  severity: minor (storage, review)
+Item: MR phase 1   Build: 7026ae03   Env: code read (`history/store.rs`, `rewrites` table)
+`INSERT OR REPLACE INTO rewrites (…, original)` stores the full client bytes per row, bypassing the piece store; a rule on every request of a large upload doubles the project's size. Suggested: store originals as pieces like other bodies.
+
+### QA-3028: the project rules question never showed when the project opened   [fixed 6477d4de]  severity: major (real-app run of the MR review fixes)
+Item: MR review finding 1   Build: 42c814dc   Env: tmux 120x40, copied project with two enabled proxy rules
+The first load's `ProxyRulesWaiting` notice reached the app before it held the engine handle, so Settings had nothing to ask with: the chip said `M&R 0 · 2 waiting` and nothing was rewritten (fail closed), but no question appeared until the palette's "Allow this project's proxy rules…". Fix: Settings answers `No` without an engine; the app keeps the question pending and asks on the next tick with no overlay open. Test `settings::tests::rules::the_question_waits_for_an_open_overlay`; re-run in the real app: question on open, Esc keeps them off, Allow (mouse and Tab+Enter) rewrites.
+
+### QA-3029: PC10 Rhai tools are not pure data-in/data-out functions   [fixed a1549835a · re-verified 71d42301]  severity: major (binding contract, PC8 mirroring)
+Item: PC10   Build: b9df47d28c45148a3520282ca2270894ecc3e3aa   Env: independent code review, 2026-12-18
+Expected: decision 5 and design §6.12 require `tools()` / `tool_run(id, input, args)` to have only explicit data inputs and outputs, with no hidden handles or callbacks, so PC8 can mirror them as JSON-RPC.
+Actual: `crates/hexe-core/src/plugin/rhai_tools.rs:74` and `:110-112` call `Script::call(..., true)` for both functions. That is the writable hook path, not an isolated pure-call path. `crates/hexe-core/src/plugin/rhai_bridge.rs:308-373` registers `setting`, `setting_secret`, `store_available`, `store_get`, and writable `store_set`; `:401-419` also registers `state_get` / `state_set`; and `:426-440` fires `views_changed()` after writes. Thus declaration and run results can depend on hidden mutable settings/state/stores, runs can persist side effects, and view callbacks can fire. The shipped example itself reads the hidden `setting("words")` input at `docs/examples/plugins/host-permutator/main.rhai:28`. The bridge module doc also says settings/storage are available “in every function” (`rhai_bridge.rs:38-47`), which is inconsistent with PC10's pure-function contract rather than a resolution of it.
+Expected fix: give tool functions an isolated pure-data call path with no linked stores/settings/secrets, no writes, and no view notifier; pass every required value explicitly in `input` / `args`. Merely changing `true` to `false` is insufficient because hidden reads remain. Add regressions proving state/store/settings changes cannot affect or be affected by tool calls and that no callback fires; update the example to use declared args. Current tests exercise only the bare-script fallback and do not test purity.
+
+Re-review at `a1549835a`: resolved. `rhai_bridge.rs:558-569` adds `call_pure` with a fresh sandbox, empty `Scope`, retained AST and fresh budget; `RhaiTools` retains no `Script` links and both tool functions use only that path. Hidden settings/secrets/stores/state and view callbacks are unavailable, and the example uses explicit `args.words`. Independent Rhai lease `lease-1a287f8dd15-0b8714` passed 12/12, including hidden-read/write/callback isolation and the real manifest-package non-default-args test.
+
+Third re-review at `71d42301a`: re-verified resolved. Pure-call files are unchanged from the accepted fix; independent Rhai lease `lease-1a2883b6fd4-0bfc1f` passed 12/12, and the fresh full workspace passed.
+
+### QA-3030: PC10 host scope cage is optional and bypassable at the public dispatch API   [fixed a1549835a · re-verified 71d42301]  severity: major (scope containment)
+Item: PC10   Build: b9df47d28c45148a3520282ca2270894ecc3e3aa   Env: independent code review, 2026-12-18
+Expected: decision 4 says `hosts` receives only in-scope hosts, mediated by hexe before anything reaches the provider.
+Actual: `PluginToolRequest::new` defaults `scope` to `None` (`crates/hexe-core/src/jobs/plugin_tool.rs:47-65`), and `PluginToolJob::start` filters hosts only inside `if let Some(scope)` (`:131-143`), so the ordinary constructor plus `input.hosts` sends every host unfiltered. Independently, public `PluginRegistry::run_tool` accepts arbitrary `ToolInputData` with no policy parameter (`crates/hexe-core/src/plugin/tool.rs:544-550`) and passes it directly to `provider.run` (`:599-601`). The direct-dispatch tests themselves use unscoped hosts, so they do not prove the binding cage.
+Expected fix: make scope mediation mandatory at the single provider-dispatch choke point, or make unscoped `run_tool` crate-private and require a policy in the public jobs API. Default must fail closed; `AlwaysAllow` should be an explicit test/trusted-automation choice, not the default. Add regressions for default-constructed requests and every public entry point, asserting an out-of-scope host never reaches the provider.
+
+Re-review at `a1549835a`: resolved. Both public `run_tool` and the jobs detailed path require `&dyn TargetPolicy`; the only provider dispatch shapes declaration input, validates args, parses/filters every host, and fails an all-dropped nonempty set before `provider.run`. `PluginToolRequest::new` uses `AlwaysConfirm`; `AlwaysAllow` is explicit test/trusted automation. Independent native `lease-1a287f8ac29-5eec7c` passed 13/13 and jobs `lease-1a287f90e1e-c2b3b4` passed 7/7.
+
+Third re-review at `71d42301a`: re-verified resolved. Mandatory policy and fail-closed mediation remain at the sole provider dispatch; jobs still defaults to `AlwaysConfirm`. Independent native `lease-1a2883b3cea-bb8047` passed 19/19 and jobs `lease-1a2883ba27d-368221` passed 7/7.
+
+### QA-3031: PC10 refusal lifecycle suspends discarded late host registrations   [original async orderings fixed 52a90249 · related QA-3039/3040 open]  severity: minor (lifecycle correctness)
+Item: PC10   Builds: originally b9df47d28c45148a3520282ca2270894ecc3e3aa; re-reviewed at a1549835a05fa0145b05052a3131238346ce68cd   Env: independent ownership/lifecycle review, 2026-12-18
+Expected: handle drop/unload deregisters the provider and suppresses its orphan refusal rows; loaded-disabled rows remain as intended; every re-registration starts fresh, including the public `PluginRegistry::register_tool` path.
+Original finding and partial fix: at b9df47d28, unload left rows visible because `host.rs` did not clear them. At a1549835a, `tool_refusals()` filters rows by a live slot or access record, so the ordinary host unload/disable/enable test now passes and `host.rs` remains byte-identical. That does not close the public direct-handle lifecycle.
+Actual at a1549835a: `ToolState.refused` is one plugin-keyed vector separate from slots (`crates/hexe-core/src/plugin/tool.rs:339-349`). Handle drop removes only a slot. `tool_refusals()` hides retained rows when no slot/access exists (`:664-685`), but public `register_tool` (`:536-640`) never clears them; only `Registrar::new` calls `clear_tool_refusals` (`registry.rs:1320-1331`). Therefore: register direct provider A with refusal `old`; drop A (the row becomes hidden but remains stored); register direct provider B under the same id with no refusals; B's slot makes `old` visible again. If B has `new`, both rows appear, and overflow accounting also includes the old generation. With two live handles for one plugin, dropping A while B remains keeps A's rows visible because visibility is plugin-wide. Preset `access.known` likewise keeps direct-drop rows visible; it means loaded or about to be, not specifically loaded-disabled.
+Test gap: `refusals_follow_unload_disable_and_fresh_registration` (`tool.rs:1519-1565`) stops after one direct drop and never re-registers that id, drops one of two handles, or combines direct drop with preset access. Independent native lease `lease-1a287f8ac29-5eec7c` passed 13/13 but cannot cover those absent cases.
+Expected fix: generation/slot-owned refusal state, fresh state on every public re-registration, per-handle drop suppression without hiding other live generations, and intended loaded-disabled retention while keeping `host.rs` unchanged. Add direct re-registration, multi-handle, preset-access, and overflow-accounting regressions. Return to `pc10-implementer`; QA changed no production code.
+
+Third re-review at `71d42301a`: the synchronous direct defects are fixed. Slot-owned logs pass direct A→drop→B with/without a new row, simultaneous direct A/B, preset direct access, already-suspended forget→preset, synchronous multi-slot host disable/enable, and generation-local 70-row overflow. Independent native lease `lease-1a2883b3cea-bb8047` passed 19/19. **The finding remains open for asynchronous cancellation.** `Registrar::into_parts` marks slots completed before `PluginHost::finish` accepts them (`registry.rs:1474-1481`). In the public ordering `begin_load` → `unload` → `pending.run` → `finish`, late `Registrar::new` recreates access through `begin_access` (`registry.rs:1351-1375`; `access.rs:264-273`), `into_parts` marks the stale cohort completed, and ticketless `finish` drops `Registered` (`host.rs:373-385`). The raw handle drop then sees `completed && access_known` and suspends visible rows (`registry.rs:835-858`; `tool.rs:381-418`); `tool_refusals` returns them because reconciliation only purges already-suspended rows (`tool.rs:463-489`). The ordering `pending.run` → `unload` → `set_access` → `finish` fails similarly. A legitimate user disable and a discarded late registration present the same state to `remove`, but require opposite behavior. Existing `tests_tv5.rs:165-182` checks provider removal, not refusal rows; the new 19 tests use synchronous host operations and miss both orderings. Expected: explicit cancellation/host-finish generation validity that destroys every discarded late row after unload/access re-preset while preserving genuine loaded-disabled rows, with multi-slot/partial/overflow regressions. If unchanged `host.rs` cannot supply that distinction, revisit the ownership constraint rather than claiming this alternative is correct. Full details and both branch-by-branch reproductions are in `docs/qa/PC10-REVIEW.md`.
+
+Fourth re-review at `52a90249c3caaab34c066aee45f64ef054a2b97a`: **both original asynchronous orderings are fixed**. Unload now cancels the ticket cohort before late registration; cancelled runs skip access/tool side effects, only `PluginHost::finish` accepts a cohort, and cancellation destroys generation-owned slots/refusals/overflow with access-owner guards. Independent native lease `lease-1a288a92bb3-1260ee` passed 24/24, including both original async reproductions, abandoned Registered, partial failure, multi-slot loaded-disable control, direct/simultaneous generations, preset/forget access, and overflow. Fresh full workspace `lease-1a288958ea6-9544b4` also passed 11,633/0/68. The five new tests have valid pre-fix evidence: temporary test-only commit `ea6d4be6767119e0138303d1fbc7cc129798b9d1`, red lease `lease-1a2886b4788-8887c5` (four intended failures), and loaded-disable control `lease-1a2886dcf61-9a156b` (1/1). The original QA-3031 blocker is therefore closed, but the fourth review found two separate result/ticket ownership blockers, QA-3039 and QA-3040 below; PC10 remains rejected and unticked.
+
+### QA-3032: PC10 silently truncates Rhai declarations after 56 entries   [fixed a1549835a · re-verified 71d42301]  severity: minor (per-entry refusal contract)
+Item: PC10   Build: b9df47d28c45148a3520282ca2270894ecc3e3aa   Env: independent code review, 2026-12-18
+Expected: every declaration is accepted or refused with a reason, and valid entries stand when other entries are malformed; caps are 8 accepted tools per plugin and 64 total.
+Actual: `MAX_DECLARED` is 56 (`crates/hexe-core/src/plugin/rhai_tools.rs:42-44`) and `parse_decls` uses `.take(MAX_DECLARED)` (`:127-136`). Entries after 56 disappear without acceptance or refusal. For example, 56 malformed entries followed by a valid tool produce no registered tool and no refusal for the valid tail, contrary to “valid entries stand.” The Rhai array budget permits 10,000 entries, so this is reachable. Existing cap tests use only 12 native declarations and do not cover the Rhai truncation boundary.
+Expected fix: process the bounded input array without silently losing the tail, while enforcing accepted-tool caps and bounding stored refusal memory with an explicit count/overflow reason. Add a test with more than 56 entries, malformed entries before a valid tail, and assertions for both the valid tool and every refusal/overflow account.
+
+Re-review at `a1549835a`: resolved for declaration processing and per-generation bounds. `parse_decls` consumes the entire Rhai-bounded array without `.take(56)`; accepted caps remain 8/plugin and 64 total. Stored refusals use 64 rows/plugin plus counted `RefusalOverflow`. Seventy malformed entries followed by a valid tail yielded 63 ordinary rows + overflow count 7 and the tail registered/ran. Independent native and Rhai leases passed. Cross-generation refusal freshness remains open under QA-3031.
+
+Third re-review at `71d42301a`: re-verified resolved for complete declaration processing and generation-local bounds. Direct simultaneous/fresh 70-row generations keep independent count 7; Rhai/native leases passed. Async refusal lifetime remains open under QA-3031.
+
+### QA-3033: PC10 accepts wrong-typed declaration fields instead of refusing the entry   [fixed a1549835a · re-verified 71d42301]  severity: minor (untrusted input validation)
+Item: PC10   Build: b9df47d28c45148a3520282ca2270894ecc3e3aa   Env: independent code review, 2026-12-18
+Expected: a malformed `tools()` entry is refused with its reason while valid entries stand.
+Actual: `crates/hexe-core/src/plugin/rhai_tools.rs:146-175` uses `get_string(...).unwrap_or_default()` for `title` and `hint`, and maps every `get_string("input")` failure to `ToolInput::None`. Missing and wrong-typed values are indistinguishable: `title: 42`, `hint: #{}`, or `input: 42` is silently accepted with defaults rather than refused. Current malformed-entry tests cover bad ids, unknown string inputs, and bad args, but not wrong field types.
+Expected fix: distinguish an absent optional key from a present non-string key; default only the former and return a per-entry `ToolError::BadArg` for the latter. Add wrong-type declaration regressions and verify valid sibling entries still register.
+
+Re-review at `a1549835a`: resolved. `rhai_tools.rs:148-208` distinguishes absent optional keys from present values; non-string `id`, `title`, `hint`, and `input` produce per-entry `BadArg`, while valid siblings stand and run. Independent Rhai lease `lease-1a287f8dd15-0b8714` passed the wrong-type regression and all 12/12 tests.
+
+Third re-review at `71d42301a`: re-verified resolved. Wrong-type per-entry refusal and valid siblings remain covered by independent Rhai lease `lease-1a2883b6fd4-0bfc1f` (12/12).
+
+### QA-3034: PC10 should clarify wrong-typed output entries versus malformed-entry skipping   [fixed a1549835a · re-verified 71d42301]  severity: minor (contract ambiguity)
+Item: PC10   Build: b9df47d28c45148a3520282ca2270894ecc3e3aa   Env: independent code review, 2026-12-18
+The general Rhai contract in `docs/EXTENSIONS.md:389-393` says a wrong result shape faults but malformed entries are skipped. PC10 implements that distinction: `crates/hexe-core/src/plugin/rhai_tools.rs:223-250` faults a non-map answer or non-array `lines` / `findings` key, while `:237-239` skips non-string lines and `:249` uses the shared skipping `parse_findings` (`crates/hexe-core/src/plugin/rhai_bridge.rs:1207-1222`). Thus `#{ lines: [42] }` returns successful empty output. The PC10 phrase “wrong shapes” does not say whether element type errors belong to the fault case or the general malformed-entry skip case; tests at `rhai_tools.rs:477-505` cover only outer shapes.
+Follow-up: make that boundary explicit in §6.12 and add element-level tests. If PC10 intends every wrong element type to fault, validate each entry and use the existing containment path; if the general skip rule governs, document the exception explicitly. This ambiguity is not counted among the rejection blockers.
+
+Re-review at `a1549835a`: resolved. §6.12 and `docs/EXTENSIONS.md` now explicitly make a non-map result or present non-array `lines`/`findings` an outer-shape fault, while non-string lines and malformed finding elements skip with valid siblings surviving. `malformed_output_elements_skip_but_outer_shapes_still_fault` and `a_wrong_shape_answer_faults_like_a_script_error` cover both sides; independent Rhai lease passed 12/12.
+
+Third re-review at `71d42301a`: re-verified resolved. Outer-shape faults and element-level skipping remain explicitly documented and tested; independent Rhai lease passed 12/12.
+
+### QA-3035: PC10 title-clash suffix breaks the 32-character title cap   [fixed a1549835a · re-verified 71d42301]  severity: minor (output bound)
+Item: PC10   Build: b9df47d28c45148a3520282ca2270894ecc3e3aa   Env: independent code review, 2026-12-18
+Expected: registered tool titles are at most 32 characters, including after title-clash disambiguation.
+Actual: `crates/hexe-core/src/plugin/tool.rs:449-462` clamps the title first, then appends ` · <id>` without clamping again. Two maximum-length titles and ids can therefore produce a 67-character registered title, contradicting `ToolDecl`'s own post-registration bound at `:61-64` and design §6.12. The existing clash test uses a short title and misses the boundary.
+Expected fix: reserve room for the suffix before truncating the base title, then verify the final cleaned title is unique and at most 32 characters. Add a maximum-length title/id clash regression. `command.rs` has similar precedent, but that does not satisfy PC10's explicit cap.
+
+Re-review at `a1549835a`: resolved. `unique_title` (`tool.rs:407-454`) reserves suffix room before truncation and checks final cleaned candidates for uniqueness and the 32-character limit, with an id/numeric fallback. The maximum-length title/id clash regression passed in independent native lease `lease-1a287f8ac29-5eec7c` (13/13).
+
+Third re-review at `71d42301a`: re-verified resolved. Suffix reservation and checked unique fallback are unchanged; the maximum-length clash passed in independent native lease `lease-1a2883b3cea-bb8047` (19/19).
+
+### QA-3036: PC10 user docs describe arguments and Jobs-tab invocation incorrectly   [fixed a1549835a · re-verified 71d42301]  severity: minor (documentation accuracy)
+Item: PC10   Build: b9df47d28c45148a3520282ca2270894ecc3e3aa   Env: independent documentation review, 2026-12-18
+Expected: guides and the directory-plugin example accurately describe mediated tool args and the engine-only PC10 surface.
+Actual: `docs/site/guides/tools/custom-tools.md:75` says plugin tools have “no binary, no args, no process.” The decision forbids an external binary and its process args; it does not forbid `ToolDecl.args` / `tool_run(..., args)`, which the same change documents and the example uses. `docs/examples/plugins/host-permutator/plugin.toml:5-8` tells the user to run `◇ Host permutator: Permute subdomains` from a job run even though Jobs-tab rows and the Action are expressly unimplemented follow-ups, so there is no such user invocation in PC10. The PC10 example test at `crates/hexe-core/src/plugin/rhai_tools.rs:515-546` loads only `main.rhai` as a bare script and does not pin the manifest-settings path.
+Expected fix: say “no external binary or process arguments; tool args are validated data,” and label the example engine-only until a real invocation exists (or document the actual engine caller without implying a Jobs row). Add a directory-package test that reads `plugin.toml`, loads with its manifest settings, and runs with non-default words. No external-binary example or new capability was found.
+
+Re-review at `a1549835a`: resolved. Guides distinguish validated `ToolDecl.args` data from forbidden external binary/process args and accurately say PC10 has no Jobs-tab row/Action. The directory example is engine-only and reads explicit `args.words`. `host_permutator_directory_package_uses_explicit_args_not_manifest_settings` reads the real manifest package and runs with non-default `one,two` and `three`, proving hidden manifest settings are not used. Independent Rhai lease passed 12/12 and directory lease `lease-1a287f93e34-854435` passed 1/1.
+
+Third re-review at `71d42301a`: re-verified resolved. Guides/example are unchanged and engine-only accurate. Rhai non-default manifest-args coverage passed 12/12; independent directory lease `lease-1a2884eec51-5b61d4` passed 1/1.
+
+Fourth re-review at `52a90249c3caaab34c066aee45f64ef054a2b97a`: QA-3029, QA-3030, and QA-3032 through QA-3036 remain resolved. `call_pure` still uses a fresh sandbox/empty Scope with no hidden state or callbacks; public dispatch and jobs retain mandatory fail-closed scope; the full bounded declaration array, wrong-type refusals, outer/element output distinction, unique ≤32-character titles, explicit non-default `args.words`, and engine-only directory documentation are unchanged and re-verified. Independent native `lease-1a288a92bb3-1260ee` passed 24/24, Rhai `lease-1a288a75c2e-32b8c1` passed 12/12 (including the real manifest-package non-default-args test), and jobs `lease-1a288a78483-b28f25` passed 7/7. These resolutions do not cure the separate QA-3039/3040 lifecycle blockers.
+
+### QA-3037: reported `history::filter_lang` counterexample is unrelated and unreproduced   [open · needs original failing seed/log; not a PC10 blocker]  severity: minor (separate pre-existing test report)
+Item: `history/filter_lang`, explicitly separate from PC10   Builds compared: 91d6daea87ec6b690c9d6e2a980d3e4e1c279ead and b9df47d28c45148a3520282ca2270894ecc3e3aa   Env: independent QA leases, 2026-12-18
+Report preserved at `/home/user/.vibe/coordination/PC10-PROPTEST-EVIDENCE.txt`: `history::filter_lang::tests::round_trips` allegedly found `s = "(host "")0")"`. The PC10 diff has no path under `crates/hexe-core/src/history/`; the filter_lang sources and property are byte-identical between the compared commits, so this is not attributable to the plugin-tools change.
+Independent disposition: focused lease `lease-1a2878d7a32-677f5f` (`PROPTEST_RNG_SEED=0`, failure persistence disabled) passed the property's 2,000 cases. Corrected full-workspace lease `lease-1a2879e615d-495ded` (soft fd limit 8192) finished rc=0 with 11,611 passed / 0 failed / 68 ignored and printed both `history::filter_lang::tests::round_trips ... ok` and `arbitrary_text_round_trips ... ok`. By inspection of the current lexer, the literal recorded above appears to take the plain-word/quoted-string path and reject the non-space `0` after the closing group/quote before the property body can round-trip anything; escaping may have been lost in the handoff. No failure was reproduced, so no product-code change or property weakening is justified.
+Follow-up: obtain the original failing output with the exact Rust debug string, RNG seed, proptest version, and commit; reproduce on base and reviewed HEAD before assigning a product fix. Preserve the evidence file and do not edit the property or unrelated tests to make a gate pass. Failure persistence was disabled for these QA runs, and no `proptest-regressions/history` artifact was created. This unresolved report is not counted among the PC10 rejection findings.
+
+Re-review at `a1549835a`: still separate and unresolved. Independent fixed-seed lease `lease-1a287fa580f-3057c7` passed 1/1 with `PROPTEST_RNG_SEED=0`; both filter_lang properties also passed in independent full-workspace lease `lease-1a287fb2ee8-b3cbe9` before that run stopped on unrelated QA-3038. The original exact Rust debug string, RNG seed, proptest version, commit, and failing log remain missing, so no product defect is assigned and no property was changed. Evidence SHA256 remains `3816ebb4c17c29a2bdde1ac77fc4a8c1a2360931fa3b1e22711901229c739223`; no history regression artifact was created.
+
+Third re-review at `71d42301a`: still separate and unresolved. Independent fixed-seed lease `lease-1a2884f20da-ffeeca` passed 1/1 with `PROPTEST_RNG_SEED=0`; both filter_lang properties also passed in fresh green full-workspace lease `lease-1a2883d4a10-6c7018` (11,628/0/68). The original exact Rust debug string, RNG seed, proptest version, commit, and failing log remain missing. Evidence SHA256 remains `3816ebb4c17c29a2bdde1ac77fc4a8c1a2360931fa3b1e22711901229c739223`; no property, evidence, or unrelated test was changed and no history regression artifact was created.
+
+Fourth re-review at `52a90249c3caaab34c066aee45f64ef054a2b97a`: still separate and unresolved. Independent focused lease `lease-1a288a8f372-46a8e9` passed 1/1 with shell `PROPTEST_RNG_SEED=0` and failure persistence disabled; both properties passed again in full-workspace lease `lease-1a288958ea6-9544b4` (11,633/0/68). The original exact Rust debug string, RNG seed, proptest version, commit, and failing log are still missing. Evidence SHA256 remains `3816ebb4c17c29a2bdde1ac77fc4a8c1a2360931fa3b1e22711901229c739223`; no property, evidence, history source, or unrelated test was changed and no history regression artifact was created.
+
+### QA-3038: independent full workspace gate hit a render-view cancellation timing failure   [green for 52a90249 gate · original cause unproven]  severity: minor (test robustness / gate evidence)
+Item: separate TUI render-view test triage, found during PC10 re-review   Build: a1549835a05fa0145b05052a3131238346ce68cd   Env: independent full workspace lease, soft fd 8192, 2026-12-18
+Actual: `cargo test --workspace` lease `lease-1a287fb2ee8-b3cbe9` finished rc=101 after 64 result blocks totaling 11,564 passed / 1 failed / 66 ignored. The only failure was `render_view::tests::superseded_requests_are_cancelled` at `crates/hexe-tui/src/render_view/tests.rs:1042` (`cancelled request answered`); its target reported 5,325 passed / 1 failed / 10 ignored in 718.56 s and cargo stopped there. The test waits 200 ms for a late answer. No EMFILE/os-error-24 occurred; coordinator, cargo, and test process limits were inspected at 8192. `render_view` is byte-identical between base and this HEAD.
+Focused disposition: new lease `lease-1a2880c639d-0d671f` passed the test alone 1/1, supporting timing/load sensitivity rather than a persistent focused failure. This does not erase or reclassify the original red full gate as green and does not establish a PC10 cause. Full log: `/home/user/.vibe/coordination/PC10-qa-workspace-a1549835a.log`; focused log: `/home/user/.vibe/coordination/PC10-qa-render-view-cancel-a1549835a.log`.
+Follow-up: triage separately with loaded/base evidence and rerun the complete workspace gate on the next exact PC10 HEAD. This issue is not counted as a PC10 production-code finding; PC10 is independently rejected for QA-3031, and no approval is made on the red gate.
+
+Third re-review at `71d42301a`: fresh independent full-workspace lease `lease-1a2883d4a10-6c7018` finished rc=0 with **11,628 passed / 0 failed / 68 ignored over 85 blocks** in 1,146.4 s. `render_view::tests::superseded_requests_are_cancelled ... ok` appears explicitly; there is no FAILED, EMFILE, or os-error-24 signature. Coordinator, cargo, and test process soft fd limits were inspected at 8192. Independent fmt `lease-1a2883ccc8b-dcd349` and clippy `lease-1a2883d126e-e7339d` also passed. Thus QA-3038 is green at this HEAD, but the original cause is not proven. Original red log SHA256 `eaa30d7650596699dbb7befbf0f0671066ac82fdb9ec8e18b6855fcd8940c1db` and focused log SHA256 `f5d3af6157289466bfe2c76cecbd9c7c9207e9f596d071e05bce2e25efccd1fb` are preserved; `render_view` remains base-identical and no TUI test was edited or weakened. This green gate does not resolve the independent QA-3031 async lifecycle blocker.
+
+Fourth re-review at `52a90249c3caaab34c066aee45f64ef054a2b97a`: fresh independent full-workspace lease `lease-1a288958ea6-9544b4` finished rc=0 with **11,633 passed / 0 failed / 68 ignored over 85 blocks** in 1,156.0 s. `render_view::tests::superseded_requests_are_cancelled ... ok` appears explicitly; there is no FAILED, EMFILE, or os-error-24 signature. Coordinator, cargo, and the active TUI test process had soft fd 8192. Independent fmt `lease-1a288a88f13-57ea96` and clippy `lease-1a288a8cb1a-510aec` also passed. Thus QA-3038 is green at this HEAD, but the original cause is not proven and the original red run is not reclassified. Original red/focused log SHA256 values remain `eaa30d7650596699dbb7befbf0f0671066ac82fdb9ec8e18b6855fcd8940c1db` and `f5d3af6157289466bfe2c76cecbd9c7c9207e9f596d071e05bce2e25efccd1fb`; `render_view` remains base-identical and no TUI test was edited or weakened. This green gate does not resolve QA-3039/3040.
+
+### QA-3039: stale duplicate `Registered` cancels an accepted PC10 tool cohort   [fixed bdde6a315 · gated 585808de3]  severity: minor (lifecycle correctness)
+Item: PC10   Build: 52a90249c3caaab34c066aee45f64ef054a2b97a   Env: fourth independent public-API code-path review, 2026-12-18
+Expected: abandoning one result must not destroy a generation another result already successfully finished and loaded; an Enabled host must not silently lose its tools/access.
+Actual: `PendingRegister::run` takes `&self` (`crates/hexe-core/src/plugin/host.rs:234`) and every call creates another unhandled `CohortLife` for the same cohort (`:255-258`). After one result is accepted, dropping another result invokes `CohortLife::drop` (`:167-171`). `ToolCohort::cancel` unconditionally overwrites Accepted with Cancelled (`crates/hexe-core/src/plugin/tool.rs:403-406`), and `cancel_tool_cohort` removes all of that cohort's live/suspended slots and rows and forgets its owned access (`:959-973`).
+Reproduction for the existing tool test module (branch-by-branch; QA did not edit tests):
+
+```rust
+let registry = PluginRegistry::new();
+let mut host = PluginHost::new(registry.clone());
+let pending = host
+    .begin_load(Arc::new(ToolPlugin::new("async.duplicate", ids(1, "t"))))
+    .unwrap();
+let accepted = pending.run();
+let stale = pending.run(); // same ticket and ToolCohort
+host.finish(pending, accepted).unwrap();
+assert_eq!(registry.tools().len(), 1);
+drop(stale);
+assert_eq!(registry.tools().len(), 1); // HEAD branch trace: actual 0
+assert!(registry.access("async.duplicate").is_some()); // actual None
+assert_eq!(host.state("async.duplicate"), Some(crate::plugin::PluginState::Enabled));
+```
+
+The second run's duplicate declaration is refused per entry, not a failed registration, so both results are valid. The host retains stale handles while saying Enabled after the accepted generation has been erased. At `71d42301a`, without `CohortLife`, dropping the second result did not cancel the first result's cohort, so this is introduced by the candidate. Existing green leases do not cover repeated `run`.
+Expected fix: make result ownership one-shot or reject repeated runs, and ensure stale drops cannot cancel Accepted state. Add this regression plus loaded-disable/access controls and candidate-red/prior-control evidence. Full analysis: `docs/qa/PC10-REVIEW.md`.
+
+### QA-3040: `finish` does not bind `Registered` to the pending ticket and can erase a newer generation   [fixed bdde6a315 · gated 585808de3]  severity: minor (lifecycle correctness)
+Item: PC10   Build: 52a90249c3caaab34c066aee45f64ef054a2b97a   Env: fourth independent public-API code-path review, 2026-12-18
+Expected: a result is accepted/cancelled only for its own pending ticket; an old ticketless finish must never destroy a newer generation's tools, refusals, overflow, or access.
+Actual: `PluginHost::finish` checks only `pending.ticket` against `registering` (`crates/hexe-core/src/plugin/host.rs:435-445`). It never compares `life.cohort.ticket()` or plugin id before `life.accept()`/`life.cancel()` (`:457-463`); the cohort ticket getter (`crates/hexe-core/src/plugin/tool.rs:373-376`) is used only by `Debug`.
+Reproduction with one run per pending value:
+
+```text
+ra = pendingA.run()
+host.unload(id)                         // cancels/removes A
+pendingB = host.begin_load(new plugin with the same id)
+rb = pendingB.run()                     // new live B slots/refusals/access
+host.finish(pendingA, rb)               // mismatched public arguments
+```
+
+At HEAD, A's ticket is absent, so the early ticketless branch calls `life.cancel()` on **rb/B**, then on pendingA/A, and returns `Ok` (`host.rs:439-443`). B's slots/refusals are destroyed and B's access is forgotten because B owns that record. B's own registering entry remains with a cancelled cohort. Thus old A's finish erases newer B, directly violating generation isolation. Mismatched arguments were possible before this commit, but the new cohort accept/cancel machinery now lets the mismatch destroy generation validity and access; the new ticket field is not enforced.
+Expected fix: validate result ticket and plugin id before removing an entry or changing any cohort; reject mismatches without damaging B, and limit ticketless cleanup to A-owned state. Add distinct-generation row/access assertions for both mismatch directions and old-finish/new-run ordering, with pre-fix evidence. Full analysis: `docs/qa/PC10-REVIEW.md`.
+### QA-ST5-01: `render_view::tests::leaving_the_tab_cancels_the_render` is timing-sensitive   [fixed, vibe batch 2026-12-20]  severity: minor (flaky test)
+Fix: the test holds both render slots (new cfg(test) gate, `RenderJobs::hold_slot` / `EngineHandle::hold_render_slot`) so the request cannot start until they are released and the cancel lands while it waits; the engine's final is_cancelled check suppresses any late answer either way, test `leaving_the_tab_cancels_the_render`.
+Seen 2026-12-19 on `feat/st5-findings-jobs` (gate on a06d224d, box under two parallel builds): "the cancelled render answered" (`render_view/tests.rs:1085`). The same test passed in a full `hexe-tui` run on the same code an hour earlier; the branch does not touch `render_view` or the engine. A 200 000-byte render can finish before `on_hidden`'s cancel reaches the engine, so the first request's `Rendered` arrives anyway. Fix idea: assert on a render the engine cannot finish before the cancel (a gate the test holds), not on wall time.
+
+### QA-3046: the HEXE menu's choice list drew under the menu's columns instead of replacing them   [fixed 1040f927]  severity: minor (real-app run of BX6)
+Item: BX6 (also BX4's Add to scope choice)   Build: feat/hexglass (BX6 work tree on 91d6daea)   Env: private Xvfb 1600×1000, Chromium 156, tmux 160×45
+Steps: 1. Open HEXE's browser on an in-scope page. 2. Alt+G, `p` (or `d` on a host with parents).
+Expected: the choice replaces the two columns (§5.2, §9.2).
+Actual: the choice showed above the still-visible columns: `menu.css` gives `#cols` `display: grid`, which beats the user agent's `[hidden] { display: none }`, so `el("cols").hidden = true` did nothing.
+Fixed: `[hidden] { display: none !important; }` in `ui/menu.css`; regression test `hidden stays hidden` in `test/menu.test.mjs`.
+### QA-3029: AT-SPI export untested with a real screen reader on a desktop session   [open]  severity: minor (coverage)
+Item: ST4   Build: feat/st4-export-atspi   Env: headless box, private `dbus-run-session` bus + `at-spi-bus-launcher`, no Orca, no `pyatspi`
+The spike proved registration, read-back (names, roles, the list window) and the primary action (`DoAction(0)` reaches HEXE's handler) with `busctl` on a private a11y bus only (`a11y::molerat_sink::tests::live_atspi_probe`). Not tried: Orca reading HEXE in a desktop terminal, focus announcements as the tree changes, a late-connecting screen reader receiving the kept tree. Needs a session with Orca on the user's say-so (never driven on the user's display by an agent).
+
+### QA-3030: secondary node actions are not reachable over AT-SPI   [open]  severity: minor (limitation, upstream)
+Item: ST4   Build: feat/st4-export-atspi   Env: spike, `accesskit_unix` 0.23 through molerat 0.1.0
+`accesskit_unix` 0.23 exposes only a node's default action over AT-SPI (`NActions = 1`, `DoAction(1)` → false): molerat's custom actions are registered but no AT-SPI client can call them. A node's primary allowlisted action works; its other allowlisted actions (e.g. `recast.tab_prev` beside `recast.tab_next`) are reachable through the Apprentice's `ui_act` only. Revisit when molerat/AccessKit map custom actions to AT-SPI.
+
+### QA-3031: molerat's key-path → node-id map grows for the process lifetime   [open]  severity: minor (memory, upstream)
+Item: ST4   Build: feat/st4-export-atspi   Env: code review of molerat 0.1.0 `core/ui.rs`
+molerat keeps a `HashMap<Vec<String>, NodeId>` of every key path ever published and never forgets one, so a long session with the export on (many Recast tabs, many list rows scrolled through) grows it without bound (a few hundred bytes per distinct path). Off by default; only with `[a11y] enabled = true`. Options: re-create the `Molerat` handle after N distinct paths (a screen reader then sees a new tree), or upstream a prune.
+
+### QA-3047: Settings' extension list kept `allowed` after the launch found the files changed   [fixed, BX-E real-app run]  severity: minor
+Real-app run of BX-E (2026-12-19): after editing a file of an allowed extension, the launch asked again (correct) but Settings › Browser › Extensions still showed `allowed · #<old hash>` until the section was reopened. The launch now delivers its own inspection (`EngineNotice::BrowserExtensions`) so the list follows. Regression: `engine::browser_ext::tests::a_received_projects_extensions_wait_for_consent`.
+### QA-3048: Held (the intercept view) and the sockets view are not on the semantic tree yet   [fixed, ST5 lane C]  severity: minor (ST5 lane A scope note)
+Item: ST5 · Traffic   Build: feat/st5a-roles-traffic   Env: code review
+ST5 lane A ported Traffic › proxy and Traffic › all (list, peek, exchange) onto the tree (`tools/traffic_view.rs`). Held (`tools/proxy/intercept_render.rs`: the release toolbar, the info line, the editable held message, the Pending queue) and the WebSockets view still draw by hand and reach the dispatcher through the `Opaque` shim (their chains are unchanged). Their port needs a Toolbar of release buttons that carry the queue generation, an editable `RequestView`, and the Pending queue as a `Table` whose row look (edited `•`, arrow, `what`) differs from the history list's, so the table role's row look needs a second variant first. Follow-up: port Held next (lane A), then the sockets view.
+Fix (ST5 lane C, feat/st5c-remaining-lenses): both drawn from their trees (`intercept_render.rs` model/draw, `proxy/websockets/view.rs`); Pending is a `List` of `ListItem`s (its own row line as a layout hint, no second Table variant needed) and the sockets table keys rows by the new `NodeKey::WsMessage`; screens unchanged; chains pinned by `held_tree`/`sockets_tree` tests.
+
+### QA-3049: help and palette over Traffic repeat names now that they group by node   [open]  severity: minor (ST5 lane A capture review)
+Item: ST5 · Traffic   Build: feat/st5a-roles-traffic   Env: capture harness (overlay__help, overlay__palette-empty)
+With Traffic drawn from the tree, help and the palette group its actions by node (ST3's rule, as for Recast): `Traffic · Traffic list` (filter, sort, highlight, comment), `Traffic · History` (list moves), `Traffic` (Fix Content-Length), `Traffic · Traffic layout`. Two names read twice: the region `Traffic list` under the lens `Traffic`, and palette rows `Traffic · Traffic layout: Traffic layout: next` (the E3 actions' labels already carry "Traffic layout:"). Proposal: drop a node label's lens prefix in group titles, and a row's leading words when they repeat its group (a `node_groups` rule for every lens); UX call.
+
+### QA-3050: the popup's Watch detail is cut once it names unknown ids   [fixed]  severity: minor
+Item: BX7   Build: 5500aa124   Env: Chromium 156, Xvfb 1600×1000, popup at its default width
+Steps: 1. Watch canaries on for an in-scope page. 2. Load a page that writes a canary into innerHTML and fires a forged `hexglass:sink` with an unknown id. 3. Open the menu (Alt+G).
+Expected: `on · 1 seen · 1 unknown dropped` readable.
+Actual: `on · 1 seen · 1 unknow…` (the right column's detail is cut at the popup's width; the row title shows the whole text only as its tooltip when disabled). Proposal: shorten to `· 1 unknown` or wrap the detail; UX call.
+Note (BX7 fix round, 2026-12-19): the detail can now also carry `· N throttled` (a site that spent its own rate budget), so the cut comes sooner; the same fix covers it.
+Fixed (2026-12-20): the detail is short (`2 seen · 41 dropped`, throttled plus unknown, `999+` past 999, at most 24 characters), ends in an ellipsis if still too wide, and its tooltip has the whole `on · 2 seen · 40 throttled · 1 unknown dropped` (`watchTitle`). Test: the watch row test in `test/watch.test.mjs`.
+
+### QA-3051: BX7 real-app run: the Oracle half needs a backend   [open]  severity: minor (test gap, not a bug)
+Oracle half done 2026-12-20 (K3, feat/k3-oracle-finish @ 47864d955): the real app against a loopback `hexe-oracle` (test cert, access token, `accept_invalid_certs`): consent dialog by mouse, client registered, `Alt+C` minted a payload, a DNS query (`dig -p`), an HTTP GET (`curl --noproxy ''`), a plain SMTP mail and a STARTTLS mail all showed in Oracle › Interactions within one poll (2 s), with request and transcript in the detail pane by key and by mouse; neither log holds the key or token. The canary pairing half (blind callback → draft in the real app) is still owed.
+Item: BX7   Build: 5500aa124   Env: real app, no `[oracle]` configured
+The §12 BX7 manual run covered the sighting (innerHTML, page link #9, stack, toast), the forged unknown id (counted in the Watch row), pairing by palette and row menu (prefilled, `⇄`), Show in Traffic, watch off (no new sighting after reload). With Oracle off the detail says `Oracle   unreadable · Oracle is off · its callbacks cannot be read` and `{findings.create_from}` is refused (`Oracle pairing unreadable`), as designed. The blind callback → one draft and the self-trigger are covered headless (`engine::oast_tests::a_paired_canarys_blind_callback_is_ready_for_a_finding`, `…_self_triggered`, `tools::canary::tests::sightings::a_finding_is_refused_until_a_callback_comes_from_elsewhere`); a real run against a local interactsh mock is still owed.
+
+### QA-3052: a sighting's row menu lacks `Create finding from this` and says `Show in Traffic`   [fixed]  severity: minor
+Item: BX7   Build: ecf7c4f9e   Env: tmux 120×40 and 80×24, real app, seeded canary-sightings.json, Oracle off
+Steps: 1. Signals › canary, Hits pane, `t` to `browser DOM`. 2. Right-click a sighting row.
+Expected (`docs/ux/hexglass.md` §10.6, §10.7): `Show page in Traffic` and `Create finding from this` (refused with its reason while unpaired or without a callback from elsewhere).
+Actual: `Show hit in the detail pane`, `Show in Traffic` (it does open the page row or toast `page not recorded`), `Pair with Oracle payload`, `Cycle hit source filter`, `Clear canary filters`; no finding row. `{findings.create_from}` by palette works as specified. Predates the fix round (the menu code is BX7's, untouched by the ST5 merge).
+Fixed (2026-12-20): the DOM view's row and detail menus lead with `Create finding from this` (refused with the pairing's reason until a callback from elsewhere) and say `Show page in Traffic`. Test: `a_sighting_row_menu_offers_the_page_and_a_finding`.
+
+### QA-3060: Settings and Extensions buttons become tree nodes one frame late   [open]  severity: minor (ST5 lane C limitation)
+Item: ST5 · Extensions/Settings   Build: feat/st5c3-transmuter-settings   Env: code review
+Settings draws its buttons inside laid-out rows, footers and banners (choice chips, steps, toggles, `[ Reset … ]`, path picks, the list editor), and Extensions wraps its Details buttons to the pane width, so the tree cannot know them before the frame lays them out. Each tab keeps the buttons the last frame placed (`on_layout`) and the next frame's and the dispatcher's tree list them: on the frame a button first appears it is a bare press (it works by mouse as before), not yet a node, and the a11y/Apprentice view lists it from the next frame. Settings buttons are keyed by their action (`settings::tree::control_key`, id + hash), so a node's key changes when its action's payload does (a pick's row index after rows above it change). Extensions' Details buttons are keyed by drawing order (`#ordinal:k`), so a button that wraps out of view renumbers the ones after it. Proposal: move the row layout (chip/step positions, button wrapping) into a pure function the tree and the render share, then build the buttons up front.
+
+### QA-3061: `an_unchanged_user_check_is_not_reswept_at_start_and_counts_survive` failed once under load   [fixed dc4dcecbb]  severity: minor (flake)
+Fix: the test waits for the sweep `Done` and the stored-book load instead of fixed sleeps, and asserts the swept digest survives the restart (merge 128, dc4dcecbb).
+Item: ST5 · Signals + Comparer   Build: feat/st5c2-signals-comparer   Env: full `cargo test -p hexe-tui` run on the shared box
+hexe-tui `engine::passive_review_tests::an_unchanged_user_check_is_not_reswept_at_start_and_counts_survive` failed once in a full test run on lane C2, then passed 3/3 alone (log `/home/user/.claude/jobs/8c4ae218/tmp/st5c2-flake.log`) and in that lane's gate. Cause not investigated (a timing wait under load is the likely suspect).
+
+### QA-3062: two timing tests failed once in the lane C part 3 gate   [fixed dbe6d1526 (vars test); history facet test not covered]  severity: minor (flake)
+Item: ST5 · Extensions/Settings   Build: feat/st5c3-transmuter-settings @ f1628653   Env: full gate on the shared box (2 build slots busy)
+hexe-core `history::tests::inserts_do_not_wait_for_an_in_memory_facet_pass` and hexe-tui `engine::vars::tests::a_variable_is_set_written_and_read_back_after_a_reload` (the reload read back `staging` instead of `prod`) each failed once in the gate; the vars test also failed once in an earlier full run on this branch. Both passed 3/3 alone (log `/home/user/.claude/jobs/8c4ae218/tmp/st5c3-flake.log`); neither touches the code this lane changed. Cause not investigated (both wait on background work against a time budget).
+Fixed (vars test, dbe6d1526): a test race, not a product bug. The first edit's write task writes the whole store, so the file showed both edits while the second edit's write still waited on the io lock; the test's file poll could land in that window, its outside edit was then overwritten by the queued write and the reload read `staging`. Proven by a forced interleaving (a task holding the io lock between the two writes) that fails with the gate's exact message on the old wait. The test now waits on each write's `VarsChanged` notice and on the reload's; `the_reload_reads_the_outside_edit_after_a_queued_write` keeps the interleaving. After: 100/100 runs of the vars tests under load. The hexe-core `history::tests::inserts_do_not_wait_for_an_in_memory_facet_pass` flake is a different mechanism and stays open here.
+
+Also seen in the ST5 lane E gate (`feat/st5e-ritual-target` @ 3bd2a908, main d0580a24 merged): `engine::vars::tests::a_variable_is_set_written_and_read_back_after_a_reload` failed once (`left: Some("https://staging.example.com")`, `right: Some("https://prod.example.com")`, `engine/vars.rs:448`) and passed 3 of 3 alone (log `st5e-flake.log`). Likely cause: the test waits for one change notice, and a notice queued by an earlier edit can satisfy it before the reload lands; waiting on the store's `vars` value would fix it.
+
+### QA-3063: Target (Map), Ritual and plugin tabs still go through the `Opaque` shim   [fixed: Ritual and Target in ST5 lane E; plugin tabs and the shim's removal in ST6 part 1]  severity: minor (ST5 follow-up)
+Item: ST5 · Dashboard / Scanner / Apprentice   Build: feat/st5d-last-views   Env: code review (`grep` for `ToolView` impls without `fn tree(`)
+After the Dashboard, the Jobs lens's Scans view and the Apprentice lens were ported, three production views still have no `ToolView::tree`: `tools/target/mod.rs` (`Target`, the Map lens and Target's other views; `tools/target/surface.rs` has a Map *surface* tree for drawing but the dispatcher still meets the tab as an `Opaque` node), `tools/ritual/mod.rs` (`Ritual`) and `tools/plugin_tab/mod.rs` (`PluginTab`, plugin views; ST6 / view kit v2 describes them as nodes). So `dispatch::View::opaque` and `Role::Opaque` cannot be removed yet: `AppState::ui_view` uses it for these three, and help/palette fall back to context groups there. Proposal: port Target (Map) and Ritual as ST5 sub-lines, plugin tabs with ST6, then delete `View::opaque`, the `opaque_chain` field and the `Opaque` arm of `View::chain`.
+
+Fixed (ST5 lane E, `feat/st5e-ritual-target`): Ritual (`tools/ritual/tree.rs`) and Target (`tools/target/nodes.rs`: the Map lens, Scope, Credentials, Services) have a `ToolView::tree` and draw/place from it; tests pin the chain in every view and with fields/modals open (`tools::ritual::tree_tests`, `tools::target::nodes_tests`). **Not fixed here: `PluginTab`** — it belongs to ST6 (view kit v2 describes plugin views as nodes), so `View::opaque`, `opaque_chain` and the `Opaque` arm of `View::chain` stay until ST6; only `PluginTab` and test probes use them now.
+
+Fixed (ST6 part 1, `feat/st6-part1-plugintab`): `PluginTab` is on the tree (ST6.1, `tools/plugin_tab/tree.rs`), and the shim is gone (ST6.2): `View::opaque`, `opaque_chain`, the `Opaque` arm of `View::chain`, the `node_groups` special case and core `Role::Opaque` are deleted; `ToolView::tree` has no default and returns a `LensTree`, so a view without a tree does not compile. The test probes build `dispatch::chain_tree` trees (test-only) standing for their pane chain.
+
+### QA-3064: point menu's "Checks for <point>" submenu hides its middle row behind the parent's separator   [open]  severity: minor (found in the SR2 real-app run)
+Item: SR2 · surface checks (pre-existing menu)   Build: feat/sr2-surface   Env: tmux 160×45, Insertion mode on a GET row, point `path.full`
+The point menu at `path.full` says "3 checks match"; its `▸` submenu shows rows 1 and 3 (forbidden bypass, cross-domain policy) while row 2 (`vcs-metadata-exposed`) is drawn under the parent's `─` separator line. Down selects the hidden row (nothing visible highlighted), a second Down reaches row 3. Expected: the submenu draws every row over the parent. Repro: proxy one GET, F9, Tab to `path.full`, Enter, Up, Right.
+
+### QA-3065: duplicate of QA-3062
+
+### QA-3066: hexe's `[oracle]` has no payload-domain key, so a hexe-oracle whose API host is not its domain cannot be used   [fixed]  severity: minor
+Item: K3   Build: 47864d955   Env: code review + real app (tmux 120×40, Linux)
+Steps: 1. Run `hexe-oracle` with `domain = "oast.example.com"` and reach its API under another name or an IP (`server_url = "https://127.0.0.1:8443"`, or a TLS proxy host). 2. Copy a payload.
+Expected: payloads under `oast.example.com` (the core `HexeOracleConfig::payload_domain` exists for this; the e2e test sets it).
+Actual: `app::oast_options` never sets it, so payloads are made under the server URL's host (`127.0.0.1/<label>` path form for an IP). Works when the API is served at `https://<domain>`, which ORACLE.md tells you to do. Proposal: an optional `[oracle] payload_domain` key (Settings field) passed through, or take `domain` from the register answer.
+Fix: optional `[oracle] payload_domain` (a DNS name, lower-cased; an invalid value or a non-hexe-oracle backend is a load warning, the value ignored), passed to `HexeOracleConfig::payload_domain` by `app::oast_options`; Settings > Oracle > Payload domain; docs CONFIG.md and ORACLE.md "API behind another name or port". Tests: `config::tests::payload_domain_*`, `app::tests::oast_options_pass_the_payload_domain_to_hexe_oracle`, `settings::tests::oracle_payload_domain_is_refused_inline_unless_a_dns_name`, hexe-oracle e2e `dns_http_smtp_hits_reach_the_core_client` (branch fix/qa-3066-oracle-payload-domain).
+
+
+### QA-3067: `acceptance_7_the_example_prompt_gives_the_recipe_card` failed once under gate load   [open]  severity: minor (flake)
+Item: K3 gate (code not touched by K3)   Build: feat/k3-oracle-finish @ 04f6a70ea   Env: full gate on the shared box
+hexe-tui `apprentice::prompt_tests::engine_backed::acceptance_7_the_example_prompt_gives_the_recipe_card` hit its "no card" deadline (prompt_tests.rs:1185) in the gate (12058 passed, 1 failed), then passed 3/3 alone (1.2–1.8 s). Likely the fixed wall-clock deadline under load; wait on the engine event instead.
+
+### QA-3068: Settings refuses switching the Oracle backend away from hexe-oracle while `payload_domain` is set   [open]  severity: minor
+Item: QA-3066   Build: ace62c39f   Env: lane report (QA-3066 owner)
+Steps: 1. Settings → Oracle, backend `hexe-oracle`, set Payload domain. 2. Switch Backend to interactsh.
+Expected: the switch is applied; `payload_domain` is kept and shown as "ignored for this backend" (a notice, not a blocking warning).
+Actual: the switch is refused because the "ignored" warning counts as a new validation warning; the user must clear Payload domain first.
+
+### QA-3069: Transmuter recipe Path arguments are `Field(Path)` without Tab completion   [fixed d0770fd97]  severity: minor
+Item: rule 12 lane   Build: fa5988847   Env: code review (lane report)
+Steps: 1. Transmuter → a recipe step with a Path argument (`transmuter/recipe/tree.rs:566`). 2. Type a partial path, press Tab.
+Expected: completes like every other `Field(Path)` (rule 12).
+Actual: no completion: the node is built without `with_complete`, and no capture scenario opens it, so the vocabulary test can't see it. Fix: add `with_complete` and a capture scenario that opens a Path argument.
+Fixed: the recipe tree adds `with_complete` (and the completion note) to a Path argument, and the recipe form answers the role's Tab: `form_key` asks `RecipeApi::complete_path` (engine assets, off the UI thread), the `Assets` notice writes the completed text as the value; nothing to complete moves on like any field (roles-forms, d0770fd97). Tests: `recipe::tests::tab_completes_a_recipe_path_argument` (real engine, tempdir), `tree_tests::recipe_path_argument_offers_the_role_completion`, vocabulary extra state `transmuter/recipe-path-arg`.
+
+### QA-3070: the AT-SPI export does not carry a node's `entity`   [open]  severity: minor
+Item: ST6   Build: e0ba53199   Env: code (ST6 part 2 owner)
+Steps: 1. Build with `--features a11y`. 2. Open a plugin view with a `Rows` pane whose rows carry `entity`. 3. Read a row with a screen reader / accerciser.
+Expected: the row exposes its entity ref (an attribute such as `entity=host:a.example`), as `ui_snapshot` does.
+Actual: `ExportNode::entity` and `UiNode::entity` carry it, but the AT-SPI mapping (`a11y/` publish through molerat) does not set an attribute for it. The pivot itself (`graph.pivot_open`) is exported. Fix: add an object attribute in the AT-SPI publish.
+
+### QA-3071: a Rhai plugin cannot send 5,000 keyed rows (its data budget is 10,000 map entries)   [open]  severity: minor
+Item: ST6   Build: e0ba53199   Env: corpus (`limits-v2.rhai`)
+Steps: 1. A Rhai view returning 5,001 rows of `#{ key, line }` (two entries each).
+Expected: the view shows the first 5,000 rows and says so (`MAX_ROWS`).
+Actual: the script faults ("Size of object map too large"): the Rhai engine budget (`max_map_size` 10,000, counted over the whole value) is reached at ~5,000 two-field rows, ~3,300 with an entity. Native and process plugins are not affected. Decide: raise the budget for view answers, or document the lower practical cap for Rhai (PLUGIN_VIEWS.md limits).
+
+### QA-3072: `field.toggle` is unreachable in the real app: no chord, and the palette/help do not open over a form dialog   [open]  severity: minor
+Item: roles-forms   Build: 47ecfd7c0   Env: real app, tmux 120x40, Jobs › Run a tool (subfinder, stub on PATH)
+Steps: 1. Jobs › `n` › pick subfinder. 2. Tab to `All sources`. 3. Press Ctrl+P, then F1.
+Expected: the palette/help list the focused node's actions, `Toggle` (`field.toggle`) among them, and run it.
+Actual: neither overlay opens while the modal dialog is up; `field.toggle` has no chord (the user's call, `docs/design/roles/forms.md` §5) and agent exposure `Never`, so today only tests reach it. Space still flips the field through the tool's own handler. Follow-up for the forms role: an `Action::FieldToggle` variant (bindable, like `FieldComplete`) and palette/help reachable from inside form dialogs.
+
+### QA-3073: the first-run walkthrough silently swallows list keys and Send to Recast   [open]  severity: minor
+Item: onboarding   Build: e31a0207b   Env: real app, fresh --data-dir, tmux 150x42, temporary project, 3 proxied flows
+Steps: 1. Start with a fresh data dir; open a temporary project. 2. With the walkthrough card shown at the bottom, focus the Traffic table and press Down, then Ctrl+R on a row.
+Expected: either the keys act on the focused table (Down moves, Ctrl+R preloads a Recast tab), or the walkthrough says it holds the keys.
+Actual: Down does nothing; `hexe ui watch` records `recast.send_to [key]` but no Recast tab appears (Recast 0). After Esc ("Walkthrough closed"), the same Ctrl+R works at once. Nothing on screen says the walkthrough holds input. Found by the coordinator while taking a screenshot via the tree watch.
+
+### QA-3075: a right click on a message in the Map's preview or opened exchange opened the Map node's menu   [fixed]  severity: major
+Item: roles-message   Build: 5d0f7ceea   Env: real app, tmux 160x45, loopback origin
+Steps: 1. Map, select an endpoint, click `raw` on the preview's rule. 2. Right-click in the previewed request.
+Expected: the message viewer's menu (send-to, Copy, Show in Traffic, Save to file, the views).
+Actual: the tree row's menu (scope, Remove from the Map). Fixed: `Target::context_menu` hands a message pane `message::menu`; regression in `the_preview_shows_every_view_through_the_message_role`.
+
+### QA-3076: message viewer, small things from the roles-message real-app run   [open]  severity: minor
+Item: roles-message   Build: 5d0f7ceea   Env: real app, tmux 160x45 and 80x24, loopback origin
+1. Map preview: with the request in hex, `decoded` on a response with no coding toasts "no coding to undo" and still lights `decoded` beside `hex`. 2. The wheel over a message that fits its part moves the caret three lines a notch. 3. Esc from the opened exchange leaves the preview unfocused (focus is on the card). 4. Canary hit in hex: the token's last byte can sit one line below the viewport. 5. Ritual results: after a drag in the response the request keeps its old selection highlight. 6. A 70-cell pane cuts the hex view's ASCII gutter to about 6 characters. 7. `view.*` have no default chords (the user's call), so by key they run from the palette.
+Not the viewer's: under tmux `Alt+;` (the `menu` hint) answers "Read-only message" in Traffic's viewer too; a tour card lets its dismissing Enter through to the Ritual template.
+
+### QA-3077: message bottom bar, small things from the F5 real-app run   [open]  severity: minor
+Item: FB-F5   Build: aa481d598   Env: real app, tmux 173x53, loopback origin
+1. While a field of the bar has the keys the status line keeps the pane's hints (`^R recast · …`) instead of the bar's (`Enter next · Tab replace · Esc close`). 2. In Recast, editing the request (a replace included) drops the time from the response's bar (`256 B · 2 ms` → `256 B`), as the rule did before: the shown response is no longer the draft's. 3. At 120 cells the Held status line cuts the framing warning (`! Content-Leng…`) beside the longer `^Space forward` hint. 4. The Map preview's bar closes from row to row (a new pane per record; follow-up FB-F5+).
+
+### QA-3093: Map sources 2, small things from the MAP-SRC2 real-app run   [open]  severity: minor
+Item: MAP-SRC2   Build: feat/map-src2   Env: real app, tmux 173x53, private Xvfb, loopback only, a fake nxc with `nfs` and `ftp` (prints fixture text in NetExec's formats, opens no socket); the stored-login scene on a debug build with `HEXE_KEYCHAIN=memory` (the private session has no keychain)
+1. An export's card says `as nfs` (the stored identity) where the question and the browser say `as no login`. 2. `nxc: NFS exports` is offered on the rpcbind row and on the nfs row, so a host's Next list names it twice (both work and file the exports under the row they ran on). 3. An FTP root's evidence folder is `_` (`evidence/<ip>/_/incoming/…`): the root `/` sanitised. 4. The command in the download question wraps inside a quoted argument (`'--get=incoming/passwords` / `old.xlsx'`). 5. The `Modified` column stays empty for exports and FTP roots (nxc prints no time for NFS; FTP's two LIST styles are not read for one), and NFS sizes are nxc's rounded ones (`3.3KB` shows as 3.2 KiB · 3379 bytes). 6. A job's toast still names the binary (QA-3091 point 3).
+Fixed in the run (each with a regression test): every FTP listing failed with `no listing in the output`, the parser did not read nxc's `[*]` before `Directory Listing` (`the_opening_line_is_read_with_and_without_its_marker`); the `.` and `..` rows of `LIST -a` were counted as refused, so every FTP top folder read `not the whole folder` (`the_dot_rows_of_list_a_are_skipped_and_the_listing_stays_complete`); an unreadable NFS row was dropped silently, now it makes the listing partial; folders of an export or FTP root were drawn `atlas\` and the wide status line read `\\nas\/export/projects` (`sources.rs`: the folder's name, the status line); the two "open a share first" toasts were over 48 cells; the long label of the NFS action cut the title of its confirm (now `nxc: NFS exports (nxc checks root escape)`).
+
+### QA-3092: Map sources 2: no `nxc nfs` / `nxc ftp` line was checked against a live run   [open]  severity: minor
+Item: MAP-SRC2   Build: feat/map-src2   Env: build box, `command -v nxc` finds nothing (2026-12-22); the lane must not install it
+Every NFS and FTP flag and line format is from NetExec's source (`nxc/protocols/nfs.py`, `nfs/proto_args.py`, `ftp.py`, `ftp/proto_args.py`, `main` on 2026-12-21) and from fixtures written after it (the unit tests of `tools/nxc_roots.rs`, `nxc_nfs_ls.rs`, `nxc_ftp_ls.rs`; the fake nxc in `tests/map_sources.rs`).
+To close: on a lab NFS server and a lab FTP server that are in scope, run `Run ▸ nxc: NFS exports`, browse an export's top and a sub-folder, download one file; run the FTP anonymous login, browse two folders, download one file, then the same with a stored password. Compare each job's output with what the Map kept. Things to look at: 1. whether `--ls=/` lists the export's top and `--ls=/a/b` a sub-folder when `--share=` is given (HEXE roots paths in the export so a name starting with `-` is no option; if nxc wants them relative, `source_nfs.rs` changes in one place); 2. the `--shares` header and columns (`UID Perms Storage Usage Share Access List`) and whether an export path with a space survives; 3. which port the `NFS <host> <port>` prefix carries and whether a 2049 row works without `--port` (portmapper on 111); 4. `--get-file /<path> download.bin` writes `download.bin` into the working directory; 5. the FTP login lines (`[+] user:pass`, `- Anonymous Login!`) and whether nxc echoes the password there (HEXE scrubs it from the stored output); 6. `--ls=.` and `--ls=a/b`, the server's LIST style (unix, DOS) and a name with spaces; 7. `--get=a/b/file` writes `file` into the working directory; 8. that nxc still probes the NFS root escape on every call (the confirm says so, F15) and that nothing HEXE builds uses it.
+
+### QA-3091: Map sources, small things from the MAP-SRC real-app run   [open]  severity: minor
+Item: MAP-SRC   Build: map-sources lane   Env: real app, tmux 173x53 / 120x40 / 100x30 / 80x24, private Xvfb, loopback only, a fake nxc (prints fixture text, opens no socket)
+1. The browser's account line says `as guest · read` when the share table was read by another account (the share's access is per account; the line shows the account the next listing would use and the best access anybody had). 2. After a hit of the find is opened the chip row keeps `find N` and the context line keeps the text (meant: the way back to the hits), which can read as a filter that is still on. 3. A job's toast names the binary (`fake-nxc done`), not the action. 4. The confirm dialog shows `TZ=UTC` before the command (the exact command, but new to a reader). 5. The share row's card has no `Run…` for the share (re-list the share table is on the service).
+Fixed in the run (regression tests in `surface/tests/shares.rs`): Enter and Esc in the find field arrived as keys and did nothing (`the_find_field_reads_enter_and_esc_as_keys`); a non-disk share with read access (`IPC$`) was offered for browsing; a refused folder's footer said `not listed yet`; the download dialog gave the size in bytes without a unit; the change marks used the diff background colours and could not be read.
+
+### QA-3090: Map sources: no nxc line was checked against a live run   [open]  severity: minor
+Item: MAP-SRC   Build: map-sources lane   Env: build box, `command -v nxc` finds nothing (2026-12-21)
+nxc is not installed on the build machine and the lane must not install it, so the `--shares` table with the `Type` column, the `--dir` table, the error lines and `--get-file` are parsed from fixtures written after NetExec's source formats (`crates/hexe-core/tests/data/map-sources/fs01.nxc.txt`, the fake nxc in `crates/hexe-core/tests/map_sources.rs`). The argv shapes (`--share=<S>`, `--dir=<path>`, `--dir=` for a share's top, `--get-file \<path> download.bin`, a folder called `--put-file`) were checked against Python 3.13's argparse and `ntpath.join`, not against nxc itself.
+To close: on a lab share that is in scope, run one `--shares`, one `--dir` of the top and of a sub-folder, one refused folder and one download through the Map, and compare the job output with what the parsers kept (`docs/arch/remote-tree.md` §4). Things to look at: whether this nxc has `--dir` at all, whether `--dir=` (empty) lists the share's top, the exact text of a refused listing, times under `TZ=UTC`, and the `[+] File … was downloaded` line.
+
+### QA-3084: Map layout E2, small things from the MAP-E2 real-app run   [open]  severity: minor
+Item: MAP-E2   Build: feat/map-e2   Env: real app, tmux 173x53 / 100x30 / 80x24, private Xvfb, loopback origin, hand-made nmap and ffuf imports
+**Fixed with MAP-SRC (2026-12-21): points 1, 3 and 5** (the rows column is 40 % of the Map, least 48; the repeated Next row is dropped; the hosts page has its own hints; tests `the_rows_column_grows_with_the_width`, `the_hosts_page_names_its_keys_while_it_has_them`, `docs/ux/map.md` §32.6). Open: 2 and 4.
+1. From 150 columns the rows column is a fixed 48 cells: a long service title (`http 18161 “Hexenladen” · nginx 1.24.0`) is cut while the card beside it has room to spare; the splitter drags it, a wider default may be wanted. 2. `Points` answers with the toast `Sent to Recast #n` and stays on the Map (the pivot's own behaviour); a user may expect to land in Recast on the points. 3. On a found-only path `→ Recast` is the filled button and the card's only Next row says `request it · send to Recast`: the same thing twice. 4. After the nmap import two hosts that were included by name read `○ partly` (the import added ports the name rule's entity does not cover?); not looked into, may be older than this item. 5. With the keys on the hosts page the status line keeps the rows' hints (`Enter open · a include …`); none says `→ rows`.

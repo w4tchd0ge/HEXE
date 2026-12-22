@@ -4,14 +4,36 @@
 //! entries (full buckets, no open connections) are dropped first and, if
 //! that frees nothing, the new address shares a single overflow bucket, so
 //! a flood from many addresses can neither grow memory nor dodge the limit.
+//!
+//! An IPv6 source counts by its `/64` ([`source_key`]): one host or LAN
+//! usually holds a whole `/64`, so keying by the full address would let it
+//! rotate through 2^64 fresh budgets.
 
 use std::collections::HashMap;
-use std::net::IpAddr;
+use std::net::{IpAddr, Ipv6Addr};
 use std::sync::{Arc, Mutex};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 /// Most source addresses tracked per limiter.
 pub const MAX_TRACKED: usize = 65_536;
+/// While the table stays full of busy sources, it is rescanned for idle
+/// ones at most this often (a scan is linear in [`MAX_TRACKED`]).
+const RESCAN_EVERY: Duration = Duration::from_secs(1);
+
+/// The address a limit is counted against: IPv4 as is (an IPv4-mapped IPv6
+/// address as its IPv4 address), IPv6 by its `/64` prefix.
+pub fn source_key(ip: IpAddr) -> IpAddr {
+    match ip {
+        IpAddr::V4(_) => ip,
+        IpAddr::V6(v6) => {
+            if let Some(v4) = v6.to_ipv4_mapped() {
+                return IpAddr::V4(v4);
+            }
+            let s = v6.segments();
+            IpAddr::V6(Ipv6Addr::new(s[0], s[1], s[2], s[3], 0, 0, 0, 0))
+        }
+    }
+}
 
 #[derive(Debug, Clone, Copy)]
 struct Bucket {
@@ -24,8 +46,15 @@ struct Bucket {
 pub struct RateLimiter {
     rate: f64,
     burst: f64,
-    table: Mutex<HashMap<IpAddr, Bucket>>,
+    table: Mutex<Table>,
     overflow: Mutex<Bucket>,
+}
+
+#[derive(Debug, Default)]
+struct Table {
+    buckets: HashMap<IpAddr, Bucket>,
+    /// When a full table was last scanned for idle entries.
+    scanned: Option<Instant>,
 }
 
 impl RateLimiter {
@@ -35,7 +64,7 @@ impl RateLimiter {
         Self {
             rate: rate.max(0.0),
             burst,
-            table: Mutex::new(HashMap::new()),
+            table: Mutex::new(Table::default()),
             overflow: Mutex::new(Bucket {
                 tokens: burst,
                 at: Instant::now(),
@@ -55,27 +84,36 @@ impl RateLimiter {
         }
     }
 
-    /// Takes one token for `ip`; `false` when it is over the limit.
+    /// Takes one token for `ip`'s source ([`source_key`]); `false` when it
+    /// is over the limit.
     pub fn allow(&self, ip: IpAddr) -> bool {
         self.allow_at(ip, Instant::now())
     }
 
     /// [`allow`](Self::allow) at a given instant (tests).
     pub fn allow_at(&self, ip: IpAddr, now: Instant) -> bool {
-        let mut table = self.table.lock().unwrap_or_else(|p| p.into_inner());
-        if !table.contains_key(&ip) && table.len() >= MAX_TRACKED {
-            let (rate, burst) = (self.rate, self.burst);
-            table.retain(|_, b| {
-                let refill = now.saturating_duration_since(b.at).as_secs_f64() * rate;
-                b.tokens + refill < burst
-            });
-            if table.len() >= MAX_TRACKED {
-                drop(table);
+        let ip = source_key(ip);
+        let mut guard = self.table.lock().unwrap_or_else(|p| p.into_inner());
+        let table = &mut *guard;
+        if !table.buckets.contains_key(&ip) && table.buckets.len() >= MAX_TRACKED {
+            let due = table
+                .scanned
+                .is_none_or(|t| now.saturating_duration_since(t) >= RESCAN_EVERY);
+            if due {
+                let (rate, burst) = (self.rate, self.burst);
+                table.buckets.retain(|_, b| {
+                    let refill = now.saturating_duration_since(b.at).as_secs_f64() * rate;
+                    b.tokens + refill < burst
+                });
+                table.scanned = Some(now);
+            }
+            if table.buckets.len() >= MAX_TRACKED {
+                drop(guard);
                 let mut o = self.overflow.lock().unwrap_or_else(|p| p.into_inner());
                 return self.take_from(&mut o, now);
             }
         }
-        let b = table.entry(ip).or_insert(Bucket {
+        let b = table.buckets.entry(ip).or_insert(Bucket {
             tokens: self.burst,
             at: now,
         });
@@ -121,8 +159,10 @@ impl ConnLimiter {
         })
     }
 
-    /// A slot for a new connection from `ip`, or `None` when over a limit.
+    /// A slot for a new connection from `ip` (counted by [`source_key`]),
+    /// or `None` when over a limit.
     pub fn acquire(self: &Arc<Self>, ip: IpAddr) -> Option<ConnSlot> {
+        let ip = source_key(ip);
         let mut st = self.state.lock().unwrap_or_else(|p| p.into_inner());
         if st.0 >= self.max_total {
             return None;
@@ -172,5 +212,43 @@ mod tests {
         assert!(c.acquire(b).is_none(), "global cap");
         drop(s1);
         assert!(c.acquire(a).is_some());
+    }
+
+    // Regression (K3 review): per-address limits were keyed by the full
+    // IPv6 address, so a host with a /64 dodged every one of them.
+    #[test]
+    fn ipv6_sources_count_by_their_64() {
+        let l = RateLimiter::new(0.0, 2.0);
+        let t = Instant::now();
+        assert!(l.allow_at("2001:db8:1:2::1".parse().unwrap(), t));
+        assert!(l.allow_at("2001:db8:1:2:ffff::9".parse().unwrap(), t));
+        assert!(!l.allow_at("2001:db8:1:2:dead:beef:0:1".parse().unwrap(), t));
+        assert!(
+            l.allow_at("2001:db8:1:3::1".parse().unwrap(), t),
+            "next /64"
+        );
+        // An IPv4-mapped address is its IPv4 source.
+        let v4 = RateLimiter::new(0.0, 1.0);
+        assert!(v4.allow_at("192.0.2.9".parse().unwrap(), t));
+        assert!(!v4.allow_at("::ffff:192.0.2.9".parse().unwrap(), t));
+
+        let c = ConnLimiter::new(10, 1);
+        let _s = c.acquire("2001:db8::1".parse().unwrap()).unwrap();
+        assert!(c.acquire("2001:db8::2".parse().unwrap()).is_none());
+    }
+
+    #[test]
+    fn a_full_table_of_busy_sources_shares_the_overflow_bucket() {
+        let l = RateLimiter::new(0.0, 1.0);
+        let t = Instant::now();
+        for i in 0..MAX_TRACKED as u32 {
+            assert!(l.allow_at(IpAddr::V4(std::net::Ipv4Addr::from(i)), t));
+        }
+        // Every tracked source is busy: newcomers share one bucket, and the
+        // scan for idle entries is not repeated on each of them.
+        let fresh = |n: u32| IpAddr::V4(std::net::Ipv4Addr::from(0xF000_0000 + n));
+        assert!(l.allow_at(fresh(1), t));
+        assert!(!l.allow_at(fresh(2), t));
+        assert!(!l.allow_at(fresh(3), t + Duration::from_millis(10)));
     }
 }

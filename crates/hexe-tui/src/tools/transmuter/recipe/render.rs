@@ -39,6 +39,57 @@ fn click(c: Click) -> Box<Action> {
     Box::new(rc(RecipeCmd::Click(c)))
 }
 
+/// The hit map with the frame's tree (ST5): a control, row or overlay is
+/// placed as its node with the press it always had.
+pub(super) struct Hits<'a> {
+    map: &'a mut HitMap,
+    nodes: &'a super::tree::Nodes,
+}
+
+impl Hits<'_> {
+    /// The control a click `c` lands on, pressed.
+    fn click(&mut self, r: Rect, c: Click) {
+        self.at(r, c, HitTarget::Button(click(c)));
+    }
+
+    /// The control a click `c` lands on, fired on release inside it.
+    fn release(&mut self, r: Rect, c: Click) {
+        self.at(r, c, HitTarget::ReleaseButton(click(c)));
+    }
+
+    fn at(&mut self, r: Rect, c: Click, press: HitTarget) {
+        match super::tree::Ids::click(c) {
+            Some(id) => self.nodes.place_as(self.map, r, id, press),
+            None => self.map.push(r, press),
+        }
+    }
+
+    /// An overlay's frame: its node in the layout map, the raw `Overlay`
+    /// region the app finds the open overlay by (the wheel's rule).
+    fn overlay(&mut self, r: Rect, id: hexe_core::tree::NodeId) {
+        self.map.place(r, id, crate::ui::roles::Part::Body);
+        self.map.push(r, HitTarget::Overlay);
+    }
+
+    /// Node `id` at `r` with `press`.
+    fn node(&mut self, r: Rect, id: hexe_core::tree::NodeId, press: HitTarget) {
+        self.nodes.place_as(self.map, r, id, press);
+    }
+}
+
+impl std::ops::Deref for Hits<'_> {
+    type Target = HitMap;
+    fn deref(&self) -> &HitMap {
+        self.map
+    }
+}
+
+impl std::ops::DerefMut for Hits<'_> {
+    fn deref_mut(&mut self) -> &mut HitMap {
+        self.map
+    }
+}
+
 fn clamp_pct(total: u16, min: u16, pct: u32, max: u16) -> u16 {
     let want = u16::try_from(u32::from(total) * pct / 100).unwrap_or(u16::MAX);
     want.clamp(min, max).min(total)
@@ -228,9 +279,28 @@ pub(in crate::tools::transmuter) fn render(
         .fit(area, geo)
     };
     let modal = v.modal_open();
+    // ST5: the frame's tree; every pane, row and control below is placed
+    // as its node.
+    let drawn = |p: usize| {
+        fitted
+            .rects
+            .get(p)
+            .is_some_and(|r| r.width >= 4 && r.height >= 2)
+    };
+    let shown = [drawn(CATALOG), drawn(RECIPE), drawn(INPUT), drawn(OUTPUT)];
+    let nodes = super::tree::nodes(v, cx.show_focus, Some(shown));
+    let hits = &mut Hits {
+        map: hits,
+        nodes: &nodes,
+    };
     for (pane, rect) in fitted.rects.iter().enumerate() {
         if rect.width > 0 && rect.height > 0 {
-            hits.push(*rect, HitTarget::Pane { tool: index, pane });
+            hits.nodes.place_as(
+                hits.map,
+                *rect,
+                super::tree::Ids::pane(pane),
+                HitTarget::Pane { tool: index, pane },
+            );
         }
     }
     crate::tools::note_gutters(hits, index, area, &fitted.gutter_rects());
@@ -272,14 +342,14 @@ fn chrome(title: &str, focused: bool, rect: Rect, frame: &mut Frame, theme: &The
 /// pane's top border, right to left.
 fn rule_buttons(
     rect: Rect,
-    buttons: &[(String, Box<Action>, bool)],
+    buttons: &[(String, Box<Action>, bool, &'static str)],
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut Hits<'_>,
     theme: &Theme,
 ) {
     let inset = crate::tools::RULE_END_INSET;
     let mut x = rect.right().saturating_sub(inset);
-    for (text, action, active) in buttons.iter().rev() {
+    for (text, action, active, key) in buttons.iter().rev() {
         // Padded a cell each side, so they read apart on the rule.
         let text = format!(" {text} ");
         let w = width(&text);
@@ -296,7 +366,11 @@ fn rule_buttons(
             theme.muted()
         };
         frame.render_widget(Paragraph::new(Span::styled(text, style)), r);
-        hits.push(r, HitTarget::Button(action.clone()));
+        hits.node(
+            r,
+            super::tree::Ids::output_button(key),
+            HitTarget::Button(action.clone()),
+        );
     }
 }
 
@@ -379,7 +453,7 @@ fn draw_recipe(
     index: TabId,
     rect: Rect,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut Hits<'_>,
     cx: &RenderCx,
     focused: bool,
     form: Form,
@@ -395,7 +469,7 @@ fn draw_recipe(
     if form == Form::Decks {
         // `Input` in the rule shows Input in the slot.
         if let Some(r) = find_in_row(frame.buffer_mut(), rect, "│ Input", 2) {
-            hits.push(r, HitTarget::Button(click(Click::Show(INPUT as u8))));
+            hits.click(r, Click::Show(INPUT as u8));
         }
     }
     hits.note(index, SLOT_RECIPE_AREA, LayoutNote::Area(inner));
@@ -435,7 +509,7 @@ fn draw_recipe(
                 let d = v.recipe().description.as_deref().unwrap_or("");
                 let t = ellipsize(&format!(" {}", one_line(d)), inner.width);
                 frame.render_widget(Paragraph::new(Span::styled(t, theme.muted())), r);
-                hits.push(r, HitTarget::Button(click(Click::Description)));
+                hits.click(r, Click::Description);
             }
             LineKind::Step => {
                 let i = line.step.unwrap_or(0);
@@ -452,12 +526,25 @@ fn draw_recipe(
             LineKind::Help => {
                 if let (Some(i), Some(f)) = (line.owner, form_view) {
                     let indent = title_col(pos_w, rows.get(i).map_or(0, |r| r.depth));
-                    let (text, style) = match f.note {
-                        Some(n) => (n.to_owned(), Style::default().fg(theme.warn)),
-                        None => (field_help(v, i, f.field), theme.muted()),
-                    };
                     let x = r.x + indent;
                     let w = r.width.saturating_sub(indent);
+                    let (text, style) = match f.note {
+                        Some(n) => (n.to_owned(), Style::default().fg(theme.warn)),
+                        None => {
+                            // What the focused path field's last Tab found,
+                            // until the next edit (rule 12, as in Jobs).
+                            let found = if f.focused {
+                                f.input
+                                    .and_then(|input| f.complete.and_then(|c| c.note(input.text())))
+                            } else {
+                                None
+                            };
+                            match found {
+                                Some(n) => (n.line(w), theme.muted()),
+                                None => (field_help(v, i, f.field), theme.muted()),
+                            }
+                        }
+                    };
                     frame.render_widget(
                         Paragraph::new(Span::styled(ellipsize(&text, w), style)),
                         Rect::new(x, y, w, 1),
@@ -475,12 +562,12 @@ fn draw_recipe(
                         Paragraph::new(Span::styled(ellipsize(&text, w), style)),
                         dr,
                     );
-                    hits.push(
+                    hits.click(
                         dr,
-                        HitTarget::Button(click(Click::Step {
+                        Click::Step {
                             step: u16::try_from(i).unwrap_or(u16::MAX),
                             part: StepPart::Problem,
-                        })),
+                        },
                     );
                 }
             }
@@ -566,7 +653,7 @@ fn draw_step(
     focused: bool,
     form: Form,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut Hits<'_>,
     theme: &Theme,
 ) {
     let Some(row) = rows.get(i) else { return };
@@ -576,8 +663,9 @@ fn draw_step(
     let st = states.get(i);
     let selected = v.selected() == Some(i);
     let step = u16::try_from(i).unwrap_or(u16::MAX);
-    hits.push(
+    hits.node(
         r,
+        super::tree::Ids::step(i),
         HitTarget::Row {
             tool: index,
             pane: RECIPE,
@@ -722,18 +810,18 @@ fn draw_step(
         buf.set_stringn(del.x, del.y, "✕", 1, base.patch(theme.muted()));
     }
     // Hit order: the row, then its controls (the last pushed wins).
-    let b = |part| HitTarget::Button(click(Click::Step { step, part }));
-    hits.push(grip, b(StepPart::Grip));
-    hits.push(switch, b(StepPart::Switch));
-    hits.push(title_hit, b(StepPart::Title));
-    hits.push(meta_hit, b(StepPart::Problem));
+    let b = |part| Click::Step { step, part };
+    hits.click(grip, b(StepPart::Grip));
+    hits.click(switch, b(StepPart::Switch));
+    hits.click(title_hit, b(StepPart::Title));
+    hits.click(meta_hit, b(StepPart::Problem));
     if selected {
-        hits.push(
+        hits.release(
             del,
-            HitTarget::ReleaseButton(click(Click::Step {
+            Click::Step {
                 step,
                 part: StepPart::Delete,
-            })),
+            },
         );
     }
 }
@@ -817,7 +905,7 @@ fn draw_field(
     r: Rect,
     indent: u16,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut Hits<'_>,
     theme: &Theme,
 ) {
     let Some(op) = v.recipe().operations.get(step) else {
@@ -837,12 +925,10 @@ fn draw_field(
         .min(r.width.saturating_sub(indent) / 3);
     let s16 = u16::try_from(step).unwrap_or(u16::MAX);
     let k8 = u8::try_from(k).unwrap_or(u8::MAX);
-    let part = |p| {
-        HitTarget::Button(click(Click::Field {
-            step: s16,
-            field: k8,
-            part: p,
-        }))
+    let part = |p| Click::Field {
+        step: s16,
+        field: k8,
+        part: p,
     };
     let focused = f.focused && f.field == k;
     let mut x = r.x + indent;
@@ -886,16 +972,16 @@ fn draw_field(
                 if on { "[x]" } else { "[ ]" },
                 Style::default().fg(theme.key),
             );
-            hits.push(at, part(FieldPart::Value));
+            hits.click(at, part(FieldPart::Value));
         }
         ArgKind::Choice { .. } => {
             let text = model::value_text(&spec, value.as_ref());
             let a = put(buf, &mut x, "‹ ", theme.muted());
-            hits.push(a, part(FieldPart::Prev));
+            hits.click(a, part(FieldPart::Prev));
             let b = put(buf, &mut x, &text, band);
-            hits.push(b, part(FieldPart::Value));
+            hits.click(b, part(FieldPart::Value));
             let c = put(buf, &mut x, " ›", theme.muted());
-            hits.push(c, part(FieldPart::Next));
+            hits.click(c, part(FieldPart::Next));
             // Where it is among them (UX TX-T8 U9): `3 of 6`.
             if let ArgKind::Choice { choices, default } = spec.kind {
                 let now = value.as_ref().and_then(Value::as_str).unwrap_or(default);
@@ -943,7 +1029,7 @@ fn draw_field(
                 if chip_fits {
                     let at = put(buf, &mut x, &chip, theme.muted());
                     if formats.len() > 1 {
-                        hits.push(at, part(FieldPart::Format));
+                        hits.click(at, part(FieldPart::Format));
                     }
                 }
             }
@@ -952,7 +1038,7 @@ fn draw_field(
                     .and_then(|(k, _)| k)
                     .unwrap_or(default_option);
                 let at = put(buf, &mut x, &format!("{opt} ▾ "), theme.muted());
-                hits.push(at, part(FieldPart::Format));
+                hits.click(at, part(FieldPart::Format));
             }
             let room = end.saturating_sub(x).saturating_sub(reserve);
             let room = room.clamp(3, 40);
@@ -1003,7 +1089,7 @@ fn draw_field(
                 w = usize::from(room.min(end.saturating_sub(x)))
             );
             let at = put(buf, &mut x, &padded, style);
-            hits.push(at, part(FieldPart::Value));
+            hits.click(at, part(FieldPart::Value));
             if let Some(c) = caret {
                 frame.set_cursor_position((at.x + c.min(at.width.saturating_sub(1)), r.y));
             }
@@ -1025,12 +1111,12 @@ fn draw_field(
                     if f.revealed { "hide" } else { "reveal" },
                     Style::default().fg(theme.accent),
                 );
-                hits.push(at, part(FieldPart::Reveal));
+                hits.click(at, part(FieldPart::Reveal));
             }
             if spec.random_len.is_some() {
                 put(buf, &mut x, " ", Style::default());
                 let at = put(buf, &mut x, "random", Style::default().fg(theme.accent));
-                hits.push(at, part(FieldPart::Random));
+                hits.click(at, part(FieldPart::Random));
             }
         }
     }
@@ -1052,7 +1138,7 @@ fn draw_catalog_pane(
     index: TabId,
     rect: Rect,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut Hits<'_>,
     cx: &RenderCx,
     focused: bool,
 ) {
@@ -1078,7 +1164,7 @@ fn draw_catalog_body(
     index: TabId,
     inner: Rect,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut Hits<'_>,
     cx: &RenderCx,
     focused: bool,
 ) {
@@ -1218,8 +1304,9 @@ fn draw_catalog_body(
                     spans.push(Span::styled(right, base.patch(theme.muted())));
                 }
                 frame.render_widget(Paragraph::new(Line::from(spans)), r);
-                hits.push(
+                hits.node(
                     r,
+                    super::tree::Ids::catalog_row(&entry.id),
                     HitTarget::Row {
                         tool: index,
                         pane: CATALOG,
@@ -1362,7 +1449,7 @@ fn draw_picker(
     area: Rect,
     rects: &[Rect],
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut Hits<'_>,
     cx: &RenderCx,
 ) {
     let theme = cx.theme;
@@ -1399,7 +1486,7 @@ fn draw_picker(
         ));
     let inner = block.inner(r);
     frame.render_widget(block, r);
-    hits.push(r, HitTarget::Overlay);
+    hits.overlay(r, super::tree::Ids::catalog());
     draw_catalog_body(v, index, inner, frame, hits, cx, true);
 }
 
@@ -1411,7 +1498,7 @@ fn draw_input(
     index: TabId,
     rect: Rect,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut Hits<'_>,
     cx: &RenderCx,
     focused: bool,
     form: Form,
@@ -1440,7 +1527,7 @@ fn draw_input(
     let inner = chrome(&title, focused, rect, frame, theme);
     if form == Form::Decks {
         if let Some(r) = find_in_row(frame.buffer_mut(), rect, "│ Recipe", 2) {
-            hits.push(r, HitTarget::Button(click(Click::Show(RECIPE as u8))));
+            hits.click(r, Click::Show(RECIPE as u8));
         }
     }
     if inner.height == 0 || inner.width < 2 {
@@ -1525,7 +1612,7 @@ fn draw_output(
     index: TabId,
     rect: Rect,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut Hits<'_>,
     cx: &RenderCx,
     focused: bool,
 ) {
@@ -1533,16 +1620,31 @@ fn draw_output(
     let title = output_title(v);
     // Rule buttons, right to left order of the list: the state buttons,
     // then the view chips.
-    let mut buttons: Vec<(String, Box<Action>, bool)> = Vec::new();
+    let mut buttons: Vec<(String, Box<Action>, bool, &'static str)> = Vec::new();
     if v.running_for().is_some() || v.baking() {
-        buttons.push(("cancel".to_owned(), Box::new(rc(RecipeCmd::Cancel)), false));
+        buttons.push((
+            "cancel".to_owned(),
+            Box::new(rc(RecipeCmd::Cancel)),
+            false,
+            "cancel",
+        ));
     } else if v.stale() {
-        buttons.push(("bake".to_owned(), Box::new(rc(RecipeCmd::Bake)), false));
+        buttons.push((
+            "bake".to_owned(),
+            Box::new(rc(RecipeCmd::Bake)),
+            false,
+            "bake",
+        ));
     }
     if let Some(p) = v.preview() {
         let total = v.branch_total(p.step);
         if total > 0 {
-            buttons.push(("‹".to_owned(), Box::new(rc(RecipeCmd::BranchPrev)), false));
+            buttons.push((
+                "‹".to_owned(),
+                Box::new(rc(RecipeCmd::BranchPrev)),
+                false,
+                "prev",
+            ));
             // Nested blocks name the path too: `branch 2.3 · 5 of 9`.
             let label = match (p.branch, p.branch.and_then(|b| v.branch_path(p.step, b))) {
                 (Some(b), Some(path)) if path.len() > 1 => {
@@ -1552,20 +1654,26 @@ fn draw_output(
                 (Some(b), _) => format!("branch {} of {total}", b + 1),
                 (None, _) => format!("all {total}"),
             };
-            buttons.push((label, Box::new(rc(RecipeCmd::BranchNext)), false));
-            buttons.push(("›".to_owned(), Box::new(rc(RecipeCmd::BranchNext)), false));
+            buttons.push((label, Box::new(rc(RecipeCmd::BranchNext)), false, "branch"));
+            buttons.push((
+                "›".to_owned(),
+                Box::new(rc(RecipeCmd::BranchNext)),
+                false,
+                "next",
+            ));
         }
-        buttons.push(("final".to_owned(), click(Click::Final), false));
+        buttons.push(("final".to_owned(), click(Click::Final), false, "final"));
     }
     let hex = v.out_view() == OutView::Hex;
     let (t, h) = ("text", "hex");
     let state_buttons = buttons.len();
-    buttons.push((t.to_owned(), click(Click::OutputHex(false)), !hex));
-    buttons.push((h.to_owned(), click(Click::OutputHex(true)), hex));
+    buttons.push((t.to_owned(), click(Click::OutputHex(false)), !hex, "text"));
+    buttons.push((h.to_owned(), click(Click::OutputHex(true)), hex, "hex"));
     // Give-way: the view chips go first (the menu and the action keep
     // them), then the title is cut; the state buttons stay.
-    let buttons_w =
-        |b: &[(String, Box<Action>, bool)]| -> u16 { b.iter().map(|(t, _, _)| width(t) + 2).sum() };
+    let buttons_w = |b: &[(String, Box<Action>, bool, &'static str)]| -> u16 {
+        b.iter().map(|(t, _, _, _)| width(t) + 2).sum()
+    };
     let chrome_w = 6 + crate::tools::RULE_END_INSET;
     if width(&title) + buttons_w(&buttons) + chrome_w > rect.width {
         buttons.truncate(state_buttons);
@@ -1700,7 +1808,7 @@ fn draw_output(
 
 // ---- dialogs --------------------------------------------------------------
 
-fn draw_dialog(d: &Dialog, area: Rect, frame: &mut Frame, hits: &mut HitMap, cx: &RenderCx) {
+fn draw_dialog(d: &Dialog, area: Rect, frame: &mut Frame, hits: &mut Hits<'_>, cx: &RenderCx) {
     let theme = cx.theme;
     hits.push(area, HitTarget::Backdrop);
     let w = 62.min(area.width.saturating_sub(2)).max(20);
@@ -1734,7 +1842,7 @@ fn draw_dialog(d: &Dialog, area: Rect, frame: &mut Frame, hits: &mut HitMap, cx:
         ));
     let inner = block.inner(r);
     frame.render_widget(block, r);
-    hits.push(r, HitTarget::Overlay);
+    hits.overlay(r, super::tree::Ids::dialog());
     let mut y = inner.y;
     let line = |frame: &mut Frame, y: u16, spans: Vec<Span<'static>>| {
         frame.render_widget(
@@ -1778,11 +1886,9 @@ fn draw_dialog(d: &Dialog, area: Rect, frame: &mut Frame, hits: &mut HitMap, cx:
             ],
         );
         let fr = Rect::new(inner.x + 1 + lw, y, room, 1);
-        hits.push(
+        hits.click(
             fr,
-            HitTarget::Button(click(Click::Dialog(DialogPart::Field(
-                u8::try_from(n).unwrap_or(u8::MAX),
-            )))),
+            Click::Dialog(DialogPart::Field(u8::try_from(n).unwrap_or(u8::MAX))),
         );
         if focused {
             frame.set_cursor_position((fr.x + view.caret.min(room.saturating_sub(1)), y));
@@ -1867,11 +1973,9 @@ fn draw_dialog(d: &Dialog, area: Rect, frame: &mut Frame, hits: &mut HitMap, cx:
                 )),
                 rr,
             );
-            hits.push(
+            hits.click(
                 rr,
-                HitTarget::Button(click(Click::Dialog(DialogPart::Row(
-                    u16::try_from(n).unwrap_or(u16::MAX),
-                )))),
+                Click::Dialog(DialogPart::Row(u16::try_from(n).unwrap_or(u16::MAX))),
             );
         }
         y += rows_h;
@@ -1895,10 +1999,7 @@ fn draw_dialog(d: &Dialog, area: Rect, frame: &mut Frame, hits: &mut HitMap, cx:
             )),
             cr,
         );
-        hits.push(
-            cr,
-            HitTarget::Button(click(Click::Dialog(DialogPart::Check))),
-        );
+        hits.click(cr, Click::Dialog(DialogPart::Check));
         y += 1;
     }
     // Help line.
@@ -1947,7 +2048,7 @@ fn draw_dialog(d: &Dialog, area: Rect, frame: &mut Frame, hits: &mut HitMap, cx:
             style = style.add_modifier(Modifier::REVERSED);
         }
         frame.render_widget(Paragraph::new(Span::styled(text, style)), br);
-        hits.push(br, HitTarget::ReleaseButton(click(Click::Dialog(part))));
+        hits.release(br, Click::Dialog(part));
         x += w + 3;
     }
 }
@@ -1981,7 +2082,7 @@ fn draw_suggest(
     steps: usize,
     area: Rect,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut Hits<'_>,
     cx: &RenderCx,
 ) {
     let theme = cx.theme;
@@ -2017,7 +2118,7 @@ fn draw_suggest(
         ));
     let inner = block.inner(r);
     frame.render_widget(block, r);
-    hits.push(r, HitTarget::Overlay);
+    hits.overlay(r, super::tree::Ids::suggest());
     if inner.height < 8 || inner.width < 12 {
         return;
     }
@@ -2066,10 +2167,7 @@ fn draw_suggest(
         Rect::new(x, y, iw, 1),
     );
     let fr = Rect::new(x + width(label), y, room, 1);
-    hits.push(
-        fr,
-        HitTarget::Button(click(Click::Suggest(DialogPart::Field(0)))),
-    );
+    hits.click(fr, Click::Suggest(DialogPart::Field(0)));
     if crib_on {
         frame.set_cursor_position((fr.x + view.caret.min(room.saturating_sub(1)), y));
     }
@@ -2079,10 +2177,7 @@ fn draw_suggest(
         cs = cs.add_modifier(Modifier::BOLD | Modifier::REVERSED);
     }
     frame.render_widget(Paragraph::new(Span::styled(check, cs)), chk);
-    hits.push(
-        chk,
-        HitTarget::Button(click(Click::Suggest(DialogPart::Check))),
-    );
+    hits.click(chk, Click::Suggest(DialogPart::Check));
     // A muted header over the scores (UX TX-T17 U4).
     if !sg.rows().is_empty() {
         frame.render_widget(
@@ -2196,11 +2291,9 @@ fn draw_suggest(
                     Paragraph::new(Span::styled(score, base.patch(theme.muted()))),
                     Rect::new(x + iw.saturating_sub(sw), ry, sw, 1),
                 );
-                hits.push(
+                hits.click(
                     rr,
-                    HitTarget::Button(click(Click::Suggest(DialogPart::Row(
-                        u16::try_from(n).unwrap_or(u16::MAX),
-                    )))),
+                    Click::Suggest(DialogPart::Row(u16::try_from(n).unwrap_or(u16::MAX))),
                 );
             }
         }
@@ -2315,7 +2408,7 @@ fn draw_suggest(
             style = style.add_modifier(Modifier::REVERSED);
         }
         frame.render_widget(Paragraph::new(Span::styled(text, style)), br);
-        hits.push(br, HitTarget::ReleaseButton(click(Click::Suggest(part))));
+        hits.release(br, Click::Suggest(part));
         bx += bw + 3;
     }
 }

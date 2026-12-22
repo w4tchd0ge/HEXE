@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/target/surface/tests/offthread.rs
-assertion_line: 543
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
  Map ▾ surface  scope 3  creds   / zzz   in scope hide:404 clear   0 of 3 hosts 
                                                                                 
                                                                                 

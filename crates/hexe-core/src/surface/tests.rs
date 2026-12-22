@@ -672,6 +672,7 @@ fn the_site_map_counts_own_rows_per_method() {
         origin_ref: None,
         session_id: None,
         listener_port: None,
+        rewritten_by: None,
     };
     let view = ScopeView::new(std::sync::Arc::new(crate::scope::Scope::new()), true);
     let mut map = SiteMap::new();

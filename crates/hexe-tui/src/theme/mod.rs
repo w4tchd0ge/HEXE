@@ -310,6 +310,18 @@ impl Theme {
         }
     }
 
+    /// A find hit over `st` (the message role's bottom bar): a search
+    /// hit, the `current` one bold and underlined (reversed as well
+    /// without colour, where every hit is already bold and underlined).
+    pub fn find_hit(&self, st: Style, current: bool) -> Style {
+        let st = self.search_hit(st);
+        match (current, self.depth == Depth::None) {
+            (false, _) => st,
+            (true, false) => st.add_modifier(Modifier::BOLD | Modifier::UNDERLINED),
+            (true, true) => st.add_modifier(Modifier::REVERSED),
+        }
+    }
+
     /// An insertion point over `st`: `insertion_fg` on `insertion`;
     /// reverse and underline in 16 colours (WP-01: `insertion` is reverse
     /// there) and without colour.

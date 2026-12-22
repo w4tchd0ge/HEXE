@@ -1,6 +1,5 @@
 ---
 source: crates/hexe-tui/src/tools/canary/tests.rs
-assertion_line: 673
 expression: screen
 ---
 ─ Canaries · 2 new ───────────│─ Forms ─────────────────────────────────────────────────────────────────────────────────
@@ -8,7 +7,7 @@ expression: screen
                               │[x]html-entity·0 [x]unicode-escape·0                                                     
                               │                                                                                         
                               │━ ▸ Hits (2) · src all ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-                              │ #  Source Side Form Request                                                         Time
+                              │ #▼ Source Side Form Request                                                         Time
                               │ #3 Proxy  req  raw  GET 127.0.0.1:23651/search?q=cnry_AAAAbbbb11                05:01:01
                               │ #3 Proxy  resp raw  GET 127.0.0.1:23651/search?q=cnry_AAAAbbbb11                05:01:01
                               │                                                                                         
@@ -28,7 +27,7 @@ expression: screen
                               │                                                                                         
                               │                                                                                         
                               │                                                                                         
-─ Hit detail · request ─────────────────────────────────────────────────────────────────────────────────────────────────
+─ Hit detail · request ─────────────────────────────────────────────────────────────────────────────── brief  raw  hex ─
   1 GET /search?q=cnry_AAAAbbbb11 HTTP/1.1                                                                              
   2 Host: 127.0.0.1:23651                                                                                               
   3                                                                                                                     
@@ -41,5 +40,5 @@ expression: screen
                                                                                                                         
                                                                                                                         
                                                                                                                         
-                                                                                                                        
-Ln 1, Col 15 · 14/65 B                                                                        read-only · No body · CRLF
+Ln 1, Col 15 · offset 14                                                                      read-only · No body · CRLF
+ 65 B │ / find

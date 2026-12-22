@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/apprentice/tests.rs
-assertion_line: 441
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                ◆ temporary 
+ intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                         findings 0 │ ◆ temporary 
  ◆ temporary     │ inbox  thread  activity  cage  memory   / filter…                                                                                            
                  │ your pentest data never leaves this box                                                                                                      
   Traffic      – │ temporary project · handoffs are not kept                                                                                                    
@@ -12,7 +11,6 @@ expression: app.screen()
   Findings     – │                                                                                                                                              
   Signals      0 │                                                                                                                                              
   Jobs         0 │                                                                                                                                              
-                 │                                                                                                                                              
                  │                                                                                                                                              
   Bench          │                                                                                                                                              
   Recast       0 │                                                                                                                                              
@@ -39,12 +37,13 @@ expression: app.screen()
                  │                                                                                                                                              
                  │                                                                                                                                              
                  │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
 ▸ Apprentice   0 │                                                                                                                                              
   ○ off          │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-  Proxy          │                                                                                                                                              
-  ○ 127.0.0.1    │                                                                                                                                              
-    :8080        │                                                                                                                                              
-  Intercept off  │                                                                                                                                              
  Apprentice › Apprentice off │ Intercept off │ ◆ temporary                     / filter · M-Right view · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

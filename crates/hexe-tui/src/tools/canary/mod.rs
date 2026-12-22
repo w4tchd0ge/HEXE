@@ -18,6 +18,15 @@
 //! the UI thread). There is no per-hit push channel: the hit view is re-queried
 //! on show and on a short tick, so a backpressured notice can never lose a hit.
 //!
+//! # Browser sightings (BX7)
+//!
+//! The hit table's source cycle ends in **browser DOM**: the selected
+//! canary's sightings from HEXE's browser (`docs/ux/hexglass.md` §10.6),
+//! read from [`EngineHandle::sightings`](crate::engine::EngineHandle::sightings)
+//! on the same tick, with a text detail and the canary's Oracle pairing
+//! (`canary.pair`, §10.7). A paired sighting with a callback from elsewhere
+//! is a finding source (one draft, never filed by itself).
+//!
 //! # Hostile content
 //!
 //! Tokens are user-minted, but reflected bytes and loaded messages are
@@ -26,6 +35,7 @@
 
 pub mod actions;
 mod render;
+pub(crate) mod tree;
 
 #[cfg(test)]
 mod tests;
@@ -33,19 +43,23 @@ mod tests;
 use std::collections::HashSet;
 use std::time::{Duration, Instant};
 
+use hexe_core::canary::pairing::{self, PairReport};
+use hexe_core::canary::sightings::Sighting;
 use hexe_core::canary::{Canary as Token, CanaryHit, CanaryId};
 use hexe_core::findings::Side;
 use hexe_core::history::{HistoryId, HistoryRecord, ToolSource};
 use hexe_core::http::{HttpMessage, Span};
+use hexe_core::tree::SortDir;
 
 use ratatui::layout::Rect;
 use ratatui::Frame;
 
 pub use self::actions::CanaryCmd;
+use self::render::HitCol;
 use super::{AppRequest, Handled, Hint, PaneSet, PaneSpec, RenderCx, ToolCx, ToolId, ToolView};
 use crate::action::{Action, MouseAt};
 use crate::dialog::{Dialog, DialogId, Questions};
-use crate::editor::{Editor, EditorOptions, Overlay, OverlayKind, ViewMode};
+use crate::editor::{EditorOptions, ViewMode};
 use crate::engine::{EngineNotice, RequestId};
 use crate::hit::{HitMap, HitTarget, LayoutNote};
 use crate::keymap::chord::Key;
@@ -54,6 +68,8 @@ use crate::line_input::LineInput;
 use crate::menu::{Entry, Item, Menu, MenuTarget};
 use crate::toast::ToastLevel;
 use crate::tools::tab::TabId;
+use crate::ui::roles::message::{self, Exchange, Kind, Pane, VIEW_CAP};
+use crate::ui::roles::table::SortState;
 
 /// What a confirm dialog this tool opened is about.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -74,11 +90,12 @@ pub const DETAIL: usize = 3;
 /// Longest label / chain typed into the inline field.
 const MAX_FIELD: usize = 80;
 /// Message bytes over this are shown cut in the detail viewer.
-const VIEW_CAP: usize = 256 * 1024;
 /// Most remembered transaction times ([`Canary::seen_at`]).
 const MAX_TIMES: usize = 4096;
 /// How often the active tab re-queries the matcher for new hits.
 const REFRESH: Duration = Duration::from_millis(500);
+/// How often the browser DOM view re-reads the Oracle pairing.
+const PAIRING_EVERY: Duration = Duration::from_secs(5);
 
 /// The source filters the hit table cycles through (`t`).
 const SOURCES: &[Option<ToolSource>] = &[
@@ -155,6 +172,8 @@ enum FieldKind {
     Rename(CanaryId),
     /// A custom form chain spec for the selected canary.
     AddChain(CanaryId),
+    /// The Oracle payload to pair the canary with (BX7).
+    Pair(CanaryId),
 }
 
 /// The inline one-line field (label / rename / chain).
@@ -171,6 +190,7 @@ impl Field {
             FieldKind::New => "New canary",
             FieldKind::Rename(_) => "Rename canary",
             FieldKind::AddChain(_) => "Add form",
+            FieldKind::Pair(_) => "Pair with Oracle",
         }
     }
 
@@ -180,6 +200,7 @@ impl Field {
             FieldKind::New => "Create",
             FieldKind::Rename(_) => "Rename",
             FieldKind::AddChain(_) => "Add",
+            FieldKind::Pair(_) => "Pair",
         }
     }
 
@@ -189,6 +210,7 @@ impl Field {
             FieldKind::New => "Not created",
             FieldKind::Rename(_) => "Not renamed",
             FieldKind::AddChain(_) => "No form added",
+            FieldKind::Pair(_) => "Pairing unchanged",
         }
     }
 
@@ -197,6 +219,7 @@ impl Field {
             FieldKind::New => "Label",
             FieldKind::Rename(_) => "New label",
             FieldKind::AddChain(_) => "Form chain (e.g. base64 -> hex)",
+            FieldKind::Pair(_) => "Oracle payload (id or host · empty unpairs)",
         }
     }
 }
@@ -215,6 +238,9 @@ pub struct Canary {
     sel_canary: usize,
     /// Selected hit row (index into the filtered view).
     sel_hit: usize,
+    /// The hit table's sort (roles-tables): (Id, descending) by default,
+    /// the order the table has always shown.
+    hit_sort: SortState<HitCol>,
     /// Form indices toggled OFF in the live filter (empty = every form shown).
     forms_hidden: HashSet<usize>,
     /// Source filter (index into [`SOURCES`]).
@@ -224,8 +250,8 @@ pub struct Canary {
     /// Which side the viewer's bytes are (its title names this one, so the
     /// title and the bytes never disagree while a load is pending).
     shown_side: Side,
-    /// The detail viewer.
-    detail: Editor,
+    /// The detail viewer: the message role's pane.
+    detail: Pane,
     /// The transaction currently loaded into the viewer.
     detail_txn: Option<HistoryId>,
     /// That transaction's record, whole (the viewer shows a capped copy of
@@ -256,12 +282,19 @@ pub struct Canary {
     list_rows: u16,
     /// Hit rows that fit, from the last frame.
     hits_rows: u16,
-    /// The caret was put on a hit before the viewer's geometry was known:
-    /// the next frame's layout scrolls it into view (UA2 review).
-    reveal: bool,
     /// The selected hit starts past the viewer's [`VIEW_CAP`]: the title
     /// says so (the caret can only sit at the end of the shown part).
     past_cap: bool,
+    /// Cached snapshot of the browser's canary sightings (BX7).
+    sightings: Vec<Sighting>,
+    /// Sighting count when the tab was last shown (the badge).
+    seen_sightings: usize,
+    /// The last Oracle pairing read, for its canary.
+    pairing: Option<(CanaryId, Result<PairReport, String>)>,
+    /// An in-flight pairing read.
+    pairing_req: Option<RequestId>,
+    /// When the pairing was last asked for.
+    pairing_at: Option<Instant>,
 }
 
 impl std::fmt::Debug for Canary {
@@ -276,20 +309,27 @@ impl std::fmt::Debug for Canary {
 
 impl Default for Canary {
     fn default() -> Self {
-        let detail = Editor::new(HttpMessage::request(Vec::new())).with_options(EditorOptions {
-            read_only: true,
-            mode: ViewMode::Http,
-            // Wrapped, so the caret on a hit deep in a long line never
-            // scrolls the start line off to the left (UA2, CANARY-02).
-            wrap: true,
-            ..EditorOptions::default()
-        });
+        let detail = Pane::new(
+            Kind::Http,
+            EditorOptions {
+                read_only: true,
+                mode: ViewMode::Http,
+                // Wrapped, so the caret on a hit deep in a long line never
+                // scrolls the start line off to the left (UA2, CANARY-02).
+                wrap: true,
+                ..EditorOptions::default()
+            },
+        );
         Self {
             panes: PaneSet::with_layout(PANES, render::layout()),
             canaries: Vec::new(),
             hits: Vec::new(),
             sel_canary: 0,
             sel_hit: 0,
+            hit_sort: SortState {
+                column: HitCol::Id,
+                dir: SortDir::Desc,
+            },
             forms_hidden: HashSet::new(),
             source: 0,
             view: Side::Response,
@@ -308,8 +348,12 @@ impl Default for Canary {
             hits_top: 0,
             list_rows: 0,
             hits_rows: 0,
-            reveal: false,
             past_cap: false,
+            sightings: Vec::new(),
+            seen_sightings: 0,
+            pairing: None,
+            pairing_req: None,
+            pairing_at: None,
         }
     }
 }
@@ -321,8 +365,11 @@ impl Canary {
     }
 
     /// The hits shown under the current canary, source and form filters,
-    /// newest first.
+    /// in the current sort (newest exchange first by default).
     fn filtered_hits(&self) -> Vec<&CanaryHit> {
+        if self.dom() {
+            return Vec::new();
+        }
         let canary = self.selected().map(|c| c.id.clone());
         let source = SOURCES.get(self.source).cloned().flatten();
         let mut out: Vec<&CanaryHit> = self
@@ -332,16 +379,132 @@ impl Canary {
             .filter(|h| source.as_ref().is_none_or(|s| &h.source == s))
             .filter(|h| !self.forms_hidden.contains(&h.form_index))
             .collect();
-        // Newest exchange first; within one, its request before its
-        // response, then in byte order (UA2, CANARY-04).
-        out.sort_by_key(|h| {
-            (
-                std::cmp::Reverse(h.txn.0),
-                h.side == Side::Response,
-                h.byte_range.start,
-            )
-        });
+        self.sort_hits(&mut out);
         out
+    }
+
+    /// Orders `hits` by the hit table's sort (roles-tables): the column's
+    /// ascending value, then today's composite — newest exchange first,
+    /// within one its request before its response, then byte order (UA2,
+    /// CANARY-04) — as the tiebreak; descending reverses the whole order.
+    /// `Id`'s ascending order is the composite's exact reverse, so the
+    /// default (Id, descending) is the order the table has always shown.
+    /// Each hit's key is computed once (this runs for every frame).
+    fn sort_hits(&self, hits: &mut Vec<&CanaryHit>) {
+        /// A hit's value in the sorted column.
+        #[derive(PartialEq, Eq, PartialOrd, Ord)]
+        enum Key {
+            None,
+            Text(String),
+            Side(Side),
+            Time(Option<std::time::SystemTime>),
+        }
+        let composite = |x: &CanaryHit| {
+            (
+                std::cmp::Reverse(x.txn.0),
+                x.side == Side::Response,
+                x.byte_range.start,
+            )
+        };
+        let sort = self.hit_sort;
+        let key = |h: &CanaryHit| match sort.column {
+            HitCol::Id => Key::None,
+            HitCol::Source => Key::Text(h.source.to_string()),
+            HitCol::Side => Key::Side(h.side),
+            HitCol::Form => Key::Text(h.form_label.clone()),
+            HitCol::Request => Key::Text(tree::hit_exchange(h)),
+            HitCol::Time => Key::Time(self.hit_time(h)),
+        };
+        let mut keyed: Vec<(Key, &CanaryHit)> = hits.drain(..).map(|h| (key(h), h)).collect();
+        keyed.sort_by(|(ka, a), (kb, b)| {
+            let asc = if sort.column == HitCol::Id {
+                composite(b).cmp(&composite(a))
+            } else {
+                ka.cmp(kb).then_with(|| composite(a).cmp(&composite(b)))
+            };
+            match sort.dir {
+                SortDir::Asc => asc,
+                SortDir::Desc => asc.reverse(),
+            }
+        });
+        hits.extend(keyed.into_iter().map(|(_, h)| h));
+    }
+
+    /// When the hit's transaction was recorded, as the row shows it (the
+    /// exchange's own time, else the loaded record's).
+    pub(super) fn hit_time(&self, hit: &CanaryHit) -> Option<std::time::SystemTime> {
+        hit.exchange.seen.or_else(|| self.seen_at(hit))
+    }
+
+    /// The hit table shows the browser's sightings (`t` past the last
+    /// source, BX7).
+    fn dom(&self) -> bool {
+        self.source == SOURCES.len()
+    }
+
+    /// The selected canary's sightings, newest first (BX7).
+    fn shown_sightings(&self) -> Vec<&Sighting> {
+        if !self.dom() {
+            return Vec::new();
+        }
+        let Some(canary) = self.selected() else {
+            return Vec::new();
+        };
+        let mut out: Vec<&Sighting> = self
+            .sightings
+            .iter()
+            .filter(|s| s.canary == canary.id)
+            .collect();
+        out.sort_by_key(|s| (std::cmp::Reverse(s.last_ms), std::cmp::Reverse(s.n)));
+        out
+    }
+
+    /// The selected sighting (browser DOM view).
+    fn selected_sighting(&self) -> Option<&Sighting> {
+        self.shown_sightings().get(self.sel_hit).copied()
+    }
+
+    /// Rows in the hit table: hits, or sightings in the browser DOM view.
+    fn hit_rows(&self) -> usize {
+        if self.dom() {
+            self.shown_sightings().len()
+        } else {
+            self.filtered_hits().len()
+        }
+    }
+
+    /// The selected canary's pairing report, once read.
+    fn pair_report(&self) -> Option<&Result<PairReport, String>> {
+        let canary = self.selected()?;
+        self.pairing
+            .as_ref()
+            .filter(|(id, _)| *id == canary.id)
+            .map(|(_, r)| r)
+    }
+
+    /// Asks the engine for the selected canary's pairing (off the UI
+    /// thread; [`EngineNotice::CanaryPairing`] answers).
+    fn ask_pairing(&mut self, cx: &ToolCx) {
+        let (Some(engine), Some(canary)) = (cx.engine(), self.selected()) else {
+            return;
+        };
+        self.pairing_req = Some(engine.canary_pairing(canary.id.clone()));
+        self.pairing_at = Some(cx.now());
+    }
+
+    /// In the browser DOM view, re-reads the pairing when another canary
+    /// is selected or the last read is [`PAIRING_EVERY`] old.
+    fn pairing_due(&mut self, cx: &ToolCx) {
+        if !self.dom() || self.pairing_req.is_some() {
+            return;
+        }
+        let other = self.selected().map(|c| &c.id) != self.pairing.as_ref().map(|(id, _)| id);
+        let stale = self
+            .pairing_at
+            .is_none_or(|at| cx.now().saturating_duration_since(at) >= PAIRING_EVERY);
+        if other || stale {
+            self.ask_pairing(cx);
+        }
     }
 
     /// The selected hit under the current filters.
@@ -370,6 +533,9 @@ impl Canary {
         // The user's canaries only: the ones a scan planted (SC8.c) are
         // the stored-input tracer's.
         self.apply_snapshots(matcher.tab_canaries(), matcher.tab_hits());
+        self.sightings = engine.sightings().snapshot();
+        let rows = self.hit_rows();
+        self.sel_hit = self.sel_hit.min(rows.saturating_sub(1));
     }
 
     /// Takes fresh snapshots, keeping the selected hit and the scroll.
@@ -413,7 +579,7 @@ impl Canary {
     /// scroll that left the selection off screen (UA1 review).
     fn after_refresh(&mut self, before: (usize, usize, usize, usize)) {
         self.sel_canary = self.sel_canary.min(self.canaries.len().saturating_sub(1));
-        let shown = self.filtered_hits().len();
+        let shown = self.hit_rows();
         self.sel_hit = self.sel_hit.min(shown.saturating_sub(1));
         if self.refresh_key() != before {
             self.follow();
@@ -433,7 +599,7 @@ impl Canary {
         let (top, len, rows) = match pane {
             LIST => (&mut self.list_top, self.canaries.len(), self.list_rows),
             HITS => {
-                let len = self.filtered_hits().len();
+                let len = self.hit_rows();
                 (&mut self.hits_top, len, self.hits_rows)
             }
             _ => return,
@@ -442,9 +608,11 @@ impl Canary {
         *top = step(*top, delta, max + 1);
     }
 
-    /// How many hits arrived since the tab was last shown (badge).
+    /// How many hits and browser sightings arrived since the tab was last
+    /// shown (badge; BX7 counts the sightings too).
     pub fn unseen(&self) -> usize {
         self.hits.len().saturating_sub(self.seen_hits)
+            + self.sightings.len().saturating_sub(self.seen_sightings)
     }
 
     fn arm_refresh(&mut self, cx: &ToolCx) {
@@ -463,7 +631,7 @@ impl Canary {
                 self.clear_detail();
             }
             HITS => {
-                let n = self.filtered_hits().len();
+                let n = self.hit_rows();
                 self.sel_hit = step(self.sel_hit, delta, n);
             }
             _ => {}
@@ -494,20 +662,37 @@ impl Canary {
                     cx.toast("Select a canary first", ToastLevel::Info);
                 }
             }
-            CanaryCmd::HitsSource => self.source = (self.source + 1) % SOURCES.len(),
+            CanaryCmd::HitsSource => {
+                // The cycle ends in the browser DOM view (BX7).
+                self.source = (self.source + 1) % (SOURCES.len() + 1);
+                self.sel_hit = 0;
+                self.hits_top = 0;
+                if self.dom() {
+                    self.ask_pairing(cx);
+                }
+            }
+            CanaryCmd::HitOpen if self.dom() => self.open_sighting(cx),
             CanaryCmd::HitOpen => self.open_hit(cx),
+            CanaryCmd::HitShowInTraffic if self.dom() => self.show_page_in_traffic(cx),
             CanaryCmd::HitShowInTraffic => self.show_hit_in_traffic(cx),
+            CanaryCmd::Pair => match self.selected() {
+                Some(c) => self.open_field(FieldKind::Pair(c.id.clone())),
+                None => cx.toast("Select a canary first", ToastLevel::Info),
+            },
             CanaryCmd::FilterClear => {
                 self.forms_hidden.clear();
                 self.source = 0;
             }
+            CanaryCmd::SortBy(col) => self.hit_sort.sort_by(col),
             CanaryCmd::ViewNext => self.set_view(Side::Response, cx),
             CanaryCmd::ViewPrev => self.set_view(Side::Request, cx),
         }
         // A filter may have shortened the hit view: keep the selection on
         // its hit when still shown, else on a row, and on screen.
-        self.reselect(keep);
-        let shown = self.filtered_hits().len();
+        if !self.dom() {
+            self.reselect(keep);
+        }
+        let shown = self.hit_rows();
         self.sel_hit = self.sel_hit.min(shown.saturating_sub(1));
         self.follow();
         Handled::Yes
@@ -520,6 +705,12 @@ impl Canary {
                 .iter()
                 .find(|c| &c.id == id)
                 .map_or(String::new(), |c| c.label.clone()),
+            FieldKind::Pair(id) => self
+                .canaries
+                .iter()
+                .find(|c| &c.id == id)
+                .and_then(|c| c.oast.as_ref())
+                .map_or(String::new(), |p| p.as_str().to_owned()),
             _ => String::new(),
         };
         let mut input = LineInput::capped(MAX_FIELD);
@@ -597,6 +788,35 @@ impl Canary {
         self.panes.set_focus(DETAIL);
     }
 
+    /// `Enter` on a sighting: the detail pane takes focus (BX7).
+    fn open_sighting(&mut self, cx: &mut ToolCx) {
+        if self.selected_sighting().is_none() {
+            cx.toast("No sighting selected", ToastLevel::Info);
+            return;
+        }
+        self.panes.set_focus(DETAIL);
+    }
+
+    /// The sighting's page in Traffic › all: the newest GET of its URL
+    /// HEXE's proxy recorded (§10.5), else a toast.
+    fn show_page_in_traffic(&mut self, cx: &mut ToolCx) {
+        let Some(s) = self.selected_sighting() else {
+            cx.toast("No sighting selected", ToastLevel::Info);
+            return;
+        };
+        match s.page {
+            Some(id) => cx.request(AppRequest::ShowInTraffic {
+                id: HistoryId(id),
+                filter: None,
+                mark: None,
+            }),
+            None => cx.toast(
+                "page not recorded · load it through HEXE's browser",
+                ToastLevel::Info,
+            ),
+        }
+    }
+
     /// The selected hit's exchange in Traffic › all, that row selected and
     /// opened on the hit's side with the token marked (UA2, CANARY-03). A
     /// hit past the viewer's [`VIEW_CAP`] is shown unmarked.
@@ -657,22 +877,17 @@ impl Canary {
                 .clone()
                 .unwrap_or_else(|| HttpMessage::response(Vec::new())),
         };
-        self.detail.set_message(cut(&msg));
+        self.detail.set_message(&msg);
         self.shown_side = self.view;
         self.past_cap = false;
         match self.detail_span {
             Some((id, side, span)) if side == self.view && self.detail_txn == Some(id) => {
                 self.past_cap = span.start >= VIEW_CAP && msg.len() > VIEW_CAP;
-                self.detail.set_overlays(vec![Overlay {
-                    span,
-                    kind: OverlayKind::Match,
-                }]);
-                self.detail.set_cursor(span.start);
-                // The pane's height may be unknown or changed since the
-                // last frame: scroll again once it is drawn.
-                self.reveal = true;
+                // The mark and the caret on it; the pane scrolls it into
+                // view once it is drawn (`Pane::set_layout`).
+                self.detail.set_marks(vec![span]);
             }
-            _ => self.detail.set_overlays(Vec::new()),
+            _ => self.detail.set_marks(Vec::new()),
         }
     }
 
@@ -712,6 +927,66 @@ impl Canary {
             });
         } else {
             cx.request(AppRequest::SendToRecast { request, target });
+        }
+    }
+
+    /// The hit viewer's own actions (the message role): a press or a drag
+    /// in it, a view switch item, and with the viewer focused its keys
+    /// (caret, selection, scrolling, the view). True when the pane took it.
+    fn viewer_action(&mut self, action: &Action, cx: &mut ToolCx) -> bool {
+        if self.dom() || self.hit_record().is_none() {
+            return false;
+        }
+        let in_viewer =
+            |t: &Option<HitTarget>| matches!(t, Some(HitTarget::Pane { pane: DETAIL, .. }));
+        let mine = match action {
+            Action::Click(at) | Action::DoubleClick(at) | Action::TripleClick(at) => {
+                if in_viewer(&at.target) {
+                    self.panes.set_focus(DETAIL);
+                }
+                in_viewer(&at.target)
+            }
+            Action::Drag { from, .. } | Action::DragEnd { from, .. } => in_viewer(&from.target),
+            Action::MessageView { .. } => true,
+            // A press on the viewer's bottom bar: the keys go there.
+            Action::PaneFind { .. } => {
+                self.panes.set_focus(DETAIL);
+                true
+            }
+            Action::FocusNext
+            | Action::FocusPrev
+            | Action::Canary(_)
+            | Action::SendToRecast
+            | Action::SendToRitual
+            | Action::ShowInTraffic => false,
+            _ => self.panes.focus() == DETAIL,
+        };
+        mine && self.detail.handle(action, cx)
+    }
+
+    /// What the shown hit's exchange verbs act on, once its record is in:
+    /// the request as stored, where it went, its Traffic row and the token
+    /// as Ritual's position when the hit is in the request.
+    pub(crate) fn exchange(&self) -> Exchange {
+        let (Some(hit), Some(record)) = (self.selected_hit(), self.hit_record()) else {
+            return Exchange::default();
+        };
+        let s = &record.summary;
+        let range = hit.byte_range.start as usize..hit.byte_range.end as usize;
+        Exchange {
+            history: Some(s.id),
+            target: Some(hexe_core::net::Target::new(
+                s.scheme,
+                s.host.clone(),
+                s.port,
+            )),
+            request: Some(record.request.clone()),
+            response: record.response.clone(),
+            positions: (hit.side == Side::Request)
+                .then(|| range.clone())
+                .into_iter()
+                .collect(),
+            mark: (range.start < range.end && range.end <= VIEW_CAP).then_some((hit.side, range)),
         }
     }
 
@@ -792,7 +1067,40 @@ impl Canary {
                 }
                 _ => cx.toast("Unrecognised form chain", ToastLevel::Warn),
             },
+            FieldKind::Pair(id) => self.submit_pair(&id, &text, cx),
         }
+    }
+
+    /// Pairs `id` with the payload in `text` (an id, a host or a URL with
+    /// one), or unpairs it when `text` is empty (BX7, §10.7).
+    fn submit_pair(&mut self, id: &CanaryId, text: &str, cx: &mut ToolCx) {
+        let payload = if text.is_empty() {
+            None
+        } else {
+            match hexe_core::oast::Payload::parse_any(text) {
+                Some((p, _)) => Some(p),
+                None => {
+                    cx.toast(
+                        "Not an Oracle payload · paste its id or its host",
+                        ToastLevel::Warn,
+                    );
+                    return;
+                }
+            }
+        };
+        let Some(engine) = cx.engine() else { return };
+        let words = match &payload {
+            Some(p) => format!(
+                "Paired with Oracle payload {}",
+                pairing::short_id(p.as_str())
+            ),
+            None => "Unpaired".to_owned(),
+        };
+        if engine.canary_pair(id, payload) {
+            cx.toast(words, ToastLevel::Info);
+        }
+        self.refresh(cx);
+        self.ask_pairing(cx);
     }
 
     /// The forms toggle chips (label, form index, on) for the selected canary.
@@ -818,13 +1126,46 @@ impl Canary {
                     self.clear_detail();
                 }
             }
-            HITS if row < self.filtered_hits().len() => {
+            HITS if row < self.hit_rows() => {
                 self.sel_hit = row;
                 self.load_detail(cx);
             }
             _ => {}
         }
         self.follow();
+    }
+}
+
+/// Home/End/page through the shared list navigation (roles-tables §2.2);
+/// the selection and its side effects stay `move_selection`'s.
+impl super::list_nav::ListNav for Canary {
+    fn nav_len(&self) -> usize {
+        match self.panes.focus() {
+            LIST => self.canaries.len(),
+            HITS => self.hit_rows(),
+            _ => 0,
+        }
+    }
+
+    fn nav_selected(&self) -> Option<usize> {
+        match self.panes.focus() {
+            LIST => Some(self.sel_canary),
+            HITS => Some(self.sel_hit),
+            _ => None,
+        }
+    }
+
+    fn nav_select(&mut self, i: usize, cx: &mut ToolCx) {
+        // The view's own stepper carries the side effects; the step is
+        // the distance to the row the helper chose.
+        let at = self.nav_selected().unwrap_or(0);
+        let delta = i32::try_from(i)
+            .unwrap_or(i32::MAX)
+            .saturating_sub(i32::try_from(at).unwrap_or(i32::MAX));
+        self.move_selection(delta);
+        if self.panes.focus() == HITS {
+            self.load_detail(cx);
+        }
     }
 }
 
@@ -917,11 +1258,20 @@ impl ToolView for Canary {
     crate::tools::modal_self!();
     crate::tools::sources_self!();
 
+    fn tree(&self) -> crate::dispatch::LensTree {
+        // ST5: the lens is drawn from its tree (`tree.rs`).
+        tree::lens_tree(self)
+    }
+
     fn pane_chain(&self, pane: usize) -> Vec<Context> {
         use Context::*;
         // QA-2407: while the label/rename/chain field is open, letters are
         // text (`mymark` lost its `y` and `k` to the list's bindings).
         if self.field.is_some() {
+            return vec![TextInput, Canary];
+        }
+        // The viewer's find field has the keys.
+        if pane == DETAIL && self.detail.typing() {
             return vec![TextInput, Canary];
         }
         pane_keys(pane)
@@ -940,19 +1290,10 @@ impl ToolView for Canary {
                 (render::SLOT_LIST, LayoutNote::Area(r)) => list = r.height,
                 (render::SLOT_HITS, LayoutNote::Area(r)) => hit_rows = r.height,
                 (render::SLOT_DETAIL, LayoutNote::Editor(view)) => {
-                    let moved = view.area != self.detail.view().area;
-                    self.detail.set_view(view);
-                    // The caret on a hit is scrolled into view against the
-                    // drawn pane (UA2 review: a response-side hit stayed
+                    // The role scrolls the caret on a hit into view against
+                    // the drawn pane (UA2 review: a response-side hit stayed
                     // below the shown lines).
-                    if std::mem::take(&mut self.reveal) || moved {
-                        let at = self.detail.cursor();
-                        let sel = self.detail.selection();
-                        if sel.is_none() {
-                            self.detail.set_cursor(at);
-                            revealed = true;
-                        }
-                    }
+                    revealed |= self.detail.set_layout(view);
                 }
                 _ => {}
             }
@@ -975,6 +1316,19 @@ impl ToolView for Canary {
     }
 
     fn on_engine(&mut self, notice: &EngineNotice, _cx: &mut ToolCx) {
+        self.detail.on_engine(notice);
+        if let EngineNotice::CanaryPairing {
+            request,
+            canary,
+            result,
+        } = notice
+        {
+            if self.pairing_req == Some(*request) {
+                self.pairing_req = None;
+                self.pairing = Some((canary.clone(), result.clone()));
+            }
+            return;
+        }
         if let EngineNotice::HistoryRecord { request, result } = notice {
             if self.detail_req == Some(*request) {
                 self.detail_req = None;
@@ -998,6 +1352,17 @@ impl ToolView for Canary {
         }
     }
 
+    fn focused_editor(&self) -> Option<super::FocusedEditor<'_>> {
+        if self.panes.focus() != DETAIL || self.dom() || self.hit_record().is_none() {
+            return None;
+        }
+        Some(super::FocusedEditor {
+            editor: self.detail.editor(),
+            context: crate::config::EditorContext::Other,
+            stem: "canary-hit",
+        })
+    }
+
     fn context_menu(&self, at: &MenuTarget) -> Option<Menu> {
         let focus = match at {
             MenuTarget::Keyboard => self.panes.focus(),
@@ -1007,6 +1372,14 @@ impl ToolView for Canary {
                 .and_then(HitTarget::pane)
                 .map(|(_, p)| p)?,
         };
+        if focus == DETAIL && !self.dom() && self.hit_record().is_some() {
+            // The viewer: its side switch, then the message role's rows.
+            let own = vec![
+                Item::new(Action::Canary(CanaryCmd::ViewPrev)).into(),
+                Item::new(Action::Canary(CanaryCmd::ViewNext)).into(),
+            ];
+            return Some(message::menu(&self.detail, &self.exchange(), own));
+        }
         let mut actions: Vec<Action> = Vec::new();
         match focus {
             LIST => {
@@ -1015,12 +1388,32 @@ impl ToolView for Canary {
                     actions.push(Action::Canary(CanaryCmd::Copy));
                     actions.push(Action::Canary(CanaryCmd::ToggleActive));
                     actions.push(Action::Canary(CanaryCmd::Rename));
+                    actions.push(Action::Canary(CanaryCmd::Pair));
                     actions.push(Action::Canary(CanaryCmd::Delete));
                 }
             }
             FORMS => {
                 actions.push(Action::Canary(CanaryCmd::FormAll));
                 actions.push(Action::Canary(CanaryCmd::FormAddChain));
+            }
+            HITS if self.dom() => {
+                actions.push(Action::Canary(CanaryCmd::HitOpen));
+                if self.selected_sighting().is_some() {
+                    actions.push(Action::Canary(CanaryCmd::HitShowInTraffic));
+                }
+                if self.selected().is_some() {
+                    actions.push(Action::Canary(CanaryCmd::Pair));
+                }
+                actions.push(Action::Canary(CanaryCmd::HitsSource));
+                actions.push(Action::Canary(CanaryCmd::FilterClear));
+            }
+            _ if self.dom() => {
+                if self.selected_sighting().is_some() {
+                    actions.push(Action::Canary(CanaryCmd::HitShowInTraffic));
+                }
+                if self.selected().is_some() {
+                    actions.push(Action::Canary(CanaryCmd::Pair));
+                }
             }
             HITS => {
                 actions.push(Action::Canary(CanaryCmd::HitOpen));
@@ -1045,6 +1438,31 @@ impl ToolView for Canary {
         // while a hit is selected; the app puts the hit's pivots above
         // them (UA2, CANARY-03).
         let mut entries: Vec<Entry> = Vec::new();
+        // A browser sighting (BX7, §10.6/§10.7, QA-3052): the page link reads
+        // `Show page in Traffic`, and `Create finding from this` sits in the
+        // row's own menu (no send group here for the app to place it after),
+        // refused with the pairing's reason until a callback from elsewhere.
+        if self.dom() && matches!(focus, HITS | DETAIL) && self.selected_sighting().is_some() {
+            let why = crate::tools::Sources::finding_source(self)
+                .err()
+                .unwrap_or_default();
+            let mut entries: Vec<Entry> = vec![
+                Entry::Item(
+                    Item::new(Action::Findings(crate::action::FindingsCmd::CreateFrom))
+                        .enabled_if(why.is_empty(), why),
+                ),
+                Entry::Separator,
+            ];
+            entries.extend(actions.into_iter().map(|a| {
+                let item = Item::new(a.clone());
+                Entry::Item(if a == Action::Canary(CanaryCmd::HitShowInTraffic) {
+                    item.label("Show page in Traffic")
+                } else {
+                    item
+                })
+            }));
+            return Some(Menu::new(entries));
+        }
         if matches!(focus, HITS | DETAIL) && self.selected_hit().is_some() {
             entries.extend(crate::menu::send_entries(None));
             // Scry after Recast / Ritual, as in Traffic (UA2 review):
@@ -1067,12 +1485,19 @@ impl ToolView for Canary {
                 return h;
             }
         }
+        if self.viewer_action(action, cx) {
+            return Handled::Yes;
+        }
         match action {
             Action::SendToRecast | Action::SendToRitual
                 if matches!(self.panes.focus(), HITS | DETAIL) =>
             {
                 self.send_hit(action, cx);
                 return Handled::Yes;
+            }
+            // The message role's one id for "this exchange in Traffic".
+            Action::ShowInTraffic if matches!(self.panes.focus(), HITS | DETAIL) => {
+                return self.command(CanaryCmd::HitShowInTraffic, cx);
             }
             Action::FocusNext => {
                 self.panes.focus_next();
@@ -1082,32 +1507,19 @@ impl ToolView for Canary {
                 self.panes.focus_prev();
                 return Handled::Yes;
             }
-            Action::ScrollUp => {
-                self.move_selection(-1);
-                if self.panes.focus() == HITS {
-                    self.load_detail(cx);
-                }
-                return Handled::Yes;
+            Action::ScrollUp
+            | Action::ScrollDown
+            | Action::PageUp
+            | Action::PageDown
+            | Action::ScrollTop
+            | Action::ScrollBottom => {
+                // Home/End/page through the shared list navigation
+                // (roles-tables §2.2): Home/End worked nowhere here before
+                // (R2.3) — the old arms only moved by rows and pages.
+                return super::list_nav::handle_list_nav(self, action, super::PAGE_LINES, cx);
             }
-            Action::ScrollDown => {
-                self.move_selection(1);
-                if self.panes.focus() == HITS {
-                    self.load_detail(cx);
-                }
-                return Handled::Yes;
-            }
-            Action::PageUp => {
-                self.move_selection(-super::PAGE_LINES);
-                if self.panes.focus() == HITS {
-                    self.load_detail(cx);
-                }
-                return Handled::Yes;
-            }
-            Action::PageDown => {
-                self.move_selection(super::PAGE_LINES);
-                if self.panes.focus() == HITS {
-                    self.load_detail(cx);
-                }
+            Action::Confirm if self.panes.focus() == HITS && self.dom() => {
+                self.open_sighting(cx);
                 return Handled::Yes;
             }
             Action::Confirm if self.panes.focus() == HITS => {
@@ -1139,7 +1551,15 @@ impl ToolView for Canary {
 }
 
 impl crate::tools::Sources for Canary {
+    fn save_source(&self) -> Option<crate::app::save_file::SaveSource> {
+        // The shown exchange's messages as stored (the message role).
+        self.exchange().save_source()
+    }
+
     fn finding_source(&self) -> Result<super::findings::source::FindingSource, &'static str> {
+        if self.dom() {
+            return self.sighting_finding();
+        }
         // A hit's exchange can be recorded as a finding like a Traffic row
         // (UA2, CANARY-03), once its record has loaded.
         let hit = self
@@ -1195,6 +1615,49 @@ impl crate::tools::Sources for Canary {
     }
 }
 
+impl Canary {
+    /// A paired sighting as a finding source (BX7, §10.7): one draft, the
+    /// page's exchange first (else the canary's first traffic hit), then
+    /// the note and `canary-pairing.json`. Refused while the pairing is
+    /// unread, unpaired, uncalled or self-triggered.
+    fn sighting_finding(&self) -> Result<super::findings::source::FindingSource, &'static str> {
+        use super::findings::source::{FindingSource, SourceExchange, LOADING, NO_SOURCE};
+        let s = self
+            .selected_sighting()
+            .filter(|_| matches!(self.panes.focus(), HITS | DETAIL))
+            .ok_or("no sighting selected")?;
+        let canary = self.selected().ok_or(NO_SOURCE)?;
+        let report = match self.pair_report() {
+            Some(Ok(r)) => r,
+            Some(Err(_)) => return Err("Oracle pairing unreadable"),
+            None => return Err(LOADING),
+        };
+        let (draft, extra) = pairing::finding(canary, s, report).map_err(|r| r.reason())?;
+        let page = s.page_url().ok_or(NO_SOURCE)?;
+        let row = s.page.map(HistoryId).or_else(|| {
+            self.hits
+                .iter()
+                .filter(|h| h.canary == canary.id)
+                .map(|h| h.txn.0)
+                .min()
+                .map(HistoryId)
+        });
+        Ok(FindingSource {
+            exchange: SourceExchange::Paired { row, extra },
+            target: hexe_core::net::Target::new(page.scheme, page.host.clone(), page.port),
+            origin: draft.origin.clone().unwrap_or(hexe_core::findings::Origin {
+                kind: hexe_core::findings::OriginKind::Oracle,
+                reference: "Oracle".to_owned(),
+            }),
+            title: draft.title.clone(),
+            url: Some(s.url.clone()),
+            highlight: None,
+            as_sent: false,
+            prefill: Some(Box::new(draft)),
+        })
+    }
+}
+
 impl crate::tools::Modal for Canary {
     fn modal_open(&self) -> bool {
         self.field.is_some()
@@ -1219,12 +1682,15 @@ impl crate::tools::Lifecycle for Canary {
 
     fn on_tick(&mut self, now: Instant, cx: &mut ToolCx) {
         self.refresh(cx);
+        self.pairing_due(cx);
         self.deadline = Some(now + REFRESH);
     }
 
     fn on_show(&mut self, cx: &mut ToolCx) {
         self.refresh(cx);
         self.seen_hits = self.hits.len();
+        self.seen_sightings = self.sightings.len();
+        self.pairing_due(cx);
         self.arm_refresh(cx);
     }
 
@@ -1293,14 +1759,4 @@ fn hit_identity(hit: &CanaryHit) -> HitIdentity {
         hit.byte_range.start,
         hit.form_index,
     )
-}
-
-/// Caps a message to [`VIEW_CAP`] bytes for the viewer.
-fn cut(msg: &HttpMessage) -> HttpMessage {
-    let bytes = msg.as_bytes();
-    if bytes.len() <= VIEW_CAP {
-        msg.clone()
-    } else {
-        HttpMessage::new(msg.kind(), bytes[..VIEW_CAP].to_vec())
-    }
 }

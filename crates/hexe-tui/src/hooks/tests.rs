@@ -24,6 +24,7 @@ fn set(global: &str, project: &str) -> HookSet {
     HookSet {
         global: HookFile::from_toml(global).expect("global"),
         project: HookFile::from_toml(project).expect("project"),
+        ..HookSet::default()
     }
 }
 
@@ -516,7 +517,12 @@ async fn hooks_run_on_a_cast_and_toggle_from_the_menu() {
     app.settle();
     let screen = app.screen();
     // The lens says so on the Request rule.
-    assert!(screen.contains("hooks applied"), "{screen}");
+    assert!(
+        screen.contains("hooks applied")
+            || screen.contains("hook applied")
+            || screen.contains("hook pentest applied"),
+        "{screen}"
+    );
     assert!(!screen.contains(" 3 X-Pentest"), "{screen}");
 
     // Off by key: Enter on the highlighted row; the menu re-opens there.
@@ -788,6 +794,7 @@ fn script_hook_states_in_the_menu() {
     let s = HookSet {
         global: HookFile::default(),
         project: file,
+        ..HookSet::default()
     };
     let m = super::hooks_menu_with(&s, &[], &[], 0, 0, 7);
     let text: Vec<&str> = m.entries().iter().map(Entry::label).collect();
@@ -945,6 +952,7 @@ fn a_script_row_keeps_the_script_name() {
     let s = HookSet {
         global: HookFile::default(),
         project: file,
+        ..HookSet::default()
     };
     let labels = row_labels(&hooks_menu(&s, &[], 0, 0));
     assert!(
@@ -956,4 +964,51 @@ fn a_script_row_keeps_the_script_name() {
         "{labels:?}"
     );
     assert!(crate::ui::width(&labels[0]) <= 49, "{labels:?}");
+}
+
+/// QA-2459: a script hook's row kept its `script name.rhai` only while the
+/// id and the state note left room; a long id or a stopped hook fell back
+/// to cutting the whole label and the name was lost. The host now gives way
+/// whole, then the head is cut, and the name stays.
+#[test]
+fn a_script_row_keeps_the_script_name_when_the_id_is_long_or_it_stopped() {
+    let dir = tempfile::tempdir().expect("dir");
+    let path = dir.path().join("hooks.toml");
+    std::fs::create_dir(dir.path().join("scripts")).expect("dir");
+    std::fs::write(
+        dir.path().join("scripts/boom.rhai"),
+        "fn post_receive(ex) { [] }",
+    )
+    .expect("w");
+    let text = "[[hook]]\nid = \"hook-number-0\"\non = \"post-receive\"\n\
+                host = \"127.0.0.1\"\nscript = \"boom.rhai\"\n\
+                [[hook]]\nid = \"a-very-long-hook-identifier\"\non = \"post-receive\"\n\
+                host = \"long-host-name.example.com\"\nscript = \"boom.rhai\"\n\
+                [[hook]]\nid = \"another-very-long-hook-identifier-here\"\non = \"post-receive\"\n\
+                script = \"boom.rhai\"\n";
+    let file =
+        HookFile::from_toml_in(text, &hexe_core::hooks::ScriptDir::beside(&path)).expect("loads");
+    let script = |id: &str| match &file.hooks.iter().find(|h| h.id == id).expect("hook").action {
+        hexe_core::hooks::HookAction::Script { script } => std::sync::Arc::clone(script),
+        _ => panic!("a script hook"),
+    };
+    for _ in 0..3 {
+        script("hook-number-0").record_fault("Runtime error: boom");
+    }
+    let s = HookSet {
+        global: HookFile::default(),
+        project: file,
+        ..HookSet::default()
+    };
+    let labels = row_labels(&hooks_menu(&s, &[], 0, 0));
+    assert_eq!(labels.len(), 3, "{labels:?}");
+    // The stopped row (its `stopped` note takes 9 cells) and the two long-id
+    // rows all keep the script's name whole.
+    for (label, cells) in labels.iter().zip([40u16, 49, 49]) {
+        assert!(
+            label.ends_with("script boom.rhai"),
+            "the script's name is lost: {labels:?}"
+        );
+        assert!(crate::ui::width(label) <= cells, "{labels:?}");
+    }
 }

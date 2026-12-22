@@ -23,7 +23,8 @@ use crate::theme::Depth;
 
 const TEMPLATE: &[u8] = b"GET /?q=x HTTP/1.1\r\nHost: shop.test\r\n\r\n";
 
-/// `text` with the loopback ports masked (`127.0.0.1:#####`).
+/// `text` with the loopback ports masked (`127.0.0.1:#####`) and the real
+/// cast time on a response's bottom bar masked (`# ms`).
 fn masked(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
@@ -35,7 +36,7 @@ fn masked(text: &str) -> String {
         rest = tail.get(digits..).unwrap_or("");
     }
     out.push_str(rest);
-    out
+    super::qc3_tests::mask_times(&out)
 }
 
 /// The screen snapshotted as `<name>_<w>x<h>`, ports masked.
@@ -183,7 +184,7 @@ async fn the_canonical_task_at_80x24() {
         "{screen}"
     );
     assert!(
-        screen.contains(&format!("to http://127.0.0.1:{port}")), // the lens context line
+        screen.contains(&format!("  http 127.0.0.1:{port}")), // the lens context line
         "the row's own target: {screen}"
     );
     assert!(!screen.contains("elsewhere.test"), "{screen}");
@@ -234,8 +235,8 @@ async fn send_to_recast_keeps_the_rows_target_after_the_tab_target_changed() {
     let screen = app.screen();
     assert!(screen.contains("GET /?q=%61 HTTP/1.1"), "{screen}");
     assert!(
-        // The lens context line names the target (`to …`).
-        screen.contains(&format!("to http://127.0.0.1:{port}")),
+        // The lens context line names the target (compact, F2).
+        screen.contains(&format!("Recast ▾ http 127.0.0.1:{port}")),
         "{screen}"
     );
     rig.shutdown(Duration::from_secs(3)).await;

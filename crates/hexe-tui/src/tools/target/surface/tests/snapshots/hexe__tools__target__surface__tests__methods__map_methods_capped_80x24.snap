@@ -2,27 +2,27 @@
 source: crates/hexe-tui/src/tools/target/surface/tests/methods.rs
 expression: a.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
  Map ▾ surface  scope  creds   / filter…          hide:404 hide:static   1 host 
-   Host, service, path   No rules · all in scope              Req Status Sev.   
-   ▼ a.test                                                    24 ▄▄▄▄▄▄       ▀
-     ▼ 443 https                                               24 ▄▄▄▄▄▄       ▀
-▸      ▼ /api  GET +1                                          24 ▄▄▄▄▄▄       ▀
-           GET                                                  1 ▄▄▄▄▄▄       ▀
-           M00                                                  1 ▄▄▄▄▄▄       ▀
-           M01                                                  1 ▄▄▄▄▄▄       ▀
-           M02                                                  1 ▄▄▄▄▄▄       ▀
-           M03                                                  1 ▄▄▄▄▄▄       ▀
-           M04                                                  1 ▄▄▄▄▄▄       ▀
-           M05                                                  1 ▄▄▄▄▄▄       ▀
-           M06                                                  1 ▄▄▄▄▄▄       ▀
-           M07                                                  1 ▄▄▄▄▄▄       ▀
-           M08                                                  1 ▄▄▄▄▄▄       ▀
-           M09                                                  1 ▄▄▄▄▄▄       ▀
-           M10                                                  1 ▄▄▄▄▄▄       ▀
-           M11                                                  1 ▄▄▄▄▄▄       ▀
-           M12                                                  1 ▄▄▄▄▄▄       ▀
-           M13                                                  1 ▄▄▄▄▄▄       ▀
-           M14                                                  1 ▄▄▄▄▄▄       ▀
-           M15                                                  1 ▄▄▄▄▄▄       ▀
+ all  • visited 1  ◌ found 0                            No rules · all in scope 
+   ▼ a.test                                                   24 2xx           ▀
+     ▼ https 443                                              24 2xx           ▀
+▸      ▼ /api  GET +1                                         24 2xx           ▀
+         • GET                                                 1 2xx           ▀
+         • M00                                                 1 2xx           ▀
+         • M01                                                 1 2xx           ▀
+         • M02                                                 1 2xx           ▀
+         • M03                                                 1 2xx           ▀
+         • M04                                                 1 2xx           ▀
+         • M05                                                 1 2xx           ▀
+         • M06                                                 1 2xx           ▀
+         • M07                                                 1 2xx           ▀
+         • M08                                                 1 2xx           ▀
+         • M09                                                 1 2xx           ▀
+         • M10                                                 1 2xx           ▀
+         • M11                                                 1 2xx           ▀
+         • M12                                                 1 2xx           ▀
+         • M13                                                 1 2xx           ▀
+         • M14                                                 1 2xx           ▀
+         • M15                                                 1 2xx           ▀
  /api │ Intercept off          Enter open · ^R recast · ^P palette · Space menu

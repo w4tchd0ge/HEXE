@@ -401,7 +401,7 @@ fn an_armed_insertion_recipe_is_refused_or_skips_the_payload_it_fails_on() {
 /// shows in the insertion legend (U10).
 #[test]
 fn the_insertion_dropdown_arms_a_saved_recipe() {
-    let mut app = App::sized(120, 40);
+    let mut app = App::sized(160, 45);
     load(&mut app);
     app.state.shelf = Shelf {
         list: Some(vec![hexe_core::recipe::ShelfRecipe {

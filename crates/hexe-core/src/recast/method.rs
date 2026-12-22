@@ -68,14 +68,17 @@ pub enum MethodError {
 
 /// Where a method's parameters travel.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Carries {
+pub(crate) enum Carries {
+    /// `GET`, `HEAD`, `OPTIONS`, `DELETE`: parameters in the query.
     Query,
+    /// `POST`, `PUT`, `PATCH`: parameters in a body.
     Body,
     /// A method the conversion knows nothing about.
     Unknown,
 }
 
-fn carries(method: &[u8]) -> Carries {
+/// Where `method`'s parameters travel (case-insensitive).
+pub(crate) fn carries(method: &[u8]) -> Carries {
     const QUERY: [&[u8]; 4] = [b"GET", b"HEAD", b"OPTIONS", b"DELETE"];
     const BODY: [&[u8]; 3] = [b"POST", b"PUT", b"PATCH"];
     if QUERY.iter().any(|m| m.eq_ignore_ascii_case(method)) {
@@ -99,12 +102,12 @@ fn is_form(msg: &HttpMessage) -> bool {
 
 /// True if every byte of `bytes` may stand in a request-target: no space,
 /// no control byte, no `#`.
-fn target_safe(bytes: &[u8]) -> bool {
+pub(crate) fn target_safe(bytes: &[u8]) -> bool {
     bytes.iter().all(|b| *b > b' ' && *b != 0x7f && *b != b'#')
 }
 
 /// `bytes` with every byte 0x80-0xFF as `%XX`.
-fn encode_high(bytes: &[u8]) -> Vec<u8> {
+pub(crate) fn encode_high(bytes: &[u8]) -> Vec<u8> {
     const HEX: &[u8; 16] = b"0123456789ABCDEF";
     let mut out = Vec::with_capacity(bytes.len());
     for &b in bytes {

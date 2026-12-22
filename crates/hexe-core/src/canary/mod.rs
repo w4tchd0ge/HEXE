@@ -31,6 +31,8 @@
 
 mod config;
 mod index;
+pub mod pairing;
+pub mod sightings;
 
 #[cfg(test)]
 mod tests;
@@ -46,6 +48,7 @@ use thiserror::Error;
 use crate::findings::Side;
 use crate::history::{HistoryId, InsertObserver, ToolSource};
 use crate::matcher::hit::{EvidenceSpan, HitRecord, MatcherId, TransactionId};
+use crate::oast::PayloadId;
 use crate::scanner::ScanId;
 use crate::transmuter::{
     Base64Variant, Chain, HtmlEncodeMode, Transform, UnicodeEscapeMode, UrlEncodeMode,
@@ -236,6 +239,11 @@ pub struct Canary {
     /// `None` for an ordinary, user-created canary.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub owner: Option<ScanId>,
+    /// The Oracle payload planted with this canary (BX7, G6:
+    /// `canary.toml` `oast`): a sighting of the canary and a callback on
+    /// the payload make one finding draft ([`pairing`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub oast: Option<PayloadId>,
 }
 
 impl Canary {
@@ -247,6 +255,7 @@ impl Canary {
             active: true,
             forms: preset_forms(),
             owner: None,
+            oast: None,
         }
     }
 
@@ -266,6 +275,7 @@ impl Canary {
             active: true,
             forms: vec![MatchForm::raw()],
             owner: Some(owner),
+            oast: None,
         }
     }
 
@@ -797,6 +807,32 @@ impl CanaryEngine {
             }
             None => false,
         }
+    }
+
+    /// Pairs a canary with an Oracle payload, or unpairs it with `None`
+    /// (BX7, G6). Returns false if absent.
+    pub fn set_oast(&self, id: &CanaryId, oast: Option<PayloadId>) -> bool {
+        let mut st = self.lock();
+        match st.canaries.iter_mut().find(|c| &c.id == id) {
+            Some(c) => {
+                c.oast = oast;
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// The ids a browser watches for (BX7, `canary.watchlist`): the
+    /// user's **active** canaries, in insertion order (a scan's own tracer
+    /// tokens are not listed), at most `max`.
+    pub fn watchlist(&self, max: usize) -> Vec<CanaryId> {
+        self.read()
+            .canaries
+            .iter()
+            .filter(|c| c.active && !c.is_scan_owned())
+            .map(|c| c.id.clone())
+            .take(max)
+            .collect()
     }
 
     /// Appends a form to a canary and rebuilds (promoting the chain into the

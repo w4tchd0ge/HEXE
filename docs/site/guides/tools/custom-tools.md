@@ -72,6 +72,8 @@ You will add an external tool of your own to the Run a tool form and a service a
 
 Your tool is an extra chip in the **Run a tool** form (Jobs lens, <kbd>n</kbd>), and Settings › **Tools** lists it. Every run of a tool of your own shows the exact command for confirmation, because HEXE has never reviewed its arguments. Your action appears in **Run ▸** for the services it matches, and Settings › **Actions** (read-only) shows your actions beside the count of built-in ones. An `intrusive` action always asks, with **Cancel** as the default.
 
+External tools are configured here, in `config.toml`, where you read and vet the command line. A **plugin cannot declare an external binary or its process arguments**: plugin tools (plugin API 1.8) are isolated pure-data Rhai computation, so a plugin can never route process execution through a consent dialog. Their declared `ToolDecl.args` are validated data passed explicitly to `tool_run`, not command-line arguments. PC10 is engine-only: an explicit engine caller uses `PluginToolRequest` and `PluginToolJob::start`; no Jobs-tab row or Action exists yet. See [Add an extension](/docs/guides/tools/extensions).
+
 ## Next
 
 - [Run an external tool](/docs/guides/tools/run-tools)

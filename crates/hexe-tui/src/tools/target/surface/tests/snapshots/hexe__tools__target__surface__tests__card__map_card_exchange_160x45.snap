@@ -1,50 +1,49 @@
 ---
 source: crates/hexe-tui/src/tools/target/surface/tests/card.rs
-assertion_line: 813
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                            
- ◆               │ #23 · recast · 11:07:03 UTC                                                                                                                  
-                 │━ ▸ Request · 174 B ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Response · 101 B · 4 ms ────────────────────────────────────────────
-  Traffic      – │ POST /api/v1/cart HTTP/1.1                                            │ HTTP/1.1 201 Created                                                 
-  Held         0 │ Host: shop.acme.test                                                  │ Content-Type: application/json                                       
-▸ Map          3 │ Cookie: sid=c0ffee1234                                                │ Content-Length: 25                                                   
-  Findings     – │ Content-Type: application/json                                        │                                                                      
-  Signals      0 │ Content-Length: 46                                                    │ {"ok": true, "items": -3}                                            
-  Jobs         0 │                                                                       │                                                                      
-                 │ {"sku":"A-1001","qty":-3,"coupon":"WELCOME10"}                        │                                                                      
-                 │                                                                       │                                                                      
-  Bench          │                                                                       │                                                                      
-  Recast       0 │                                                                       │                                                                      
-  Ritual       0 │                                                                       │                                                                      
-  Scanner      0 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-  Apprentice   0 │                                                                       │                                                                      
-  ○ off          │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
-  Proxy          │                                                                       │                                                                      
-  ○ 127.0.0.1    │                                                                       │                                                                      
-    :8080        │                                                                       │                                                                      
-  Intercept off  │                                                                       │                                                                      
+ intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
+ ← Places            Map hosts │ #23 · recast · 11:07:03 UTC                                                                                                    
+                               │━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ──────────────────────────────── raw  decoded  hex ─
+ 3 hosts · 2 in scope          │ POST /api/v1/cart HTTP/1.1                                     │ HTTP/1.1 201 Created                                          
+                               │ Host: shop.acme.test                                           │ Content-Type: application/json                                
+ [x] http(s)                 4 │ Cookie: sid=c0ffee1234                                         │ Content-Length: 25                                            
+ [x] smb                     1 │ Content-Type: application/json                                 │                                                               
+ [x] ssh                     1 │ Content-Length: 46                                             │ {"ok": true, "items": -3}                                     
+ [x] rdp/vnc                 1 │                                                                │                                                               
+ [x] other                   1 │ {"sku":"A-1001","qty":-3,"coupon":"WELCOME10"}                 │                                                               
+                               │                                                                │                                                               
+▸● shop.acme.test           23 │                                                                │                                                               
+ ● fs01.corp.acme.test         │                                                                │                                                               
+ × cdn.acme.test            12 │                                                                │                                                               
+                               │                                                                │                                                               
+                               │                                                                │                                                               
+                               │                                                                │                                                               
+                               │                                                                │                                                               
+                               │                                                                │                                                               
+                               │                                                                │                                                               
+                               │                                                                │                                                               
+                               │                                                                │                                                               
+                               │                                                                │                                                               
+                               │                                                                │                                                               
+                               │                                                                │                                                               
+                               │                                                                │                                                               
+                               │                                                                │                                                               
+                               │                                                                │                                                               
+                               │                                                                │                                                               
+                               │                                                                │                                                               
+                               │                                                                │                                                               
+                               │                                                                │                                                               
+                               │                                                                │                                                               
+                               │                                                                │                                                               
+                               │                                                                │                                                               
+                               │                                                                │                                                               
+                               │                                                                │                                                               
+                               │                                                                │                                                               
+                               │                                                                │                                                               
+  Scope rules              3 › │                                                                │                                                               
+  Credentials                › │                                                                │                                                               
+                               │                                                                │                                                               
+  Apprentice                 0 │                                                                │                                                               
+  ○ off                        │  174 B │ / find                                                │  101 B · 4 ms │ / find                                        
  Map › shop.acme.test:443/api/v1/cart │ Intercept off    Esc back · ^R recast · M-I ritual · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu

@@ -37,6 +37,7 @@ use crate::keymap::Context;
 use crate::render_view::RenderCmd;
 use crate::shell::quick_menu::ShellCmd;
 use crate::tools::ToolView as _;
+use crate::ui::roles::message::find;
 use crate::ui::roles::toolbar::{Hint, Hints, Tone};
 
 /// Longest summary or body line kept as a node value (cells-ish; the
@@ -54,6 +55,17 @@ pub(crate) struct TreeCx<'a> {
     pub scope_enforced: bool,
     /// The live insertion key Cast Settings names.
     pub points_key: Option<&'a str>,
+    /// The live labels the cast block names: cast, cancel.
+    pub cast_keys: [Option<&'a str>; 2],
+    /// The view's page (`← Places`, the search, the tab list) is drawn;
+    /// else only the tab list is there, for the context line's switcher.
+    pub page: bool,
+    /// The page is drawn on the left bar: its nodes are the bar's entries
+    /// (`#rail/recast-back`, `#rail/recast-list`, [`ToolView::side_entry`]),
+    /// not the view's.
+    ///
+    /// [`ToolView::side_entry`]: crate::tools::ToolView::side_entry
+    pub rail: bool,
 }
 
 /// Ids the renderer looks nodes up by.
@@ -72,6 +84,8 @@ pub(crate) struct Ids {
     pub divider: Option<NodeId>,
     /// The item `TabList`.
     pub tabs: NodeId,
+    /// The view's page (its entries' parent).
+    pub page: NodeId,
     /// The target, when an item is shown.
     pub target: Option<NodeId>,
     /// The attempts list, when the item has attempts.
@@ -117,13 +131,13 @@ impl RecastTree {
 }
 
 /// The builder's working state: the resolve table as it grows.
-struct B {
-    resolve: Vec<(NodeId, ActionName, Action)>,
+pub(crate) struct B {
+    pub(super) resolve: Vec<(NodeId, ActionName, Action)>,
 }
 
 impl B {
     /// `action` on node `id` under its keymap id and title.
-    fn act(
+    pub(crate) fn act(
         &mut self,
         id: NodeId,
         action: Action,
@@ -137,7 +151,7 @@ impl B {
     }
 
     /// `action` on node `id` under a navigation name (`nav.confirm`).
-    fn named(
+    pub(crate) fn named(
         &mut self,
         id: NodeId,
         name: &'static str,
@@ -153,7 +167,7 @@ impl B {
 
 /// The keymap context `c` as a node's context (what the dispatcher's
 /// chain reads, ST3).
-fn ctx(c: Context) -> ContextName {
+pub(super) fn ctx(c: Context) -> ContextName {
     ContextName::new(c.name())
 }
 
@@ -167,7 +181,7 @@ fn node(key: NodeKey, role: Role, label: &'static str) -> NodeSpec {
 
 /// `text` cut to [`SUMMARY_CHARS`] characters with hidden characters shown
 /// as `·` (the snapshot escapes the rest), as a target's text.
-fn target_text(text: &str) -> TreeText {
+pub(super) fn target_text(text: &str) -> TreeText {
     TreeText::target(super::display_text(text, SUMMARY_CHARS as u16))
 }
 
@@ -201,7 +215,28 @@ pub(crate) fn build(r: &Recast, cx: &TreeCx<'_>) -> RecastTree {
         TreeText::hexe("Recast"),
     )
     .context(ContextName::new(crate::keymap::Context::Recast.name()));
-    place = place.child(tab_list(r, place_id, &mut b));
+    // The view's page (F9, §8.2): `← Places`, the search, the count and
+    // the tab list. While it is not drawn (the places are shown, or the
+    // frame is too narrow for a left bar) the list stays, for the context
+    // line's switcher.
+    let (page, ids_tabs) = super::tabs::page(r, place_id, cx.page, cx.show_focus, &mut b);
+    if cx.rail {
+        // On the left bar the page's nodes are the bar's: drop the
+        // view's copy and what it resolved.
+        b.resolve.clear();
+        // `Tab` at the view's edge stays in the view while its page
+        // shows, so the way into the bar is offered here: help and the
+        // palette list `shell.rail_focus` for Recast (it focuses the tab
+        // list). Agents use the list's own `recast.tabs_focus`.
+        place = place.action(b.act(
+            place_id,
+            Action::Shell(crate::shell::quick_menu::ShellCmd::RailFocus),
+            ActionKind::Secondary,
+            AgentExposure::Never,
+        ));
+    } else {
+        place = place.child(page);
+    }
 
     let (panel_id, panel) = match r.set.active() {
         Some(tab) => {
@@ -217,7 +252,8 @@ pub(crate) fn build(r: &Recast, cx: &TreeCx<'_>) -> RecastTree {
         panes: None,
         settings: None,
         divider: None,
-        tabs: place_id.child(&slot("tabs")),
+        tabs: ids_tabs,
+        page: place_id.child(&slot(super::tabs::PAGE)),
         target: None,
         attempts: None,
         template: None,
@@ -259,9 +295,8 @@ pub(crate) fn build(r: &Recast, cx: &TreeCx<'_>) -> RecastTree {
             }
             p = p.child(target(r, tab, panel_id, &mut b));
             ids.target = Some(panel_id.child(&slot("target")));
-            if let Some(list) = attempts(tab, panel_id, &mut b) {
-                ids.attempts = Some(panel_id.child(&slot("attempts")));
-                p = p.child(list);
+            if !tab.history().is_empty() || tab.is_sending() {
+                ids.attempts = Some(bar_id.child(&slot("attempts")));
             }
             p = p.child(bar_node);
             let split_id = panel_id.child(&slot("split"));
@@ -311,85 +346,6 @@ pub(crate) fn build(r: &Recast, cx: &TreeCx<'_>) -> RecastTree {
     }
 }
 
-/// `TabList "Recast tabs"`: one `Tab` per item, folded group members
-/// `HIDDEN` (the strip shows their group as one item).
-fn tab_list(r: &Recast, place: NodeId, b: &mut B) -> NodeSpec {
-    let id = place.child(&slot("tabs"));
-    let mut list = node(slot("tabs"), Role::TabList, "Recast tabs")
-        .action(b.act(
-            id,
-            Action::RecastTabNext,
-            ActionKind::Navigation,
-            AgentExposure::Read,
-        ))
-        .action(b.act(
-            id,
-            Action::RecastTabPrev,
-            ActionKind::Navigation,
-            AgentExposure::Read,
-        ))
-        .action(b.act(
-            id,
-            Action::RecastNewTab,
-            ActionKind::Secondary,
-            AgentExposure::Never,
-        ));
-    let tabs = r.set.tabs();
-    let shown: Vec<usize> = super::group::folded_tabs(&r.set, &r.group_ui.collapsed)
-        .into_iter()
-        .map(|(i, _)| i)
-        .collect();
-    let active = r.set.active_index();
-    for (i, t) in tabs.iter().enumerate() {
-        let key = NodeKey::RecastTab(t.id().0);
-        let tid = id.child(&key);
-        let mut state = NodeState::FOCUSABLE;
-        if active == Some(i) {
-            state |= NodeState::SELECTED;
-        }
-        if !shown.contains(&i) {
-            state |= NodeState::HIDDEN;
-        }
-        if t.is_sending() {
-            state |= NodeState::BUSY;
-        }
-        if t.shown_item().is_some_and(|h| h.error.is_some()) {
-            state |= NodeState::INVALID;
-        }
-        let mut tab = NodeSpec::new(key, Role::Tab, TreeText::hexe(format!("#{}", t.id().0)))
-            .value(target_text(&super::shown_title(t)))
-            .state(state)
-            .action(b.named(
-                tid,
-                "nav.confirm",
-                "Select",
-                Action::RecastSelectTab(i),
-                ActionKind::Primary,
-                AgentExposure::Read,
-            ))
-            .action(b.act(
-                tid,
-                Action::RecastRenameTab,
-                ActionKind::Secondary,
-                AgentExposure::Never,
-            ))
-            .action(b.act(
-                tid,
-                Action::RecastCloseTabAt(i),
-                ActionKind::Destructive,
-                AgentExposure::Never,
-            ));
-        if r.tabs.get(&t.id()).is_some_and(|u| u.edited) {
-            tab.description = Some(TreeText::hexe("edited"));
-        }
-        if let Some(g) = r.set.group_of(t.id()) {
-            tab.description = Some(target_text(&format!("group {}", g.name())));
-        }
-        list = list.child(tab);
-    }
-    list
-}
-
 /// The target: an `EntityRef(host)` that pivots, or a `Button` that sets
 /// it; a `TextInput` while it is edited.
 fn target(r: &Recast, tab: &RecastTab, panel: NodeId, b: &mut B) -> NodeSpec {
@@ -430,10 +386,11 @@ fn target(r: &Recast, tab: &RecastTab, panel: NodeId, b: &mut B) -> NodeSpec {
     }
 }
 
-/// `List "Attempts"`: every cast of the tab (`#n` with its status), the
-/// draft last; `None` before the first cast.
-fn attempts(tab: &RecastTab, panel: NodeId, b: &mut B) -> Option<NodeSpec> {
-    let id = panel.child(&slot("attempts"));
+/// `List "Attempts"` (a child of the cast bar, between older and newer):
+/// every cast of the tab (`#n` with its status), the draft last; `None`
+/// before the first cast.
+fn attempts(tab: &RecastTab, bar: NodeId, b: &mut B) -> Option<NodeSpec> {
+    let id = bar.child(&slot("attempts"));
     let history = tab.history();
     if history.is_empty() && !tab.is_sending() {
         return None;
@@ -526,11 +483,16 @@ fn bar_key(button: &bar::Button, i: usize) -> NodeKey {
         }
         (_, _) if button.spot => slot("cast-group"),
         (Action::RecastFollowRedirect, _) => slot("follow"),
+        (Action::RecastHistoryPrev, _) => slot("older"),
+        (Action::RecastHistoryNext, _) => slot("newer"),
         // K1: the method picker (`POST ▾`).
         (Action::RecastMethodMenu, _) => slot("method"),
+        (Action::CastSettings(CastSettingsCmd::FollowRedirects), _) => slot("redirects"),
+        (Action::SendToRitual, _) => slot("ritual"),
         (Action::RecastGroup(GroupCmd::Dialog), _) => slot("group"),
         (Action::CastSettings(CastSettingsCmd::Toggle), _) => slot("settings"),
         (Action::RecastNewTab, _) => slot("new"),
+        (Action::RecastList(_), _) => slot("tabs"),
         _ => NodeKey::Ordinal(i as u32),
     }
 }
@@ -543,7 +505,22 @@ fn cast_bar(r: &Recast, cx: &TreeCx<'_>, parent: NodeId, b: &mut B) -> (NodeSpec
     let id = parent.child(&slot("bar"));
     let mut toolbar = node(slot("bar"), Role::Toolbar, "Cast bar");
     let mut hints = Hints::new();
-    for (i, button) in bar::buttons(r, cx.scope_enforced).into_iter().enumerate() {
+    let [cast_key, cancel_key] = cx.cast_keys;
+    for (i, button) in bar::buttons(r, cx.scope_enforced, cast_key, cancel_key, cx.page)
+        .into_iter()
+        .enumerate()
+    {
+        if button.attempts {
+            // The attempts strip: the list is the toolbar's child, its
+            // cells the list's items.
+            if let Some(tab) = r.set.active() {
+                if let Some(list) = attempts(tab, id, b) {
+                    hints.insert(id.child(&slot("attempts")), attempts_hint(r, tab, id));
+                    toolbar = toolbar.child(list);
+                }
+            }
+            continue;
+        }
         let key = bar_key(&button, i);
         let bid = id.child(&key);
         let plain = button
@@ -553,6 +530,23 @@ fn cast_bar(r: &Recast, cx: &TreeCx<'_>, parent: NodeId, b: &mut B) -> (NodeSpec
             .unwrap_or(&button.label)
             .to_owned();
         let read = matches!(button.action, Action::CastSettings(CastSettingsCmd::Toggle));
+        // A stepper says what it steps; `redirects off` is a switch with
+        // its state as the value.
+        let (plain, switch) = match &button.action {
+            Action::RecastHistoryPrev => ("Older attempt".to_owned(), None),
+            Action::RecastHistoryNext => ("Newer attempt".to_owned(), None),
+            Action::CastSettings(CastSettingsCmd::FollowRedirects) => (
+                "Follow redirects".to_owned(),
+                Some(plain.trim_start_matches("redirects ").to_owned()),
+            ),
+            Action::SendToRitual => ("Send to Ritual".to_owned(), None),
+            _ => (plain, None),
+        };
+        let shown = button.text.clone().or_else(|| {
+            (button.weight != crate::ui::roles::toolbar::Weight::Button
+                && !matches!(button.look, Look::Chip(_) | Look::Note))
+            .then(|| button.label.clone())
+        });
         let agent = if read {
             AgentExposure::Read
         } else {
@@ -575,9 +569,9 @@ fn cast_bar(r: &Recast, cx: &TreeCx<'_>, parent: NodeId, b: &mut B) -> (NodeSpec
             _ => (
                 Role::Button,
                 TreeText::hexe(plain),
-                None,
+                switch.map(TreeText::hexe),
                 Tone::Normal,
-                None,
+                shown,
             ),
         };
         let mut state = NodeState::EMPTY;
@@ -609,10 +603,109 @@ fn cast_bar(r: &Recast, cx: &TreeCx<'_>, parent: NodeId, b: &mut B) -> (NodeSpec
                 text,
                 tone,
                 spot: button.spot,
+                weight: button.weight,
+                strips: Vec::new(),
             },
         );
     }
     (toolbar, hints, id)
+}
+
+/// Most attempt cells the strip shows (the newest; the shown one always).
+const MAX_ATTEMPT_CELLS: usize = 8;
+
+/// The attempts strip's layout hint: its cells, widest form first. A
+/// shorter form drops the oldest cell that is not the shown one, down to
+/// the shown attempt alone.
+fn attempts_hint(r: &Recast, tab: &RecastTab, bar: NodeId) -> Hint {
+    use crate::ui::roles::toolbar::{strip_label, Cell, CellTone, Weight};
+    let id = bar.child(&slot("attempts"));
+    let view = tab.view();
+    let anchor = r.anchor_attempt(tab.id());
+    let mut cells: Vec<Cell> = tab
+        .history()
+        .iter()
+        .enumerate()
+        .map(|(i, h)| {
+            let (text, tone) = match (
+                &h.error,
+                h.final_response().and_then(HttpMessage::status_code),
+            ) {
+                (None, Some(code)) => (code.to_string(), CellTone::Http(code)),
+                _ => ("✗".to_owned(), CellTone::Danger),
+            };
+            // Scry: the attempt held as anchor A says so.
+            let text = if anchor == Some(i) {
+                format!("{text} A")
+            } else {
+                text
+            };
+            Cell {
+                node: id.child(&NodeKey::Ordinal(i as u32)),
+                lead: (i + 1).to_string(),
+                text,
+                tone,
+                selected: view == HistoryView::Entry(i),
+            }
+        })
+        .collect();
+    if tab.is_sending() {
+        cells.push(Cell {
+            node: id.child(&slot("sending")),
+            lead: String::new(),
+            text: "↻".to_owned(),
+            tone: CellTone::Busy,
+            selected: false,
+        });
+    }
+    if tab.has_draft() && !tab.history().is_empty() {
+        cells.push(Cell {
+            node: id.child(&slot("draft")),
+            lead: String::new(),
+            text: "draft".to_owned(),
+            tone: CellTone::Warn,
+            selected: view == HistoryView::Draft,
+        });
+    }
+    let mut strips = Vec::new();
+    // The newest cells, and the shown one wherever it is.
+    while cells.len() > MAX_ATTEMPT_CELLS {
+        match cells.iter().position(|c| !c.selected) {
+            Some(i) => {
+                cells.remove(i);
+            }
+            None => break,
+        }
+    }
+    loop {
+        strips.push(cells.clone());
+        match cells.iter().position(|c| !c.selected) {
+            Some(i) if cells.len() > 1 => {
+                cells.remove(i);
+            }
+            _ => break,
+        }
+    }
+    let mut labels = strips.iter().map(|c| strip_label(c));
+    Hint {
+        text: labels.next(),
+        shorter: labels.map(|l| (bar::rank::ATTEMPT_CELLS, l)).collect(),
+        drop: Some(bar::rank::ATTEMPTS),
+        weight: Weight::Flat,
+        strips,
+        ..Hint::default()
+    }
+}
+
+/// The node of tab `id`'s row in the tab list.
+pub(crate) fn tab_row(id: hexe_core::recast::TabId, rail: bool) -> NodeId {
+    let page = if rail {
+        super::tabs::rail_list()
+    } else {
+        let root = NodeId::root(&slot("root"));
+        root.child(&slot("recast")).child(&slot(super::tabs::PAGE))
+    };
+    super::tabs::entry_id(page, super::tabs::TABS).child(&NodeKey::RecastTab(id.0))
 }
 
 /// The pane focus as drawn: `pane` has the keys (no dialog, no target
@@ -623,6 +716,7 @@ fn pane_focused(r: &Recast, cx: &TreeCx<'_>, pane: usize) -> bool {
         && r.target_edit.is_none()
         && r.settings.dialog.is_none()
         && !r.settings.focused
+        && !r.list.has_keys()
         && r.panes.focus() == pane
 }
 
@@ -776,7 +870,10 @@ fn request(
     let brief = r.brief_shown();
     let ctx = r.pane_chain(REQUEST).first().map_or("editor", |c| c.name());
     let mut state = NodeState::FOCUSABLE;
-    if pane_focused(r, cx, REQUEST) {
+    let focused = pane_focused(r, cx, REQUEST);
+    let find = &ui.find[REQUEST];
+    // A field of the bottom bar has the keys: the bar's node is the focus.
+    if focused && !find.typing() {
         state |= NodeState::FOCUSED;
     }
     if brief {
@@ -825,6 +922,11 @@ fn request(
     for p in points(&ui.request, id, b) {
         n = n.child(p);
     }
+    // The bottom bar (the message role's): find and replace, the size.
+    let meta = r.bar_meta(tab, ui, REQUEST);
+    for c in find::nodes(find, &meta, id, focused, false, true, &mut b.resolve) {
+        n = n.child(c);
+    }
     n
 }
 
@@ -841,7 +943,12 @@ fn response(
         .first()
         .map_or("editor", |c| c.name());
     let mut state = NodeState::FOCUSABLE | NodeState::READ_ONLY;
-    if pane_focused(r, cx, RESPONSE) {
+    let focused = pane_focused(r, cx, RESPONSE);
+    let find = &ui.find[RESPONSE];
+    // The Render view has no bytes to search: no bar there.
+    let barred = !r.render.rendering();
+    // A field of the bottom bar has the keys: the bar's node is the focus.
+    if focused && !(barred && find.typing()) {
         state |= NodeState::FOCUSED;
     }
     let item = tab.shown_item();
@@ -922,7 +1029,15 @@ fn response(
             AgentExposure::Never,
         ));
     }
-    n.child(headers(resp)).child(body(&ui.response))
+    n = n.child(headers(resp)).child(body(&ui.response));
+    if barred {
+        // The bottom bar (the message role's): find, the size and time.
+        let meta = r.bar_meta(tab, ui, RESPONSE);
+        for c in find::nodes(find, &meta, id, focused, true, false, &mut b.resolve) {
+            n = n.child(c);
+        }
+    }
+    n
 }
 
 /// `DescriptionList "Headers"`: name and value of each header line, the
@@ -1203,6 +1318,9 @@ pub(crate) fn snapshot_of(state: &crate::app::AppState) -> Option<String> {
         show_focus: true,
         scope_enforced: true,
         points_key: None,
+        cast_keys: [None, None],
+        page: false,
+        rail: false,
     };
     let built = build(r, &cx);
     Some(crate::tree::snapshot(
@@ -1219,6 +1337,9 @@ pub(crate) fn dialog_snapshot(r: &Recast) -> String {
         show_focus: true,
         scope_enforced: true,
         points_key: None,
+        cast_keys: [None, None],
+        page: false,
+        rail: false,
     };
     let built = build(r, &cx);
     let tree = crate::tree::TreeBuilder::new().build(built.spec.clone());

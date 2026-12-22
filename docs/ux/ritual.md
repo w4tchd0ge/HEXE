@@ -842,6 +842,56 @@ As built for CQ-11, CQ-7 and CQ-4 (`docs/chaotic-qa/ISSUES.md`).
   the change is undoable in the Map). It never starts the attack: Start
   does, without the question.
 
+## 17. Tree schema (ST5, as built)
+
+Ritual as nodes, built by `crates/hexe-tui/src/tools/ritual/tree.rs`, pinned
+by `tree__ritual__{empty,positions,payloads,results}` and the captures
+`docs/design/captures/tree__ritual__*.txt`. Keys after `#`, actions in `{}`;
+`«…»` is the target's text (`Origin::Target`). Ported as it is (no visual
+change). The view's own chain is the focus path's (`list` → `results` →
+`ritual` on the table, `editor` → `ritual` on the template and viewers,
+`text_input` → `ritual` while a field is open).
+
+```text
+Place(ritual) "Ritual" = <view> ctx=ritual                         #ritual
+├─ TabList "Attacks" count=N   (drawn by the shell's context line)  #attacks
+│  ├─ Tab "#<id>" = «title» [selected] {mouse.ritual_tab}           #attack-<id>
+│  └─ Button "New attack" {ritual.tab_new}                          #new
+├─ TabList "Views" → Tab "Positions" | … | "Results" = <requests>   #views
+│     {ritual.show_<view>}
+├─ Toolbar "Attack"                                                 #attack
+│  ├─ Status "State" = "37/300 · paused"                            #state
+│  └─ Button "Start" | "Pause"/"Resume" + "Cancel" {ritual.start | ritual.pause, ritual.cancel}
+├─ (Positions) Button "Target" = «https://a.test:443» {ritual.edit_target}   #target
+│  Region "Template" = <title> → RequestView(editable) ctx=editor   #template/editor
+│  Region "Positions" = <title>                                     #positions
+│  ├─ Toolbar "Position actions" → Add / Clear / Auto points        #actions
+│  └─ List "Position list" ctx=list count=N                         #list
+│     ├─ ListItem "Attack" = <type> → Button Previous/Next          #attack-type
+│     ├─ ListItem "Encode payloads" = <state> → Previous/Next       #encode-all
+│     └─ ListItem "Position k" = «name» — <place · encoding>        #insertion:<start>-<end>
+├─ (Payloads | Options) Region <title> → List ctx=list count=N@first
+│     Heading / Paragraph (notes)                                   #note-<row>
+│     ListItem <label> = <value> → Button Previous/Next (‹ ›)      #<field> (`set`, `item(3)`, …)
+├─ (Results) Region "Results" = <title> ctx=results                 #results
+│  ├─ Status "Progress" = "3/6 · running · 1 err"                   #progress
+│  ├─ Toolbar "Filters" → Button <chip> = on|off {ritual.filter.*}  #filter-<label>, #clear
+│  └─ Table "Result list" ctx=list count=N@first                    #table
+│     ├─ Row "Columns" → ColumnHeader per column {ritual.sort.*}    #header (shed columns HIDDEN in the frame)
+│     └─ Row "Request n" | "Base request" → Cell per column         #result-<index> | #baseline
+│        (the Interactions cell offers ritual.show_interactions_at)
+│  Region "Request" → RequestView (read-only) ctx=editor            #request/viewer
+│  Region "Response" = «detail» → ResponseView ctx=editor           #response/viewer
+└─ TextInput "Rename tab" | "Target" | <form row> [modal] ctx=text_input   #input
+```
+
+No action here is offered to agents (`AgentExposure::Never`): Start, Pause,
+Cancel, the points, the form steps and the view switches stay on the keys,
+the mouse and the palette; `a11y::allow` lists none of them (pinned by
+`no_attack_control_is_agent_runnable`). Every click region the view draws
+(panes, rows, steps, buttons, headings, chips, the rename field) is placed as
+its node with the press it always had.
+
 ## Tutorial checklist
 - Main tutorial:  none
 - First visit:    none

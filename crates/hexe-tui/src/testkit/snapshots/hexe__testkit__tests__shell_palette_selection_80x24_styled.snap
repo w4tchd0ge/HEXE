@@ -1,10 +1,9 @@
 ---
 source: crates/hexe-tui/src/testkit/tests.rs
-assertion_line: 163
 expression: app.styled()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
-    · 0-1 @surface | 1-80 border@surface
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0
+    · 0-1 @surface | 1-80 border@surface u
  Traffic ▾ all  proxy  sockets   / filter…        2xx 3xx 4xx 5xx  static scope
     · 0-1 @accent | 1-9 border@accent b | 9-15 border@surface | 15-16 @selection | 16-22 border@selection b | 22-23 @surface | 23-33 border@surface | 33-35 border@surface b | 35-80 border@surface
 

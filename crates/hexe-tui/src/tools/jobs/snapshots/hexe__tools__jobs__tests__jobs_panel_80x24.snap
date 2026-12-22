@@ -1,12 +1,11 @@
 ---
 source: crates/hexe-tui/src/tools/jobs/tests.rs
-assertion_line: 786
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
  Jobs ▾ tools  scans                                                     6 jobs 
 ━ ▸ Jobs · 1 queued ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ + Run a tool ━
-   Status        #   Action           Target            UTC      Duration Exit  
+   Status        #▼  Action           Target            UTC      Duration Exit  
    ◷ queued      #6  nmap             192.0.2.7         —        —        —     
    ! interrupted #5  nmap             scanme.example    22:18:22 1m 03s   —     
    ■ cancelled   #4  nmap             10.0.0.0/24       22:17:22 1m 03s   —     

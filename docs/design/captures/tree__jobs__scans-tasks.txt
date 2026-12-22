@@ -1,0 +1,45 @@
+Window "HEXE" #root
+  Lens(jobs) "Jobs" = "scans" #jobs
+    TabPanel "Scans" #scans
+      Region "Scan tasks" = "Scan tasks · 1 running" [focusable] ctx=scanner #tasks
+        Table "Task list" [focusable] ctx=list count=4@0 #table
+          Row "Columns" #header
+            ColumnHeader "#" #number
+            ColumnHeader "Check" #check
+            ColumnHeader "Point" #point
+            ColumnHeader "Requests" #requests
+            ColumnHeader "Issues" #issues
+            ColumnHeader "State" #state
+          Row "Reflected input" [focusable, focused, selected] #task-1
+            Cell "#" = "#1" #number
+            Cell "Check" = "Reflected input" #check
+            Cell "Point" = "param.value q" #point
+            Cell "Requests" = "14/40" #requests
+            Cell "Issues" = "1 MED" #issues
+            Cell "State" = "done" #state
+          Row "Time-based blind injection (template)" #task-2
+            Cell "#" = "#2" #number
+            Cell "Check" = "Time-based blind injection (template)" #check
+            Cell "Point" = "body.json.value qty" #point
+            Cell "Requests" = "22/30" #requests
+            Cell "Issues" = "0" #issues
+            Cell "State" = "done" #state
+          Row "Host header injection (reflected)" #task-3
+            Cell "#" = "#3" #number
+            Cell "Check" = "Host header injection (reflected)" #check
+            Cell "Point" = "header:Host" #point
+            Cell "Requests" = "9/20" #requests
+            Cell "Issues" = "0" #issues
+            Cell "State" = "running" #state
+          Row "Reflected input" #task-4
+            Cell "#" = "#4" #number
+            Cell "Check" = "Reflected input" #check
+            Cell "Point" = "param.value q" #point
+            Cell "Requests" = "0/5" #requests
+            Cell "Issues" = "0" #issues
+            Cell "State" = "rejected" #state
+      Region "Issues" [focusable] ctx=scanner #issues
+        List "Issue list" [focusable] ctx=list count=0@0 #list
+        Button "Open them in Traffic" {scanner.open_traffic "Open scan's requests in Traffic" primary} #open-traffic
+      Region "Issue detail" = "Ran · #1" [focusable] ctx=scanner #detail
+        Document "Ran" [focusable, read-only] ctx=editor #ran

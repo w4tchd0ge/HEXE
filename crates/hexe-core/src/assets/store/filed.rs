@@ -397,7 +397,14 @@ fn file(tx: &Transaction<'_>, id: JobId, job: &JobRow) -> AssetsResult<Option<Ma
                     DropReason::Invalid | DropReason::Capped => t.skip(*count, None),
                 }
             }
-            Discovery::Host { .. } | Discovery::OpenPort { .. } | Discovery::Note { .. } => {}
+            // MAP-SRC: listings and downloads come only from browse jobs,
+            // which are always linked to their service.
+            Discovery::Host { .. }
+            | Discovery::OpenPort { .. }
+            | Discovery::Note { .. }
+            | Discovery::RemoteListing(_)
+            | Discovery::RemoteRoots(_)
+            | Discovery::Download(_) => {}
         }
     }
     if !t.relevant {

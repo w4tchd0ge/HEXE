@@ -1,19 +1,18 @@
 ---
 source: crates/hexe-tui/src/tools/extensions/tests_pc6.rs
-assertion_line: 249
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
  Extensions ▾                                                                                                           
 ━ ▸ Extensions (12) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Details ───────────────────────────────────────────────────────
   ○ UNLOADED Acme OAST                                │later                                                            
   ○ UNLOADED Acme OAST                           asks │id       script.later                                            
-  ○ UNLOADED Acme OAST                                │version  —  api      1.2                                         
-  ○ UNLOADED Acme OAST                                │source   Rhai  state    UNLOADED                                 
-  ○ UNLOADED Acme OAST                        changed │surfaces unknown until loaded                                    
-  ● ENABLED  Acme OAST                                │access   none · a script cannot hold access                      
-  ● ENABLED  Acme OAST                        partial │autoload off · needs a plugin.toml                               
-  ● ENABLED  Acme OAST                        changed │                                                                 
+  ○ UNLOADED Acme OAST                                │version  —  api 1.2                                              
+  ○ UNLOADED Acme OAST                                │source   Rhai · script later.rhai                                
+  ○ UNLOADED Acme OAST                        changed │state    UNLOADED                                                
+  ● ENABLED  Acme OAST                                │surfaces unknown until loaded                                    
+  ● ENABLED  Acme OAST                        partial │access   none · a script cannot hold access                      
+  ● ENABLED  Acme OAST                        changed │autoload off · needs a plugin.toml                               
   ✗ INVALID  bad-one                                  │                                                                 
   ● ENABLED  Acme OAST                                │                                                                 
   ● ENABLED  mine                                     │                                                                 

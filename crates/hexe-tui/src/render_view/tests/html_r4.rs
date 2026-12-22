@@ -119,6 +119,7 @@ fn draw_full(p: &RenderPane, w: u16, h: u16) -> (String, ratatui::buffer::Buffer
         level: Default::default(),
         now: crate::tools::wall_now(),
         scope_enforced: true,
+        side_page: false,
     };
     let mut term = Terminal::new(TestBackend::new(w, h)).unwrap();
     let mut hits = HitMap::new();

@@ -44,6 +44,9 @@ pub mod recipe;
 mod render;
 #[cfg(test)]
 mod tests;
+pub(crate) mod tree;
+#[cfg(test)]
+mod tree_tests;
 
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -1353,6 +1356,11 @@ impl ToolView for Transmuter {
     crate::tools::lens_data_self!();
     crate::tools::modal_self!();
     crate::tools::tutorial_self!();
+
+    fn tree(&self) -> crate::dispatch::LensTree {
+        // ST5: both views are drawn from the tree.
+        tree::lens_tree(self)
+    }
 
     fn pane_chain(&self, pane: usize) -> Vec<Context> {
         match self.view {

@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/tools/plugin_tab/tests_rows.rs
+expression: app.screen()
+---
+ intercept off │ held 0            0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                         findings 0 
+ ◇ Hosts seen    host-notes                                 [ Refresh ] [ Scan ] [ Forget ] [ ⋯ ] 3 
+━ ▸ Hosts · 3 rows ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Notes · 2 rows ──────────────────────
+  Host       Scope                                          │▸ first note                           
+▸ a.example  in scope                                       │  a row without a key                  
+  b.example  in scope                                       │                                       
+  c.example  in scope                                       │                                       
+                                                            │                                       
+                                                            │                                       
+                                                            │                                       
+                                                            │                                       
+                                                            │                                       
+                                                            │                                       
+                                                            │                                       
+                                                            │                                       
+                                                            │                                       
+                                                            │                                       
+                                                            │                                       
+                                                            │                                       
+                                                            │                                       
+                                                            │                                       
+                                                            │                                       
+                                                            │ ! 1 row without a usable key          
+ ◇ Hosts seen › Hosts │ Intercept off        F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

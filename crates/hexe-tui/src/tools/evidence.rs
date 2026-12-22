@@ -1,8 +1,9 @@
-//! A read-only viewer over one stored exchange held as evidence (UA2): a scan
-//! issue's probe, a canary hit. It keeps the whole record, shows the side the
-//! user asks for with that side's evidence bytes highlighted and in view,
-//! scrolls and selects like any message editor, and hands the exchange's
-//! request to Recast or Ritual the way Traffic does (preloaded, never sent).
+//! One stored exchange held as evidence (UA2), a scan issue's probe: the
+//! loader around the message role's pane ([`crate::ui::roles::message`]).
+//! It keeps the whole record, puts the side the user asks for in the pane
+//! with that side's evidence bytes marked, and hands the exchange's request
+//! to Recast or Ritual the way Traffic does (preloaded, never sent). How the
+//! bytes are viewed, scrolled, selected and cut is the role's.
 //!
 //! The record arrives through `load_history`; a send asked for before it is in
 //! runs when it arrives.
@@ -14,19 +15,13 @@ use hexe_core::history::{HistoryId, HistoryRecord};
 use hexe_core::http::{HttpMessage, Span};
 use hexe_core::net::Target;
 
-use ratatui::buffer::Buffer;
-use ratatui::layout::Rect;
-
 use super::{AppRequest, ToolCx};
 use crate::action::Action;
 use crate::editor::ViewMode;
-use crate::editor::{Editor, EditorOptions, EditorOutcome, EditorView, Overlay, OverlayKind};
+use crate::editor::{Editor, EditorOptions, EditorView};
 use crate::engine::{EngineNotice, RequestId};
-use crate::theme::Theme;
 use crate::toast::ToastLevel;
-
-/// Message bytes over this are shown cut (the whole request is still sent).
-const VIEW_CAP: usize = 256 * 1024;
+use crate::ui::roles::message::{Exchange, Kind, Pane};
 
 /// Where the exchange's request goes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -51,7 +46,7 @@ pub enum Loaded {
 /// The viewer.
 #[derive(Debug)]
 pub struct EvidenceView {
-    editor: Editor,
+    pane: Pane,
     record: Option<Box<HistoryRecord>>,
     /// The row asked for (shown or loading).
     want: Option<HistoryId>,
@@ -60,27 +55,27 @@ pub struct EvidenceView {
     side: Side,
     /// The evidence bytes, at most one range per side.
     marks: Vec<(Side, Span)>,
-    /// Scroll the mark into view again once the pane's size is known.
-    reveal: bool,
     /// A send asked for before the record arrived.
     after: Option<SendTo>,
 }
 
 impl Default for EvidenceView {
     fn default() -> Self {
-        let editor = Editor::new(HttpMessage::request(Vec::new())).with_options(EditorOptions {
-            read_only: true,
-            mode: ViewMode::Http,
-            ..EditorOptions::default()
-        });
+        let pane = Pane::new(
+            Kind::Http,
+            EditorOptions {
+                read_only: true,
+                mode: ViewMode::Http,
+                ..EditorOptions::default()
+            },
+        );
         Self {
-            editor,
+            pane,
             record: None,
             want: None,
             req: None,
             side: Side::Response,
             marks: Vec::new(),
-            reveal: false,
             after: None,
         }
     }
@@ -123,10 +118,8 @@ impl EvidenceView {
         self.want = None;
         self.req = None;
         self.marks.clear();
-        self.reveal = false;
         self.after = None;
-        self.editor.set_message(HttpMessage::request(Vec::new()));
-        self.editor.set_overlays(Vec::new());
+        self.pane.clear();
     }
 
     /// Switches to `side` of the same exchange.
@@ -159,18 +152,9 @@ impl EvidenceView {
     /// Where the shown side's mark starts when it lies past the bytes the
     /// viewer holds (a message over the 256 KiB view cap), to say so.
     pub fn mark_past_view(&self) -> Option<usize> {
-        let rec = self.record()?;
-        let full = match self.side {
-            Side::Request => rec.request.len(),
-            Side::Response => rec.response.as_ref().map_or(0, HttpMessage::len),
-        };
-        let m = self.mark(self.side)?;
-        (full > VIEW_CAP && m.start < full && m.end > self.editor.message().len())
-            .then_some(m.start)
+        self.record()?;
+        self.pane.mark_past_view()
     }
-
-    /// The view cap, in KiB (for the past-the-view note).
-    pub const VIEW_CAP_KIB: usize = VIEW_CAP / 1024;
 
     /// The side shown.
     pub fn side(&self) -> Side {
@@ -198,7 +182,34 @@ impl EvidenceView {
 
     /// The message editor.
     pub fn editor(&self) -> &Editor {
-        &self.editor
+        self.pane.editor()
+    }
+
+    /// The message role's pane over the shown side.
+    pub fn pane(&self) -> &Pane {
+        &self.pane
+    }
+
+    /// What the pane's exchange verbs act on, once the record is in: the
+    /// request as stored, where it went, its Traffic row, the request-side
+    /// mark as Ritual's position.
+    pub fn exchange(&self) -> Exchange {
+        let Some(rec) = self.record() else {
+            return Exchange::default();
+        };
+        let s = &rec.summary;
+        Exchange {
+            history: Some(s.id),
+            target: Some(Target::new(s.scheme, s.host.clone(), s.port)),
+            request: Some(rec.request.clone()),
+            response: rec.response.clone(),
+            positions: self
+                .mark(Side::Request)
+                .map(|m| m.start..m.end)
+                .into_iter()
+                .collect(),
+            mark: self.mark(self.side).map(|m| (self.side, m.start..m.end)),
+        }
     }
 
     /// True while a load is in flight.
@@ -209,6 +220,8 @@ impl EvidenceView {
     /// Takes a `HistoryRecord` reply; the other notices are not its own.
     pub fn on_engine(&mut self, notice: &EngineNotice, cx: &mut ToolCx) -> Loaded {
         let EngineNotice::HistoryRecord { request, result } = notice else {
+            // A decoded body the pane asked for.
+            self.pane.on_engine(notice);
             return Loaded::NotMine;
         };
         if self.req != Some(*request) {
@@ -263,95 +276,47 @@ impl EvidenceView {
         true
     }
 
-    /// Feeds the editor an action (caret, scrolling, selection, copy); true
-    /// when it took it.
+    /// Feeds the pane an action (caret, scrolling, selection, copy, the
+    /// view); true when it took it.
     pub fn handle(&mut self, action: &Action, cx: &mut ToolCx) -> bool {
-        if self.record().is_none() {
-            return false;
-        }
-        match self.editor.handle(action) {
-            EditorOutcome::Ignored => false,
-            EditorOutcome::Handled | EditorOutcome::Edited => true,
-            EditorOutcome::Rejected(r) => {
-                cx.toast(r.message(), ToastLevel::Info);
-                true
-            }
-        }
-    }
-
-    /// The wheel over the viewer.
-    pub fn scroll(&mut self, wheel: &Action) {
-        if self.record().is_some() {
-            let _ = self.editor.handle(wheel);
-        }
+        self.record().is_some() && self.pane.handle(action, cx)
     }
 
     /// A click in the viewer puts the caret there.
     pub fn point_at(&mut self, column: u16, row: u16) {
         if self.record().is_some() {
-            self.editor.point_at(column, row);
+            self.pane.point_at(column, row);
         }
     }
 
-    /// The layout the last frame drew it in (scrolls the mark into view once
-    /// after a new message, when the pane's size was not known yet). True
-    /// when it scrolled (the host redraws once).
+    /// The layout the last frame drew it in (the pane scrolls its mark into
+    /// view once after a new message, when its size was not known yet).
+    /// True when it scrolled (the host redraws once).
     pub fn set_layout(&mut self, view: EditorView) -> bool {
-        self.editor.set_view(view);
-        if !std::mem::take(&mut self.reveal) {
-            return false;
-        }
-        self.reveal_mark();
-        true
+        self.pane.set_layout(view)
     }
 
-    /// Draws the editor into `area`; the caller notes the returned view.
-    pub fn render(&self, area: Rect, buf: &mut Buffer, theme: &Theme, focused: bool) -> EditorView {
-        self.editor.render(area, buf, theme, focused)
-    }
-
-    /// Puts the shown side's message in the editor with its mark.
+    /// Puts the shown side's message in the pane with its mark.
     fn apply(&mut self) {
         let Some(rec) = self.record() else {
             return;
         };
         let msg = match self.side {
-            Side::Request => Some(&rec.request),
-            Side::Response => rec.response.as_ref(),
+            Side::Request => Some(rec.request.clone()),
+            Side::Response => rec.response.clone(),
         };
-        let msg = msg.map_or_else(|| HttpMessage::response(Vec::new()), cut);
-        let len = msg.len();
-        self.editor.set_message(msg);
-        let overlays = self
-            .mark(self.side)
-            .filter(|m| m.start < m.end && m.end <= len)
-            .map(|span| Overlay {
-                span,
-                kind: OverlayKind::Match,
-            })
-            .into_iter()
-            .collect();
-        self.editor.set_overlays(overlays);
-        self.reveal_mark();
-        self.reveal = true;
-    }
-
-    /// The caret onto the shown side's mark (scrolled into view).
-    fn reveal_mark(&mut self) {
-        let at = self
-            .mark(self.side)
-            .filter(|m| m.start <= self.editor.message().len())
-            .map_or(0, |m| m.start);
-        self.editor.set_cursor(at);
-    }
-}
-
-/// Caps a message to [`VIEW_CAP`] bytes for the viewer.
-fn cut(msg: &HttpMessage) -> HttpMessage {
-    let bytes = msg.as_bytes();
-    match bytes.get(..VIEW_CAP) {
-        Some(head) if bytes.len() > VIEW_CAP => HttpMessage::new(msg.kind(), head.to_vec()),
-        _ => msg.clone(),
+        let msg = msg.unwrap_or_else(|| HttpMessage::response(Vec::new()));
+        // The bottom bar's time: how long the shown response took.
+        let took = match self.side {
+            Side::Request => None,
+            Side::Response => {
+                crate::tools::peek::response_took(&rec.summary, rec.response.is_some())
+            }
+        };
+        self.pane.set_message(&msg);
+        self.pane.set_time(took);
+        self.pane
+            .set_marks(self.mark(self.side).into_iter().collect());
     }
 }
 
@@ -382,6 +347,7 @@ pub fn payload_span(base: &[u8], point: Span, probe: &[u8]) -> Option<Span> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ui::roles::message::VIEW_CAP;
 
     #[test]
     fn the_payload_span_is_the_edited_middle() {
@@ -406,6 +372,7 @@ mod tests {
             summary: crate::tools::logger::tests::row(id),
             request: HttpMessage::request(req.to_vec()),
             response: Some(HttpMessage::response(resp.to_vec())),
+            request_original: None,
         }
     }
 
@@ -521,8 +488,9 @@ mod tests {
             v.set_side(Side::Response);
             assert!(v.editor().message().len() <= VIEW_CAP);
         }
-        let mut buf = Buffer::empty(Rect::new(0, 0, 40, 6));
-        let _ = v.render(buf.area, &mut buf, &Theme::default(), true);
+        let mut buf = ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, 40, 6));
+        let theme = crate::theme::Theme::default();
+        let _ = v.editor().render(buf.area, &mut buf, &theme, true);
         // The whole request is still what is sent, positions dropped when
         // out of range.
         v.set_mark(Side::Request, Span::new(3, 999));

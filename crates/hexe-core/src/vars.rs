@@ -586,6 +586,11 @@ impl UserVars {
         Self { store, scope }
     }
 
+    /// The scope that gates them (also an `in_scope` hook's, MR).
+    pub fn scope(&self) -> &crate::scope::SharedScope {
+        &self.scope
+    }
+
     /// The variable store.
     pub fn store(&self) -> &SharedVars {
         &self.store

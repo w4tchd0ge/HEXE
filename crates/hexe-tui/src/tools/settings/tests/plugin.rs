@@ -1049,11 +1049,11 @@ fn the_pinned_extensions_word_is_a_link() {
     assert!(runs.contains("accent"), "{runs}");
     let show = Action::Shell(crate::shell::quick_menu::ShellCmd::Extensions);
     let link = |app: &App| {
+        // ST5: the link is placed as its node; the lowered map has its press.
         app.hits()
-            .regions()
-            .iter()
+            .lowered()
             .find(|(_, t)| matches!(t, crate::hit::HitTarget::Button(a) if **a == show))
-            .map(|(r, _)| *r)
+            .map(|(r, _)| r)
     };
     let r = link(&app).unwrap_or_else(|| panic!("no link target\n{}", app.screen()));
     // The word, not the separator before it.

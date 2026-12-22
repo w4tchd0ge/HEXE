@@ -18,16 +18,17 @@ use super::super::edge::Count;
 use super::super::node::NodeId;
 use super::super::pivot::{HistoryFilter, PivotAction};
 use super::super::world::components::{
-    endpoint::EndpointPlace, host::host_spellings, param, tech::Evidence, tech::Tech, Discovered,
-    Endpoint, Excluded, Host, InScope, Note, Param, Provenance, Seen, Service, Tags, Truncated,
+    endpoint::EndpointPlace, host::host_spellings, param, tech::Evidence, tech::Tech,
+    BrowserCookie, ClientStorage, Discovered, Endpoint, Excluded, Host, InScope, Note, Param,
+    Provenance, Seen, Service, StorageKey, Tags, Truncated,
 };
 use super::super::world::{Dir, EntityId, KeyKind, ParamLocation, RelKind, World};
 use super::edit::EditBlock;
 use super::entity_ref::{origin_of, EntityRef};
 use super::model::{
-    CanaryFact, CookieRow, ElsewhereRow, EntityCard, EntityFact, EntityRow, EntitySection,
-    EntitySectionKind, MethodRow, NameFact, ParamRow, ScopeState, TechFact, Tracked, ViewKind,
-    NOTE_PREVIEW,
+    BrowserCookieFact, CanaryFact, CookieRow, ElsewhereRow, EntityCard, EntityFact, EntityRow,
+    EntitySection, EntitySectionKind, MethodRow, NameFact, ParamRow, ScopeState, StorageRow,
+    TechFact, Tracked, ViewKind, NOTE_PREVIEW,
 };
 use super::neighbors::{canary_marks, descendants, worst_on};
 use super::{endpoint_label, lookup, place_text, ref_host_spelling, Target, WorldGraph};
@@ -537,13 +538,17 @@ impl WorldGraph<'_> {
                 head.push(EntityFact::Truncated);
             }
             let cookies = port_cookies(world, id);
+            let storage = world
+                .get::<ClientStorage>(id)
+                .map(storage_rows)
+                .unwrap_or_default();
             let addresses: Vec<String> = host
                 .and_then(|h| world.get::<Host>(h))
                 .map(|h| h.addresses.iter().map(ToString::to_string).collect())
                 .unwrap_or_default();
-            (hosts, port, head, tail, cookies, addresses)
+            (hosts, port, head, tail, cookies, storage, addresses)
         });
-        let (hosts, port, head, tail, cookies, addresses) = read;
+        let (hosts, port, head, tail, cookies, storage, addresses) = read;
         let base_host = addresses
             .first()
             .cloned()
@@ -567,6 +572,14 @@ impl WorldGraph<'_> {
             cookies.into_iter().map(EntityRow::Cookie).collect(),
             Some(Count::Exact(n)),
         ));
+        if !storage.is_empty() {
+            let n = storage.len();
+            out.push(EntitySection::new(
+                EntitySectionKind::ClientStorage,
+                storage.into_iter().map(EntityRow::Storage).collect(),
+                Some(Count::Exact(n)),
+            ));
+        }
         out.extend(rest(&card.sections));
         Ok(out)
     }
@@ -990,6 +1003,27 @@ fn labelled_params(s: EntitySection, cap: usize) -> EntitySection {
 }
 
 /// The cookies of a port (cookie params under its root endpoint).
+/// A port's client storage as card rows (BX6): `local` keys, then
+/// `session` ones, in the captured order.
+fn storage_rows(s: &ClientStorage) -> Vec<StorageRow> {
+    let row = |area: &'static str, k: &StorageKey| StorageRow {
+        area,
+        key: cut_to(&k.key, 64),
+        size: k.size,
+        jwt: k.jwt,
+        digest: k.sha256.chars().take(8).collect(),
+        value: k
+            .value
+            .as_deref()
+            .map(|v| crate::graph::card::CardValue::of(&k.key, v, true)),
+    };
+    s.local
+        .iter()
+        .map(|k| row("local", k))
+        .chain(s.session.iter().map(|k| row("session", k)))
+        .collect()
+}
+
 fn port_cookies(world: &World, port: EntityId) -> Vec<CookieRow> {
     let mut out = Vec::new();
     for e in world.neighbors(port, &RelKind::Contains, Dir::Out) {
@@ -1009,10 +1043,22 @@ fn port_cookies(world: &World, port: EntityId) -> Vec<CookieRow> {
             let Some(key) = world.durable_key(*p) else {
                 continue;
             };
+            let name = cut_to(&data.display_name(), 64);
+            let browser = world.get::<BrowserCookie>(*p).map(|b| BrowserCookieFact {
+                http_only: b.http_only,
+                secure: b.secure,
+                size: b.size,
+                digest: b.sha256.chars().take(8).collect(),
+                value: b
+                    .value
+                    .as_deref()
+                    .map(|v| crate::graph::card::CardValue::of(&name, v, true)),
+            });
             out.push(CookieRow {
                 entity: EntityRef::Entity(key),
-                name: cut_to(&data.display_name(), 64),
+                name,
                 requests: world.get::<Seen>(*p).map_or(0, |s| s.count),
+                browser,
             });
         }
     }

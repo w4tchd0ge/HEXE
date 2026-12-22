@@ -79,6 +79,7 @@ fn summary(
         origin_ref: None,
         session_id: None,
         listener_port: None,
+        rewritten_by: None,
     }
 }
 
@@ -217,6 +218,7 @@ fn extras() -> SurfaceExtras {
             },
         ],
         owners_capped: false,
+        shares: Vec::new(),
     }
 }
 
@@ -360,9 +362,9 @@ fn rows_carry_mock_9s_counts_details_and_badges() {
     assert_eq!(row(&t, "42").detail, "GET PUT DELETE");
     let debug = row(&t, "debug");
     assert!(debug.unseen);
-    assert_eq!(debug.detail, "unseen · ffuf 403");
+    assert_eq!(debug.detail, "found by ffuf 403");
     assert_eq!((debug.req, debug.bar, debug.sev), (None, None, None));
-    assert_eq!(row(&t, "/backup").detail, "unseen · ffuf 200");
+    assert_eq!(row(&t, "/backup").detail, "found by ffuf 200");
     let stat = row(&t, "/static");
     assert_eq!(stat.detail, "2 files");
     assert!(
@@ -803,7 +805,7 @@ fn under_a_hundred_columns_enter_opens_the_whole_card() {
     assert!(a.screen().contains("Card › cart"), "{}", a.screen());
     a.keys("esc");
     a.settle();
-    assert!(a.screen().contains("Host, service, path"), "{}", a.screen());
+    assert!(a.screen().contains("• visited"), "{}", a.screen());
 }
 
 #[test]
@@ -995,6 +997,7 @@ mod qa_perf {
                 })
                 .collect(),
             owners_capped: false,
+            shares: Vec::new(),
         };
         let x = Arc::new(x);
         let w = Work::start();
@@ -1025,10 +1028,14 @@ fn reqs_toasts(reqs: &[crate::tools::AppRequest]) -> Vec<String> {
 /// linear scan in every rebuild (O(hosts²): 5.7 s of CPU a rebuild at 100k
 /// scanned hosts in a debug build, 33 s for the first open). The marks are
 /// now cached per join and scope generation, the asset row found by id.
+/// Counted, not timed (QA-3005: a CPU budget failed under load): the first
+/// open reads each host's scope once, a rebuild reads none, a scope change
+/// reads each once again.
 #[test]
 fn many_scanned_hosts_in_scope_rebuild_in_linear_time() {
-    use crate::testkit::cpu::Work;
-    let (hs, ss) = qa_perf::asset_hosts(30_000);
+    use super::scope_reads;
+    const HOSTS: usize = 30_000;
+    let (hs, ss) = qa_perf::asset_hosts(HOSTS as i64);
     let mut t = Target::default();
     t.tree.set_map(SiteMap::new());
     let sc = Scope::new()
@@ -1036,24 +1043,24 @@ fn many_scanned_hosts_in_scope_rebuild_in_linear_time() {
         .include(ScopeRule::host("*.corp.test").unwrap());
     t.tree.on_scope(ScopeView::new(Arc::new(sc), true), None);
     t.services.set_data(hs, ss);
-    let w = Work::start();
+    let before = scope_reads();
     t.surface_refresh();
-    let first = w.cpu();
-    let w = Work::start();
+    let first = scope_reads() - before;
+    let before = scope_reads();
     t.surface_refresh();
-    let again = w.cpu();
-    // Before the fix: ~2 s and ~0.5 s of CPU here (debug); after: ~0.5 s
-    // and ~80 ms.
-    assert!(first < Duration::from_millis(2_500), "first open {first:?}");
-    assert!(again < Duration::from_millis(400), "rebuild {again:?}");
+    let again = scope_reads() - before;
+    assert_eq!(first, HOSTS, "the first open reads each host once");
+    assert_eq!(again, 0, "a rebuild reads the cached marks");
     assert_eq!(
         t.surface.rows().first().and_then(|r| r.mark),
         Some(Mark::In)
     );
-    // A scope change reads the marks again.
+    // A scope change reads the marks again, each host once.
     let sc = Scope::new().include(ScopeRule::host("192.0.2.0/24").unwrap());
     t.tree.on_scope(ScopeView::new(Arc::new(sc), true), None);
+    let before = scope_reads();
     t.surface_refresh();
+    assert_eq!(scope_reads() - before, HOSTS, "a scope change reads again");
     let first = t.surface.rows().first().unwrap();
     assert!(first.muted && first.mark.is_none(), "{first:?}");
 }
@@ -1148,15 +1155,18 @@ fn a_run_row_from_a_stale_menu_never_fires_at_another_service() {
 }
 
 mod bx3;
+mod bx6;
 mod card;
 mod card_wake;
 mod card_world;
 mod cert_names;
+mod e2;
 mod groups;
 mod methods;
 mod offthread;
 mod remove;
 mod remove_form;
+mod shares;
 mod st0d;
 mod u8_qa;
 mod ua1;

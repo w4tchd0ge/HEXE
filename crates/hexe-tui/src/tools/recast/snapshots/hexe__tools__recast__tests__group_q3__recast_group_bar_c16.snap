@@ -2,63 +2,63 @@
 source: crates/hexe-tui/src/tools/recast/group_tests.rs
 expression: "app.styled_at(crate::theme::Depth::C16)"
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
-    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-120 text@surface
- Recast ▾ 1 GET /login  2 GET /account  3 GET /search  4 GET /api/v1/cart  to http://127.0.0.1:9000
-    · 0-1 @surface r | 1-8 accent@surface br | 8-40 text_muted@surface | 40-55 text@surface bu | 55-78 text_muted@surface | 78-120 text@surface
- [ Cast ]  [ Cast group ]  group login flow · 3 of 3 ▾  [ GET ▾ ]              [ Group… ]  [ Cast Settings ]  [ + New ]
-    · 1-9 accent br | 11-25 accent | 27-32 text_muted | 33-43 text | 44-45 text_muted | 46-52 text | 53-54 text_muted | 56-119 accent
-━ ▸ Request · 72 B ━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ────────────────────────────────────────────────
-    · 0-1 border_focus | 2-11 accent b | 12-18 text_muted | 19-42 border_focus | 43-48 text_muted | 50-53 text bu | 55-58 text_muted | 59-60 border_focus | 60-62 border | 63-71 text | 72-120 border
-  1 GET /search?q=%3Cscript%3E&sort=price HTTP/1.1          │
-    · 2-3 text | 4-7 http.method b | 8-9 plain | 9-15 http.path | 15-16 http.delimiter | 16-17 http.query_name | 17-18 http.delimiter | 18-30 http.query_value | 30-31 http.delimiter | 31-35 http.query_name | 35-36 http.delimiter | 36-41 http.query_value | 42-50 http.version | 60-61 border
-  2 Host: 127.0.0.1:9000                                    │
-    · 2-3 text_muted | 4-8 http.header_name | 8-9 http.header_separator | 10-24 http.header_value | 60-61 border
-  3                                                         │
-    · 2-3 text_muted | 60-61 border
-  4                                                         │
-    · 2-3 text_muted | 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │                      No response yet
-    · 60-61 border | 83-98 text b
-                                                            │            Appears after you send the request
-    · 60-61 border | 73-107 text_muted
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
+    · 0-1 @surface | 1-15 text_muted@surface u | 15-17 border@surface u | 17-22 text_muted@surface u | 22-49 text@surface u | 49-118 text_muted@surface u | 118-120 text@surface u
+ ← Places                           │ Recast ▾ http 127.0.0.1:9000
+    · 1-2 accent b | 3-9 text | 36-37 border | 37-38 @surface r | 38-45 accent@surface br | 45-47 text_muted@surface | 47-120 text@surface
+                                    │   ▶ Cast ^Space    [ Cast group ]  group login flow ▾  GET ▾  redirects off
+    · 36-37 border | 38-40 r | 40-55 accent br | 57-71 accent | 73-78 text_muted | 79-89 text | 90-91 text_muted | 93-113 text
+ / search tabs                      │━ ▸ Request ━━━━━━━━━━━━ brief  raw  hex ━│─ Response ─────────────────────────────
+    · 1-14 text_muted | 36-37 border | 37-38 border_focus | 39-48 accent b | 49-61 border_focus | 62-67 text_muted | 69-72 text bu | 74-77 text_muted | 78-79 border_focus | 79-81 border | 82-90 text | 91-120 border
+ 4 tabs · http 127.0.0.1:9000       │  1 GET /search?q=%3Cscript%3E&sort=price │
+    · 1-29 text_muted | 36-37 border | 39-40 text | 41-44 http.method b | 45-46 plain | 46-52 http.path | 52-53 http.delimiter | 53-54 http.query_name | 54-55 http.delimiter | 55-67 http.query_value | 67-68 http.delimiter | 68-72 http.query_name | 72-73 http.delimiter | 73-78 http.query_value | 79-80 border
+  1 GET    /login                   │    HTTP/1.1                              │
+    · 2-3 text_muted | 4-7 text b | 11-17 text | 36-37 border | 41-49 http.version | 79-80 border
+  2 GET    /account                 │  2 Host: 127.0.0.1:9000                  │
+    · 2-3 text_muted | 4-7 text b | 11-19 text | 36-37 border | 39-40 text_muted | 41-45 http.header_name | 45-46 http.header_separator | 47-61 http.header_value | 79-80 border
+▸ 3 GET    /search?q=%3Cscript…     │  3                                       │
+    · 0-1 text_muted | 2-7 text b | 11-31 text | 36-37 border | 39-40 text_muted | 79-80 border
+  4 GET    /api/v1/cart             │  4                                       │
+    · 2-3 text_muted | 4-7 text b | 11-23 text | 36-37 border | 39-40 text_muted | 79-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │             No response yet
+    · 36-80 border | 93-108 text b
+                                    │                                          │   Appears after you send the request
+    · 36-80 border | 83-117 text_muted
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+  Apprentice                      0 │                                          │
+    · 2-12 text | 34-35 text_disabled | 36-80 border
+  ○ off                             │ 72 B │ / find                            │
+    · 2-7 text_muted | 36-37 border | 38-42 text_muted | 43-44 border | 45-51 text_muted | 79-80 border
  Recast › login flow · 3 of 3 │ Intercept off  1:1    ^Space cast · M-Sh-. history · ^G go to · ^P palette · M-; menu
     · 0-1 @surface | 1-30 text@surface | 30-47 text_muted@surface | 47-54 text@surface | 54-61 key@surface b | 61-66 text@surface | 66-68 border@surface | 68-75 key@surface b | 75-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-113 key@surface b | 113-120 text@surface

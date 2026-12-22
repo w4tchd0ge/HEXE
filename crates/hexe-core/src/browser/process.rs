@@ -256,10 +256,12 @@ mod tests {
     use super::*;
 
     fn alive(pid: u32) -> bool {
-        std::path::Path::new("/proc").join(pid.to_string()).exists()
-            && !std::fs::read_to_string(format!("/proc/{pid}/stat"))
-                .unwrap_or_default()
-                .contains(") Z ")
+        // QA-2427: a read error means the process was reaped between the
+        // existence check and the read — not alive, never alive-by-default.
+        match std::fs::read_to_string(format!("/proc/{pid}/stat")) {
+            Ok(stat) => !stat.contains(") Z "),
+            Err(_) => false,
+        }
     }
 
     #[tokio::test]

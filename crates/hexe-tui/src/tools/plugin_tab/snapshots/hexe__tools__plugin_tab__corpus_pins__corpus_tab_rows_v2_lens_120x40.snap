@@ -1,0 +1,45 @@
+---
+source: crates/hexe-tui/src/tools/plugin_tab/corpus_pins.rs
+assertion_line: 321
+expression: "tab_alone(& app, id)"
+---
+ ◇ Hosts seen    script.rows-v2 · 3 hosts                                       [ Refresh ] [ Scan ] [ Forget ] [ ⋯ ] 3 
+━ ▸ Hosts · 3 rows ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Notes · 1 row ───────────────────────────────
+  Host                                                            Marked│▸ Pick a host and press Enter to mark it       
+▸ a.example                                                             │                                               
+  b.example                                                             │                                               
+  c.example                                                             │                                               
+                                                                        │                                               
+                                                                        │                                               
+                                                                        │                                               
+                                                                        │                                               
+                                                                        │                                               
+                                                                        │                                               
+                                                                        │                                               
+                                                                        │                                               
+                                                                        │                                               
+                                                                        │                                               
+                                                                        │                                               
+                                                                        │                                               
+                                                                        │                                               
+                                                                        │                                               
+                                                                        │                                               
+                                                                        │                                               
+                                                                        │                                               
+                                                                        │                                               
+                                                                        │                                               
+                                                                        │                                               
+                                                                        │                                               
+                                                                        │                                               
+                                                                        │                                               
+                                                                        │                                               
+                                                                        │                                               
+                                                                        │                                               
+                                                                        │                                               
+                                                                        │                                               
+                                                                        │                                               
+                                                                        │                                               
+                                                                        │                                               
+                                                                        │                                               
+                                                                        │                                               
+                                                                        │

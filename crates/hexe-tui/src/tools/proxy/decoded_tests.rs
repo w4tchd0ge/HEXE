@@ -37,6 +37,7 @@ fn app_with(response: Vec<u8>, w: u16, h: u16) -> App {
         summary: all[10].clone(),
         request: HttpMessage::request(CART_REQUEST.as_bytes().to_vec()),
         response: Some(HttpMessage::response(response)),
+        request_original: None,
     });
     let mut app = App::with_state(state_with(p), w, h);
     app.lens();

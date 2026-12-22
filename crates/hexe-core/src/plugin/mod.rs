@@ -50,6 +50,7 @@ pub mod grants;
 pub mod graph;
 pub mod graph_driver;
 mod host;
+pub mod install;
 mod intern;
 pub mod manifest;
 pub mod oracle;
@@ -61,6 +62,7 @@ pub mod scanner;
 pub mod settings;
 pub mod store;
 mod surface;
+pub mod tool;
 pub mod view;
 
 pub mod demo;
@@ -69,6 +71,7 @@ mod rhai_commands;
 mod rhai_fields;
 mod rhai_ops;
 mod rhai_oracle;
+mod rhai_tools;
 mod rhai_views;
 
 #[cfg(test)]
@@ -113,6 +116,11 @@ pub use settings::{
     SettingsSection,
 };
 pub use store::{PluginStore, StoreError, StoreInfo, StoreProblem, StoreScope};
+pub use tool::{
+    valid_tool_id, RefusedTool, RegisteredTool, ToolArgs, ToolCallError, ToolDecl, ToolError,
+    ToolInput, ToolInputData, ToolOutput, ToolProvider, MAX_OUTPUT_LINES, MAX_OUTPUT_LINE_BYTES,
+    MAX_PLUGIN_TOOLS, MAX_TOOLS_PER_PLUGIN, MAX_TOOL_HINT, MAX_TOOL_ID, MAX_TOOL_TITLE,
+};
 pub use view::{
     ViewEffect, ViewEvent, ViewId, ViewModel, ViewProvider, ViewResponse, ViewSpec,
     VIEW_API_VERSION,
@@ -157,10 +165,24 @@ pub use surface::{
 /// `oracle_register`, `oracle_payload`, `oracle_poll` and `oracle_parse`:
 /// additive (a new registrar call, a new surface), so a 1.0 to 1.6 plugin
 /// loads and behaves as before.
+/// 1.8 (PC10) added plugin tools ([`Registrar::tool`], [`ToolProvider`],
+/// [`ToolDecl`], [`Surface::Tool`]) with the Rhai functions `tools()` and
+/// `tool_run(id, input, args)`: additive (a new registrar call, a new
+/// surface), so a 1.0 to 1.7 plugin loads and behaves as before. Tool dispatch
+/// requires an explicit scope policy, and the Rhai functions use an isolated
+/// empty-scope pure-data call with no hidden settings, stores, state or views.
+/// 1.9 (ST6) added the view kit's `Rows` pane ([`view::PaneKind::Rows`],
+/// [`view::PaneModel::Rows`], [`view::RowsPane`], [`view::RowDecl`]: rows
+/// with the plugin's key, an entity ref and row actions) and the row events
+/// [`ViewEvent::RowSelect`], [`ViewEvent::RowActivate`] and
+/// [`ViewEvent::RowInvoke`], sent only about a `Rows` pane, with the Rhai
+/// pane kind `"rows"` and event kinds `row_select`, `row_activate` and
+/// `row_invoke`: additive (new variants of `#[non_exhaustive]` enums, new
+/// types), so a 1.0 to 1.8 plugin loads and behaves as before.
 /// Bump the major on a breaking change (a trait method removed or made
 /// required, a boundary type reshaped); bump the minor on a purely additive
 /// change.
-pub const API_VERSION: ApiVersion = ApiVersion { major: 1, minor: 7 };
+pub const API_VERSION: ApiVersion = ApiVersion { major: 1, minor: 9 };
 
 /// A plugin-boundary version: `major.minor`, independent of the crate semver.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

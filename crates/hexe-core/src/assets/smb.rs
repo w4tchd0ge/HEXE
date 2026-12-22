@@ -34,6 +34,10 @@ pub struct SmbShare {
     pub write: bool,
     /// Remark, if nxc printed one.
     pub remark: Option<String>,
+    /// The share's type (`DISK`, `IPC`, `PRINTER`), if nxc printed its
+    /// `Type` column (newer releases; absent in results stored before).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
 }
 
 /// One login nxc reported (`[+]`/`[-] DOMAIN\user:…`). The secret part of
@@ -660,6 +664,7 @@ mod tests {
                 read: true,
                 write: true,
                 remark: None,
+                kind: None,
             },
         ]);
         shares.shares_as = Some(login("", true));
@@ -694,6 +699,7 @@ mod tests {
             read: true,
             write: true,
             remark: None,
+            kind: None,
         }]);
         r.shares_as = Some(login("alice", true));
         let s = SmbSummary::from_records(&[rec(3, 1, r)]);
@@ -714,6 +720,7 @@ mod tests {
             read: true,
             write,
             remark: None,
+            kind: None,
         };
         let mut anon = banner(true, false);
         anon.logins.push(login("", true));

@@ -1,6 +1,6 @@
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+ intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
  ◆               │ proxy ▾   /   2xx 3xx 4xx 5xx scope ● assets  47.5k of 50.0k │ #50000 · proxy · 13:42:20 UTC
-                 │     #▼ Method Path                            Status  Size   │─ Request · 167 B ─────────────────────────────────────────────────────────────────────────────────── brief  raw  hex ─
+                 │     #▼ Method Path                            Status  Size   │─ Request ─────────────────────────────────────────────────────────────────────────────────────────── brief  raw  hex ─
 ▸ Traffic  50.0k │▸ 50000 GET    /search?q=shoes&sort=name&page=2   200  2844  ▀│  1 GET /search?q=shoes&sort=name&page=2 HTTP/1.1
   Held         0 │  49999 GET    /account                           200   441  ▀│  2 Host: 127.0.0.1:9000
   Map          0 │  49998 GET    /api/v1/orders                     200  2299  ▀│  3 User-Agent: Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0
@@ -8,11 +8,11 @@
   Signals      0 │  49996 DELETE /api/v1/users/42                   200   266  ▀│  5 Cookie: sid=c0ffee1234
   Jobs         0 │  49995 PUT    /api/v1/users/42                   200   266  ▀│  6
                  │  49994 GET    /search?q=%3Cscript%3E&sort=price  200  2852  ▀│  7
-                 │  49993 GET    /admin                             401   216  ▀│
-  Bench          │  49992 GET    /api/v1/export?fmt=csv&from=2026-… 500   264  ▀│
-  Recast       0 │  49991 POST   /api/v1/cart                       201   193  ▀│
-  Ritual       0 │  49990 GET    /api/v1/orders                     200  2299  ▀│
-  Scanner      0 │  49989 GET    /api/v1/users/9001                 404   196  ▀│
+  Bench          │  49993 GET    /admin                             401   216  ▀│
+  Recast       0 │  49992 GET    /api/v1/export?fmt=csv&from=2026-… 500   264  ▀│
+  Ritual       0 │  49991 POST   /api/v1/cart                       201   193  ▀│
+  Scanner      0 │  49990 GET    /api/v1/orders                     200  2299  ▀│
+                 │  49989 GET    /api/v1/users/9001                 404   196  ▀│
                  │  49988 GET    /api/v1/users/1                    403   219  ▀│
                  │  49987 GET    /api/v1/users/42                   200   266  ▀│
                  │  49986 GET    /search?q=hexe&sort=name&page=1    200  2844  ▀│
@@ -27,8 +27,8 @@
                  │  49976 DELETE /api/v1/users/42                   200   266  ▀│
                  │  49975 PUT    /api/v1/users/42                   200   266  ▀│
                  │  49974 GET    /search?q=%3Cscript%3E&sort=price  200  2852  ▀│
-                 │  49973 GET    /admin                             401   216  ▀│
-                 │  49972 GET    /api/v1/export?fmt=csv&from=2026-… 500   264  ▀│─ Response · 262 B · 83 ms ──────────────────────────────────────────────────────────────── raw  decoded  hex  render ─
+                 │  49973 GET    /admin                             401   216  ▀│ 167 B │ / find
+                 │  49972 GET    /api/v1/export?fmt=csv&from=2026-… 500   264  ▀│─ Response ──────────────────────────────────────────────────────────────────────────────── raw  decoded  hex  render ─
                  │  49971 POST   /api/v1/cart                       201   193  ▀│  1 HTTP/1.1 200 OK
                  │  49970 GET    /api/v1/orders                     200  2299  ▀│  2 Server: shopd/2.4
                  │  49969 GET    /api/v1/users/9001                 404   196  ▀│  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
@@ -49,12 +49,12 @@
                  │  49953 GET    /admin                             401   216  ▀│
                  │  49952 GET    /api/v1/export?fmt=csv&from=2026-… 500   264  ▀│
                  │  49951 POST   /api/v1/cart                       201   193  ▀│
-  Apprentice   0 │  49950 GET    /api/v1/orders                     200  2299  ▀│
-  ○ off          │  49949 GET    /api/v1/users/9001                 404   196  ▀│
+                 │  49950 GET    /api/v1/orders                     200  2299  ▀│
+                 │  49949 GET    /api/v1/users/9001                 404   196  ▀│
                  │  49948 GET    /api/v1/users/1                    403   219  ▀│
                  │  49947 GET    /api/v1/users/42                   200   266  ▀│
-  Proxy          │  49946 GET    /search?q=hexe&sort=name&page=1    200  2844  ▀│
-  ○ 127.0.0.1    │  49945 GET    /account                           200   441  ▀│
-    :8080        │  49944 POST   /login                             302   217  ▀│
-  Intercept off  │ assets hides 2500: images, media, CSS, fonts, source maps    │
+                 │  49946 GET    /search?q=hexe&sort=name&page=1    200  2844  ▀│
+                 │  49945 GET    /account                           200   441  ▀│
+  Apprentice   0 │  49944 POST   /login                             302   217  ▀│
+  ○ off          │ assets hides 2500: images, media, CSS, fonts, source maps    │ 262 B · 83 ms │ / find
  Traffic › 1/47.5k │ Intercept off                            Enter open · ^R recast · M-I ritual · F9 points · . pivot · / filter · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

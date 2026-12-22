@@ -1,10 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/recast/tests.rs
-assertion_line: 3185
 expression: screen
 ---
                                                                                                                         
- [ Cast ]  [ POST ▾ ]                                                          [ Group… ]  [ Cast Settings ]  [ + New ] 
+   ▶ Cast ^Space       POST ▾  redirects off  → Ritual                           Group…  Cast Settings  + New  Tab list 
 ━ ▸ Request ━━━━━━ Length 3 → 17 on cast ━ brief  raw  hex ━│─ Response ────────────────────────────────────────────────
   1 POST /api/login HTTP/1.1                                │                                                           
   2 Host: shop.test                                         │                                                           
@@ -32,4 +31,4 @@ expression: screen
                                                             │                                                           
                                                             │                                                           
                                                             │                                                           
-                                                            │
+ 81 B │ / find                                              │

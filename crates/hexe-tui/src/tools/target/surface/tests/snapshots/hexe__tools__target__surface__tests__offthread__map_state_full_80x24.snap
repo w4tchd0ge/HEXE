@@ -2,22 +2,22 @@
 source: crates/hexe-tui/src/tools/target/surface/tests/offthread.rs
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
  Map ▾ surface  scope  creds   / filter…          hide:404 hide:static   1 host 
-   Host, service, path   No rules · all in scope                Req Status Sev. 
-▸  ▼ big.test                                                    40 ▄▄▄▄▄▄      
-     ▼ 443 https                                                 40 ▄▄▄▄▄▄      
-         /p0  GET                                                 1 ▄▄▄▄▄▄      
-         /p1  GET                                                 1 ▄▄▄▄▄▄      
-         /p2  GET                                                 1 ▄▄▄▄▄▄      
-         /p3  GET                                                 1 ▄▄▄▄▄▄      
-         /p4  GET                                                 1 ▄▄▄▄▄▄      
-         /p5  GET                                                 1 ▄▄▄▄▄▄      
-         /p6  GET                                                 1 ▄▄▄▄▄▄      
-         /p7  GET                                                 1 ▄▄▄▄▄▄      
-         /p8  GET                                                 1 ▄▄▄▄▄▄      
-         /p9  GET                                                 1 ▄▄▄▄▄▄      
-         /p10  GET                                                1 ▄▄▄▄▄▄      
+ all  • visited 11  ◌ found 0                           No rules · all in scope 
+▸  ▼ big.test                                                   40 2xx          
+     ▼ https 443                                                40 2xx          
+       • /p0  GET                                                1 2xx          
+       • /p1  GET                                                1 2xx          
+       • /p2  GET                                                1 2xx          
+       • /p3  GET                                                1 2xx          
+       • /p4  GET                                                1 2xx          
+       • /p5  GET                                                1 2xx          
+       • /p6  GET                                                1 2xx          
+       • /p7  GET                                                1 2xx          
+       • /p8  GET                                                1 2xx          
+       • /p9  GET                                                1 2xx          
+       • /p10  GET                                               1 2xx          
    Map full · showing the first 200 000 items                                   
                                                                                 
                                                                                 

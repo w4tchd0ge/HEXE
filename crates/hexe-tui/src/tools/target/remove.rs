@@ -211,6 +211,7 @@ impl Target {
                 );
                 Ok((plan, title, goes))
             }
+            RowKind::Share { .. } => Err("A share goes with its service · select the service"),
             RowKind::Group(_) | RowKind::More(_) | RowKind::Full => {
                 Err("Select a host, service or path first")
             }

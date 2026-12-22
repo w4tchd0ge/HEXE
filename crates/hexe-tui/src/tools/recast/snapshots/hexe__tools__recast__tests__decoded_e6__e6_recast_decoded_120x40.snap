@@ -1,45 +1,49 @@
 ---
 source: crates/hexe-tui/src/tools/recast/decoded_tests.rs
-assertion_line: 102
 expression: screen
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
- Recast ▾ 1 POST /api/login  to https://shop.test:443                                                    attempts 1 200 
- [ Cast ]  [ POST ▾ ]                                                          [ Group… ]  [ Cast Settings ]  [ + New ] 
-─ Request · 144 B ──────────────────────── brief  raw  hex ─│━ ▸ Response · decoded view (gzip) · ≠ wire · 153 B ━ raw ━
-  1 POST /api/login HTTP/1.1                                │  1 HTTP/1.1 200 OK                                        
-  2 Host: shop.test                                         │  2 Content-Type: application/json                         
-  3 Content-Type: application/json                          │  3 Content-Encoding: gzip                                 
-  4 Content-Length: 27                                      │  4 Content-Length: 58                                     
-  5 Cookie: sid=abc123                                      │  5                                                        
-  6                                                         │  6 {"ok":true,"note":"decoded-marker"}                    
-  7 {"user":"alice","pass":"x"}                             │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
- Recast │ Intercept off               Decoded view · a view, the stored bytes stay · ^G go to · ^P palette · M-; menu
+ intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
+ ← Places                           │ Recast ▾ shop.test                                                                                                        
+                                    │   ▶ Cast ^Space       ‹   1 200   ›  POST ▾  redirects off  → Ritual                         Group…  Cast Settings  + New 
+ / search tabs                      │─ Request ────────────────────────────────── brief  raw  hex ─│━ ▸ Response · decoded view (gzip) · ≠ wire ━ raw  decoded ━
+ 1 tab · shop.test                  │  1 POST /api/login HTTP/1.1                                  │  1 HTTP/1.1 200 OK                                         
+▸ 1 POST   /api/login           200 │  2 Host: shop.test                                           │  2 Content-Type: application/json                          
+                                    │  3 Content-Type: application/json                            │  3 Content-Encoding: gzip                                  
+                                    │  4 Content-Length: 27                                        │  4 Content-Length: 58                                      
+                                    │  5 Cookie: sid=abc123                                        │  5                                                         
+                                    │  6                                                           │  6 {"ok":true,"note":"decoded-marker"}                     
+                                    │  7 {"user":"alice","pass":"x"}                               │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+                                    │                                                              │                                                            
+  Apprentice                      0 │                                                              │                                                            
+  ○ off                             │ 144 B │ / find                                               │ 153 B · 87 ms │ / find                                     
+ Recast │ Intercept off                                                       Decoded view · a view, the stored bytes stay · ^G go to · ^P palette · M-; menu

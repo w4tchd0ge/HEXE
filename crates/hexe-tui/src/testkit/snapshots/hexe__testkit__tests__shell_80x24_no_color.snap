@@ -1,10 +1,9 @@
 ---
 source: crates/hexe-tui/src/testkit/tests.rs
-assertion_line: 183
 expression: shell
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
-    · 1-68 default
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0
+    · 1-79 default u
  Traffic ▾ all  proxy  sockets   / filter…        2xx 3xx 4xx 5xx  static scope
     · 0-1 r | 1-9 default br | 9-14 default | 16-21 default bu | 23-30 default | 33-34 default b | 35-79 default
 

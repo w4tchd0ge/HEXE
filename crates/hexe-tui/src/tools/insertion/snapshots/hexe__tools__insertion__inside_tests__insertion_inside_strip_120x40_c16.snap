@@ -2,83 +2,83 @@
 source: crates/hexe-tui/src/tools/insertion/inside_tests.rs
 expression: c16
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
-    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-120 text@surface
- Recast ▾ 1 GET /account  to https://shop.test:443
-    · 0-1 @surface r | 1-8 accent@surface br | 8-10 text_muted@surface | 10-26 text@surface bu | 26-29 text_muted@surface | 29-120 text@surface
- [ Cast ]  [ GET ▾ ]                                                           [ Group… ]  [ Cast Settings ]  [ + New ]
-    · 1-9 accent br | 11-119 accent
-━ ▸ Request · 102 B · 4 + 6 + 2 points ━━━ brief  raw  hex ━│─ Response ────────────────────────────────────────────────
-    · 0-1 border_focus | 2-11 accent b | 12-38 text_muted | 39-42 border_focus | 43-48 text_muted | 50-53 text bu | 55-58 text_muted | 59-60 border_focus | 60-62 border | 63-71 text | 72-120 border
-  1 GET /account?q=1 HTTP/1.1                               │
-    · 2-3 text | 4-7 http.method b | 8-9 plain | 9-16 text u | 16-17 http.delimiter | 17-18 http.query_name | 18-19 http.delimiter | 19-20 text u | 21-29 http.version | 60-61 border
-  2 Host: shop.test                                         │
-    · 2-3 text_muted | 4-8 http.header_name | 8-9 http.header_separator | 10-19 text u | 60-61 border
-  3 Cookie: prefs=eyJsYW5nIjoiZW4iLCJ0aGVtZSI6ImRhcmsifQ==  │
-    · 2-3 text_muted | 4-10 http.header_name | 10-11 http.header_separator | 12-17 http.cookie_name | 17-18 http.header_value | 18-58 text ur | 60-61 border
-  4                                                         │
-    · 2-3 text_muted | 60-61 border
-  5                                                         │
-    · 2-3 text_muted | 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │                      No response yet
-    · 60-61 border | 83-98 text b
-                                                            │            Appears after you send the request
-    · 60-61 border | 73-107 text_muted
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
-                                                            │
-    · 60-61 border
- Structural  method  path  /suffix  +header  +param  names  │
-    · 0-1 @surface | 1-13 text_muted@surface | 13-60 text@surface | 60-61 border
- Inside  prefs>lang  prefs>theme                            │
-    · 0-1 @surface | 1-9 text_muted@surface | 9-19 text@surface r | 19-21 @surface | 21-60 text@surface | 60-61 border
- cookie.value prefs › base64 › json › lang  =en             │
-    · 0-1 @surface | 1-44 accent@surface b | 44-60 text_muted@surface | 60-61 border
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
+    · 0-1 @surface | 1-15 text_muted@surface u | 15-17 border@surface u | 17-22 text_muted@surface u | 22-49 text@surface u | 49-118 text_muted@surface u | 118-120 text@surface u
+ ← Places                           │ Recast ▾ shop.test
+    · 1-2 accent b | 3-9 text | 36-37 border | 37-38 @surface r | 38-45 accent@surface br | 45-47 text_muted@surface | 47-120 text@surface
+                                    │   ▶ Cast ^Space    GET ▾  redirects off  → Ritual    Group…  Cast Settings  + New
+    · 36-37 border | 38-40 r | 40-55 accent br | 57-87 text | 91-119 text_muted
+ / search tabs                      │━ ▸ Request ━━━━━━━━━━━━ brief  raw  hex ━│─ Response ─────────────────────────────
+    · 1-14 text_muted | 36-37 border | 37-38 border_focus | 39-48 accent b | 49-61 border_focus | 62-67 text_muted | 69-72 text bu | 74-77 text_muted | 78-79 border_focus | 79-81 border | 82-90 text | 91-120 border
+ 1 tab · shop.test                  │  1 GET /account?q=1 HTTP/1.1             │
+    · 1-18 text_muted | 36-37 border | 39-40 text | 41-44 http.method b | 45-46 plain | 46-53 text u | 53-54 http.delimiter | 54-55 http.query_name | 55-56 http.delimiter | 56-57 text u | 58-66 http.version | 79-80 border
+▸ 1 GET    /account?q=1             │  2 Host: shop.test                       │
+    · 0-1 text_muted | 2-7 text b | 11-23 text | 36-37 border | 39-40 text_muted | 41-45 http.header_name | 45-46 http.header_separator | 47-56 text u | 79-80 border
+                                    │  3 Cookie: prefs=eyJsYW5nIjoiZW4iLCJ0aGVt│
+    · 36-37 border | 39-40 text_muted | 41-47 http.header_name | 47-48 http.header_separator | 49-54 http.cookie_name | 54-55 http.header_value | 55-79 text ur | 79-80 border
+                                    │    ZSI6ImRhcmsifQ==                      │
+    · 36-37 border | 41-57 text ur | 79-80 border
+                                    │  4                                       │
+    · 36-37 border | 39-40 text_muted | 79-80 border
+                                    │  5                                       │
+    · 36-37 border | 39-40 text_muted | 79-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │             No response yet
+    · 36-80 border | 93-108 text b
+                                    │                                          │   Appears after you send the request
+    · 36-80 border | 83-117 text_muted
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │                                          │
+    · 36-80 border
+                                    │ Structural ▸ 6                           │
+    · 36-37 border | 37-38 @surface | 38-79 text_muted@surface | 79-80 border
+                                    │ Inside  prefs>lang  prefs>theme          │
+    · 36-37 border | 37-38 @surface | 38-46 text_muted@surface | 46-56 text@surface r | 56-58 @surface | 58-79 text@surface | 79-80 border
+  Apprentice                      0 │ cookie.value prefs › base64 › json › lang│
+    · 2-12 text | 34-35 text_disabled | 36-37 border | 37-38 @surface | 38-79 accent@surface b | 79-80 border
+  ○ off                             │ 102 B │ / find                           │
+    · 2-7 text_muted | 36-37 border | 38-43 text_muted | 44-45 border | 46-52 text_muted | 79-80 border
  INSERTION  cookie.value prefs › base64 › json › lang        Tab next · Enter checks · palette › structural · Esc leave
     · 0-1 @accent | 1-11 accent_fg@accent b | 11-12 @surface | 12-61 text_muted@surface | 61-65 key@surface b | 65-70 text@surface | 70-72 border@surface | 72-78 key@surface b | 78-85 text@surface | 85-87 border@surface | 87-97 key@surface b | 97-108 text@surface | 108-110 border@surface | 110-114 key@surface b | 114-120 text@surface

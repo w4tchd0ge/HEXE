@@ -91,7 +91,12 @@ fn sslscan_and_nxc_actions_share_one_set_of_fields() {
         let want = ids(first);
         assert!(want.len() >= 4, "{tool}: {want:?}");
         let mut n = 0;
+        // MAP-SRC2: nxc's NFS and FTP actions have no SMB fields.
         for def in registry.actions().iter().filter(|d| d.tool == tool) {
+            if tool == "nxc" && !def.id.starts_with("smb.") {
+                assert_eq!(ids(&def.id), ["timeout", "jitter"], "{}", def.id);
+                continue;
+            }
             assert_eq!(ids(&def.id), want, "{}: same fields as {first}", def.id);
             n += 1;
         }

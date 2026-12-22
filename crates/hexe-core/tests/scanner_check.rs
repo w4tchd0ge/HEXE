@@ -1123,7 +1123,8 @@ async fn run_scan_profile_is_scope_gated() {
 }
 
 /// The whole-run `request_budget` caps a profile run: once the budget is spent,
-/// later member checks are not launched.
+/// later member checks are not launched — they are reported `Inconclusive`
+/// (never run), not silently dropped (roadmap §2 G2 / SR1).
 #[tokio::test]
 async fn run_scan_profile_respects_the_request_budget() {
     use hexe_core::scanner::{CheckRegistry, NoCheckSource, NoFileResolver, Profile};
@@ -1182,7 +1183,29 @@ async fn run_scan_profile_respects_the_request_budget() {
     let outcomes = profile
         .run(&runner, &it, &registry, "budget", &CancellationToken::new())
         .await;
-    assert_eq!(outcomes.len(), 1, "the budget stopped the second member");
+    assert_eq!(
+        outcomes.len(),
+        2,
+        "every selected member is reported, even the one the budget stopped"
+    );
+    assert_eq!(outcomes[0].check_id, "m1");
+    assert!(
+        matches!(outcomes[0].result, Ok(hexe_core::scanner::RunReport { .. })),
+        "the first member ran"
+    );
+    // The second member found no budget left: Inconclusive, nothing sent.
+    assert_eq!(outcomes[1].check_id, "m2");
+    match &outcomes[1].result {
+        Ok(report) => {
+            assert!(
+                report.verdict.inconclusive(),
+                "the exhausted member is Inconclusive, not dropped: {:?}",
+                report.verdict
+            );
+            assert_eq!(report.requests_sent, 0, "the unrun member sent nothing");
+        }
+        other => panic!("expected an Inconclusive report for m2, got {other:?}"),
+    }
     assert_eq!(
         served.load(Ordering::SeqCst),
         1,
@@ -1423,4 +1446,258 @@ fn a_raise_naming_an_unknown_payload_is_refused() {
     )
     .expect_err("refused");
     assert!(err.to_string().contains("payloads"), "{err}");
+}
+
+// ---- SR1 / G1+G2: the shared scan gate (scope + budget) ------------------
+
+/// A simple always-200 handler and a single check that matches nothing, so a
+/// run sends exactly one probe when it is in scope.
+fn quiet_single() -> Check {
+    load(
+        r#"
+        [check]
+        id = "gate-probe"
+        kind = "single"
+        payloads = ["x"]
+        [check.detect]
+        mode = "any"
+          [[check.detect.of]]
+          type = "signature"
+          patterns = ["never-matches"]
+        [check.run]
+        calibrate = false
+        "#,
+    )
+}
+
+/// G1: the active runner reads the gate's **live** scope. A scope narrowed
+/// through the shared handle mid-engagement refuses the next run with nothing
+/// sent — one place to change scope, honoured on the next probe.
+#[tokio::test]
+async fn a_scope_change_through_the_gate_is_seen_by_the_active_runner() {
+    use hexe_core::scanner::ScanGate;
+    use hexe_core::scope::{Scope, ScopeRule, SharedScope};
+
+    let handler: Handler = Arc::new(|_req: &[u8]| Reply::ok(b"ok".to_vec()));
+    let (addr, served) = start_server(handler).await;
+
+    let scope =
+        SharedScope::new(Scope::new().include(ScopeRule::host(&addr.ip().to_string()).unwrap()));
+    let gate = ScanGate::new(scope.clone());
+    let runner = ScanRunner::new(engine())
+        .with_gate(&gate)
+        .with_history(store().await);
+
+    let check = quiet_single();
+    let it = InsertionTarget::template(
+        target(addr),
+        request("GET /?q={{payload.transformed}} HTTP/1.1\r\nHost: h\r\n\r\n"),
+    );
+
+    // In scope: one probe goes out.
+    runner
+        .run(&check, &it, "gate", &CancellationToken::new())
+        .await
+        .expect("in scope");
+    assert_eq!(served.load(Ordering::SeqCst), 1, "one probe while in scope");
+
+    // Narrow the scope through the SAME handle: the host is now out of scope,
+    // and the active runner refuses the next run with nothing more sent.
+    scope.set(Scope::new().include(ScopeRule::host("elsewhere.test").unwrap()));
+    let err = runner
+        .run(&check, &it, "gate", &CancellationToken::new())
+        .await
+        .expect_err("out of scope after the change");
+    assert!(err.to_string().contains("not in scope"), "{err}");
+    assert_eq!(
+        served.load(Ordering::SeqCst),
+        1,
+        "nothing more left the box after the scope narrowed"
+    );
+}
+
+/// G1 + G2: a profile run driven through a runner that carries a [`ScanGate`]
+/// spends from the gate's budget account — not the profile's own
+/// `request_budget` — and the shared ceiling caps the whole run across members.
+/// The member the budget leaves no room for is reported `Inconclusive`.
+#[tokio::test]
+async fn the_gate_budget_caps_a_profile_run_across_members() {
+    use hexe_core::scanner::{CheckRegistry, NoCheckSource, NoFileResolver, Profile, ScanGate};
+    use hexe_core::scope::{Scope, ScopeRule, SharedScope};
+
+    let handler: Handler = Arc::new(|_req: &[u8]| Reply::ok(b"ok".to_vec()));
+    let (addr, served) = start_server(handler).await;
+
+    // Two members, one payload each, calibration off; the profile sets NO
+    // request_budget of its own — the ceiling comes from the gate.
+    let profile = Profile::load(
+        br#"
+        [profile]
+        id = "gate-budget"
+        [[profile.check]]
+        inline = """
+        [check]
+        id = "m1"
+        kind = "single"
+        payloads = ["a"]
+        [check.detect]
+        mode = "any"
+          [[check.detect.of]]
+          type = "signature"
+          patterns = ["never"]
+        [check.run]
+        calibrate = false
+        """
+        [[profile.check]]
+        inline = """
+        [check]
+        id = "m2"
+        kind = "single"
+        payloads = ["b"]
+        [check.detect]
+        mode = "any"
+          [[check.detect.of]]
+          type = "signature"
+          patterns = ["never"]
+        [check.run]
+        calibrate = false
+        """
+        "#,
+        &NoCheckSource,
+        &NoFileResolver,
+    )
+    .expect("profile loads");
+    let mut registry = CheckRegistry::new();
+    profile.register_into(&mut registry);
+
+    let scope =
+        SharedScope::new(Scope::new().include(ScopeRule::host(&addr.ip().to_string()).unwrap()));
+    // The gate carries a whole-scan budget of a single request.
+    let gate = ScanGate::with_budget_limit(scope, 1);
+    let runner = ScanRunner::new(engine()).with_gate(&gate);
+    let it = InsertionTarget::template(
+        target(addr),
+        request("GET /?q={{payload.transformed}} HTTP/1.1\r\nHost: h\r\n\r\n"),
+    );
+
+    let outcomes = profile
+        .run(
+            &runner,
+            &it,
+            &registry,
+            "gate-budget",
+            &CancellationToken::new(),
+        )
+        .await;
+    assert_eq!(outcomes.len(), 2, "both members are reported");
+    assert_eq!(outcomes[1].check_id, "m2");
+    match &outcomes[1].result {
+        Ok(report) => assert!(
+            report.verdict.inconclusive(),
+            "the gate budget left no room for m2: {:?}",
+            report.verdict
+        ),
+        other => panic!("expected Inconclusive for m2, got {other:?}"),
+    }
+    assert_eq!(
+        served.load(Ordering::SeqCst),
+        1,
+        "the gate budget is the cap"
+    );
+    assert_eq!(
+        gate.budget().spent(),
+        1,
+        "the shared account tracked the spend"
+    );
+    assert_eq!(gate.budget().remaining(), Some(0));
+}
+
+/// G1 + G2 regression: a gate attached only to share scope (its budget is
+/// unlimited) must NOT silently drop the profile's own `request_budget`. The
+/// profile's whole-run ceiling is still enforced on top of the shared account.
+#[tokio::test]
+async fn an_unlimited_gate_still_honours_the_profile_request_budget() {
+    use hexe_core::scanner::{CheckRegistry, NoCheckSource, NoFileResolver, Profile, ScanGate};
+    use hexe_core::scope::{Scope, ScopeRule, SharedScope};
+
+    let handler: Handler = Arc::new(|_req: &[u8]| Reply::ok(b"ok".to_vec()));
+    let (addr, served) = start_server(handler).await;
+
+    // The profile declares its own ceiling of one request.
+    let profile = Profile::load(
+        br#"
+        [profile]
+        id = "own-budget"
+        request_budget = 1
+        [[profile.check]]
+        inline = """
+        [check]
+        id = "m1"
+        kind = "single"
+        payloads = ["a"]
+        [check.detect]
+        mode = "any"
+          [[check.detect.of]]
+          type = "signature"
+          patterns = ["never"]
+        [check.run]
+        calibrate = false
+        """
+        [[profile.check]]
+        inline = """
+        [check]
+        id = "m2"
+        kind = "single"
+        payloads = ["b"]
+        [check.detect]
+        mode = "any"
+          [[check.detect.of]]
+          type = "signature"
+          patterns = ["never"]
+        [check.run]
+        calibrate = false
+        """
+        "#,
+        &NoCheckSource,
+        &NoFileResolver,
+    )
+    .expect("profile loads");
+    let mut registry = CheckRegistry::new();
+    profile.register_into(&mut registry);
+
+    let scope =
+        SharedScope::new(Scope::new().include(ScopeRule::host(&addr.ip().to_string()).unwrap()));
+    // An unlimited gate (ScanGate::new) attached for scope-sharing only.
+    let gate = ScanGate::new(scope);
+    assert_eq!(
+        gate.budget().remaining(),
+        None,
+        "the gate budget is unlimited"
+    );
+    let runner = ScanRunner::new(engine()).with_gate(&gate);
+    let it = InsertionTarget::template(
+        target(addr),
+        request("GET /?q={{payload.transformed}} HTTP/1.1\r\nHost: h\r\n\r\n"),
+    );
+
+    let outcomes = profile
+        .run(
+            &runner,
+            &it,
+            &registry,
+            "own-budget",
+            &CancellationToken::new(),
+        )
+        .await;
+    assert_eq!(outcomes.len(), 2);
+    assert!(
+        matches!(&outcomes[1].result, Ok(r) if r.verdict.inconclusive()),
+        "the profile's own budget still stopped m2: {:?}",
+        outcomes[1].result
+    );
+    assert_eq!(
+        served.load(Ordering::SeqCst),
+        1,
+        "the profile request_budget caps the run even behind an unlimited gate"
+    );
 }

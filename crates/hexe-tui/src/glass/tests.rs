@@ -754,3 +754,100 @@ mod app {
         assert_eq!(app.screen(), before);
     }
 }
+
+// ---- BX6: capture state (§9.6) ------------------------------------------------
+
+/// The capture toast names the host and the counts; a long or hostile host
+/// is cut in the middle and escaped, the counts stay whole.
+#[test]
+fn the_capture_toast_counts_and_escapes() {
+    use hexe_core::bridge::observations::Recorded;
+    let rec = Recorded {
+        cookies: 3,
+        storage_keys: 4,
+        endpoints: 12,
+        dropped_out_of_scope: 2,
+        values: false,
+    };
+    assert_eq!(
+        capture_toast("shop.example", &rec),
+        "From the browser · captured · shop.example · 3 cookies · 4 keys · 12 endpoints · 2 out of scope"
+    );
+    let one = Recorded {
+        cookies: 1,
+        storage_keys: 1,
+        endpoints: 1,
+        dropped_out_of_scope: 0,
+        values: true,
+    };
+    assert_eq!(
+        capture_toast("a.example", &one),
+        "From the browser · captured · a.example · 1 cookie · 1 key · 1 endpoint · values"
+    );
+    let t = capture_toast("a-very-long-subdomain.of-some-target.example.com", &one);
+    assert!(t.contains('…') && t.ends_with("1 endpoint · values"), "{t}");
+    let t = capture_toast("a\u{202e}b", &one);
+    assert!(!t.contains('\u{202e}'), "{t:?}");
+}
+
+mod capture {
+    use crate::action::Action;
+    use crate::engine::bridge::{Captured, CredAnswer, CredAsk, OnceReply};
+    use crate::engine::EngineNotice;
+    use crate::testkit::App;
+    use hexe_core::bridge::observations::Recorded;
+    use hexe_core::creds::Secret;
+
+    fn offer(app: &mut App) -> Option<CredAnswer> {
+        let (reply, mut rx) = OnceReply::new();
+        app.notice(EngineNotice::BrowserCredential(Box::new(CredAsk {
+            host: "shop.example".into(),
+            label: "token · shop.example".into(),
+            secret: Secret::new("eyJhbGciOiJub25lIn0.e30.".to_owned()),
+            reply,
+        })));
+        app.settle();
+        rx.try_recv().ok()
+    }
+
+    /// A recorded capture is toasted; nothing moves.
+    #[test]
+    fn a_capture_is_toasted_and_moves_nothing() {
+        let mut app = App::sized(100, 30);
+        app.lens();
+        app.settle();
+        let before = app.state.active;
+        app.notice(EngineNotice::BrowserCaptured(Box::new(Captured {
+            host: "shop.example".into(),
+            recorded: Recorded {
+                cookies: 2,
+                storage_keys: 0,
+                endpoints: 5,
+                dropped_out_of_scope: 0,
+                values: false,
+            },
+        })));
+        app.settle();
+        assert_eq!(
+            app.toast(),
+            "From the browser · captured · shop.example · 2 cookies · 0 keys · 5 endpoints"
+        );
+        assert_eq!(app.state.active, before, "nothing moved");
+    }
+
+    /// Under anything `Esc` would close first a credential offer is `busy`
+    /// and nothing opens; with no engine Target says busy too.
+    #[test]
+    fn a_credential_offer_waits_for_no_dialog() {
+        let mut app = App::sized(100, 30);
+        app.lens();
+        app.settle();
+        app.act(Action::CommandPalette);
+        app.settle();
+        let before = app.screen();
+        assert_eq!(offer(&mut app), Some(CredAnswer::Busy));
+        assert_eq!(app.screen(), before, "nothing opened");
+        app.keys("esc");
+        assert_eq!(offer(&mut app), Some(CredAnswer::Busy), "no engine: busy");
+    }
+}

@@ -1,0 +1,14 @@
+---
+source: crates/hexe-tui/src/tools/plugin_tab/tests_st6.rs
+assertion_line: 17
+expression: "checked(app, id)"
+---
+Window "HEXE" #root
+  Place(plugin) plugin(host-notes)«Host notes» [focusable] {plugin_view.reload "Reload this plugin" secondary} ctx=plugin-host-notes-hosts #plugin:host-notes:hosts
+    Label "◇ plugin" = plugin(host-notes)«host-notes» #owner
+    Button "Lens menu" = plugin(host-notes)«Host notes» {shell.lens_menu "Open lens menu" primary agent=read} #chip
+    Split "Panes" #panes
+      Region plugin(host-notes)«Host notes» [focusable, focused] ctx=list #ordinal:0
+        Alert "Plugin failed" = plugin(host-notes)«host-notes» — plugin(host-notes)«boom at 7» #fault
+        Button "Reload plugin" {plugin_view.reload "Reload this plugin" primary} #reload
+        Button "Open Extensions" {extensions.show "Go to Extensions" primary agent=read} #extensions

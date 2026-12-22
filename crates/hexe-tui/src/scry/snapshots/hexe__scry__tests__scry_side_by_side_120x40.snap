@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/scry/tests.rs
-assertion_line: 617
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
  Traffic ▾ proxy ▾   /     2xx 3xx 4xx 5xx  static scope │                                                              
                                                          │─ Request ────────────────────────────────────────────────────
       ┏ Scry · A: Recast GET /a · #1 · 200  ↔  B: Recast GET /a · #2 · 403 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓      

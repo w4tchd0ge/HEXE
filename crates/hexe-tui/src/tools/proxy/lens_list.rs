@@ -29,28 +29,25 @@
 //! the last cell of a clipped list, `▀` over two slices; the slice classes
 //! come from the facets' bounded per-bucket marks.
 //!
-//! Everything here is pure: layout and cells are functions of state.
+//! Everything here is pure: layout and cells are functions of state. The
+//! list is drawn from the semantic tree (ST5): [`crate::tools::traffic_view`]
+//! builds its `Table` from these columns and the `Table` role draws it.
 
 use std::collections::BTreeSet;
 
 use hexe_core::history::{HistoryFacets, HistoryOutcome, HistorySummary, MimeKind, StatusMark};
 use hexe_core::net::Scheme;
-use ratatui::layout::Rect;
-use ratatui::style::{Color, Modifier, Style};
-use ratatui::text::{Line, Span};
-use ratatui::widgets::Paragraph;
-use ratatui::Frame;
+use ratatui::style::Color;
 
 use super::actions::{HistoryAction, HistoryColumn};
-use super::columns::{self, cells, clean, fit, pad};
-use super::table::{sort_column, HistoryTable};
+#[cfg(test)]
+use super::columns::cells;
+use super::columns::{self, clean, fit};
+use super::table::HistoryTable;
 use crate::action::Action;
-use crate::hit::{HitMap, HitTarget};
 use crate::menu::{Entry, Item};
 use crate::shell::context_line::Crumb;
-use crate::shell::glyphs;
 use crate::theme::{Depth, Theme};
-use crate::tools::tab::TabId;
 
 /// Cells of the row marker (`▸` and the highlight or comment mark).
 pub const MARKER: u16 = 2;
@@ -423,6 +420,26 @@ pub struct Plan {
     pub minimap: bool,
 }
 
+/// The columns the list would draw, folded ones left out, in display
+/// order (core, optional, extras): what its table holds before the width
+/// sheds any (ST5: shed columns stay in the tree, hidden).
+pub fn unfolded(
+    set: &LensSet,
+    lc: &LensColumns,
+    hidden: &BTreeSet<HistoryColumn>,
+    facets: Option<&HistoryFacets>,
+) -> Vec<Col> {
+    let folds = folds(set, lc, hidden, facets);
+    let folded = |c: &Col| match c {
+        Col::Hist(h) => folds.iter().any(|f| f.col == *h),
+        Col::Bar => folds.iter().any(|f| f.col == HistoryColumn::Length),
+    };
+    candidates(set, lc, hidden)
+        .into_iter()
+        .filter(|c| !folded(c))
+        .collect()
+}
+
 /// The plan for a list `width` cells wide showing `rows` rows of `t`.
 pub fn plan(
     set: &LensSet,
@@ -481,123 +498,6 @@ pub fn header(c: Col) -> &'static str {
             HistoryColumn::Duration => "Time",
             other => other.header(),
         },
-    }
-}
-
-/// Right-aligned columns (numbers).
-fn right(c: Col) -> bool {
-    matches!(
-        c,
-        Col::Hist(
-            HistoryColumn::Id
-                | HistoryColumn::Status
-                | HistoryColumn::Length
-                | HistoryColumn::Duration
-        )
-    )
-}
-
-/// Draws the header row and records a sort target per sortable column. A
-/// right-aligned label longer than its column reaches left into free cells
-/// (`Status` over a 3-cell column, as in the mocks) The sorted column's
-/// label is `text` with `▲`/`▼` (`^`/`v` in plain glyphs), the default
-/// order too (QA-2755: the sort is always named on screen).
-pub fn render_header(
-    cols: &[(Col, u16)],
-    sort: (HistoryColumn, hexe_core::history::SortDir),
-    rect: Rect,
-    frame: &mut Frame,
-    hits: &mut HitMap,
-    theme: &Theme,
-) {
-    let width = usize::from(rect.width);
-    let mut cell: Vec<char> = vec![' '; width];
-    let mut sorted_cells: Vec<bool> = vec![false; width];
-    let mut x = usize::from(MARKER);
-    let mut targets: Vec<(usize, usize, HistoryColumn)> = Vec::new();
-    for (i, (c, w)) in cols.iter().enumerate() {
-        if i > 0 {
-            x += 1;
-        }
-        let w = usize::from(*w);
-        let is_sorted = matches!(c, Col::Hist(h) if *h == sort.0);
-        let arrow = match (is_sorted, sort.1) {
-            (false, _) => "",
-            (true, hexe_core::history::SortDir::Asc) => theme.glyphs.glyph(glyphs::Glyph::SortAsc),
-            (true, hexe_core::history::SortDir::Desc) => {
-                theme.glyphs.glyph(glyphs::Glyph::SortDesc)
-            }
-        };
-        let label: Vec<char> = format!("{}{arrow}", header(*c)).chars().collect();
-        let n = label.len();
-        let start = if right(*c) {
-            // Reach left over free cells only.
-            let mut s = (x + w).saturating_sub(n);
-            while s < x && cell.get(s).is_some_and(|ch| *ch != ' ') {
-                s += 1;
-            }
-            s
-        } else {
-            x
-        };
-        let room = if right(*c) { x + w - start } else { w };
-        for (k, ch) in label.iter().take(room.min(n)).enumerate() {
-            if let Some(slot) = cell.get_mut(start + k) {
-                *slot = *ch;
-                if let Some(s) = sorted_cells.get_mut(start + k) {
-                    *s = is_sorted;
-                }
-            }
-        }
-        // UX-03-04: the click target is the drawn label plus one cell of
-        // padding each side, never the column's free cells (a click left
-        // of `Status` sorted by URL).
-        if let Col::Hist(h) = c {
-            if sort_column(*h).is_some() {
-                let drawn = room.min(n);
-                let prev = targets.last().map_or(0, |t| t.1);
-                let from = start.saturating_sub(1).max(prev);
-                let to = (start + drawn + 1).min(x + w + 1);
-                if drawn > 0 && to > from {
-                    targets.push((from, to, *h));
-                }
-            }
-        }
-        x += w;
-    }
-    let muted = Style::default()
-        .fg(theme.text_muted)
-        .add_modifier(Modifier::BOLD);
-    let sorted = muted.fg(theme.text);
-    let mut spans: Vec<Span> = Vec::new();
-    let mut run = String::new();
-    let mut run_sorted = false;
-    for (ch, s) in cell.iter().zip(sorted_cells.iter()) {
-        if *s != run_sorted && !run.is_empty() {
-            spans.push(Span::styled(
-                std::mem::take(&mut run),
-                if run_sorted { sorted } else { muted },
-            ));
-        }
-        run_sorted = *s;
-        run.push(*ch);
-    }
-    if !run.is_empty() {
-        spans.push(Span::styled(run, if run_sorted { sorted } else { muted }));
-    }
-    frame.render_widget(Paragraph::new(Line::from(spans)), rect);
-    for (from, to, h) in targets {
-        let (Ok(from), Ok(to)) = (u16::try_from(from), u16::try_from(to)) else {
-            continue;
-        };
-        let to = to.min(rect.width);
-        if to <= from {
-            continue;
-        }
-        hits.push(
-            Rect::new(rect.x + from, rect.y, to - from, 1),
-            HitTarget::Button(Box::new(Action::History(HistoryAction::SortBy(h)))),
-        );
     }
 }
 
@@ -676,7 +576,7 @@ pub fn size_text(n: u64) -> String {
 }
 
 /// The Status column (3 cells).
-pub(super) fn status_text(r: &HistorySummary) -> String {
+pub(crate) fn status_text(r: &HistorySummary) -> String {
     match (r.status, r.outcome) {
         (Some(s), _) => s.to_string(),
         (None, HistoryOutcome::Failed) => "ERR".into(),
@@ -684,109 +584,6 @@ pub(super) fn status_text(r: &HistorySummary) -> String {
         (None, HistoryOutcome::Pending) => "···".into(),
         (None, HistoryOutcome::RequestDropped | HistoryOutcome::ResponseDropped) => "DRP".into(),
         (None, _) => "—".into(),
-    }
-}
-
-/// One row: the L6 focus cue (see [`super::render::row_line_cue`]) over
-/// the lens cells. `max_len` (the filtered set's largest response, from
-/// the facets) scales the bar; without it the bar is blank.
-pub fn row_line<'a>(
-    r: &HistorySummary,
-    selected: bool,
-    focused: bool,
-    cols: &[(Col, u16)],
-    max_len: Option<u64>,
-    theme: &Theme,
-) -> Line<'a> {
-    let marked = selected;
-    let selected = selected && (focused || !theme.reverse_states());
-    let base = if selected {
-        theme.selected()
-    } else {
-        Style::default().fg(theme.text)
-    };
-    let tint = |c: Color| theme.tint(base, c, selected);
-    let muted = tint(if selected {
-        theme.selection_fg
-    } else {
-        theme.text_muted
-    });
-    let mut spans: Vec<Span> = Vec::with_capacity(cols.len() * 2 + 3);
-    let marker = if focused {
-        tint(theme.accent).add_modifier(Modifier::BOLD)
-    } else {
-        tint(theme.text_muted)
-    };
-    spans.push(Span::styled(if marked { "▸" } else { " " }, marker));
-    match (r.highlight, r.comment.is_some()) {
-        (Some(h), _) => spans.push(Span::styled("●", tint(theme.highlight(h)))),
-        (None, true) => spans.push(Span::styled("*", tint(theme.text_muted))),
-        (None, false) => spans.push(Span::styled(" ", base)),
-    }
-    for (i, (c, w)) in cols.iter().enumerate() {
-        if i > 0 {
-            spans.push(Span::styled(" ", base));
-        }
-        match c {
-            Col::Bar => {
-                let steps = max_len.map_or(0, |max| bar_steps(r.response_len, max));
-                let st = tint(if selected {
-                    theme.text_muted
-                } else {
-                    theme.text_disabled
-                });
-                spans.push(Span::styled(theme.glyphs.bar(steps, *w), st));
-            }
-            Col::Hist(HistoryColumn::Url) => {
-                path_spans(&r.url, *w, base, tint(theme.text_muted), &mut spans)
-            }
-            Col::Hist(h) => {
-                let text = match h {
-                    HistoryColumn::Host => columns::host_fitted(r, *w),
-                    HistoryColumn::Status => status_text(r),
-                    HistoryColumn::Length => r.response_len.map(size_text).unwrap_or_default(),
-                    HistoryColumn::Mime => r.mime.map(type_label).unwrap_or_default().to_owned(),
-                    HistoryColumn::Duration => r.timings.total.map(time_text).unwrap_or_default(),
-                    other => columns::cell(*other, r),
-                };
-                let style = match h {
-                    HistoryColumn::Status => {
-                        match super::render::status_style(r.status, theme).fg {
-                            Some(fg) => tint(fg).add_modifier(Modifier::BOLD),
-                            None => base.add_modifier(Modifier::BOLD),
-                        }
-                    }
-                    HistoryColumn::Method => base.add_modifier(Modifier::BOLD),
-                    HistoryColumn::Id => tint(if selected {
-                        theme.selection_fg
-                    } else {
-                        theme.text_muted
-                    }),
-                    HistoryColumn::Mime | HistoryColumn::Duration | HistoryColumn::Time => muted,
-                    _ => base,
-                };
-                spans.push(Span::styled(pad(&text, *w, right(*c)), style));
-            }
-        }
-    }
-    Line::from(spans)
-}
-
-/// The Path cell: the path in `path`, the query (from the first `?`) in
-/// `query`, cut with `…` to `w` cells and padded.
-fn path_spans<'a>(url: &str, w: u16, path: Style, query: Style, out: &mut Vec<Span<'a>>) {
-    let shown = fit(&clean(url), w);
-    let gap = usize::from(w).saturating_sub(cells(&shown));
-    match shown.find('?') {
-        Some(q) => {
-            let (p, rest) = shown.split_at(q);
-            out.push(Span::styled(p.to_owned(), path));
-            out.push(Span::styled(rest.to_owned(), query));
-        }
-        None => out.push(Span::styled(shown, path)),
-    }
-    if gap > 0 {
-        out.push(Span::styled(" ".repeat(gap), path));
     }
 }
 
@@ -839,111 +636,6 @@ pub fn minimap_row(matched: u64, rows: u16, k: u16) -> u64 {
     let from = (2 * k).saturating_mul(matched) / slices;
     let to = (2 * k + 2).saturating_mul(matched) / slices;
     (from + to.saturating_sub(from) / 2).min(matched.saturating_sub(1))
-}
-
-/// Draws the minimap in the last column of `body`. It is the list's
-/// scroll bar (playtest A3): a press brings the slice under the pointer
-/// into view and a drag follows; the selection is left alone (QA-1667).
-pub fn render_minimap(
-    t: &HistoryTable,
-    body: Rect,
-    id: (TabId, usize),
-    frame: &mut Frame,
-    hits: &mut HitMap,
-    theme: &Theme,
-) {
-    let Some(m) = t.matched() else { return };
-    if body.width == 0 {
-        return;
-    }
-    let x = body.x + body.width - 1;
-    let buf = frame.buffer_mut();
-    for (k, (fg, bg)) in minimap_cells(m, t.offset(), body.height, t.facets(), theme)
-        .into_iter()
-        .enumerate()
-    {
-        let Ok(k) = u16::try_from(k) else { break };
-        if let Some(cell) = buf.cell_mut((x, body.y + k)) {
-            cell.set_symbol(glyphs::MINIMAP);
-            cell.set_style(Style::default().fg(fg).bg(bg));
-        }
-    }
-    let track = Rect::new(x, body.y, 1, body.height);
-    crate::ui::kit::scrollbar::minimap(track, id, m, t.offset(), hits);
-}
-
-/// Draws a lens list in `rect` (no rule): header, rows (or `empty` lines
-/// in the body), the minimap. Records the row targets and returns the
-/// body area (for the caller's layout notes).
-#[allow(clippy::too_many_arguments)] // one draw call per list, all inputs
-pub fn render(
-    set: &LensSet,
-    lc: &LensColumns,
-    hidden: &BTreeSet<HistoryColumn>,
-    t: &HistoryTable,
-    (tool, pane): (TabId, usize),
-    focused: bool,
-    empty: Option<Vec<String>>,
-    rect: Rect,
-    frame: &mut Frame,
-    hits: &mut HitMap,
-    theme: &Theme,
-) -> Option<Rect> {
-    if rect.height < 2 || rect.width < 10 {
-        return None;
-    }
-    let header_rect = Rect { height: 1, ..rect };
-    let body = Rect {
-        y: rect.y + 1,
-        height: rect.height - 1,
-        ..rect
-    };
-    let p = plan(set, lc, hidden, t, rect.width, body.height, theme);
-    render_header(&p.cols, t.sort(), header_rect, frame, hits, theme);
-    // Q6: the tutorial's `region:list` anchor (an empty list too).
-    hits.name(body, crate::tutorial::anchor::Region::List);
-    if let Some(lines) = empty {
-        super::render::empty_state(&lines, body, frame, theme);
-        return Some(body);
-    }
-    let max_len = t.facets().map(|f| f.max_response_len);
-    for k in 0..body.height {
-        let i = t.offset() + u64::from(k);
-        if t.matched().is_some_and(|m| i >= m) {
-            break;
-        }
-        let row_rect = Rect {
-            y: body.y + k,
-            height: 1,
-            ..body
-        };
-        hits.push(row_rect, HitTarget::Row { tool, pane, row: i });
-        // Q6: the tutorial's `row:<path>` and `row:selected` anchors. By
-        // id, never the URL (QA-1861: a clone per row per frame, tutorial
-        // or not); the tutorial looks the path up while it needs it.
-        if let Some(r) = t.row(i) {
-            if let Ok(id) = u64::try_from(r.id.0) {
-                hits.name(row_rect, crate::tutorial::anchor::Region::Row(id));
-            }
-            if t.selected() == Some(i) {
-                hits.name(row_rect, crate::tutorial::anchor::Region::SelectedRow);
-            }
-        }
-        let line = match t.row(i) {
-            Some(r) => row_line(r, t.selected() == Some(i), focused, &p.cols, max_len, theme),
-            None => Line::styled("  …", theme.muted()),
-        };
-        frame.render_widget(Paragraph::new(line), row_rect);
-    }
-    if p.minimap {
-        render_minimap(t, body, (tool, pane), frame, hits, theme);
-    } else if let Some(m) = t.matched() {
-        // No minimap (plain glyphs, no colour, a narrow list): the plain
-        // scroll bar over the last column.
-        let buf = frame.buffer_mut();
-        crate::ui::kit::scrollbar::pane(body, (tool, pane), m, t.offset(), buf, hits, theme);
-    }
-    Some(body)
 }
 
 #[cfg(test)]

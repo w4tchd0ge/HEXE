@@ -323,7 +323,7 @@ impl AppState {
         let marked = tool.map_or(0, |t| crate::tools::marks_of(t).marked_count());
         // What a verb the selection's menu does not offer says (U6 review:
         // the menu's own terms, `not for a host`, `needs a request`).
-        let not_here = match tool.and_then(|t| crate::tools::sources_of(t).graph_node()) {
+        let not_here = match tool.and_then(crate::tools::graph_node_of) {
             Some(e) if matches!(e.node(), Some(hexe_core::graph::NodeId::Request(_))) => {
                 NOT_HERE.to_owned()
             }
@@ -411,11 +411,7 @@ impl AppState {
                     Some("in Traffic".to_owned())
                 }
                 Action::History(_) if !traffic => Some("in Traffic".to_owned()),
-                Action::PivotOpen
-                    if tool
-                        .and_then(|t| crate::tools::sources_of(t).graph_node())
-                        .is_none() =>
-                {
+                Action::PivotOpen if tool.and_then(crate::tools::graph_node_of).is_none() => {
                     Some(crate::menu::NO_SELECTION.to_owned())
                 }
                 _ => None,
@@ -614,7 +610,7 @@ impl AppState {
             );
         }
         let menu = self.selection_menu();
-        let title = match crate::tools::sources_of(tool).graph_node() {
+        let title = match crate::tools::graph_node_of(tool) {
             Some(entity) => match entity.node() {
                 Some(hexe_core::graph::NodeId::Request(id)) => format!("Act on {id}"),
                 _ => format!("Act on {}", super::pivot_entity_title(&entity)),
@@ -974,14 +970,12 @@ impl AppState {
             {
                 self.submit_go_to_id();
             }
-            // E7: Tab completes the typed path (K4's completion).
-            Action::FocusNext if p.kind == qm::PromptKind::SaveFile => self.save_complete(),
-            Action::Key(chord)
-                if p.kind == qm::PromptKind::SaveFile
-                    && chord.key == crate::keymap::chord::Key::Tab
-                    && chord.mods == crate::keymap::Mods::NONE =>
-            {
-                self.save_complete();
+            // E7, rule 12: the save prompt's field is a `Field(Path)`, so
+            // Tab completes it (the dispatcher's role key).
+            a if crate::dispatch::completes(&p.kind.role(), a) => {
+                if p.kind == qm::PromptKind::SaveFile {
+                    self.save_complete();
+                }
             }
             // P0.4: while the prompt's command runs, typing is off.
             Action::Key(_) | Action::Paste(_) if p.busy => {}

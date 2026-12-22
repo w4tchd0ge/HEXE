@@ -1,22 +1,23 @@
 ---
 source: crates/hexe-tui/src/tools/jobs/tests.rs
+assertion_line: 528
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                                                                    
+ intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0 
  ◆               │ tools  scans                                                                                                                                                                   1 job 
                  │━ ▸ Jobs ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ + Run a tool ━
-  Traffic      – │   Status        #   Action                       Target                                                                                                      UTC      Duration Exit  
+  Traffic      – │   Status        #▼  Action                       Target                                                                                                      UTC      Duration Exit  
   Held         0 │ ▸ ✓ done        #4  nmap                         192.0.2.10                                                                                                  22:17:22 1m 03s   0     
   Map          0 │                                                                                                                                                                                      
   Findings     – │                                                                                                                                                                                      
   Signals      0 │                                                                                                                                                                                      
 ▸ Jobs         0 │                                                                                                                                                                                      
                  │                                                                                                                                                                                      
-                 │                                                                                                                                                                                      
   Bench          │                                                                                                                                                                                      
   Recast       0 │                                                                                                                                                                                      
   Ritual       0 │                                                                                                                                                                                      
   Scanner      0 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
                  │                                                                                                                                                                                      
                  │                                                                                                                                                                                      
                  │                                                                                                                                                                                      
@@ -33,12 +34,12 @@ expression: app.screen()
                  │ port   198.51.100.5 9929/tcp  nping-echo Nping echo                                                                                                                                  
                  │ host   192.0.2.10                                                                                                                                                                    
                  │ port   192.0.2.10 443/tcp  ssl/http nginx                                                                                                                                            
-  Apprentice   0 │ port   192.0.2.10 53/udp  domain                                                                                                                                                     
+                 │ port   192.0.2.10 53/udp  domain                                                                                                                                                     
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+  Apprentice   0 │                                                                                                                                                                                      
   ○ off          │                                                                                                                                                                                      
-                 │                                                                                                                                                                                      
-                 │                                                                                                                                                                                      
-  Proxy          │                                                                                                                                                                                      
-  ○ 127.0.0.1    │                                                                                                                                                                                      
-    :8080        │                                                                                                                                                                                      
-  Intercept off  │                                                                                                                                                                                      
  Jobs › 1/1 │ Intercept off                                                                 s Map · r again · Enter output · n run · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

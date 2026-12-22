@@ -506,11 +506,11 @@ async fn a_missing_capture_stops_before_the_next_member() {
 #[tokio::test]
 async fn a_failed_member_stops_the_sequence() {
     let o = spawn_origin().await;
-    // A port nothing listens on.
-    let dead = {
-        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        l.local_addr().unwrap().port()
-    };
+    // A port nothing listens on, and held for the whole test: bound but not
+    // listening, so connecting is refused and no other test can get it.
+    let held = tokio::net::TcpSocket::new_v4().unwrap();
+    held.bind("127.0.0.1:0".parse().unwrap()).unwrap();
+    let dead = held.local_addr().unwrap().port();
     let (tx, mut rx) = mpsc::unbounded_channel();
     let engine = RecastEngine::new(client()).with_events(tx);
     let mut set = RecastSet::new();

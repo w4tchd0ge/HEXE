@@ -7,9 +7,11 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Wrap};
 use ratatui::Frame;
 
+use super::tree::Ids;
 use crate::engine::plugins::PluginRow;
 use crate::hit::{HitMap, HitTarget};
 use crate::theme::Theme;
+use crate::tools::lens_tree::Placer;
 use crate::tools::tab::TabId;
 use crate::tools::{fill_marked, note_pane_gutters, pane_block, RenderCx, ToolView};
 use crate::ui::escape::escaped_text;
@@ -20,6 +22,9 @@ use super::{Extensions, DETAIL, LIST};
 /// Layout-note slot of the detail pane's drawn scroll offset (its `y`),
 /// read back by [`Extensions`]'s `on_layout` (PC3 review U1).
 pub(super) const SCROLL_NOTE: usize = 0;
+/// Layout-note slot of the list's room in rows (its `height`), the
+/// dispatcher tree's window over the list (ST5).
+pub(super) const ROWS_NOTE: usize = 1;
 
 /// Draws the two panes and records their hit regions.
 pub(super) fn render(
@@ -32,9 +37,25 @@ pub(super) fn render(
 ) {
     let rects = ext.panes().rects_in(area, cx.theme.shell.geometry());
     let focus = ext.panes().focus();
+    // ST5: the frame's tree (the list's rows as drawn, the Details
+    // pane's buttons as the last frame laid them out); every pane, row
+    // and button below is placed as its node.
+    let rows = rects.first().map_or(1, |r| list_rows(ext, *r, cx));
+    hits.note(
+        index,
+        ROWS_NOTE,
+        crate::hit::LayoutNote::Area(Rect::new(0, 0, 0, u16::try_from(rows).unwrap_or(u16::MAX))),
+    );
+    let built = super::tree::build(ext, cx.show_focus, rows, &ext.controls);
+    let nodes = super::tree::Nodes::new(built.spec, built.resolve);
+    let hits = &mut Placer {
+        map: hits,
+        nodes: &nodes,
+    };
     for (i, rect) in rects.iter().enumerate() {
-        hits.push(
+        hits.node(
             *rect,
+            Ids::pane(i),
             HitTarget::Pane {
                 tool: index,
                 pane: i,
@@ -69,6 +90,18 @@ pub(super) fn render(
     crate::shell::draw_separators(frame.buffer_mut(), &rects, cx.theme);
 }
 
+/// The list rows the pane at `rect` has room for (under a `grants.toml
+/// unreadable` line when there is one): the tree's window.
+pub(super) fn list_rows(ext: &Extensions, rect: Rect, cx: &RenderCx) -> usize {
+    let inner = pane_block("", false, cx.theme).inner(rect);
+    let grants = ext
+        .plugins()
+        .iter()
+        .any(|r| r.pkg.as_deref().is_some_and(|p| p.grants_unreadable))
+        && inner.height > 1;
+    usize::from(inner.height.saturating_sub(u16::from(grants)))
+}
+
 /// The colour a plugin state is drawn in.
 fn state_style(state: &str, theme: &Theme) -> Style {
     match state {
@@ -90,7 +123,7 @@ fn render_list(
     rect: Rect,
     focused: bool,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut Placer<'_>,
     cx: &RenderCx,
 ) {
     let theme = cx.theme;
@@ -169,8 +202,9 @@ fn render_list(
             }
         }
         frame.render_widget(Paragraph::new(Line::from(spans)).style(base), line_rect);
-        hits.push(
+        hits.node(
             line_rect,
+            Ids::row(&plugin.id),
             HitTarget::Row {
                 tool: index,
                 pane: LIST,
@@ -244,7 +278,7 @@ fn render_detail(
     rect: Rect,
     focused: bool,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut Placer<'_>,
     cx: &RenderCx,
 ) {
     let theme = cx.theme;
@@ -328,20 +362,51 @@ fn render_detail(
         label("id"),
         Span::styled(escaped_text(&plugin.id), theme.base()),
     ]));
-    lines.push(Line::from(vec![
-        label("version"),
-        Span::styled(form::chrome(&plugin.version, 32), theme.base()),
-        Span::styled("  ", theme.base()),
-        label("api"),
-        Span::styled(form::chrome(&plugin.api_version, 16), theme.base()),
-    ]));
-    lines.push(Line::from(vec![
-        label("source"),
-        Span::styled(plugin.source.to_owned(), theme.base()),
-        Span::styled("  ", theme.base()),
-        label("state"),
-        Span::styled(plugin.state.to_owned(), state_style(plugin.state, theme)),
-    ]));
+    // QA-2736: a bare script's rows as §13.2 names them — `version` carries
+    // `api 1.2` inline (D9: a script cannot say its version), `source` names
+    // the script file, and `state` is a row of its own. Anything else (a
+    // native plugin, a built-in) keeps the combined rows it had.
+    let stem = plugin.pkg.as_deref().and_then(|p| match &p.kind {
+        crate::engine::plugin_packages::PkgKind::Script { stem } if !stem.is_empty() => {
+            Some(stem.clone())
+        }
+        _ => None,
+    });
+    if let Some(stem) = stem {
+        lines.push(Line::from(vec![
+            label("version"),
+            Span::styled(form::chrome(&plugin.version, 32), theme.base()),
+            Span::styled("  api ", theme.muted()),
+            Span::styled(form::chrome(&plugin.api_version, 16), theme.base()),
+        ]));
+        push_hung(
+            &mut lines,
+            vec![label("source")],
+            &format!("{} · script {}.rhai", plugin.source, escaped_text(&stem)),
+            theme.base(),
+            9,
+            inner.width,
+        );
+        lines.push(Line::from(vec![
+            label("state"),
+            Span::styled(plugin.state.to_owned(), state_style(plugin.state, theme)),
+        ]));
+    } else {
+        lines.push(Line::from(vec![
+            label("version"),
+            Span::styled(form::chrome(&plugin.version, 32), theme.base()),
+            Span::styled("  ", theme.base()),
+            label("api"),
+            Span::styled(form::chrome(&plugin.api_version, 16), theme.base()),
+        ]));
+        lines.push(Line::from(vec![
+            label("source"),
+            Span::styled(plugin.source.to_owned(), theme.base()),
+            Span::styled("  ", theme.base()),
+            label("state"),
+            Span::styled(plugin.state.to_owned(), state_style(plugin.state, theme)),
+        ]));
+    }
     let surfaces = if plugin.surfaces.is_empty() {
         "none".to_owned()
     } else {
@@ -387,7 +452,7 @@ fn rest_of_detail(
     mut targets: Vec<(usize, u16, u16, crate::action::Action)>,
     access_cursor: Option<(usize, usize)>,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut Placer<'_>,
     cx: &RenderCx,
 ) {
     let theme = cx.theme;
@@ -442,7 +507,7 @@ fn finish_detail(
     views_at: usize,
     view_rows: usize,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut Placer<'_>,
     theme: &Theme,
 ) {
     // A3: a detail that overflows gives its bar the last column (its
@@ -498,8 +563,9 @@ fn finish_detail(
         let Some((dy, tall)) = rows_of(views_at + n) else {
             continue;
         };
-        hits.push(
+        hits.node(
             Rect::new(inner.x, inner.y.saturating_add(dy), inner.width, tall),
+            Ids::view_row(n),
             HitTarget::Row {
                 tool: index,
                 pane: DETAIL,
@@ -510,13 +576,19 @@ fn finish_detail(
     // PC2: the settings line and the delete buttons, on lines that are
     // laid out to fit (a line that still wraps, in a pane too narrow for
     // one button, gets no target: the keys and the row menu remain).
-    for (line, x, w, action) in targets {
+    // The buttons as this frame lays them out are the tree's controls.
+    let actions: Vec<crate::action::Action> = targets.iter().map(|t| t.3.clone()).collect();
+    let built = super::tree::build(ext, false, 0, &actions);
+    let nodes = super::tree::Nodes::new(built.spec, built.resolve);
+    for (k, (line, x, w, action)) in targets.into_iter().enumerate() {
         let Some((dy, 1)) = rows_of(line) else {
             continue;
         };
         if x < inner.width {
-            hits.push(
+            nodes.place_as(
+                hits.map,
                 Rect::new(inner.x + x, inner.y + dy, w.min(inner.width - x), 1),
+                Ids::control(k),
                 HitTarget::Button(Box::new(action)),
             );
         }

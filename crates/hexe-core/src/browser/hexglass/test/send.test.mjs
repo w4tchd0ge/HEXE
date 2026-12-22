@@ -73,31 +73,33 @@ test("send bodies carry one source and the page as provenance", () => {
   assert.equal(s.sentText("Recast"), "Opened in HEXE · Recast · not sent");
 });
 
-/** A fake document: `fields` are FormData entries; a File-like has `name` and `type`. */
+/** A fake document and form controls, shaped like the DOM's. */
 function fakeDoc(forms, focused) {
   return { activeElement: focused, forms, URL: "https://shop.example/page" };
 }
-class FakeFormData {
-  constructor(form) { this.entries = form.entries; }
-  [Symbol.iterator]() { return this.entries[Symbol.iterator](); }
+const input = (name, value, type = "text", more = {}) => ({ tagName: "INPUT", type, name, value, ...more });
+/** A form whose controls are text inputs, or File-likes as file inputs. */
+function fakeForm(action, method, enctype, entries) {
+  const elements = entries.map(([n, v]) => (typeof v === "string" ? input(n, v) : input(n, "", "file", { files: [v] })));
+  return { action, method, enctype, elements };
 }
 
 test("readForm reads the focused field's form, else the only one, files without contents", () => {
-  const login = { action: "https://shop.example/login", method: "post", enctype: "multipart/form-data",
-    entries: [["user", "ann"], ["avatar", { name: "me.png", type: "image/png", size: 9 }]] };
-  const search = { action: "https://shop.example/s", method: "get", enctype: "application/x-www-form-urlencoded", entries: [["q", "x"]] };
-  assert.deepEqual(s.readForm(fakeDoc([search, login], { form: login }), FakeFormData), {
+  const login = fakeForm("https://shop.example/login", "post", "multipart/form-data",
+    [["user", "ann"], ["avatar", { name: "me.png", type: "image/png", size: 9 }]]);
+  const search = fakeForm("https://shop.example/s", "get", "application/x-www-form-urlencoded", [["q", "x"]]);
+  assert.deepEqual(s.readForm(fakeDoc([search, login], { form: login })), {
     action: "https://shop.example/login", method: "post", enctype: "multipart/form-data",
     fields: [{ name: "user", value: "ann" }, { name: "avatar", file: { name: "me.png", type: "image/png" } }],
   });
   // No focused form: the page's only form, else none.
-  assert.equal(s.readForm(fakeDoc([search], null), FakeFormData).action, "https://shop.example/s");
-  assert.equal(s.readForm(fakeDoc([search, login], { form: null }), FakeFormData), null);
-  assert.equal(s.readForm(fakeDoc([], null), FakeFormData), null);
+  assert.equal(s.readForm(fakeDoc([search], null)).action, "https://shop.example/s");
+  assert.equal(s.readForm(fakeDoc([search, login], { form: null })), null);
+  assert.equal(s.readForm(fakeDoc([], null)), null);
   // Caps: fields, names and values.
-  const big = { action: "https://a/", method: "post", enctype: "", entries: [] };
-  for (let i = 0; i < 300; i++) big.entries.push([`n${i}`.padEnd(400, "x"), "v".repeat(20_000)]);
-  const r = s.readForm(fakeDoc([big], null), FakeFormData);
+  const entries = [];
+  for (let i = 0; i < 300; i++) entries.push([`n${i}`.padEnd(400, "x"), "v".repeat(20_000)]);
+  const r = s.readForm(fakeDoc([fakeForm("https://a/", "post", "", entries)], null));
   assert.equal(r.fields.length, s.FORM_CAPS.fields);
   assert.equal(r.fields[0].name.length, s.FORM_CAPS.name);
   assert.equal(r.fields[0].value.length, s.FORM_CAPS.value);
@@ -105,6 +107,56 @@ test("readForm reads the focused field's form, else the only one, files without 
   // Self-contained: executeScript serialises it, so it names no module binding.
   const src = s.readForm.toString();
   for (const name of ["FORM_CAPS", "PageLog", "withoutFragment", "keyOf"]) assert.ok(!src.includes(name), name);
+});
+
+test("readForm never builds a FormData, so the page's formdata listener sees nothing (QA-2992)", () => {
+  const saved = globalThis.FormData;
+  let built = 0;
+  globalThis.FormData = class { constructor() { built += 1; } };
+  try {
+    const form = fakeForm("https://shop.example/a", "post", "", [["q", "x"]]);
+    assert.deepEqual(s.readForm(fakeDoc([form], null)).fields, [{ name: "q", value: "x" }]);
+    assert.equal(built, 0);
+    assert.ok(!s.readForm.toString().includes("FormData("), "no FormData in the injected source");
+  } finally {
+    globalThis.FormData = saved;
+  }
+});
+
+test("readForm keeps what a submission without a submitter keeps (QA-2992)", () => {
+  const off = { matches: (q) => q === ":disabled" };
+  const elements = [
+    input("user", "ann"),
+    input("gone", "x", "text", off), // disabled, also by a disabled fieldset
+    input("", "nameless"),
+    input("go", "Send", "submit"),
+    input("pic", "", "image"),
+    input("again", "", "reset"),
+    input("b", "", "button"),
+    { tagName: "BUTTON", type: "submit", name: "btn", value: "1" },
+    { tagName: "FIELDSET", name: "fs" },
+    input("tos", "yes", "checkbox", { checked: true }),
+    input("news", "yes", "checkbox", { checked: false }),
+    input("plain", "", "checkbox", { checked: true, hasAttribute: () => false }),
+    input("size", "s", "radio", { checked: false }),
+    input("size", "m", "radio", { checked: true }),
+    { tagName: "SELECT", name: "tags", options: [{ selected: true, value: "a" }, { selected: false, value: "b" }, { selected: true, value: "c" }, { selected: true, value: "d", disabled: true }] },
+    { tagName: "TEXTAREA", name: "note", value: "hi\nthere" },
+    input("cv", "", "file", { files: [] }),
+    input("_charset_", "", "hidden"),
+  ];
+  const r = s.readForm(fakeDoc([{ action: "https://shop.example/a", method: "post", enctype: "", elements }], null));
+  assert.deepEqual(r.fields, [
+    { name: "user", value: "ann" },
+    { name: "tos", value: "yes" },
+    { name: "plain", value: "on" },
+    { name: "size", value: "m" },
+    { name: "tags", value: "a" },
+    { name: "tags", value: "c" },
+    { name: "note", value: "hi\nthere" },
+    { name: "cv", file: { name: "", type: "application/octet-stream" } },
+    { name: "_charset_", value: "UTF-8" },
+  ]);
 });
 
 test("readForm reads action, method and enctype past a clobbering field (BX5 review)", () => {
@@ -118,11 +170,14 @@ test("readForm reads action, method and enctype past a clobbering field (BX5 rev
   form.attrs = { action: "https://shop.example/up", method: "post", enctype: "multipart/form-data" };
   Object.defineProperty(form, "action", { value: { tagName: "INPUT" } });
   Object.defineProperty(form, "enctype", { value: { tagName: "INPUT" } });
-  form.entries = [["enctype", "x"]];
+  Object.defineProperty(FakeFormElement.prototype, "elements", { get() { return this.attrs.elements; } });
+  form.attrs.elements = [input("enctype", "x")];
+  Object.defineProperty(form, "elements", { value: { tagName: "INPUT" } });
   const saved = globalThis.HTMLFormElement;
   globalThis.HTMLFormElement = FakeFormElement;
   try {
-    const r = s.readForm(fakeDoc([form], null), FakeFormData);
+    const r = s.readForm(fakeDoc([form], null));
+    assert.deepEqual(r.fields, [{ name: "enctype", value: "x" }], "controls come through the elements getter");
     assert.equal(r.action, "https://shop.example/up");
     assert.equal(r.enctype, "multipart/form-data");
     assert.equal(r.method, "post");

@@ -457,7 +457,87 @@ pub(super) fn snapshot(app: &App, name: &str) {
         rest = tail.get(digits..).unwrap_or("");
     }
     out.push_str(rest);
-    insta::assert_snapshot!(format!("{name}_{w}x{h}"), out);
+    let out = mask_times(&out);
+    insta::assert_snapshot!(format!("{name}_{w}x{h}"), out.trim_end_matches('\n'));
+}
+
+/// What follows the digits of a cast time on a response's bottom bar.
+const TIME_TAIL: &str = " ms │ / find";
+
+/// `text` with the real cast time of a response's bottom bar (`329 B ·
+/// 1 ms │ / find`) masked as `# ms`, however many digits it has. In a styled
+/// screen the runs listed under that row are moved to match, so a slow
+/// machine (`12 ms`) gives the same snapshot as a fast one.
+pub(super) fn mask_times(text: &str) -> String {
+    let mut out: Vec<String> = Vec::new();
+    // The time of the row above: its first cell and its spare digits.
+    let mut above: Option<(usize, usize)> = None;
+    for line in text.lines() {
+        if let (Some((start, extra)), Some(runs)) = (above, line.strip_prefix("    · ")) {
+            out.push(format!("    · {}", shift_runs(runs, start, extra)));
+            above = None;
+            continue;
+        }
+        let (masked, time) = mask_time(line);
+        out.push(masked);
+        above = time;
+    }
+    out.join("\n")
+}
+
+/// `line` with its cast time masked, and the character the time starts at
+/// with the digits it had beyond one. Cells after the field stay in place; a
+/// styled row, which ends at its last character, gets no blanks added.
+fn mask_time(line: &str) -> (String, Option<(usize, usize)>) {
+    let Some(at) = line.find(TIME_TAIL) else {
+        return (line.to_owned(), None);
+    };
+    let head = &line[..at];
+    let digits = head.bytes().rev().take_while(u8::is_ascii_digit).count();
+    if digits == 0 {
+        return (line.to_owned(), None);
+    }
+    let head = &head[..head.len() - digits];
+    let rest = &line[at + TIME_TAIL.len()..];
+    let mut out = format!("{head}#{TIME_TAIL}");
+    if !rest.is_empty() {
+        out.push_str(&" ".repeat(digits - 1));
+        out.push_str(rest);
+    }
+    (out, Some((head.chars().count(), digits - 1)))
+}
+
+/// The style runs `a-b style | …` with every edge inside the time field
+/// moved `extra` cells to the left.
+fn shift_runs(runs: &str, start: usize, extra: usize) -> String {
+    let end = start + 1 + extra + TIME_TAIL.chars().count();
+    let shift = |n: usize| if n > start && n <= end { n - extra } else { n };
+    let moved = |run: &str| -> Option<String> {
+        let (cells, style) = run.split_once(' ')?;
+        let (a, b) = cells.split_once('-')?;
+        let (a, b) = (shift(a.parse().ok()?), shift(b.parse().ok()?));
+        Some(format!("{a}-{b} {style}"))
+    };
+    runs.split(" | ")
+        .map(|run| moved(run).unwrap_or_else(|| run.to_owned()))
+        .collect::<Vec<_>>()
+        .join(" | ")
+}
+
+/// A two or three digit time masks to the same text and the same style runs
+/// as a one digit time (the 0.4.0 gate went red on a 10 ms cast).
+#[test]
+fn a_slow_cast_masks_to_the_same_snapshot_as_a_fast_one() {
+    let screen = |time: &str, runs: &str| {
+        format!(" 41 B │ / find  │ 337 B · {time} ms │ / find\n    · 1-5 m | {runs}")
+    };
+    let fast = &screen("1", "18-30 m | 31-32 border | 33-39 m");
+    let slow = &screen("10", "18-31 m | 32-33 border | 34-40 m");
+    let slower = &screen("120", "18-32 m | 33-34 border | 35-41 m");
+    let want = mask_times(fast);
+    assert!(want.contains("· # ms │ / find"), "{want}");
+    assert_eq!(mask_times(slow), want);
+    assert_eq!(mask_times(slower), want);
 }
 
 /// Stable times for snapshots: the slow row keeps its real lateness.

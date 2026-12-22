@@ -25,9 +25,11 @@ async fn the_attempt_that_is_a_is_badged_in_the_strip_and_the_rule() {
     if let Some(id) = first {
         r.set.activate(id);
     }
-    let strip =
-        super::model::attempts(&r).map(|a| a.items.iter().map(|i| i.anchor).collect::<Vec<_>>());
-    assert_eq!(strip, Some(vec![false, true]));
+    let strip: Vec<bool> = super::model::attempts(&r)
+        .iter()
+        .map(|c| c.text.ends_with(" A"))
+        .collect();
+    assert_eq!(strip, vec![false, true]);
     let app = lens_at(r, 120, 40);
     let screen = app.screen();
     assert!(screen.contains("2 404 A"), "{screen}");
@@ -41,8 +43,9 @@ async fn another_tab_holding_a_is_badged_in_the_switcher() {
     assert!(r.holds_anchor_elsewhere(TabId(1)));
     assert!(!r.holds_anchor_elsewhere(TabId(2)));
     let app = lens_at(r, 120, 40);
-    let line = app.screen().lines().nth(1).unwrap_or_default().to_owned();
-    assert!(line.contains("·A"), "{line}");
+    // Its row in the tab list.
+    let screen = app.screen();
+    assert!(screen.contains("/api/login     ·A ×2"), "{screen}");
 }
 
 #[tokio::test]

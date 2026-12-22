@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/apprentice/ap6_tests.rs
-assertion_line: 270
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                ◆ temporary 
+ intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                         findings 0 │ ◆ temporary 
  ◆ temporary     │ inbox  thread  activity  cage  memory                                                                                                  1 new 
                  │ your pentest data never leaves this box                                                                                                      
   Traffic      – │ temporary project · handoffs are not kept                                                                                                    
@@ -13,11 +12,11 @@ expression: app.screen()
   Signals      0 │ about  request:23                                                                                                                            
   Jobs         0 │ query_history · ok                                                                                                                           
                  │ model says · qwen                                                                                                                            
-                 │   The cart takes qty=-3.                                                                                                                     
-  Bench          │ wrote MEMORY.md +120 B                                                                                                                       
-  Recast       0 │                                                                                                                                              
-  Ritual       0 │ > and the JWT?                                                                                                                               
-  Scanner      0 │ about  request:23                                                                                                                            
+  Bench          │   The cart takes qty=-3.                                                                                                                     
+  Recast       0 │ wrote MEMORY.md +120 B                                                                                                                       
+  Ritual       0 │                                                                                                                                              
+  Scanner      0 │ > and the JWT?                                                                                                                               
+                 │ about  request:23                                                                                                                            
                  │ query_history · ok                                                                                                                           
                  │ model says · qwen                                                                                                                            
                  │   It is HS256; the key is not known yet.                                                                                                     
@@ -39,12 +38,12 @@ expression: app.screen()
                  │                                                                                                                                              
                  │                                                                                                                                              
                  │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
+                 │                                                                                                                                              
 ▸ Apprentice   1 │                                                                                                                                              
   ● T1 · local   │                                                                                                                                              
-                 │                                                                                                                                              
-                 │                                                                                                                                              
-  Proxy          │                                                                                                                                              
-  ○ 127.0.0.1    │                                                                                                                                              
-    :8080        │                                                                                                                                              
-  Intercept off  │                                                                                                                                              
  Apprentice › Tier 1 read-only · local │ Intercept off │ ◆ temporary      Enter open · M-Right view · F8 mode · Sh-F9 halt · ^G go to · ^P palette · Space menu

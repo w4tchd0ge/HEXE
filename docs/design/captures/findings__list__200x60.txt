@@ -1,4 +1,4 @@
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+ intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
  ◆               │                                                                                                                                                                           5 findings
                  │━ ▸ Findings · 5 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Detail · F-5 · v1 ──────────────────────────────────────────────────────────────────────
   Traffic      – │ / filter  crit high med low info none │ draft conf fp fixed retest                        │ Title       Missing HSTS header
@@ -8,11 +8,11 @@
   Signals      0 │   F-3    Critical Draft          SQL injection in login  api.shop.test     9.3 2026-09-21 │ Asset       shop.test
   Jobs         0 │   F-2    Medium   Confirmed      Reflected XSS in search shop.test             2026-09-21 │             + add asset
                  │   F-1    Info     Draft          Verbose error page lea… shop.test             2026-09-21 │             + add reference
-                 │                                                                                           │ Tags        none
-  Bench          │                                                                                           │ Description empty · Enter writes it
-  Recast       0 │                                                                                           │ Risk        empty · Enter writes it
-  Ritual       0 │                                                                                           │ Remediation empty · Enter writes it
-  Scanner      0 │                                                                                           │
+  Bench          │                                                                                           │ Tags        none
+  Recast       0 │                                                                                           │ Description empty · Enter writes it
+  Ritual       0 │                                                                                           │ Risk        empty · Enter writes it
+  Scanner      0 │                                                                                           │ Remediation empty · Enter writes it
+                 │                                                                                           │
                  │                                                                                           │
                  │                                                                                           │
                  │                                                                                           │
@@ -49,12 +49,12 @@
                  │                                                                                           │
                  │                                                                                           │
                  │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
+                 │                                                                                           │
   Apprentice   0 │                                                                                           │
   ○ off          │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-  Proxy          │                                                                                           │
-  ○ 127.0.0.1    │                                                                                           │
-    :8080        │                                                                                           │
-  Intercept off  │                                                                                           │
  Findings › 1/5 │ Intercept off                                                                          / filter · . pivot · n new · s status · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

@@ -464,6 +464,33 @@ fn a_failed_job_says_why() {
     );
 }
 
+/// The shared `view.hex` / `view.raw` of every message view work here
+/// too: hex on both sides, then text again; `view.hex` twice stays hex.
+#[test]
+fn the_shared_view_hex_and_raw_switch_both_sides() {
+    use crate::action::ViewCmd;
+    let mut c = two("abc", "abd");
+    cmd(&mut c, ScryCmd::Compare(Mode::Bytes));
+    let modes = |c: &Scry| -> Vec<Option<ViewMode>> {
+        (0..2)
+            .map(|side| {
+                c.shown()
+                    .and_then(|s| s.editor(side))
+                    .map(|e| e.options().mode)
+            })
+            .collect()
+    };
+    for _ in 0..2 {
+        act(&mut c, Action::View(ViewCmd::Hex));
+        assert_eq!(modes(&c), [Some(ViewMode::Hex); 2]);
+    }
+    act(&mut c, Action::View(ViewCmd::Raw));
+    assert_eq!(modes(&c), [Some(ViewMode::Text); 2]);
+    // The tool's own toggle still works from either state.
+    cmd(&mut c, ScryCmd::CycleView);
+    assert_eq!(modes(&c), [Some(ViewMode::Hex); 2]);
+}
+
 #[test]
 fn the_view_switches_both_sides_to_hex_and_back() {
     let mut c = two("abc", "abd");
@@ -1238,4 +1265,64 @@ async fn show_in_traffic_lands_on_the_row_the_item_came_from() {
         app.screen()
     );
     rig.shutdown(Duration::from_secs(3)).await;
+}
+
+/// ST5 lane C: Scry on the semantic tree (`tree.rs`, schema in
+/// `docs/ux/scry.md` §11): the chain is the pane chain in every
+/// state, the snapshot, and the drawn controls are nodes.
+mod scry_tree {
+    use super::*;
+    use crate::dispatch::View as TreeView;
+
+    fn view_of(c: &Scry) -> TreeView {
+        TreeView::ported(c.tree())
+    }
+
+    /// Behaviour unchanged: the tree's focus path gives the pane chain.
+    #[test]
+    fn the_chain_is_the_pane_chain_in_every_state() {
+        let mut c = two(REQ_A, REQ_B);
+        cmd(&mut c, ScryCmd::Compare(Mode::Words));
+        for pane in [LIST1, LIST2, DIFF1, DIFF2] {
+            c.panes.set_focus(pane);
+            let v = view_of(&c);
+            assert_eq!(v.tree().problems(), [], "pane {pane}: build problems");
+            assert_eq!(v.chain(), c.focus_chain(), "pane {pane}");
+        }
+        let empty = Scry::default();
+        assert_eq!(view_of(&empty).chain(), empty.focus_chain(), "empty");
+        cmd(&mut c, ScryCmd::Layout);
+        assert_eq!(view_of(&c).chain(), c.focus_chain(), "unified");
+    }
+
+    /// The tree of two compared items; nothing is offered to agents.
+    #[test]
+    fn tree_snapshot() {
+        let mut c = two(REQ_A, REQ_B);
+        cmd(&mut c, ScryCmd::Compare(Mode::Words));
+        // The lists as a frame drew them (five rows each).
+        c.areas = [Some(ratatui::layout::Rect::new(0, 0, 40, 5)); 2];
+        let v = view_of(&c);
+        for n in v.tree().preorder() {
+            for a in &n.actions {
+                assert_eq!(a.agent, hexe_core::tree::AgentExposure::Never, "{n:?}");
+            }
+        }
+        insta::assert_snapshot!("tree__scry__two-items", crate::tree::snapshot(v.tree()));
+    }
+
+    /// The bar's buttons and the list rows drawn are nodes; a button's
+    /// press is its action.
+    #[test]
+    fn the_drawn_controls_are_nodes() {
+        let mut app = scry_app(120, 40);
+        send(&mut app, "a b c", "one");
+        send(&mut app, "a x c", "two");
+        let (x, y) = app.find(|t| {
+            *t == HitTarget::Button(Box::new(Action::Scry(ScryCmd::Compare(Mode::Words))))
+        });
+        assert!(app.hits().node_at(x, y).is_some(), "Words is a node");
+        let (x, y) = app.find(|t| matches!(t, HitTarget::Row { .. }));
+        assert!(app.hits().node_at(x, y).is_some(), "a row is a node");
+    }
 }

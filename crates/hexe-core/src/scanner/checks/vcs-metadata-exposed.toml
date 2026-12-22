@@ -1,0 +1,58 @@
+# vcs-metadata-exposed — a version-control metadata directory is served at
+# the host root (SR2, roadmap §3 WSTG-CONF-04, CWE-538). From any GET row of
+# the host, the whole path is replaced by a marker file of each system
+# (`/.git/HEAD`, `/.git/config`, `/.hg/requires`, `/.svn/wc.db`).
+#
+# A marker counts only when the response *is* that file: its body matches
+# the file's own shape from start to end (a ref line or an object id, a
+# `[core]` section, a list of repository requirements, a database header),
+# never text that merely mentions it. And the answer must differ from what
+# two random names in the same directory get (`control = "sibling"`:
+# `/.git/IFBE`), so a host that answers every name alike stays quiet. The
+# flaw belongs to the host, so it is one issue per host (`dedup = "host"`).
+#
+# Safe: GET only, no body; nothing beyond the marker file is fetched and no
+# history is rebuilt.
+[check]
+id = "vcs-metadata-exposed"
+name = "Version-control metadata served"
+kind = "single"
+severity = "medium"
+tags = ["surface", "vcs-metadata", "information-disclosure"]
+class = "active"
+contexts = ["path.full"]
+payloads = ["/.git/HEAD", "/.git/config", "/.hg/requires", "/.svn/wc.db"]
+dedup = "host"
+description = "A version-control marker file is served at the host root with its own content: the repository's metadata directory is reachable, and with it, often, the whole source history, credentials in old revisions and internal host names."
+verify = "Confirm the marker response is the metadata file itself; then check, by hand and within your authorization, whether the directory's other files are reachable."
+remediation = "Deploy without the version-control directory (export, not checkout), and deny every path that starts with a metadata directory at the server."
+references = ["CWE-538", "WSTG-CONF-04"]
+
+[check.when]
+method = ["GET"]
+
+[check.detect]
+mode = "all"
+  [[check.detect.of]]
+  type = "signature"
+  body_only = false
+  patterns = ["^HTTP/[0-9.]+ 2[0-9][0-9]"]
+  # The body is the marker file, start to end.
+  [[check.detect.of]]
+  type = "signature"
+  patterns = [
+    '\A(?:ref: refs/[!-~]{1,200}|[0-9a-f]{40}|[0-9a-f]{64})\r?\n?\z',
+    '\A\s{0,8}\[core\]\s*\r?\n[^\[]{0,600}?\brepositoryformatversion\s*=\s*[0-9]',
+    '\A(?:[a-z0-9-]{2,40}\r?\n){0,30}revlogv1\r?\n(?:[a-z0-9-]{2,40}\r?\n){0,30}\z',
+    '\ASQLite format 3\x00',
+  ]
+  # Unlike what a random name in the same directory gets.
+  [[check.detect.of]]
+  type = "diff"
+  dimensions = ["status", "body_similarity"]
+
+[check.run]
+calibrate = true
+control = "sibling"
+control_samples = 2
+max_requests = 7

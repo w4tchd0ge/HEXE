@@ -311,6 +311,125 @@ async fn forward_edited_sends_the_edit_byte_exactly() {
     r.proxy.shutdown().await;
 }
 
+/// User request 2026-12-15: an edited held request goes out with its
+/// `Content-Length` updated, and the origin reads the whole body; the
+/// connection stays usable after.
+#[tokio::test]
+async fn edited_request_gets_its_content_length_updated_on_forward() {
+    let mut r = rig(on(), false).await;
+    let p = r.port();
+    for (body, typed) in [
+        ("a much longer body than before", "5"),
+        ("ab", "5"),
+        ("", "5"),
+    ] {
+        let raw = format!(
+            "POST http://127.0.0.1:{p}/f HTTP/1.1\r\nHost: 127.0.0.1:{p}\r\n\
+             Content-Length: 5\r\n\r\nhello"
+        );
+        let mut c = send(r.addr(), &raw).await;
+        let item = r.queued().await;
+        let edited = format!(
+            "POST /f HTTP/1.1\r\nHost: 127.0.0.1:{p}\r\nContent-Length: {typed}\r\n\r\n{body}"
+        );
+        let update = r
+            .handle
+            .forward_reporting(item.id, Some(HttpMessage::request(edited.into_bytes())))
+            .unwrap()
+            .expect("the length was updated");
+        assert_eq!(update.to, body.len());
+        let sent = format!(
+            "POST /f HTTP/1.1\r\nHost: 127.0.0.1:{p}\r\nContent-Length: {}\r\n\r\n{body}",
+            body.len()
+        );
+        assert_eq!(read_response(&mut c, b"POST").await.body(), sent.as_bytes());
+        assert_eq!(r.origin.seen().last(), Some(&sent.into_bytes()));
+        // Framing is consistent, so the client connection carries on.
+        c.write_all(get(p, "/again").as_bytes()).await.unwrap();
+        let again = r.queued().await;
+        r.handle.forward(again.id, None).unwrap();
+        assert_eq!(
+            read_response(&mut c, b"GET").await.body(),
+            origin_get(p, "/again")
+        );
+    }
+    r.proxy.shutdown().await;
+}
+
+/// An "edit" that equals the parked bytes is forwarded unmodified, and the
+/// switch off sends an edit exactly as typed.
+#[tokio::test]
+async fn unedited_forwards_stay_byte_identical_and_the_switch_turns_it_off() {
+    let mut r = rig(on(), false).await;
+    let p = r.port();
+    let raw = format!(
+        "POST http://127.0.0.1:{p}/f HTTP/1.1\r\nHost: 127.0.0.1:{p}\r\nContent-Length: 5\r\n\r\nhello"
+    );
+    let mut c = send(r.addr(), &raw).await;
+    let item = r.queued().await;
+    let parked = r.handle.get(item.id).unwrap();
+    assert_eq!(
+        r.handle.forward_reporting(item.id, Some(parked.clone())),
+        Ok(None)
+    );
+    assert_eq!(
+        read_response(&mut c, b"POST").await.body(),
+        parked.as_bytes()
+    );
+    assert_eq!(r.resolved().await, (item.id, InterceptAction::Forwarded));
+
+    assert!(r.handle.updates_content_length());
+    r.handle.set_update_content_length(false);
+    let mut c = send(r.addr(), &raw).await;
+    let item = r.queued().await;
+    // Switched off, a stale length is sent as typed: the origin reads the
+    // two declared bytes and no more.
+    let typed = format!("POST /f HTTP/1.1\r\nHost: 127.0.0.1:{p}\r\nContent-Length: 2\r\n\r\nok!!");
+    assert_eq!(
+        r.handle.forward_reporting(
+            item.id,
+            Some(HttpMessage::request(typed.clone().into_bytes()))
+        ),
+        Ok(None)
+    );
+    let _ = read_until_closed(&mut c, Duration::from_secs(5)).await;
+    let first = format!("POST /f HTTP/1.1\r\nHost: 127.0.0.1:{p}\r\nContent-Length: 2\r\n\r\nok");
+    assert_eq!(r.origin.seen().last(), Some(&first.into_bytes()));
+    r.proxy.shutdown().await;
+}
+
+/// A held response edited longer reaches the client with its length right.
+#[tokio::test]
+async fn edited_response_gets_its_content_length_updated_on_forward() {
+    let mut r = rig(
+        InterceptConfig {
+            responses: true,
+            ..on()
+        },
+        false,
+    )
+    .await;
+    let mut c = send(r.addr(), &get(r.port(), "/page")).await;
+    let req = r.queued().await;
+    r.handle.forward(req.id, None).unwrap();
+    let resp = r.queued().await;
+    let edited = b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nedited body";
+    let update = r
+        .handle
+        .forward_reporting(resp.id, Some(HttpMessage::response(edited.to_vec())))
+        .unwrap();
+    assert_eq!(
+        update.map(|u| u.note()),
+        Some("Content-Length 2 → 11".to_owned())
+    );
+    let got = read_response(&mut c, b"GET").await;
+    assert_eq!(
+        got.as_bytes(),
+        b"HTTP/1.1 200 OK\r\nContent-Length: 11\r\n\r\nedited body"
+    );
+    r.proxy.shutdown().await;
+}
+
 #[tokio::test]
 async fn drop_never_reaches_the_origin() {
     let mut r = rig(on(), false).await;
@@ -811,7 +930,12 @@ async fn read_until_closed(c: &mut BufConn<BoxIo>, limit: Duration) -> Option<Ve
 
 #[tokio::test]
 async fn edited_request_that_breaks_its_framing_closes_the_connection() {
-    let mut r = rig(on(), false).await;
+    // The Content-Length update on forward would repair the framing.
+    let as_written = InterceptConfig {
+        update_content_length: false,
+        ..on()
+    };
+    let mut r = rig(as_written, false).await;
     let p = r.port();
     let mut c = send(r.addr(), &get(p, "/orig")).await;
     let item = r.queued().await;
@@ -867,6 +991,7 @@ async fn edited_request_with_consistent_framing_keeps_the_connection() {
 async fn edited_response_that_breaks_its_framing_closes_the_connection() {
     let responses = InterceptConfig {
         responses: true,
+        update_content_length: false,
         ..on()
     };
     // Body longer than declared (the client would read "ited" as the start

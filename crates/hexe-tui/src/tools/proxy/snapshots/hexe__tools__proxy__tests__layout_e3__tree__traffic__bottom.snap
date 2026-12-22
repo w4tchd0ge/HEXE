@@ -1,11 +1,10 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/layout_tests.rs
-assertion_line: 348
 expression: snapshot(&t)
 ---
 Window "HEXE" #root
   Lens(traffic) "Traffic" = "proxy" ctx=proxy #traffic
     Split "Traffic layout" = "pair at the bottom" {traffic.layout_next "Traffic layout: next" secondary, traffic.layout_auto "Traffic layout: auto (by width)" secondary, traffic.layout_side "Traffic layout: side by side" secondary, traffic.layout_bottom "Traffic layout: pair at the bottom" secondary} #layout
-      List "Traffic list" [focusable, focused] ctx=history #list
+      Region "Traffic list" [focusable] ctx=history #list
       Splitter "Divider" = "52% · default" {mode.resize "Mode: resize panes" secondary, layout.pane_grow "Grow focused pane" secondary, layout.pane_shrink "Shrink focused pane" secondary} #divider
       Region "Exchange" [focusable] #exchange

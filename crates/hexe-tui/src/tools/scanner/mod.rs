@@ -27,6 +27,9 @@ mod render;
 pub(crate) use render::sev_upper;
 mod rows;
 pub(crate) mod strip;
+pub(crate) mod tree;
+#[cfg(test)]
+mod tree_tests;
 
 #[cfg(test)]
 pub(crate) mod q5_tests;
@@ -2036,6 +2039,36 @@ fn no_base_blocker(spec: &hexe_core::scanner::ScanSpec) -> Option<&'static str> 
         .then_some("the request was not kept (over 1 MiB) and has no history row")
 }
 
+/// Home/End/page through the shared list navigation (roles-tables §2.2);
+/// the selection and its side effects stay `move_selection`'s.
+impl super::list_nav::ListNav for Scanner {
+    fn nav_len(&self) -> usize {
+        match self.panes.focus() {
+            TASKS => self.tasks.len(),
+            ISSUES => self.line_count(),
+            _ => 0,
+        }
+    }
+
+    fn nav_selected(&self) -> Option<usize> {
+        match self.panes.focus() {
+            TASKS => Some(self.sel_task),
+            ISSUES => Some(self.sel_issue),
+            _ => None,
+        }
+    }
+
+    fn nav_select(&mut self, i: usize, cx: &mut ToolCx) {
+        // The view's own stepper carries the side effects; the step is
+        // the distance to the row the helper chose.
+        let at = self.nav_selected().unwrap_or(0);
+        let delta = i32::try_from(i)
+            .unwrap_or(i32::MAX)
+            .saturating_sub(i32::try_from(at).unwrap_or(i32::MAX));
+        self.move_selection(delta, cx);
+    }
+}
+
 /// Clamped index step over `len` items.
 fn step(current: usize, delta: i32, len: usize) -> usize {
     if len == 0 {
@@ -2124,6 +2157,11 @@ impl ToolView for Scanner {
     crate::tools::tutorial_self!();
     crate::tools::sources_self!();
 
+    fn tree(&self) -> crate::dispatch::LensTree {
+        // ST5: the Scans view is drawn from its tree.
+        tree::lens_tree(self)
+    }
+
     fn pane_chain(&self, pane: usize) -> Vec<crate::keymap::Context> {
         use crate::keymap::Context::*;
         // The rerun form is a text-entry modal: bare letters type into its
@@ -2132,6 +2170,8 @@ impl ToolView for Scanner {
             return vec![TextInput];
         }
         match pane {
+            // The evidence viewer's find field has the keys.
+            DETAIL if self.evidence.pane().typing() => vec![TextInput, Scanner],
             DETAIL => vec![Editor, Scanner],
             _ => vec![List, Scanner],
         }
@@ -2192,7 +2232,9 @@ impl ToolView for Scanner {
         // scroll bar moves the selection (as the palette's does).
         let bar = crate::ui::kit::scrollbar::asked(wheel);
         match (pane, bar) {
-            (DETAIL, _) => self.evidence.scroll(wheel),
+            (DETAIL, _) => {
+                self.evidence.handle(wheel, cx);
+            }
             (TASKS, Some((to, view))) => {
                 self.sel_task = crate::ui::kit::scrollbar::select_for(
                     self.sel_task,
@@ -2460,6 +2502,31 @@ impl ToolView for Scanner {
                 }
                 return Some(Menu::new(entries));
             }
+            DETAIL
+                if self.selected_issue().is_some()
+                    && self.evidence.record().is_some()
+                    && !self.strip().is_some_and(|s| s.diff.is_some()) =>
+            {
+                // The exchange viewer: its side switch and the issue's own
+                // rows, then the message role's (send, copy, the view).
+                let mut own: Vec<Entry> = vec![
+                    Item::new(Action::Scanner(ScannerCmd::ViewPrev)).into(),
+                    Item::new(Action::Scanner(ScannerCmd::ViewNext)).into(),
+                    Item::new(Action::Scanner(ScannerCmd::OpenTraffic)).into(),
+                    Item::new(Action::Findings(FindingsCmd::CreateFrom)).into(),
+                ];
+                if let Some(r) = self.selected_issue() {
+                    if self.oast.contains_key(&r.id) {
+                        own.push(Item::new(Action::Scanner(ScannerCmd::OpenOracle)).into());
+                    }
+                    own.extend(self.scry_rows(MarkKey::Issue(r.id)));
+                }
+                return Some(crate::ui::roles::message::menu(
+                    self.evidence.pane(),
+                    &self.evidence.exchange(),
+                    own,
+                ));
+            }
             DETAIL if self.selected_issue().is_some() => {
                 actions.push(Action::Scanner(ScannerCmd::ViewPrev));
                 actions.push(Action::Scanner(ScannerCmd::ViewNext));
@@ -2543,27 +2610,50 @@ impl ToolView for Scanner {
                 self.evidence.handle(action, cx);
                 return Handled::Yes;
             }
+            // The message role's view switch (its items, any focus).
+            // A view switch item of the evidence viewer; with no record
+            // loaded there is no viewer to take it.
+            Action::MessageView { .. } | Action::PaneFind { .. } => {
+                if self.evidence.record().is_none() {
+                    return Handled::No;
+                }
+                // A press on the viewer's bottom bar: the keys go there.
+                if matches!(action, Action::PaneFind { .. }) {
+                    self.panes.set_focus(DETAIL);
+                }
+                self.evidence.handle(action, cx);
+                return Handled::Yes;
+            }
+            // Its one id for "this exchange in Traffic": the shown probe.
+            Action::ShowInTraffic if matches!(self.panes.focus(), ISSUES | DETAIL) => {
+                self.sync_detail(cx);
+                if !self.evidence.exchange().run(action, cx) {
+                    cx.toast("That probe is no longer in history", ToastLevel::Info);
+                }
+                return Handled::Yes;
+            }
             a if self.panes.focus() == DETAIL
-                && !matches!(a, Action::Scanner(_) | Action::Findings(_))
+                && !matches!(
+                    a,
+                    Action::Scanner(_)
+                        | Action::Findings(_)
+                        | Action::SendToRecast
+                        | Action::SendToRitual
+                )
                 && self.evidence.handle(a, cx) =>
             {
                 return Handled::Yes;
             }
-            Action::ScrollUp => {
-                self.move_selection(-1, cx);
-                return Handled::Yes;
-            }
-            Action::ScrollDown => {
-                self.move_selection(1, cx);
-                return Handled::Yes;
-            }
-            Action::PageUp => {
-                self.move_selection(-super::PAGE_LINES, cx);
-                return Handled::Yes;
-            }
-            Action::PageDown => {
-                self.move_selection(super::PAGE_LINES, cx);
-                return Handled::Yes;
+            Action::ScrollUp
+            | Action::ScrollDown
+            | Action::PageUp
+            | Action::PageDown
+            | Action::ScrollTop
+            | Action::ScrollBottom => {
+                // Home/End/page through the shared list navigation
+                // (roles-tables §2.2): Home/End worked nowhere here before
+                // (R2.3) — the old arms only moved by rows and pages.
+                return super::list_nav::handle_list_nav(self, action, super::PAGE_LINES, cx);
             }
             Action::Confirm => {
                 self.open(cx);
@@ -2602,6 +2692,11 @@ impl ToolView for Scanner {
 }
 
 impl crate::tools::Sources for Scanner {
+    fn save_source(&self) -> Option<crate::app::save_file::SaveSource> {
+        // The shown exchange's messages as stored (the message role).
+        self.evidence.exchange().save_source()
+    }
+
     /// The selected issue as a finding's source (Q7: the tutorial writes
     /// its third lead down): its primary evidence row, pinned by id.
     fn finding_source(&self) -> Result<super::findings::source::FindingSource, &'static str> {

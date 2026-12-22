@@ -1,21 +1,20 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/layout_tests.rs
-assertion_line: 76
 expression: screen
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
  Traffic ▾ proxy ▾            20 flows │                                        
-   #▲ Method Path         Status  Size │─ Request · 275 B ──── brief  raw  hex ─
+   #▲ Method Path         Status  Size │─ Request ──────────── brief  raw  hex ─
     1 GET    /               200   481 │  1 POST /api/v1/cart HTTP/1.1         █
     2 GET    /static/app.js  200  3784 │  2 Host: 127.0.0.1:9000               █
     3 GET    /static/site.c… 200  3770 │  3 User-Agent: Mozilla/5.0 (X11; Linux█
     4 POST   /login          302   217 │     x86_64) Firefox/131.0             █
-    5 GET    /account        200   441 │  4 Accept: */*                        █
+    5 GET    /account        200   441 │  4 Accept: */*                        │
     6 GET    /search?q=hexe… 200  2844 │  5 Proxy-Connection: Keep-Alive       │
     7 GET    /api/v1/users/… 200   266 │  6 Cookie: sid=c0ffee1234             │
     8 GET    /api/v1/users/1 403   219 │  7 Content-Type: application/json     │
-    9 GET    /api/v1/users/… 404   196 │  8 Content-Length: 45                 │
-   10 GET    /api/v1/orders  200  2299 │─ Response · 193 B ── raw  hex  render ─
+    9 GET    /api/v1/users/… 404   196 │ 275 B │ / find                         
+   10 GET    /api/v1/orders  200  2299 │─ Response ─ raw  decoded  hex  render ─
 ▸  11 POST   /api/v1/cart    201   193 │  1 HTTP/1.1 201 Created                
    12 GET    /api/v1/export… 500   264 │  2 Server: BaseHTTP/0.6 Python/3.13.18 
    13 GET    /admin          401   216 │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT 
@@ -25,5 +24,5 @@ expression: screen
    17 GET    /favicon.ico    404   182 │  7                                     
    18 GET    /api/v1/orders  200  2299 │  8 {"ok": true, "items": 3}            
    19 GET    /account        200   441 │                                        
-   20 GET    /search?q=shoe… 200  2844 │                                        
+   20 GET    /search?q=shoe… 200  2844 │ 193 B · 0 ms │ / find                  
  11/20             Traffic: side by side · this session · ^G go to · ^P palette

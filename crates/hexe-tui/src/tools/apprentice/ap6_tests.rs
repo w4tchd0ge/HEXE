@@ -40,7 +40,7 @@ fn the_thread_view_lists_the_threads_and_a_click_shows_one() {
             && screen.contains("#2 jwt •"),
         "{screen}"
     );
-    assert!(app.hits().regions().iter().any(|(_, t)| matches!(
+    assert!(app.hits().lowered().any(|(_, t)| matches!(
         t,
         HitTarget::Button(a) if **a == Action::Apprentice(Cmd::ShowThreadAt(2))
     )));
@@ -414,7 +414,7 @@ fn memory_empty_states_and_the_settings_route() {
         assert!(screen.contains(title) && screen.contains(why), "{screen}");
     }
     let app = ap6_lens(120, 40, LensTab::Memory);
-    assert!(app.hits().regions().iter().any(|(_, t)| matches!(
+    assert!(app.hits().lowered().any(|(_, t)| matches!(
         t,
         HitTarget::Button(a) if matches!(**a, Action::Settings(crate::action::SettingsCmd::OpenSection(
             crate::config::schema::SectionId::Apprentice

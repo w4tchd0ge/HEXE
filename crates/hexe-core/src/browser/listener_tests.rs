@@ -108,6 +108,7 @@ pub(super) async fn harness_client(scope: Scope, block: bool, client: ClientConf
             first_exchange_id: FIRST_EXCHANGE_ID,
             own_listeners: OwnListeners::default(),
             pages: pages.clone(),
+            rewriter: Default::default(),
         },
     )
     .await
@@ -684,6 +685,7 @@ async fn the_listener_is_loopback_only_and_closes_on_shutdown() {
         first_exchange_id: FIRST_EXCHANGE_ID,
         own_listeners: OwnListeners::default(),
         pages: crate::page::SharedPageStyle::default(),
+        rewriter: Default::default(),
     };
     let err = ManagedListener::start(
         ca.clone(),

@@ -1,10 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/oracle/tests.rs
-assertion_line: 1301
 expression: "a.styled_at(Depth::C16)"
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
-    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-80 text@surface
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0
+    · 0-1 @surface | 1-15 text_muted@surface u | 15-17 border@surface u | 17-22 text_muted@surface u | 22-35 text@surface u | 35-78 text_muted@surface u | 78-80 text@surface u
  Signals ▾ oracle ▾  │ Interactions 4 ▾ · oast.fun ✓ 22:23:32 UTC [ Poll now ]
     · 0-1 @surface r | 1-9 accent@surface br | 9-11 text_muted@surface | 11-18 text@surface bu | 18-21 text_muted@surface | 21-23 border@surface | 23-38 text@surface bu | 38-40 text_muted@surface | 40-42 border@surface | 42-80 text@surface
  Payload  ssrf1.c58bduhe008dovpvhvugmz6kfa5g00001.oast.fun         [ Copy new ]
@@ -13,8 +12,8 @@ expression: "a.styled_at(Depth::C16)"
     · 0-1 border_focus | 2-16 accent b | 17-20 text_muted | 21-80 border_focus
 dns http smtp  payload:all
     · 0-26 text_muted
-     # UTC      Type Payload   Custom Client IP       Detail
-    · 5-60 text_muted b
+    #▲ UTC      Type Payload   Custom Client IP       Detail
+    · 4-6 text b | 7-60 text_muted b
     10 22:23:30 DNS  …a5g00001 —      192.0.2.53      NS query
     · 4-62 text_muted
     11 22:23:31 DNS  …a5g00001 ssrf1  192.0.2.53      A query
@@ -27,8 +26,8 @@ dns http smtp  payload:all
 
 
 
-─ Interaction #12 · HTTP ───────────────────────────────────────────────────────
-    · 0-1 border | 2-17 text | 18-24 text_muted | 25-80 border
+─ Interaction #12 · HTTP ───────────────────────────────────── brief  raw  hex ─
+    · 0-1 border | 2-17 text | 18-24 text_muted | 25-62 border | 63-68 text_muted | 70-73 text bu | 75-78 text_muted | 79-80 border
  from 203.0.113.7:51544 · ssrf1 · Copied · 22:23:32 UTC
     · 1-5 text_muted | 6-23 text | 24-25 text_muted | 26-31 text | 32-33 text_muted | 34-40 text | 41-42 text_muted | 43-55 text
  payload ssrf1.c58bduhe008dovpvhvugmz6kfa5g00001.oast.fun
@@ -39,11 +38,11 @@ dns http smtp  payload:all
     · 1-4 http.method b | 5-6 plain | 6-7 http.path | 8-16 http.version | 79-80 text
  Host: ssrf1.c58bduhe008dovpvhvugmz6kfa5g00001.oast.fun                        █
     · 1-5 http.header_name | 5-6 http.header_separator | 7-55 http.header_value | 79-80 text
- User-Agent: curl/8.5.0                                                        █
-    · 1-11 http.header_name | 11-12 http.header_separator | 13-23 http.header_value | 79-80 text
- Accept: */*                                                                   █
-    · 1-7 http.header_name | 7-8 http.header_separator | 9-12 http.header_value | 79-80 text
-                                                                               │
-    · 79-80 text_muted
+ User-Agent: curl/8.5.0                                                        │
+    · 1-11 http.header_name | 11-12 http.header_separator | 13-23 http.header_value | 79-80 text_muted
+ Accept: */*                                                                   │
+    · 1-7 http.header_name | 7-8 http.header_separator | 9-12 http.header_value | 79-80 text_muted
+  112 B │ / find
+    · 2-7 text_muted | 8-9 border | 10-16 text_muted
  Signals │ Intercept off  M-C copy payload · ^G go to · ^P palette · Space menu
     · 0-1 @surface | 1-9 accent@surface b | 9-26 text_muted@surface | 26-30 key@surface b | 30-43 text@surface | 43-45 border@surface | 45-48 key@surface b | 48-54 text@surface | 54-56 border@surface | 56-59 key@surface b | 59-67 text@surface | 67-69 border@surface | 69-75 key@surface b | 75-80 text@surface

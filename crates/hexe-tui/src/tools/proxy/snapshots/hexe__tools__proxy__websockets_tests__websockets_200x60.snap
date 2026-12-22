@@ -1,11 +1,10 @@
 ---
 source: crates/hexe-tui/src/tools/proxy/websockets_tests.rs
-assertion_line: 337
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                                                                    
+ intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0 
  ◆               │ all  proxy  sockets   / filter…                                                                                                         both ways all types edited hex   12 messages 
-                 │     # Conn Dir      Type    Length UTC      Flags URL                                                                                                                                
+                 │    #▲ Conn Dir      Type    Length UTC      Flags URL                                                                                                                                
 ▸ Traffic      – │ ▸  #5   #3 → server text      25 B 22:13:25 E     wss://chat.example.com/socket?room=1                                                                                               
   Held         0 │    #6   #3 ← client text      26 B 22:13:26 D     wss://chat.example.com/socket?room=1                                                                                               
   Map          0 │    #7   #3 → server ping      27 B 22:13:27 !     wss://chat.example.com/socket?room=1                                                                                               
@@ -13,8 +12,7 @@ expression: app.screen()
   Signals      0 │    #9   #3 → server text      29 B 22:13:29       wss://chat.example.com/socket?room=1                                                                                               
   Jobs         0 │   #10   #4 ← client binary    30 B 22:13:30       wss://chat.example.com/socket?room=1                                                                                               
                  │   #11   #4 → server text      31 B 22:13:31       wss://chat.example.com/socket?room=1                                                                                               
-                 │   #12   #4 ← client text      32 B 22:13:32       wss://chat.example.com/socket?room=1                                                                                               
-  Bench          │                                                                                                                                                                                      
+  Bench          │   #12   #4 ← client text      32 B 22:13:32       wss://chat.example.com/socket?room=1                                                                                               
   Recast       0 │                                                                                                                                                                                      
   Ritual       0 │                                                                                                                                                                                      
   Scanner      0 │                                                                                                                                                                                      
@@ -51,15 +49,16 @@ expression: app.screen()
                  │                                                                                                                                                                                      
                  │                                                                                                                                                                                      
                  │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
                  │━ ▸ Message #5 → server · text · 25 B · edited ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ edited · original 8 B ━
                  │ {"type":"chat","text":"hi there"}                                                                                                                                                    
                  │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
+                 │                                                                                                                                                                                      
   Apprentice   0 │                                                                                                                                                                                      
   ○ off          │                                                                                                                                                                                      
-                 │                                                                                                                                                                                      
-                 │                                                                                                                                                                                      
-  Proxy          │                                                                                                                                                                                      
-  ○ 127.0.0.1    │                                                                                                                                                                                      
-    :8080        │                                                                                                                                                                                      
-  Intercept off  │                                                                                                                                                                                      
  Traffic › 5/12 │ Intercept off                                                                             M-T hex · ^T intercept · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu

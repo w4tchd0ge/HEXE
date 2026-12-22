@@ -283,6 +283,14 @@ pub enum ControlKind {
     /// A benign value shaped like the point's own (a number stays a number,
     /// an id keeps its format), so "valid input" is the control distribution.
     Typed,
+    /// A random name shaped like the check's own payloads (SR2, roadmap G3):
+    /// the last path segment's stem rotated (`/.git/HEAD` → `/.git/IFBE`,
+    /// `.bak` → `.cbl`), so a control asks for a file that cannot exist at
+    /// the same place, with the same extension and length. The controls are
+    /// then the reference: `diff`, `anomaly` and `new_only` signatures judge
+    /// each probe against the first control instead of the unmodified
+    /// request, so a catch-all or soft-404 answer never reads as a file.
+    Sibling,
 }
 
 /// A check's descriptive text (`[check]` `description` / `remediation` /
@@ -313,6 +321,10 @@ pub(super) struct When {
     status: Vec<u16>,
     media_types: Vec<String>,
     headers: Vec<String>,
+    /// `when.path`: the request path (no query) must match (SR2).
+    path: Option<Regex>,
+    /// `when.path_not`: the request path must not match (SR2).
+    path_not: Option<Regex>,
 }
 
 /// Compiled `[check.hints]` (SC8.a): the name and value shapes a check
@@ -386,6 +398,18 @@ impl When {
         if let Some(re) = &self.name {
             if !point.is_some_and(|p| re.is_match(p.name.as_bytes())) {
                 return Some("the point's name is not one this check reads".into());
+            }
+        }
+        if self.path.is_some() || self.path_not.is_some() {
+            let path = template
+                .request_line()
+                .map(|line| template.span_bytes(line.path).to_vec())
+                .unwrap_or_default();
+            if self.path.as_ref().is_some_and(|re| !re.is_match(&path)) {
+                return Some("the request path does not have the shape this check probes".into());
+            }
+            if self.path_not.as_ref().is_some_and(|re| re.is_match(&path)) {
+                return Some("the request path is one this check leaves alone".into());
             }
         }
         None
@@ -738,6 +762,10 @@ pub struct Check {
     baseline_for_detect: bool,
     /// A payload plants `{{oast.*}}`: the run mints Oracle payloads (M8).
     uses_oast: bool,
+    /// `dedup = "host"` on an active check (SR2): the flaw belongs to the
+    /// host, not to the request it was probed from, so its issue key leaves
+    /// the method and path out.
+    dedup_host: bool,
     /// The detect expression has a `callback` member.
     has_callback: bool,
     /// The detect rules of a `passive` check (SC2).
@@ -891,12 +919,17 @@ impl Check {
             KindSpec::Sequence => CheckKind::Sequence,
             KindSpec::Passive => return Self::compile_passive(spec, text),
         };
-        if spec.dedup.is_some() {
-            return Err(invalid(
-                "`dedup` applies to a `passive` check (an active issue is keyed by its point)"
-                    .into(),
-            ));
-        }
+        // An active issue is keyed by its point and request; `host` keys a
+        // host-level flaw (a metadata directory at the root) once per host.
+        let dedup_host = match spec.dedup.as_deref() {
+            None => false,
+            Some("host") => true,
+            Some(other) => {
+                return Err(invalid(format!(
+                    "unknown dedup `{other}` for an active check (use `host`; an active issue is otherwise keyed by its point)"
+                )))
+            }
+        };
         if let Some(m) = spec
             .detect
             .of
@@ -1227,12 +1260,21 @@ impl Check {
             None | Some("canary") => ControlKind::Canary,
             Some("repeat") => ControlKind::Repeat,
             Some("typed") => ControlKind::Typed,
+            Some("sibling") => ControlKind::Sibling,
             Some(other) => {
                 return Err(invalid(format!(
-                    "unknown control `{other}` (use `canary`, `repeat` or `typed`)"
+                    "unknown control `{other}` (use `canary`, `repeat`, `typed` or `sibling`)"
                 )))
             }
         };
+        // The sibling controls are the reference the probes are judged
+        // against: without them a check would silently judge against the
+        // original request instead.
+        if control == ControlKind::Sibling && spec.run.calibrate == Some(false) {
+            return Err(invalid(
+                "`control = \"sibling\"` needs calibration (its controls are the reference)".into(),
+            ));
+        }
         let info = CheckInfo {
             description: spec.description.filter(|t| !t.trim().is_empty()),
             remediation: spec.remediation.filter(|t| !t.trim().is_empty()),
@@ -1276,6 +1318,7 @@ impl Check {
             source: Arc::from(text),
             digest: sha256(text.as_bytes()),
             payloads_from_file,
+            dedup_host,
             uses_calibration,
             detect,
             raises,
@@ -1420,6 +1463,7 @@ impl Check {
             source: Arc::from(text),
             digest: sha256(text.as_bytes()),
             payloads_from_file: false,
+            dedup_host: false,
             uses_calibration: false,
             detect: MatcherExpr::new(Mode::Any, Vec::new()),
             raises: Vec::new(),
@@ -1697,6 +1741,12 @@ impl Check {
         self.payloads_from_file
     }
 
+    /// True when the check keys its issues per host (`dedup = "host"`,
+    /// SR2), not per request.
+    pub fn dedup_host(&self) -> bool {
+        self.dedup_host
+    }
+
     /// True when a `diff` or `anomaly` member needs calibration controls
     /// (turning calibration off makes them unable to fire).
     pub fn uses_calibration(&self) -> bool {
@@ -1970,6 +2020,19 @@ fn compile_when(id: &str, spec: WhenSpec) -> Result<When, CheckLoadError> {
                 .map_err(|e| invalid(format!("`when.name` is not a valid regex: {e}")))
         })
         .transpose()?;
+    let path_regex = |pattern: Option<String>, key: &str| {
+        pattern
+            .map(|pattern| {
+                RegexBuilder::new(&pattern)
+                    .size_limit(CAPTURE_REGEX_LIMIT)
+                    .dfa_size_limit(CAPTURE_REGEX_LIMIT)
+                    .build()
+                    .map_err(|e| invalid(format!("`when.{key}` is not a valid regex: {e}")))
+            })
+            .transpose()
+    };
+    let path = path_regex(spec.path, "path")?;
+    let path_not = path_regex(spec.path_not, "path_not")?;
     let methods: Vec<String> = spec
         .method
         .unwrap_or_default()
@@ -2012,6 +2075,8 @@ fn compile_when(id: &str, spec: WhenSpec) -> Result<When, CheckLoadError> {
             .map(|m| m.trim().to_ascii_lowercase())
             .collect(),
         headers: spec.header.unwrap_or_default(),
+        path,
+        path_not,
     })
 }
 
@@ -2898,6 +2963,23 @@ const BUILTIN_CHECKS: &[(&str, &str)] = &[
         include_str!("checks/upload-type-trust.toml"),
     ),
     ("stored-input-tracer.toml", STORED_INPUT_TRACER_CHECK),
+    // SR2 safe host/URL surface checks (`surface` profile).
+    (
+        "backup-file-probe.toml",
+        include_str!("checks/backup-file-probe.toml"),
+    ),
+    (
+        "vcs-metadata-exposed.toml",
+        include_str!("checks/vcs-metadata-exposed.toml"),
+    ),
+    (
+        "crossdomain-policy-probe.toml",
+        include_str!("checks/crossdomain-policy-probe.toml"),
+    ),
+    (
+        "http-methods-probe.toml",
+        include_str!("checks/http-methods-probe.toml"),
+    ),
 ];
 
 /// The stored-input tracer check (SC8.c, intrusive): a built-in like the

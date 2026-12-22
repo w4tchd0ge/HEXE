@@ -24,6 +24,7 @@ use crate::action::{Action, DialogButton, DialogPress, GroupCmd};
 use crate::keymap::Context;
 use crate::tools::recast::display_text;
 use crate::tools::recast::input::{LineInput, MAX_INPUT_CHARS};
+use crate::ui::roles::field::with_toggle;
 use crate::ui::roles::field::Look as FieldLook;
 use crate::ui::roles::form::{Cue, Form, Look, Piece, Tone};
 use crate::ui::roles::{Paint, PaintItem};
@@ -388,20 +389,19 @@ fn edit_tree(
             DialogPress::Button(DialogButton::CycleMode),
             ActionKind::Primary,
         )))
-        .child(
-            switch(
+        .child({
+            // Rule 12: the shared toggle name next to the tool's own id.
+            let p = DialogPress::Button(DialogButton::ToggleCookies);
+            let node_id = id.child(&slot("cookies"));
+            let node = switch(
                 "cookies",
                 "Cookies shared",
                 e.cookies,
                 focus(EditField::Cookies),
             )
-            .action(act(
-                resolve,
-                id.child(&slot("cookies")),
-                DialogPress::Button(DialogButton::ToggleCookies),
-                ActionKind::Primary,
-            )),
-        );
+            .action(act(resolve, node_id, p, ActionKind::Primary));
+            with_toggle(node, node_id, &press(p), resolve)
+        });
     if let Some(note) = note(e.mode) {
         n = n.child(note);
     }
@@ -469,18 +469,17 @@ fn edit_tree(
     }
     n = n.child(caps);
     if let Some((m, _, _)) = e.members.get(e.selected) {
+        // Rule 12: the shared toggle name next to the tool's own id.
+        let p = DialogPress::Button(DialogButton::ToggleItemCookies);
+        let node_id = id.child(&slot("item-cookies"));
         let mut f = switch(
             "item-cookies",
             "Cookies for this item",
             m.use_cookie_jar,
             focus(EditField::ItemCookies),
         )
-        .action(act(
-            resolve,
-            id.child(&slot("item-cookies")),
-            DialogPress::Button(DialogButton::ToggleItemCookies),
-            ActionKind::Primary,
-        ));
+        .action(act(resolve, node_id, p, ActionKind::Primary));
+        f = with_toggle(f, node_id, &press(p), resolve);
         f.description = jar_note(e).map(TreeText::hexe);
         n = n.child(f);
     }

@@ -1390,6 +1390,11 @@ impl HistoryTable {
             Some(true) => self.follow,
             None => false,
         };
+        // An explicit re-sort shows the new order from its start: the
+        // selected row is dropped, not re-found at its new position.
+        // Re-finding it parked the viewport mid-list, so an unfiltered
+        // sort looked like it ordered only part of the list (QA-2931).
+        self.anchor = None;
         self.requery(api);
     }
 

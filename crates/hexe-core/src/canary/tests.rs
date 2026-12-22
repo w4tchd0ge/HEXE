@@ -637,3 +637,59 @@ fn hits_by_transaction_and_incremental_polls() {
     assert!(!engine.has_hits(TransactionId(3)));
     assert!(engine.txns_hit_since(after.next).reset);
 }
+
+/// BX7 (G6): `oast` pairs a canary with an Oracle payload in `canary.toml`;
+/// a bad id is dropped (the canary still loads, unpaired) and a file without
+/// the key reads as before.
+#[test]
+fn config_keeps_the_oracle_pairing() {
+    let pid = "c9tq0aaaaaaaaaaaaaaaaaaaaaaaaaxb4";
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("canary.toml");
+    let mut c = Canary::new(token("cnry_PPPPqqqq33"), "paired");
+    c.oast = Some(crate::oast::PayloadId::parse(pid).unwrap());
+    config::save(
+        &path,
+        &[c.clone(), Canary::new(token("cnry_RRRRssss44"), "alone")],
+    )
+    .unwrap();
+    let text = std::fs::read_to_string(&path).unwrap();
+    assert!(text.contains(&format!("oast = \"{pid}\"")));
+    assert_eq!(text.matches("oast").count(), 1, "no key on an unpaired one");
+    let loaded = config::load(&path).unwrap();
+    assert_eq!(loaded[0].oast, c.oast);
+    assert_eq!(loaded[1].oast, None);
+
+    let bad = "[[canary]]\nid = \"cnry_PPPPqqqq33\"\nlabel = \"x\"\noast = \"not a payload\"\n";
+    std::fs::write(&path, bad).unwrap();
+    let loaded = config::load(&path).unwrap();
+    assert_eq!(loaded.len(), 1);
+    assert_eq!(loaded[0].oast, None);
+
+    let engine = CanaryEngine::with_canaries(loaded);
+    let id = token("cnry_PPPPqqqq33");
+    assert!(engine.set_oast(&id, c.oast.clone()));
+    assert_eq!(engine.canary(&id).unwrap().oast, c.oast);
+    assert!(!engine.set_oast(&token("cnry_nope0001"), None));
+}
+
+/// BX7: the watchlist is the user's active canaries, never a scan's tracer.
+#[test]
+fn the_watchlist_is_the_active_user_canaries() {
+    let engine = CanaryEngine::with_canaries(vec![
+        Canary::new(token("cnry_AAAA0001"), "a"),
+        Canary::new(token("cnry_BBBB0002"), "b"),
+    ]);
+    engine.add_canary(Canary::scan_owned(
+        token("cnry_SCAN0003"),
+        crate::scanner::ScanId::generate(),
+    ));
+    engine.set_active(&token("cnry_BBBB0002"), false);
+    let ids: Vec<String> = engine
+        .watchlist(512)
+        .iter()
+        .map(|i| i.as_str().to_owned())
+        .collect();
+    assert_eq!(ids, ["cnry_AAAA0001"]);
+    assert!(engine.watchlist(0).is_empty());
+}

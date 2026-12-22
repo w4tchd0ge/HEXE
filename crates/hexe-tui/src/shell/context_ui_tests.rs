@@ -220,7 +220,7 @@ fn traffic_80x24_rows() {
 /// content rows (24 − stats bar − context line − action bar (Q2) − status
 /// line − header rule).
 #[tokio::test]
-async fn recast_80x24_is_36_35_over_19_rows() {
+async fn recast_80x24_is_36_35_over_18_rows() {
     let a = app(lens(recast_state()), 80, 24);
     let mut eds: Vec<(usize, u16, u16)> = a
         .hits()
@@ -233,7 +233,8 @@ async fn recast_80x24_is_36_35_over_19_rows() {
     eds.sort_unstable();
     assert_eq!(eds.len(), 2, "{}", a.screen());
     assert!(eds[0].1 >= 36 && eds[1].1 >= 35, "{eds:?}\n{}", a.screen());
-    assert_eq!((eds[0].2, eds[1].2), (19, 19), "{}", a.screen());
+    // 19 content rows: 18 of message over the bottom bar (F5).
+    assert_eq!((eds[0].2, eds[1].2), (18, 18), "{}", a.screen());
 }
 
 // ---- mouse ----------------------------------------------------------------------
@@ -427,11 +428,18 @@ fn the_map_scope_chip_is_not_named_like_the_view() {
     t.act(Action::SelectTab(ToolId::Target.tab()));
     t.lens();
     let first = context_line(&t);
-    // The view reads `scope N`, the chip `in scope` (the card's `out of
-    // scope` is the third); the views outlast the chips (U8 review).
+    // The chip reads `in scope` (the card's `out of scope` is the second);
+    // the view is `Scope rules` on the Map's page of the left bar
+    // (MAP-E2), no longer a word on the line.
+    assert!(first.contains(" in scope "), "{first}");
+    assert_eq!(first.matches("scope").count(), 2, "{first}");
+    assert!(t.screen().contains("Scope rules"), "{}", t.screen());
+    // Under 100 columns nothing stands on the bar: the view is on the
+    // line as `scope N`, and outlasts the chips (U8 review).
+    t.resize(90, 30);
+    let first = context_line(&t);
     assert!(first.contains(" scope 1 "), "{first}");
     assert!(first.contains(" in scope "), "{first}");
-    assert_eq!(first.matches("scope").count(), 3, "{first}");
 }
 
 #[tokio::test]
@@ -457,9 +465,9 @@ async fn recasts_target_edits_in_the_line_and_plus_opens_a_tab() {
     a.settle();
     let tabs = |a: &App| context_line(a).matches(" POST").count();
     let before = tabs(&a);
-    // Q2: `+` left the line; `[ + New ]` in the action bar opens a tab.
-    let (x, y) = a.find_text("[ + New ]");
-    a.click(x + 2, y);
+    // Q2: `+` left the line; New tab (`+ New` on the action row from
+    // 100 cells, here its action) opens a tab.
+    a.act(Action::RecastNewTab);
     a.settle();
     let first = context_line(&a);
     assert!(

@@ -1,0 +1,30 @@
+Place(scry) "Scry" ctx=scry #scry
+  Region "Item 1" = "Item 1 · #1" #list-1
+    List "Items" [focusable] ctx=list count=2@0 #items
+      ListItem "#1" = «200 OK» — "89 B · Proxy #7 · response" [focusable, focused, selected] #item-1
+      ListItem "#2" = «403 Forbidden» — "79 B · Proxy #8 · response" #item-2
+  Region "Item 2" = "Item 2 · #2" #list-2
+    List "Items" [focusable] ctx=list count=2@0 #items
+      ListItem "#1" = «200 OK» — "89 B · Proxy #7 · response" #item-1
+      ListItem "#2" = «403 Forbidden» — "79 B · Proxy #8 · response" [selected] #item-2
+  Toolbar "Compare" #bar
+    Group "Compare" #compare
+      Label "Compare:" #label
+      Button "Words" [selected] {scry.words "Compare words" primary} #words
+      Button "Bytes" {scry.bytes "Compare bytes" primary} #bytes
+    Group "Differences" #differences
+      Button "◂" {scry.prev_diff "Previous difference" primary} #prev
+      Label "1/4" #at
+      Button "▸" {scry.next_diff "Next difference" primary} #next
+      Label "Modified" #kind
+    Group "View" #view
+      Label "Text" [selected] #text
+      Button "Hex" {scry.view_cycle "Switch text and hex view" primary} #hex
+    Group "Legend" #legend
+      Label "Modified" #modified
+      Label "Removed" #removed
+      Label "Added" #added
+  Region "Item 1 diff" = "Item 1 diff · #1 · 89 B" #diff-1
+    Document "Diff" = "4 differences" [focusable, read-only] ctx=editor #viewer
+  Region "Item 2 diff" = "Item 2 diff · #2 · 79 B" #diff-2
+    Document "Diff" = "4 differences" [focusable, read-only] ctx=editor #viewer

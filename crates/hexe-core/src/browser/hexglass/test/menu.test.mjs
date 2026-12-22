@@ -31,8 +31,8 @@ test("every reason, in priority order (§1.5)", () => {
   // Until HEXE answers the verb, the row says so (no phase: BX4 shipped them).
   assert.equal(m.rowReason(row("intercept"), up), "not yet · later");
   assert.equal(m.rowReason(row("scope"), up), "not yet · later");
-  assert.equal(m.rowReason(row("capture"), up), "not yet · BX6");
-  assert.equal(m.rowReason(row("watch"), up), "not yet · BX7");
+  assert.equal(m.rowReason(row("capture"), up), "not yet · later");
+  assert.equal(m.rowReason(row("watch"), up), "not yet · later");
   // A capability that ships enables its row.
   assert.equal(m.rowReason(row("intercept"), { ...up, capabilities: ["intercept.set"] }), null);
   // Lens rows and Settings are never disabled by the page.
@@ -275,4 +275,11 @@ test("Recast and Ritual follow this page's history row (BX5)", () => {
   assert.equal(m.errorText("not_found"), "! not recorded · reload the page");
   assert.equal(m.PHASE.recast, undefined);
   assert.equal(m.PHASE.ritual, undefined);
+});
+
+test("hidden stays hidden: the choice hides the columns (QA-3046)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync(new URL("../ui/menu.css", import.meta.url), "utf8");
+  // `#cols { display: grid }` beats the user agent's `[hidden]`; this rule wins back.
+  assert.match(css, /\[hidden\]\s*\{\s*display:\s*none\s*!important;\s*\}/);
 });

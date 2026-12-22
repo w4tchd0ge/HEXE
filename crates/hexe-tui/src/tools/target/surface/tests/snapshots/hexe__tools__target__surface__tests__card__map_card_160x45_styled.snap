@@ -2,93 +2,93 @@
 source: crates/hexe-tui/src/tools/target/surface/tests/card.rs
 expression: a.styled()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
-    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-160 text@surface
- ◆               │ surface  scope 3  creds     in scope hide:404 hide:static  3 │ POST /api/v1/cart                    endpoint · shop.acme.test:443 · in scope
-    · 0-1 @surface | 1-17 text_muted@surface | 17-18 border | 18-19 @selection | 19-27 selection_fg@selection b | 27-28 @surface | 28-78 text_muted@surface | 78-80 text@surface b | 80-81 border | 82-99 text_muted b | 119-159 text_muted
-                 │   ● in scope · ○ partly                      Req Status Sev. │─ Requests 4 · POST ───────────────────────────────────────────────────────────
-    · 17-18 border | 21-79 text_muted | 80-82 border | 83-100 text_muted | 101-160 border
-  Traffic      – │ ● ▼ shop.acme.test  192.0.2.10                23 ▄▄▄▄▄▄      │  #11  201    193 B  proxy
-    · 2-9 text | 15-16 text_disabled | 17-18 border | 19-22 text_muted | 23-37 text b | 39-49 text_muted | 65-67 text | 68-71 border | 71-72 info | 72-73 warn | 73-74 danger | 80-81 border | 83-86 text_muted b | 88-91 ok | 95-107 text_muted
-  Held         0 │       22 ssh  OpenSSH 9.7p1                                  │  #21  201    193 B  recast
-    · 2-6 text | 15-16 text_disabled | 17-18 border | 25-31 text | 33-46 text_muted | 80-81 border | 83-86 text_muted b | 88-91 ok | 95-108 text_muted
-▸ Map          3 │       80 http  nginx · not browsed                           │  #22  400    231 B  recast  qty 0
-    · 0-2 text_muted@selection b | 2-17 selection_fg@selection b | 17-18 border | 25-32 text | 34-53 text_muted | 80-81 border | 83-86 text_muted b | 88-91 warn | 95-115 text_muted
-  Findings     – │     ▼ 443 https  nginx 1.24.0                 23 ▄▄▄▄▄▄      │▸ #23  201    194 B  recast  qty -3
-    · 2-10 text | 15-16 text_disabled | 17-18 border | 23-24 text_muted | 25-34 text | 36-48 text_muted | 65-67 text | 68-71 border | 71-72 info | 72-73 warn | 73-74 danger | 80-81 border | 81-82 text_muted | 83-86 text_muted b | 88-91 ok | 95-116 text_muted
-  Signals      0 │         /  GET                                 1 ▄▄▄▄▄▄      │─ Params 3 ────────────────────────────────────────────────────────────────────
-    · 2-9 text | 15-16 text_disabled | 17-18 border | 27-28 text | 30-33 text_muted | 66-67 text | 68-82 border | 83-91 text_muted | 92-160 border
-  Jobs         0 │         /account  GET                          2 ▄▄▄▄▄▄      │  body.json.value  sku     A-1001
-    · 2-6 text | 15-16 text_disabled | 17-18 border | 27-35 text | 37-40 text_muted | 66-67 text | 68-81 border | 83-98 text_muted | 100-103 http.query_name | 108-114 http.query_value
-                 │         /admin  GET                            1 ▄▄▄▄▄▄      │  body.json.value  qty     3 values: 3 · 0 · -3
-    · 17-18 border | 27-33 text | 35-38 text_muted | 66-67 text | 68-74 warn | 80-81 border | 83-98 text_muted | 100-103 http.query_name | 108-128 http.query_value
-                 │       ▼ /api/v1                               12 ▄▄▄▄▄▄      │  body.json.value  coupon  WELCOME10
-    · 17-18 border | 25-26 text_muted | 27-67 text | 68-71 border | 71-73 warn | 73-74 danger | 80-81 border | 83-98 text_muted | 100-106 http.query_name | 108-117 http.query_value
-  Bench          │▸          cart  POST                           4 ▄▄▄▄▄▄ HIGH │─ Cookies 1 ───────────────────────────────────────────────────────────────────
-    · 2-7 text_muted | 17-18 border | 18-29 accent@selection b | 29-68 selection_fg@selection | 68-72 border@selection | 72-75 warn@selection | 75-80 severity.high@selection b | 80-82 border | 83-92 text_muted | 93-160 border
-  Recast       0 │           debug  unseen · ffuf 403                           │  sid  ••• (10)  in 17 requests on this host                    click reveals
-    · 2-8 text | 15-16 text_disabled | 17-18 border | 29-53 text_disabled | 80-81 border | 83-86 http.query_name | 88-96 http.query_value | 98-158 text_muted
-  Ritual       0 │           export  GET  ?fmt ?from              1 ▄▄▄▄▄▄ MED  │─ Findings 1 ──────────────────────────────────────────────────────────────────
-    · 2-8 text | 15-16 text_disabled | 17-18 border | 29-35 text | 37-52 text_muted | 66-67 text | 68-74 danger | 75-78 severity.medium b | 80-82 border | 83-93 text_muted | 94-160 border
-  Scanner      0 │           orders  GET                          2 ▄▄▄▄▄▄      │  HIGH  Order quantity accepts negative values  F-1  evidence #23
-    · 2-9 text | 15-16 text_disabled | 17-18 border | 29-35 text | 37-40 text_muted | 66-67 text | 68-81 border | 83-87 severity.high b | 89-146 text_muted
-                 │         ▼ users                                5 ▄▄▄▄▄▄      │─ Next ────────────────────────────────────────────────────────────────────────
-    · 17-18 border | 27-28 text_muted | 29-67 text | 68-72 border | 72-74 warn | 80-82 border | 83-87 text_muted | 88-160 border
-                 │             1  GET                             1 ▄▄▄▄▄▄      │  insertion points on #23 · in Recast
-    · 17-18 border | 31-32 text | 34-37 text_muted | 66-67 text | 68-74 warn | 80-81 border | 83-118 text_muted
-                 │           ▶ 42  GET PUT DELETE                 3 ▄▄▄▄▄▄      │  recast #23                                                               ^R
-    · 17-18 border | 29-30 text_muted | 31-33 text | 35-49 text_muted | 66-67 text | 68-81 border | 83-158 text_muted
-                 │             9001  GET                          1 ▄▄▄▄▄▄      │  ritual on #23                                                           M-I
-    · 17-18 border | 31-35 text | 37-40 text_muted | 66-67 text | 68-74 warn | 80-81 border | 83-158 text_muted
-                 │         /backup  unseen · ffuf 200                           │  these 4 requests in Traffic                                               t
-    · 17-18 border | 27-53 text_disabled | 80-81 border | 83-158 text_muted
-                 │         /favicon.ico  GET                      1 ▄▄▄▄▄▄      │─ #23 · recast · 11:07:03 UTC ───────────────────── 194 B · 4 ms   brief  raw ─
-    · 17-18 border | 27-39 text | 41-44 text_muted | 66-67 text | 68-74 warn | 80-82 border | 83-110 text_muted | 111-132 border | 133-138 text_muted b | 139-145 text_muted | 147-148 @selection | 148-154 text_muted@selection b | 155-158 text_muted | 159-160 border
-                 │         /login  POST                           1 ▄▄▄▄▄▄      │ POST /api/v1/cart HTTP/1.1
-    · 17-18 border | 27-33 text | 35-39 text_muted | 66-67 text | 68-74 info | 80-81 border | 82-86 http.method b | 87-88 plain | 88-91 http.path | 91-92 plain | 92-94 http.path | 94-95 plain | 95-99 http.path | 100-108 http.version
-                 │         /search  GET  ?page ?q ?sort           3 ▄▄▄▄▄▄      │ Cookie: sid=c0ffee1234
-    · 17-18 border | 27-34 text | 36-55 text_muted | 66-67 text | 68-81 border | 82-88 http.header_name | 88-89 http.header_separator | 90-93 http.cookie_name | 93-94 http.header_value | 94-104 http.cookie_value
-                 │       ▶ /static  2 files                       2 ▄▄▄▄▄▄      │ Content-Type: application/json
-    · 17-18 border | 25-26 text_muted | 27-34 text | 36-43 text_muted | 66-67 text | 68-81 border | 82-94 http.header_name | 94-95 http.header_separator | 96-112 http.header_value
-                 │       8080 http  Jetty 11 · not browsed                      │ +2 Host · Content-Length
-    · 17-18 border | 25-34 text | 36-58 text_muted | 80-81 border | 82-84 text_muted b | 85-106 text_disabled
-                 │ ● ▼ fs01.corp.acme.test  192.0.2.20                          │ {"sku":"A-1001","qty":-3,"coupon":"WELCOME10"}
-    · 17-18 border | 19-22 text_muted | 23-42 text b | 44-54 text_muted | 80-81 border | 82-83 json.punctuation | 83-88 json.key | 88-89 json.punctuation | 89-97 json.string | 97-98 json.punctuation | 98-103 json.key | 103-104 json.punctuation | 104-106 json.number | 106-107 json.punctuation | 107-115 json.key | 115-116 json.punctuation | 116-127 json.string | 127-128 json.punctuation
-                 │       445 smb  Windows Server 2016                      HIGH │ ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
-    · 17-18 border | 25-32 text | 34-53 text_muted | 75-79 severity.high b | 80-159 border
-                 │       3389 rdp                                               │ HTTP/1.1 201 Created
-    · 17-18 border | 25-33 text | 80-81 border | 82-90 http.version | 91-94 http.status_2xx b | 95-102 http.reason
-                 │       5985 winrm                                             │ Content-Type: application/json
-    · 17-18 border | 25-35 text | 80-81 border | 82-94 http.header_name | 94-95 http.header_separator | 96-112 http.header_value
-                 │ × ▶ cdn.acme.test  443 https                  12 ▄▄▄▄▄▄      │ +1 Content-Length
-    · 17-18 border | 19-47 text_muted | 65-67 text | 68-81 border | 82-84 text_muted b | 85-99 text_disabled
-                 │                                                              │ {"ok": true, "items": -3}
-    · 17-81 border | 82-83 json.punctuation | 83-87 json.key | 87-88 json.punctuation | 89-93 json.literal b | 93-94 json.punctuation | 95-102 json.key | 102-103 json.punctuation | 104-106 json.number | 106-107 json.punctuation
-                 │                                                              │
-    · 17-81 border
-                 │                                                              │
-    · 17-81 border
-                 │                                                              │
-    · 17-81 border
-                 │                                                              │
-    · 17-81 border
-                 │                                                              │
-    · 17-81 border
-  Apprentice   0 │                                                              │
-    · 2-12 text | 15-16 text_disabled | 17-81 border
-  ○ off          │                                                              │
-    · 2-7 text_muted | 17-81 border
-                 │                                                              │
-    · 17-81 border
-                 │                                                              │
-    · 17-81 border
-  Proxy          │                                                              │
-    · 2-7 text_muted | 17-81 border
-  ○ 127.0.0.1    │                                                              │
-    · 2-3 text_muted | 4-13 text | 17-81 border
-    :8080        │                                                              │
-    · 4-9 text | 17-81 border
-  Intercept off  │                                                              │
-    · 2-15 text | 17-81 border
+ intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0
+    · 0-1 @surface | 1-15 text_muted@surface u | 15-17 border@surface u | 17-22 text_muted@surface u | 22-69 text@surface u | 69-158 text_muted@surface u | 158-160 text@surface u
+ ← Places            Map hosts │ / filter…       in scope hide:404 hide:static   3 │ POST /api/v1/cart                 endpoint · shop.acme.test:443 · in scope
+    · 1-2 accent b | 3-9 text | 21-30 text b | 31-32 border | 32-33 @surface | 33-35 key@surface b | 35-49 text_disabled@surface | 49-81 text_muted@surface | 81-83 text@surface b | 83-84 border | 85-102 text b | 119-159 text_muted
+                               │ all  • visited 14  ◌ found 2                      │  → Recast ^R   → Ritual  Traffic  Copy URL  × Exclude  Points
+    · 31-32 border | 33-36 text bu | 38-61 text | 83-84 border | 85-86 @accent | 86-98 accent_fg@accent b | 100-146 text
+ 3 hosts · 2 in scope          │     ssh 22  OpenSSH 9.7p1                         │─ #23 · recast · 11:07:03 UTC ──── 194 B · 4 ms   brief  raw  decoded  hex ─
+    · 1-21 text_muted | 31-32 border | 37-43 text | 45-58 text_muted | 83-85 border | 86-113 text_muted | 114-118 border | 119-124 text_muted b | 125-131 text_muted | 133-134 @selection | 134-140 text_muted@selection b | 141-158 text_muted | 159-160 border
+                               │     http 80  nginx · not browsed                  │ POST /api/v1/cart HTTP/1.1
+    · 31-32 border | 37-44 text | 46-65 text_muted | 83-84 border | 85-89 http.method b | 90-91 plain | 91-94 http.path | 94-95 plain | 95-97 http.path | 97-98 plain | 98-102 http.path | 103-111 http.version
+ [x] http(s)                 4 │   ▼ https 443  nginx 1.24.0       23 2·3·4·5      │ Cookie: sid=c0ffee1234
+    · 1-12 text | 29-30 text_muted | 31-32 border | 35-36 text_muted | 37-46 text | 48-60 text_muted | 67-69 text | 70-72 text_muted | 72-73 info | 73-74 text_muted | 74-75 warn | 75-76 text_muted | 76-77 danger | 83-84 border | 85-91 http.header_name | 91-92 http.header_separator | 93-96 http.cookie_name | 96-97 http.header_value | 97-107 http.cookie_value
+ [x] smb                     1 │     • /  GET                       1 2xx          │ Content-Type: application/json
+    · 1-8 text | 29-30 text_muted | 31-32 border | 37-38 text_muted | 39-40 text | 42-45 text_muted | 68-69 text | 70-73 text_muted | 83-84 border | 85-97 http.header_name | 97-98 http.header_separator | 99-115 http.header_value
+ [x] ssh                     1 │     • /account  GET                2 2xx          │ +2 Host · Content-Length
+    · 1-8 text | 29-30 text_muted | 31-32 border | 37-38 text_muted | 39-47 text | 49-52 text_muted | 68-69 text | 70-73 text_muted | 83-84 border | 85-87 text_muted b | 88-109 text_disabled
+ [x] rdp/vnc                 1 │     • /admin  GET                  1 4xx          │ {"sku":"A-1001","qty":-3,"coupon":"WELCOME10"}
+    · 1-12 text | 29-30 text_muted | 31-32 border | 37-38 text_muted | 39-45 text | 47-50 text_muted | 68-69 text | 70-73 warn | 83-84 border | 85-86 json.punctuation | 86-91 json.key | 91-92 json.punctuation | 92-100 json.string | 100-101 json.punctuation | 101-106 json.key | 106-107 json.punctuation | 107-109 json.number | 109-110 json.punctuation | 110-118 json.key | 118-119 json.punctuation | 119-130 json.string | 130-131 json.punctuation
+ [x] other                   1 │     ▼ /api/v1                     12 2·4·5        │ ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+    · 1-10 text | 29-30 text_muted | 31-32 border | 37-38 text_muted | 39-69 text | 70-72 text_muted | 72-73 warn | 73-74 text_muted | 74-75 danger | 83-159 border
+                               │▸      • cart  POST                 4 2·4     HIGH │ HTTP/1.1 201 Created
+    · 31-32 border | 32-39 accent@selection b | 39-41 text_muted@selection | 41-70 selection_fg@selection | 70-72 text_muted@selection | 72-78 warn@selection | 78-83 severity.high@selection b | 83-84 border | 85-93 http.version | 94-97 http.status_2xx b | 98-105 http.reason
+▸● shop.acme.test           23 │       ◌ debug  found by ffuf 403                  │ Content-Type: application/json
+    · 0-2 text_muted | 3-17 text b | 28-30 text_muted | 31-32 border | 39-40 text_muted | 41-65 text_disabled | 83-84 border | 85-97 http.header_name | 97-98 http.header_separator | 99-115 http.header_value
+ ● fs01.corp.acme.test         │       • export  GET  ?fmt ?from    1 5xx     MED  │ +1 Content-Length
+    · 1-2 text_muted | 3-22 text | 31-32 border | 39-40 text_muted | 41-47 text | 49-64 text_muted | 68-69 text | 70-73 danger | 78-81 severity.medium b | 83-84 border | 85-87 text_muted b | 88-102 text_disabled
+ × cdn.acme.test            12 │       • orders  GET                2 2xx          │ {"ok": true, "items": -3}
+    · 1-30 text_muted | 31-32 border | 39-40 text_muted | 41-47 text | 49-52 text_muted | 68-69 text | 70-73 text_muted | 83-84 border | 85-86 json.punctuation | 86-90 json.key | 90-91 json.punctuation | 92-96 json.literal b | 96-97 json.punctuation | 98-105 json.key | 105-106 json.punctuation | 107-109 json.number | 109-110 json.punctuation
+                               │       ▼ users                      5 2·4          │
+    · 31-32 border | 39-40 text_muted | 41-69 text | 70-72 text_muted | 72-73 warn | 83-84 border
+                               │         • 1  GET                   1 4xx          │
+    · 31-32 border | 41-42 text_muted | 43-44 text | 46-49 text_muted | 68-69 text | 70-73 warn | 83-84 border
+                               │         ▶ 42  GET PUT DELETE       3 2xx          │
+    · 31-32 border | 41-42 text_muted | 43-45 text | 47-61 text_muted | 68-69 text | 70-73 text_muted | 83-84 border
+                               │         • 9001  GET                1 4xx          │
+    · 31-32 border | 41-42 text_muted | 43-47 text | 49-52 text_muted | 68-69 text | 70-73 warn | 83-84 border
+                               │     ◌ /backup  found by ffuf 200                  │
+    · 31-32 border | 37-38 text_muted | 39-65 text_disabled | 83-84 border
+                               │     • /favicon.ico  GET            1 4xx          │
+    · 31-32 border | 37-38 text_muted | 39-51 text | 53-56 text_muted | 68-69 text | 70-73 warn | 83-84 border
+                               │     • /login  POST                 1 3xx          │
+    · 31-32 border | 37-38 text_muted | 39-45 text | 47-51 text_muted | 68-69 text | 70-73 info | 83-84 border
+                               │     • /search  GET  ?page ?q ?s…   3 2xx          │
+    · 31-32 border | 37-38 text_muted | 39-46 text | 48-65 text_muted | 68-69 text | 70-73 text_muted | 83-84 border
+                               │     ▶ /static  2 files             2 2xx          │
+    · 31-32 border | 37-38 text_muted | 39-46 text | 48-55 text_muted | 68-69 text | 70-73 text_muted | 83-84 border
+                               │     http 8080  Jetty 11 · not browsed             │
+    · 31-32 border | 37-46 text | 48-70 text_muted | 83-84 border
+                               │                                                   │
+    · 31-84 border
+                               │                                                   │
+    · 31-84 border
+                               │                                                   │
+    · 31-84 border
+                               │                                                   │
+    · 31-84 border
+                               │                                                   │
+    · 31-84 border
+                               │                                                   │
+    · 31-84 border
+                               │                                                   │
+    · 31-84 border
+                               │                                                   │─ Requests 4 · POST ────────────────────────────────────────────────────────
+    · 31-85 border | 86-103 text_muted | 104-160 border
+                               │                                                   │  #11  201    193 B  proxy
+    · 31-84 border | 86-89 text_muted b | 91-94 ok | 98-110 text_muted
+                               │                                                   │  #21  201    193 B  recast
+    · 31-84 border | 86-89 text_muted b | 91-94 ok | 98-111 text_muted
+                               │                                                   │  #22  400    231 B  recast  qty 0
+    · 31-84 border | 86-89 text_muted b | 91-94 warn | 98-118 text_muted
+                               │                                                   │▸ #23  201    194 B  recast  qty -3
+    · 31-84 border | 84-85 text_muted | 86-89 text_muted b | 91-94 ok | 98-119 text_muted
+                               │                                                   │─ Params 3 ─────────────────────────────────────────────────────────────────
+    · 31-85 border | 86-94 text_muted | 95-160 border
+                               │                                                   │  body.json.value  sku     A-1001
+    · 31-84 border | 86-101 text_muted | 103-106 http.query_name | 111-117 http.query_value
+                               │                                                   │  body.json.value  qty     3 values: 3 · 0 · -3
+    · 31-84 border | 86-101 text_muted | 103-106 http.query_name | 111-131 http.query_value
+  Scope rules              3 › │                                                   │  body.json.value  coupon  WELCOME10
+    · 2-13 text | 27-30 text_muted | 31-84 border | 86-101 text_muted | 103-109 http.query_name | 111-120 http.query_value
+  Credentials                › │                                                   │─ Cookies 1 ────────────────────────────────────────────────────────────────
+    · 2-13 text | 29-30 text_muted | 31-85 border | 86-95 text_muted | 96-160 border
+                               │                                                   │  sid  ••• (10)  in 17 requests on this host                 click reveals
+    · 31-84 border | 86-89 http.query_name | 91-99 http.query_value | 101-158 text_muted
+  Apprentice                 0 │                                                   │─ Findings 1 ───────────────────────────────────────────────────────────────
+    · 2-12 text | 29-30 text_disabled | 31-85 border | 86-96 text_muted | 97-160 border
+  ○ off                        │                                                   │  HIGH  Order quantity accepts negative values  F-1  evidence #23
+    · 2-7 text_muted | 31-84 border | 86-90 severity.high b | 92-149 text_muted
  Map › shop.acme.test:443/api/v1/cart │ Intercept off             Enter open · ^R recast · t traffic · . pivot · a include · ^G go to · ^P palette · Space menu
     · 0-1 @surface | 1-5 accent@surface b | 5-38 text@surface | 38-66 text_muted@surface | 66-72 key@surface b | 72-77 text@surface | 77-79 border@surface | 79-82 key@surface b | 82-89 text@surface | 89-91 border@surface | 91-93 key@surface b | 93-101 text@surface | 101-103 border@surface | 103-105 key@surface b | 105-111 text@surface | 111-113 border@surface | 113-115 key@surface b | 115-123 text@surface | 123-125 border@surface | 125-128 key@surface b | 128-134 text@surface | 134-136 border@surface | 136-139 key@surface b | 139-147 text@surface | 147-149 border@surface | 149-155 key@surface b | 155-160 text@surface

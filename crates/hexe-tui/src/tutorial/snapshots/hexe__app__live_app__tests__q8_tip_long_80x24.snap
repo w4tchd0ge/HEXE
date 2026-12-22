@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tutorial/live_tests.rs
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
  Traffic ▾ proxy ▾   / filter…           2xx 3xx 4xx 5xx  static scope ● assets 
                                                                                 
                                                                                 
@@ -23,6 +23,6 @@ expression: app.screen()
                                                                                 
                                                                                 
 ─ Tip ──────────────────────────────────────────────────────────────────────────
- The Command line shows exactly what will run · nothing runs until you confirm  
+ Your extensions' traffic goes through HEXE too · palette › Browser extensions  
  [ OK ]  [ Don't show again ]                     ^P palette › Don't show again 
  Traffic │ Intercept off      ^T intercept · ^G go to · ^P palette · Space menu

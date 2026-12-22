@@ -1,0 +1,655 @@
+plugin: script.rows-v2
+source: Rhai
+loaded as plugin API: 1.9
+state: ENABLED
+
+[surfaces]
+in registration order: View
+Http: 0
+Passive: 0
+ContextMenu: 0
+InsertionDetector: 0
+Matcher: 0
+View: 1
+GraphComponent: 0
+GraphRelation: 0
+GraphSystem: 0
+GraphPivot: 0
+Operation: 0
+Register: 0
+handlers in the registry: 0
+
+[views]
+view hosts
+  title: "Hosts seen"
+  pane 0: Rows "Hosts"
+  pane 1: Rows "Notes"
+  split: Cols [60, 40]
+  lens hint: -
+  suggested key: "r" -> refresh
+  config key: "plugin-script-rows-v2-hosts"
+refused views: none
+
+[operations]
+none
+refused operations: none
+
+[matchers]
+none
+
+[graph declarations]
+components: none
+relations: none
+systems: 0
+pivot providers: 0
+
+[context menu]
+request pane, "sid=abc123" selected:
+  items: none
+request pane, nothing selected:
+  items: none
+response pane, "sid=abc123" selected:
+  items: none
+response pane, nothing selected:
+  items: none
+list row, "sid=abc123" selected:
+  items: none
+list row, nothing selected:
+  items: none
+
+[insertion points]
+request `login`: none
+request `cart`: none
+request `root`: none
+
+[traffic]
+exchange `login`:
+  on request: nothing
+  on response: nothing
+  passive findings: none
+  views marked dirty: none
+exchange `cart`:
+  on request: nothing
+  on response: nothing
+  passive findings: none
+  views marked dirty: none
+exchange `root`:
+  on request: nothing
+  on response: nothing
+  passive findings: none
+  views marked dirty: none
+
+[view hosts after the traffic]
+rev: 1
+status: Plain"3 hosts"
+pane 0: Rows, title -, truncated -
+  column: "Host", align -
+  column: "Marked", align Right
+  row "a.example": Plain"a.example" | (empty) | entity "host:a.example" | actions [scan, forget]
+  row "b.example": Plain"b.example" | (empty) | entity "host:b.example" | actions [scan, forget]
+  row "c.example": Plain"c.example" | (empty) | entity "host:c.example" | actions [scan, forget]
+  empty: Plain"No hosts yet"
+  rejected: keys 0, entities 0, actions 0
+pane 1: Rows, title -, truncated -
+  row "n1": Plain"Pick a host and press Enter to mark it" | entity - | actions []
+  empty: -
+  rejected: keys 0, entities 0, actions 0
+action refresh: "Refresh", enabled, reason -
+action scan: "Scan", disabled, reason "mark a host first"
+action forget: "Forget", enabled, reason -
+panes truncated: false, actions truncated: false
+
+[view hosts events]
+event opened:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 2
+      status: Plain"3 hosts"
+      pane 0: Rows, title -, truncated -
+        column: "Host", align -
+        column: "Marked", align Right
+        row "a.example": Plain"a.example" | (empty) | entity "host:a.example" | actions [scan, forget]
+        row "b.example": Plain"b.example" | (empty) | entity "host:b.example" | actions [scan, forget]
+        row "c.example": Plain"c.example" | (empty) | entity "host:c.example" | actions [scan, forget]
+        empty: Plain"No hosts yet"
+        rejected: keys 0, entities 0, actions 0
+      pane 1: Rows, title -, truncated -
+        row "n1": Plain"Pick a host and press Enter to mark it" | entity - | actions []
+        empty: -
+        rejected: keys 0, entities 0, actions 0
+      action refresh: "Refresh", enabled, reason -
+      action scan: "Scan", disabled, reason "mark a host first"
+      action forget: "Forget", enabled, reason -
+      panes truncated: false, actions truncated: false
+event select pane 0 row 0:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 3
+      status: Plain"3 hosts"
+      pane 0: Rows, title -, truncated -
+        column: "Host", align -
+        column: "Marked", align Right
+        row "a.example": Plain"a.example" | (empty) | entity "host:a.example" | actions [scan, forget]
+        row "b.example": Plain"b.example" | (empty) | entity "host:b.example" | actions [scan, forget]
+        row "c.example": Plain"c.example" | (empty) | entity "host:c.example" | actions [scan, forget]
+        empty: Plain"No hosts yet"
+        rejected: keys 0, entities 0, actions 0
+      pane 1: Rows, title -, truncated -
+        row "n1": Plain"Pick a host and press Enter to mark it" | entity - | actions []
+        empty: -
+        rejected: keys 0, entities 0, actions 0
+      action refresh: "Refresh", enabled, reason -
+      action scan: "Scan", disabled, reason "mark a host first"
+      action forget: "Forget", enabled, reason -
+      panes truncated: false, actions truncated: false
+event activate pane 0 row 0:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 4
+      status: Plain"3 hosts"
+      pane 0: Rows, title -, truncated -
+        column: "Host", align -
+        column: "Marked", align Right
+        row "a.example": Plain"a.example" | (empty) | entity "host:a.example" | actions [scan, forget]
+        row "b.example": Plain"b.example" | (empty) | entity "host:b.example" | actions [scan, forget]
+        row "c.example": Plain"c.example" | (empty) | entity "host:c.example" | actions [scan, forget]
+        empty: Plain"No hosts yet"
+        rejected: keys 0, entities 0, actions 0
+      pane 1: Rows, title -, truncated -
+        row "n1": Plain"Pick a host and press Enter to mark it" | entity - | actions []
+        empty: -
+        rejected: keys 0, entities 0, actions 0
+      action refresh: "Refresh", enabled, reason -
+      action scan: "Scan", disabled, reason "mark a host first"
+      action forget: "Forget", enabled, reason -
+      panes truncated: false, actions truncated: false
+event select pane 0 row 1:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 5
+      status: Plain"3 hosts"
+      pane 0: Rows, title -, truncated -
+        column: "Host", align -
+        column: "Marked", align Right
+        row "a.example": Plain"a.example" | (empty) | entity "host:a.example" | actions [scan, forget]
+        row "b.example": Plain"b.example" | (empty) | entity "host:b.example" | actions [scan, forget]
+        row "c.example": Plain"c.example" | (empty) | entity "host:c.example" | actions [scan, forget]
+        empty: Plain"No hosts yet"
+        rejected: keys 0, entities 0, actions 0
+      pane 1: Rows, title -, truncated -
+        row "n1": Plain"Pick a host and press Enter to mark it" | entity - | actions []
+        empty: -
+        rejected: keys 0, entities 0, actions 0
+      action refresh: "Refresh", enabled, reason -
+      action scan: "Scan", disabled, reason "mark a host first"
+      action forget: "Forget", enabled, reason -
+      panes truncated: false, actions truncated: false
+event activate pane 0 row 1:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 6
+      status: Plain"3 hosts"
+      pane 0: Rows, title -, truncated -
+        column: "Host", align -
+        column: "Marked", align Right
+        row "a.example": Plain"a.example" | (empty) | entity "host:a.example" | actions [scan, forget]
+        row "b.example": Plain"b.example" | (empty) | entity "host:b.example" | actions [scan, forget]
+        row "c.example": Plain"c.example" | (empty) | entity "host:c.example" | actions [scan, forget]
+        empty: Plain"No hosts yet"
+        rejected: keys 0, entities 0, actions 0
+      pane 1: Rows, title -, truncated -
+        row "n1": Plain"Pick a host and press Enter to mark it" | entity - | actions []
+        empty: -
+        rejected: keys 0, entities 0, actions 0
+      action refresh: "Refresh", enabled, reason -
+      action scan: "Scan", disabled, reason "mark a host first"
+      action forget: "Forget", enabled, reason -
+      panes truncated: false, actions truncated: false
+event select pane 0 row 1000:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 7
+      status: Plain"3 hosts"
+      pane 0: Rows, title -, truncated -
+        column: "Host", align -
+        column: "Marked", align Right
+        row "a.example": Plain"a.example" | (empty) | entity "host:a.example" | actions [scan, forget]
+        row "b.example": Plain"b.example" | (empty) | entity "host:b.example" | actions [scan, forget]
+        row "c.example": Plain"c.example" | (empty) | entity "host:c.example" | actions [scan, forget]
+        empty: Plain"No hosts yet"
+        rejected: keys 0, entities 0, actions 0
+      pane 1: Rows, title -, truncated -
+        row "n1": Plain"Pick a host and press Enter to mark it" | entity - | actions []
+        empty: -
+        rejected: keys 0, entities 0, actions 0
+      action refresh: "Refresh", enabled, reason -
+      action scan: "Scan", disabled, reason "mark a host first"
+      action forget: "Forget", enabled, reason -
+      panes truncated: false, actions truncated: false
+event activate pane 9 row 0:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 8
+      status: Plain"3 hosts"
+      pane 0: Rows, title -, truncated -
+        column: "Host", align -
+        column: "Marked", align Right
+        row "a.example": Plain"a.example" | (empty) | entity "host:a.example" | actions [scan, forget]
+        row "b.example": Plain"b.example" | (empty) | entity "host:b.example" | actions [scan, forget]
+        row "c.example": Plain"c.example" | (empty) | entity "host:c.example" | actions [scan, forget]
+        empty: Plain"No hosts yet"
+        rejected: keys 0, entities 0, actions 0
+      pane 1: Rows, title -, truncated -
+        row "n1": Plain"Pick a host and press Enter to mark it" | entity - | actions []
+        empty: -
+        rejected: keys 0, entities 0, actions 0
+      action refresh: "Refresh", enabled, reason -
+      action scan: "Scan", disabled, reason "mark a host first"
+      action forget: "Forget", enabled, reason -
+      panes truncated: false, actions truncated: false
+event input pane 0 "corpus":
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 9
+      status: Plain"3 hosts"
+      pane 0: Rows, title -, truncated -
+        column: "Host", align -
+        column: "Marked", align Right
+        row "a.example": Plain"a.example" | (empty) | entity "host:a.example" | actions [scan, forget]
+        row "b.example": Plain"b.example" | (empty) | entity "host:b.example" | actions [scan, forget]
+        row "c.example": Plain"c.example" | (empty) | entity "host:c.example" | actions [scan, forget]
+        empty: Plain"No hosts yet"
+        rejected: keys 0, entities 0, actions 0
+      pane 1: Rows, title -, truncated -
+        row "n1": Plain"Pick a host and press Enter to mark it" | entity - | actions []
+        empty: -
+        rejected: keys 0, entities 0, actions 0
+      action refresh: "Refresh", enabled, reason -
+      action scan: "Scan", disabled, reason "mark a host first"
+      action forget: "Forget", enabled, reason -
+      panes truncated: false, actions truncated: false
+event invoke an action it never offered:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 10
+      status: Plain"3 hosts"
+      pane 0: Rows, title -, truncated -
+        column: "Host", align -
+        column: "Marked", align Right
+        row "a.example": Plain"a.example" | (empty) | entity "host:a.example" | actions [scan, forget]
+        row "b.example": Plain"b.example" | (empty) | entity "host:b.example" | actions [scan, forget]
+        row "c.example": Plain"c.example" | (empty) | entity "host:c.example" | actions [scan, forget]
+        empty: Plain"No hosts yet"
+        rejected: keys 0, entities 0, actions 0
+      pane 1: Rows, title -, truncated -
+        row "n1": Plain"Pick a host and press Enter to mark it" | entity - | actions []
+        empty: -
+        rejected: keys 0, entities 0, actions 0
+      action refresh: "Refresh", enabled, reason -
+      action scan: "Scan", disabled, reason "mark a host first"
+      action forget: "Forget", enabled, reason -
+      panes truncated: false, actions truncated: false
+event closed:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 11
+      status: Plain"3 hosts"
+      pane 0: Rows, title -, truncated -
+        column: "Host", align -
+        column: "Marked", align Right
+        row "a.example": Plain"a.example" | (empty) | entity "host:a.example" | actions [scan, forget]
+        row "b.example": Plain"b.example" | (empty) | entity "host:b.example" | actions [scan, forget]
+        row "c.example": Plain"c.example" | (empty) | entity "host:c.example" | actions [scan, forget]
+        empty: Plain"No hosts yet"
+        rejected: keys 0, entities 0, actions 0
+      pane 1: Rows, title -, truncated -
+        row "n1": Plain"Pick a host and press Enter to mark it" | entity - | actions []
+        empty: -
+        rejected: keys 0, entities 0, actions 0
+      action refresh: "Refresh", enabled, reason -
+      action scan: "Scan", disabled, reason "mark a host first"
+      action forget: "Forget", enabled, reason -
+      panes truncated: false, actions truncated: false
+event opened again:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 12
+      status: Plain"3 hosts"
+      pane 0: Rows, title -, truncated -
+        column: "Host", align -
+        column: "Marked", align Right
+        row "a.example": Plain"a.example" | (empty) | entity "host:a.example" | actions [scan, forget]
+        row "b.example": Plain"b.example" | (empty) | entity "host:b.example" | actions [scan, forget]
+        row "c.example": Plain"c.example" | (empty) | entity "host:c.example" | actions [scan, forget]
+        empty: Plain"No hosts yet"
+        rejected: keys 0, entities 0, actions 0
+      pane 1: Rows, title -, truncated -
+        row "n1": Plain"Pick a host and press Enter to mark it" | entity - | actions []
+        empty: -
+        rejected: keys 0, entities 0, actions 0
+      action refresh: "Refresh", enabled, reason -
+      action scan: "Scan", disabled, reason "mark a host first"
+      action forget: "Forget", enabled, reason -
+      panes truncated: false, actions truncated: false
+event select pane 0 row 0 again:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 13
+      status: Plain"3 hosts"
+      pane 0: Rows, title -, truncated -
+        column: "Host", align -
+        column: "Marked", align Right
+        row "a.example": Plain"a.example" | (empty) | entity "host:a.example" | actions [scan, forget]
+        row "b.example": Plain"b.example" | (empty) | entity "host:b.example" | actions [scan, forget]
+        row "c.example": Plain"c.example" | (empty) | entity "host:c.example" | actions [scan, forget]
+        empty: Plain"No hosts yet"
+        rejected: keys 0, entities 0, actions 0
+      pane 1: Rows, title -, truncated -
+        row "n1": Plain"Pick a host and press Enter to mark it" | entity - | actions []
+        empty: -
+        rejected: keys 0, entities 0, actions 0
+      action refresh: "Refresh", enabled, reason -
+      action scan: "Scan", disabled, reason "mark a host first"
+      action forget: "Forget", enabled, reason -
+      panes truncated: false, actions truncated: false
+event row_select pane 0 "a.example":
+    answer model: none
+    answer effects: none
+    views marked dirty: script.rows-v2/hosts
+    the view then:
+      rev: 14
+      status: Plain"3 hosts"
+      pane 0: Rows, title -, truncated -
+        column: "Host", align -
+        column: "Marked", align Right
+        row "a.example": Plain"a.example" | (empty) | entity "host:a.example" | actions [scan, forget]
+        row "b.example": Plain"b.example" | (empty) | entity "host:b.example" | actions [scan, forget]
+        row "c.example": Plain"c.example" | (empty) | entity "host:c.example" | actions [scan, forget]
+        empty: Plain"No hosts yet"
+        rejected: keys 0, entities 0, actions 0
+      pane 1: Rows, title -, truncated -
+        row "n1": Plain"Pick a host and press Enter to mark it" | entity - | actions []
+        row "n2": Muted"last: row_select a.example" | entity - | actions []
+        empty: -
+        rejected: keys 0, entities 0, actions 0
+      action refresh: "Refresh", enabled, reason -
+      action scan: "Scan", disabled, reason "mark a host first"
+      action forget: "Forget", enabled, reason -
+      panes truncated: false, actions truncated: false
+event row_activate pane 0 "a.example":
+    answer model: none
+    answer effects: none
+    views marked dirty: script.rows-v2/hosts
+    the view then:
+      rev: 15
+      status: Plain"3 hosts"
+      pane 0: Rows, title -, truncated -
+        column: "Host", align -
+        column: "Marked", align Right
+        row "a.example": Plain"a.example" | Accent"yes" | entity "host:a.example" | actions [scan, forget]
+        row "b.example": Plain"b.example" | (empty) | entity "host:b.example" | actions [scan, forget]
+        row "c.example": Plain"c.example" | (empty) | entity "host:c.example" | actions [scan, forget]
+        empty: Plain"No hosts yet"
+        rejected: keys 0, entities 0, actions 0
+      pane 1: Rows, title -, truncated -
+        row "n1": Plain"Pick a host and press Enter to mark it" | entity - | actions []
+        row "n2": Muted"last: row_activate a.example" | entity - | actions []
+        empty: -
+        rejected: keys 0, entities 0, actions 0
+      action refresh: "Refresh", enabled, reason -
+      action scan: "Scan", enabled, reason -
+      action forget: "Forget", enabled, reason -
+      panes truncated: false, actions truncated: false
+event row_invoke pane 0 "a.example" scan:
+    answer model: none
+    answer effect notify: "scan a.example"
+    views marked dirty: script.rows-v2/hosts
+    the view then:
+      rev: 16
+      status: Plain"3 hosts"
+      pane 0: Rows, title -, truncated -
+        column: "Host", align -
+        column: "Marked", align Right
+        row "a.example": Plain"a.example" | Accent"yes" | entity "host:a.example" | actions [scan, forget]
+        row "b.example": Plain"b.example" | (empty) | entity "host:b.example" | actions [scan, forget]
+        row "c.example": Plain"c.example" | (empty) | entity "host:c.example" | actions [scan, forget]
+        empty: Plain"No hosts yet"
+        rejected: keys 0, entities 0, actions 0
+      pane 1: Rows, title -, truncated -
+        row "n1": Plain"Pick a host and press Enter to mark it" | entity - | actions []
+        row "n2": Muted"last: row_invoke scan a.example" | entity - | actions []
+        empty: -
+        rejected: keys 0, entities 0, actions 0
+      action refresh: "Refresh", enabled, reason -
+      action scan: "Scan", enabled, reason -
+      action forget: "Forget", enabled, reason -
+      panes truncated: false, actions truncated: false
+event row_invoke pane 0 "a.example" forget:
+    answer model: none
+    answer effect notify: "forget a.example"
+    views marked dirty: script.rows-v2/hosts
+    the view then:
+      rev: 17
+      status: Plain"3 hosts"
+      pane 0: Rows, title -, truncated -
+        column: "Host", align -
+        column: "Marked", align Right
+        row "a.example": Plain"a.example" | (empty) | entity "host:a.example" | actions [scan, forget]
+        row "b.example": Plain"b.example" | (empty) | entity "host:b.example" | actions [scan, forget]
+        row "c.example": Plain"c.example" | (empty) | entity "host:c.example" | actions [scan, forget]
+        empty: Plain"No hosts yet"
+        rejected: keys 0, entities 0, actions 0
+      pane 1: Rows, title -, truncated -
+        row "n1": Plain"Pick a host and press Enter to mark it" | entity - | actions []
+        row "n2": Muted"last: row_invoke forget a.example" | entity - | actions []
+        empty: -
+        rejected: keys 0, entities 0, actions 0
+      action refresh: "Refresh", enabled, reason -
+      action scan: "Scan", disabled, reason "mark a host first"
+      action forget: "Forget", enabled, reason -
+      panes truncated: false, actions truncated: false
+event row_activate pane 0 a key no row has:
+    answer model: none
+    answer effects: none
+    views marked dirty: script.rows-v2/hosts
+    the view then:
+      rev: 18
+      status: Plain"3 hosts"
+      pane 0: Rows, title -, truncated -
+        column: "Host", align -
+        column: "Marked", align Right
+        row "a.example": Plain"a.example" | (empty) | entity "host:a.example" | actions [scan, forget]
+        row "b.example": Plain"b.example" | (empty) | entity "host:b.example" | actions [scan, forget]
+        row "c.example": Plain"c.example" | (empty) | entity "host:c.example" | actions [scan, forget]
+        empty: Plain"No hosts yet"
+        rejected: keys 0, entities 0, actions 0
+      pane 1: Rows, title -, truncated -
+        row "n1": Plain"Pick a host and press Enter to mark it" | entity - | actions []
+        row "n2": Muted"last: row_activate no-such-row" | entity - | actions []
+        empty: -
+        rejected: keys 0, entities 0, actions 0
+      action refresh: "Refresh", enabled, reason -
+      action scan: "Scan", enabled, reason -
+      action forget: "Forget", enabled, reason -
+      panes truncated: false, actions truncated: false
+event row_select pane 1 "n1":
+    answer model: none
+    answer effects: none
+    views marked dirty: script.rows-v2/hosts
+    the view then:
+      rev: 19
+      status: Plain"3 hosts"
+      pane 0: Rows, title -, truncated -
+        column: "Host", align -
+        column: "Marked", align Right
+        row "a.example": Plain"a.example" | (empty) | entity "host:a.example" | actions [scan, forget]
+        row "b.example": Plain"b.example" | (empty) | entity "host:b.example" | actions [scan, forget]
+        row "c.example": Plain"c.example" | (empty) | entity "host:c.example" | actions [scan, forget]
+        empty: Plain"No hosts yet"
+        rejected: keys 0, entities 0, actions 0
+      pane 1: Rows, title -, truncated -
+        row "n1": Plain"Pick a host and press Enter to mark it" | entity - | actions []
+        row "n2": Muted"last: row_select n1" | entity - | actions []
+        empty: -
+        rejected: keys 0, entities 0, actions 0
+      action refresh: "Refresh", enabled, reason -
+      action scan: "Scan", enabled, reason -
+      action forget: "Forget", enabled, reason -
+      panes truncated: false, actions truncated: false
+event row_activate pane 1 "n1":
+    answer model: none
+    answer effects: none
+    views marked dirty: script.rows-v2/hosts
+    the view then:
+      rev: 20
+      status: Plain"3 hosts"
+      pane 0: Rows, title -, truncated -
+        column: "Host", align -
+        column: "Marked", align Right
+        row "a.example": Plain"a.example" | (empty) | entity "host:a.example" | actions [scan, forget]
+        row "b.example": Plain"b.example" | (empty) | entity "host:b.example" | actions [scan, forget]
+        row "c.example": Plain"c.example" | (empty) | entity "host:c.example" | actions [scan, forget]
+        empty: Plain"No hosts yet"
+        rejected: keys 0, entities 0, actions 0
+      pane 1: Rows, title -, truncated -
+        row "n1": Plain"Pick a host and press Enter to mark it" | entity - | actions []
+        row "n2": Muted"last: row_activate n1" | entity - | actions []
+        empty: -
+        rejected: keys 0, entities 0, actions 0
+      action refresh: "Refresh", enabled, reason -
+      action scan: "Scan", enabled, reason -
+      action forget: "Forget", enabled, reason -
+      panes truncated: false, actions truncated: false
+event row_activate pane 1 a key no row has:
+    answer model: none
+    answer effects: none
+    views marked dirty: script.rows-v2/hosts
+    the view then:
+      rev: 21
+      status: Plain"3 hosts"
+      pane 0: Rows, title -, truncated -
+        column: "Host", align -
+        column: "Marked", align Right
+        row "a.example": Plain"a.example" | (empty) | entity "host:a.example" | actions [scan, forget]
+        row "b.example": Plain"b.example" | (empty) | entity "host:b.example" | actions [scan, forget]
+        row "c.example": Plain"c.example" | (empty) | entity "host:c.example" | actions [scan, forget]
+        empty: Plain"No hosts yet"
+        rejected: keys 0, entities 0, actions 0
+      pane 1: Rows, title -, truncated -
+        row "n1": Plain"Pick a host and press Enter to mark it" | entity - | actions []
+        row "n2": Muted"last: row_activate no-such-row" | entity - | actions []
+        empty: -
+        rejected: keys 0, entities 0, actions 0
+      action refresh: "Refresh", enabled, reason -
+      action scan: "Scan", enabled, reason -
+      action forget: "Forget", enabled, reason -
+      panes truncated: false, actions truncated: false
+event invoke refresh:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 22
+      status: Plain"3 hosts"
+      pane 0: Rows, title -, truncated -
+        column: "Host", align -
+        column: "Marked", align Right
+        row "a.example": Plain"a.example" | (empty) | entity "host:a.example" | actions [scan, forget]
+        row "b.example": Plain"b.example" | (empty) | entity "host:b.example" | actions [scan, forget]
+        row "c.example": Plain"c.example" | (empty) | entity "host:c.example" | actions [scan, forget]
+        empty: Plain"No hosts yet"
+        rejected: keys 0, entities 0, actions 0
+      pane 1: Rows, title -, truncated -
+        row "n1": Plain"Pick a host and press Enter to mark it" | entity - | actions []
+        row "n2": Muted"last: row_activate no-such-row" | entity - | actions []
+        empty: -
+        rejected: keys 0, entities 0, actions 0
+      action refresh: "Refresh", enabled, reason -
+      action scan: "Scan", enabled, reason -
+      action forget: "Forget", enabled, reason -
+      panes truncated: false, actions truncated: false
+event invoke scan:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 23
+      status: Plain"3 hosts"
+      pane 0: Rows, title -, truncated -
+        column: "Host", align -
+        column: "Marked", align Right
+        row "a.example": Plain"a.example" | (empty) | entity "host:a.example" | actions [scan, forget]
+        row "b.example": Plain"b.example" | (empty) | entity "host:b.example" | actions [scan, forget]
+        row "c.example": Plain"c.example" | (empty) | entity "host:c.example" | actions [scan, forget]
+        empty: Plain"No hosts yet"
+        rejected: keys 0, entities 0, actions 0
+      pane 1: Rows, title -, truncated -
+        row "n1": Plain"Pick a host and press Enter to mark it" | entity - | actions []
+        row "n2": Muted"last: row_activate no-such-row" | entity - | actions []
+        empty: -
+        rejected: keys 0, entities 0, actions 0
+      action refresh: "Refresh", enabled, reason -
+      action scan: "Scan", enabled, reason -
+      action forget: "Forget", enabled, reason -
+      panes truncated: false, actions truncated: false
+event invoke forget:
+    answer model: none
+    answer effects: none
+    views marked dirty: none
+    the view then:
+      rev: 24
+      status: Plain"3 hosts"
+      pane 0: Rows, title -, truncated -
+        column: "Host", align -
+        column: "Marked", align Right
+        row "a.example": Plain"a.example" | (empty) | entity "host:a.example" | actions [scan, forget]
+        row "b.example": Plain"b.example" | (empty) | entity "host:b.example" | actions [scan, forget]
+        row "c.example": Plain"c.example" | (empty) | entity "host:c.example" | actions [scan, forget]
+        empty: Plain"No hosts yet"
+        rejected: keys 0, entities 0, actions 0
+      pane 1: Rows, title -, truncated -
+        row "n1": Plain"Pick a host and press Enter to mark it" | entity - | actions []
+        row "n2": Muted"last: row_activate no-such-row" | entity - | actions []
+        empty: -
+        rejected: keys 0, entities 0, actions 0
+      action refresh: "Refresh", enabled, reason -
+      action scan: "Scan", enabled, reason -
+      action forget: "Forget", enabled, reason -
+      panes truncated: false, actions truncated: false
+
+[graph run]
+systems to resync: 0
+first resync: 0 batches applied
+finding 1 found on the host: offered to 0 systems, 0 batches applied
+finding 2 found on the host: offered to 0 systems, 0 batches applied
+stats: runs 0, strikes 0, refused 0, missing 0, applied 0, resyncs 0
+plugin components on host:ip:10.0.0.5: none
+pivots on host:ip:10.0.0.5: none
+
+[end]
+state: ENABLED
+faults: none

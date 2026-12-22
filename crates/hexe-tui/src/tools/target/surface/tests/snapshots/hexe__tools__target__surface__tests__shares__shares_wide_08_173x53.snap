@@ -1,0 +1,57 @@
+---
+source: crates/hexe-tui/src/tools/target/surface/tests/shares.rs
+expression: app.screen()
+---
+ intercept off │ held 0                                                 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                             findings 0 
+ ← Places            Map hosts │ / filter…                                                                                                                         2 entries 
+                               │ ← services  fs01.corp.acme.test  › Finance$  › Invoices                                              Re-list  Find ^F  Download…  Copy path 
+ 3 hosts · 2 in scope          │                                                                                                                                             
+                               │ all  changed 4  interesting 3  not opened 2                                                                       as CORP\svc_backup · read 
+ [x] http(s)                 4 │                                                                                                                                             
+ [x] smb                     1 │ Archive\            │     Name                                                Size     Modified  │ RE-2026-12433.pdf                        
+ [x] ssh                     1 │ Backups\            │     RE-2026-11871.pdf                                212 KiB 14 Dec 02:00  │                                          
+ [x] rdp/vnc                 1 │ Invoices\           │ ▸ ↓ RE-2026-12433.pdf                                198 KiB 14 Dec 02:00  │ Size        198 KiB · 202759 bytes       
+ [x] other                   1 │ Payroll\            │                                                                            │ Modified    14 Dec 02:00 UTC             
+                               │ Reports\            │                                                                            │ First seen  18 Dec 14:40                 
+ ● shop.acme.test           23 │ budget_2027_draft.x…│                                                                            │ Contents    ↓ downloaded 21 Dec 16:35    
+▸● fs01.corp.acme.test         │ desktop.ini         │                                                                            │             UTC                          
+ × cdn.acme.test            12 │                     │                                                                            │ SHA-256     befc5465589424e60cee1a3e6d2c 
+                               │                     │                                                                            │             c80dedced65090f16659de484060 
+                               │                     │                                                                            │             8bbcf3aa                     
+                               │                     │                                                                            │ Evidence    evidence/192.0.2.20/         
+                               │                     │                                                                            │             Finance$/Invoices/           
+                               │                     │                                                                            │             RE-2026-12433.pdf            
+                               │                     │                                                                            │                                          
+                               │                     │                                                                            │ UNC         \\192.0.2.20\Finance$\       
+                               │                     │                                                                            │             Invoices\RE-2026-12433.pdf   
+                               │                     │                                                                            │                                          
+                               │                     │                                                                            │                                          
+                               │                     │                                                                            │                                          
+                               │                     │                                                                            │                                          
+                               │                     │                                                                            │                                          
+                               │                     │                                                                            │                                          
+                               │                     │                                                                            │                                          
+                               │                     │                                                                            │                                          
+                               │                     │                                                                            │                                          
+                               │                     │                                                                            │                                          
+                               │                     │                                                                            │                                          
+                               │                     │                                                                            │                                          
+                               │                     │                                                                            │                                          
+                               │                     │                                                                            │                                          
+                               │                     │                                                                            │                                          
+                               │                     │                                                                            │                                          
+                               │                     │                                                                            │                                          
+                               │                     │                                                                            │                                          
+                               │                     │                                                                            │                                          
+                               │                     │                                                                            │                                          
+                               │                     │                                                                            │                                          
+                               │                     │                                                                            │                                          
+                               │                     │                                                                            │                                          
+                               │                     │                                                                            │                                          
+                               │                     │                                                                            │                                          
+  Scope rules              3 › │                     │                                                                            │                                          
+  Credentials                › │                     │                                                                            │                                          
+                               │                     │                                                                            │                                          
+  Apprentice                 0 │                     │                                                                            │                                          
+  ○ off                        │ 2 of 2                                                           listed 21 Dec 14:40 by nxc as corp\svc_backup · from the store, no request 
+ Map › \\fs01.corp.acme.test\Finance$\Invoices │ Intercept off           Enter open · Left up · / find · Esc back · M-V views · F8 mode · ^G go to · ^P palette · Space menu

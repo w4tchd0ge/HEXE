@@ -303,12 +303,13 @@ fn a_header_cell_sorts_by_the_column_drawn_under_it() {
         let app = rows_app(w, h);
         let screen = app.screen();
         let mut checked = 0;
-        for (r, t) in app.hits().regions() {
+        // ST5: a heading is its node; its gesture is the sort.
+        for (r, t) in app.hits().lowered() {
             let HitTarget::Button(a) = t else { continue };
             let Action::History(HistoryAction::SortBy(c)) = **a else {
                 continue;
             };
-            let text = text_in(&screen, *r);
+            let text = text_in(&screen, r);
             let label = crate::tools::proxy::lens_list::header(
                 crate::tools::proxy::lens_list::Col::Hist(c),
             );

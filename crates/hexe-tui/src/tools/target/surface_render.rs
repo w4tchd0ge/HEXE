@@ -15,7 +15,7 @@ use super::actions::{TargetCmd, TreeToggle};
 use super::surface::{Mark, Row, RowKind};
 use super::{Target, View, SLOT_SURF_ROWS, SURF_TREE};
 use crate::action::Action;
-use crate::hit::{HitMap, HitTarget, LayoutNote};
+use crate::hit::{HitTarget, LayoutNote};
 use crate::keymap::Context;
 use crate::shell::context_line::{
     self as cl, Badge, BadgeKind, ContextLine, Count, FilterSlot, QuickChip,
@@ -29,9 +29,9 @@ use crate::tools::tab::TabId;
 use crate::tools::{fill_marked, Filled, RenderCx};
 
 /// The narrowest label area before a column drops (§3.4).
-pub const MIN_LABEL_AREA: u16 = 36;
+pub const MIN_LABEL_AREA: u16 = 24;
 /// The `Status` column's cells.
-const STATUS_W: u16 = 6;
+const STATUS_W: u16 = 7;
 /// The `Sev.` column's cells.
 const SEV_W: u16 = 4;
 /// What the minimap costs (a gap and itself).
@@ -117,7 +117,31 @@ pub struct Parts {
     pub peek: Option<Rect>,
     /// The whole card over the body (`Enter` under 100).
     pub full: Option<Rect>,
+    /// The card stands under the rows, not beside them (MAP-E2: the Map's
+    /// area is under [`SIDE_MIN`] cells).
+    pub stacked: bool,
 }
+
+/// The narrowest Map area that puts the card beside the rows (MAP-E2,
+/// `map.md` §31.6: a 118-column terminal less the hosts page); under it
+/// the card stands below them.
+pub const SIDE_MIN: u16 = 93;
+/// The rows' share of the body while the card stands under them
+/// (percent), and their fewest rows.
+const STACK_PCT: u32 = 45;
+const STACK_MIN: u16 = 8;
+/// Fewest rows a card under the rows needs (its line, the action row and
+/// two lines).
+const STACK_CARD_MIN: u16 = 4;
+/// The rows column beside the card while the hosts stand on the page:
+/// its least from 150 columns, and under. It grows with the width
+/// ([`ROWS_PCT`]) while the card keeps [`CARD_MIN`] cells.
+const COL_WIDE: u16 = 48;
+const COL: u16 = 38;
+/// The rows column's share of a wide Map (percent).
+const ROWS_PCT: u32 = 40;
+/// The cells the card (and its message preview) keeps beside wider rows.
+const CARD_MIN: u16 = 72;
 
 /// The parts at `level` (`map.md` §9: tree alone under 100, with a peek;
 /// tree │ card from 100; the rail is the app's from 150).
@@ -136,13 +160,59 @@ pub fn parts(t: &Target, area: Rect, level: Level) -> Parts {
             card: None,
             peek: None,
             full: Some(body),
+            stacked: false,
         };
     }
-    let (tree, card) = if level.has_exchange() {
-        let (l, c) = levels::columns(level, area, t.surface_pct);
+    let mut stacked = false;
+    let (tree, card) = if !level.has_exchange() {
+        (area, None)
+    } else if area.width >= SIDE_MIN {
+        let (l, c) = match (t.surface.host_only(), t.surface_pct) {
+            // One host's rows need less room than the whole tree.
+            (true, None) => {
+                let least = if level == Level::Three { COL_WIDE } else { COL };
+                // QA-3084: paths and titles were cut at a fixed 48 cells
+                // beside a mostly empty card.
+                let share = u16::try_from(u32::from(area.width) * ROWS_PCT / 100)
+                    .unwrap_or(least)
+                    .min(area.width.saturating_sub(CARD_MIN));
+                let w = least.max(share).min(area.width.saturating_sub(2));
+                (
+                    Rect { width: w, ..area },
+                    Rect {
+                        x: area.x.saturating_add(w).saturating_add(1),
+                        width: area.width.saturating_sub(w).saturating_sub(1),
+                        ..area
+                    },
+                )
+            }
+            _ => levels::columns(level, area, t.surface_pct),
+        };
         (l, (c.width > 0).then_some(c))
     } else {
-        (area, None)
+        // The card under the rows.
+        let body_h = area.height.saturating_sub(1);
+        let list = u16::try_from(u32::from(body_h) * STACK_PCT / 100)
+            .unwrap_or(body_h)
+            .max(STACK_MIN)
+            .min(body_h);
+        let below = body_h - list;
+        if below >= STACK_CARD_MIN {
+            stacked = true;
+            (
+                Rect {
+                    height: list.saturating_add(1),
+                    ..area
+                },
+                Some(Rect {
+                    y: area.y.saturating_add(1).saturating_add(list),
+                    height: below,
+                    ..area
+                }),
+            )
+        } else {
+            (area, None)
+        }
     };
     let mut tbody = Rect {
         y: tree.y.saturating_add(1),
@@ -172,6 +242,7 @@ pub fn parts(t: &Target, area: Rect, level: Level) -> Parts {
         card,
         peek,
         full: None,
+        stacked,
     }
 }
 
@@ -198,12 +269,10 @@ pub fn pane_rects(t: &Target, area: Rect, level: Level) -> Vec<Rect> {
             height: 0,
             ..area
         });
-    let card = match preview.area() {
-        0 => card,
-        _ => Rect {
-            height: preview.y.saturating_sub(card.y),
-            ..card
-        },
+    // MAP-E2: the sections stand under the preview.
+    let card = match (preview.area(), p.card.or(p.full)) {
+        (0, _) | (_, None) => card,
+        (_, Some(c)) => super::card_render::card_parts(t, c).list,
     };
     vec![tree, card, preview]
 }
@@ -219,13 +288,19 @@ pub fn render(
     index: TabId,
     area: Rect,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut crate::tools::target::nodes::Placer<'_>,
     cx: &RenderCx,
 ) {
     // U9 (G13): the opened exchange takes the whole body (the rail stays,
     // the app's); `Esc` goes back to the same tree row, card row, preview.
     if t.card.exchange {
         super::card_render::render_exchange(t, index, area, frame, hits, cx);
+        return;
+    }
+    // MAP-SRC: a share's file browser stands in the rows' and the card's
+    // place (the hosts page stays, the app's).
+    if let Some(br) = t.browser.as_deref().filter(|_| t.browsing()) {
+        super::shares_render::render(t, br, index, area, frame, hits, cx);
         return;
     }
     let p = parts(t, area, cx.level);
@@ -240,15 +315,20 @@ pub fn render(
         return;
     }
     if let Some(card) = p.card {
-        // The app's context line covers the tree column only; the card
-        // draws its own line over its column (section 8).
-        hits.note(index, levels::LINE_SLOT, LayoutNote::Area(p.tree));
-        crate::shell::draw_separator(frame.buffer_mut(), p.tree, card, cx.theme);
-        super::card_render::render_card(t, index, card, false, frame, hits, cx);
+        if p.stacked {
+            // Under the rows: its line is a rule.
+            super::card_render::render_card(t, index, card, true, frame, hits, cx);
+        } else {
+            // The app's context line covers the tree column only; the card
+            // draws its own line over its column (section 8).
+            hits.note(index, levels::LINE_SLOT, LayoutNote::Area(p.tree));
+            crate::shell::draw_separator(frame.buffer_mut(), p.tree, card, cx.theme);
+            super::card_render::render_card(t, index, card, false, frame, hits, cx);
+        }
         hits.name(card, crate::tutorial::anchor::Region::MapCard);
     }
     render_tree(t, index, &p, frame, hits, cx);
-    if let Some(card) = p.card {
+    if let Some(card) = p.card.filter(|_| !p.stacked) {
         // The separator is the splitter (map.md section 3.4): a drag
         // gutter, the Shift+F11 family and Resize panes move it. Recorded
         // after the tree and the card so it is the topmost region on its
@@ -280,7 +360,7 @@ fn render_tree(
     index: TabId,
     p: &Parts,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut crate::tools::target::nodes::Placer<'_>,
     cx: &RenderCx,
 ) {
     let theme = cx.theme;
@@ -376,7 +456,10 @@ fn render_tree(
         );
         return;
     }
-    let clipped = rows.len() > usize::from(p.rows.height);
+    // MAP-E2: with the hosts on the page the rows are the shown host's.
+    let (lo, hi) = s.bounds();
+    let first_depth = u16::from(s.host_only());
+    let clipped = hi.saturating_sub(lo) > usize::from(p.rows.height);
     let minimap = clipped && theme.glyphs.minimap() && theme.depth() != Depth::None;
     let block = Block::fit(area.width, s.req_width(), minimap);
     let note = NoteFacts {
@@ -384,8 +467,32 @@ fn render_tree(
         clipped: t.tree.map().is_clipped() && !t.tree.map().is_truncated(),
         plain: !theme.glyphs.minimap(),
     };
-    render_header(&block, &note, p.header, frame, theme);
-    let focused = tree_focused(t, cx);
+    render_header(&note, p.header, frame, hits, cx);
+    if hi == lo {
+        // A host with nothing under it (or every kind of it unchecked).
+        let header = s
+            .selected_row()
+            .is_some_and(|r| matches!(r.kind, RowKind::Group(_)));
+        let text = if header {
+            "a group of hosts · select a host".to_owned()
+        } else if t.shown_host_closed() {
+            fill("{target.expand} or a click opens this host").text
+        } else if t.tree.filter.is_active() {
+            "nothing here passes the filter".to_owned()
+        } else {
+            "no service known yet".to_owned()
+        };
+        frame.buffer_mut().set_stringn(
+            p.rows.x.saturating_add(3),
+            p.rows.y,
+            &text,
+            usize::from(p.rows.width.saturating_sub(3)),
+            Style::default().fg(theme.text_disabled),
+        );
+        return;
+    }
+    // The page has the keys: the rows' selection is not the focus cue.
+    let focused = tree_focused(t, cx) && !t.keys_on_page();
     // Plain glyphs: `*` `o` `x` markers, `>` `v` arrows; the status
     // bar reads as text with plain glyphs or no colour (§3.5).
     let plain = !theme.glyphs.minimap();
@@ -393,6 +500,9 @@ fn render_tree(
     let mut unseen_named = false;
     for k in 0..p.rows.height {
         let i = s.offset() + usize::from(k);
+        if i >= hi {
+            break;
+        }
         let Some(row) = rows.get(i) else { break };
         let r = Rect {
             y: p.rows.y + k,
@@ -418,13 +528,22 @@ fn render_tree(
             unseen_named = true;
             hits.name(r, crate::tutorial::anchor::Region::MapUnseen);
         }
+        let title = match row.kind {
+            RowKind::Service(h, sv) => s
+                .tree()
+                .hosts
+                .get(h)
+                .and_then(|h| h.services.get(sv))
+                .map(super::surface::svc_title),
+            _ => None,
+        };
         let (line, arrow_x) = row_line(
             row,
-            selected,
-            focused,
+            title.as_deref(),
+            (selected, focused),
             &block,
             r.width,
-            (plain, text_status),
+            (plain, text_status, first_depth),
             theme,
         );
         frame.render_widget(Paragraph::new(line), r);
@@ -436,11 +555,11 @@ fn render_tree(
         }
     }
     if minimap {
-        render_minimap(t, index, p.rows, frame, hits, theme);
+        render_minimap(t, index, p.rows, (lo, hi), frame, hits, theme);
     } else {
         // No minimap (plain glyphs, no colour): the plain scroll bar.
-        let n = u64::try_from(rows.len()).unwrap_or(u64::MAX);
-        let off = u64::try_from(s.offset()).unwrap_or(u64::MAX);
+        let n = u64::try_from(hi - lo).unwrap_or(u64::MAX);
+        let off = u64::try_from(s.offset().saturating_sub(lo)).unwrap_or(u64::MAX);
         let buf = frame.buffer_mut();
         crate::ui::kit::scrollbar::pane(p.rows, (index, SURF_TREE), n, off, buf, hits, theme);
     }
@@ -501,84 +620,32 @@ pub(super) fn map_note(f: &NoteFacts, room: usize, theme: &Theme) -> Vec<Span<'s
         .unwrap_or_default()
 }
 
-/// Cells between the header's title and its note.
-const NOTE_GAP: usize = 3;
-
-/// The header's title over the tree's labels.
-const TITLE: &str = "Host, service, path";
-
-/// True when a note carries the scope legend (not only a path note).
-fn note_has_legend(spans: &[Span<'static>]) -> bool {
-    spans
-        .first()
-        .is_some_and(|s| !s.content.ends_with("paths cut") && s.content != "Paths cut")
-}
-
-/// The column header (chrome row 1): `Host, service, path`, the scope note
-/// (ST0.d) and the block's names over their columns.
-fn render_header(block: &Block, note: &NoteFacts, rect: Rect, frame: &mut Frame, theme: &Theme) {
+/// The rows' first line (MAP-E2, `map.md` §31.3): the chips `all ·
+/// • visited N · ◌ found N` (the `Toolbar` node `seen`, drawn by its
+/// role), and the scope note (ST0.d) flush right where it fits.
+fn render_header(
+    note: &NoteFacts,
+    rect: Rect,
+    frame: &mut Frame,
+    hits: &mut crate::tools::target::nodes::Placer<'_>,
+    cx: &RenderCx,
+) {
     if rect.area() == 0 {
         return;
     }
-    let w = usize::from(rect.width);
-    let mut cells: Vec<char> = vec![' '; w];
-    let put = |cells: &mut Vec<char>, x: usize, text: &str| {
-        for (k, ch) in text.chars().enumerate() {
-            if let Some(c) = cells.get_mut(x + k) {
-                *c = ch;
-            }
-        }
-    };
-    let (req_x, status_x, sev_x) = block_x(block, rect.width);
-    // The note (ST0.d) sits after the title, up to two cells before the
-    // block; where the legend does not fit beside the title, the title
-    // gives way to it (the rows name themselves).
-    let end = [req_x, status_x, sev_x]
-        .into_iter()
-        .flatten()
-        .next()
-        .map_or(w.saturating_sub(1), |e| usize::from(e).saturating_sub(2));
-    let after_title = 3 + columns::cells(TITLE) + NOTE_GAP;
-    let beside = map_note(note, end.saturating_sub(after_title), theme);
-    let (title, x, spans) = if note_has_legend(&beside) {
-        (true, after_title, beside)
-    } else {
-        let alone = map_note(note, end.saturating_sub(3), theme);
-        if note_has_legend(&alone) {
-            (false, 3, alone)
-        } else {
-            (true, after_title, beside)
-        }
-    };
-    if title {
-        put(&mut cells, 3, TITLE);
-    }
-    if let (Some(x), Some(rw)) = (req_x, block.req) {
-        // Right-aligned over its cells.
-        let x = usize::from(x + rw).saturating_sub(3);
-        put(&mut cells, x, "Req");
-    }
-    if let Some(x) = status_x {
-        put(&mut cells, usize::from(x), "Status");
-    }
-    if let Some(x) = sev_x {
-        put(&mut cells, usize::from(x), "Sev.");
-    }
-    let text: String = cells.into_iter().collect();
-    frame.render_widget(
-        Paragraph::new(Span::styled(text, Style::default().fg(theme.text_muted))),
-        rect,
-    );
+    let used = hits.seen_bar(rect, frame, cx);
+    let room = usize::from(rect.width).saturating_sub(usize::from(used) + 3);
+    let spans = map_note(note, room, cx.theme);
     if spans.is_empty() {
         return;
     }
-    let used: usize = spans.iter().map(Span::width).sum();
+    let w = u16::try_from(spans.iter().map(Span::width).sum::<usize>()).unwrap_or(u16::MAX);
     let at = Rect {
-        x: rect.x.saturating_add(u16::try_from(x).unwrap_or(u16::MAX)),
-        width: u16::try_from(used).unwrap_or(0),
+        x: rect.right().saturating_sub(w.saturating_add(1)),
+        width: w,
         ..rect
     };
-    if at.right() <= rect.right() {
+    if at.x >= rect.x {
         frame.render_widget(Paragraph::new(Line::from(spans)), at);
     }
 }
@@ -606,13 +673,15 @@ fn block_x(b: &Block, width: u16) -> (Option<u16>, Option<u16>, Option<u16>) {
 /// One tree row and the x of its arrow (a click target).
 fn row_line(
     row: &Row,
-    selected: bool,
-    focused: bool,
+    title: Option<&str>,
+    (selected, focused): (bool, bool),
     block: &Block,
     width: u16,
-    (plain, text_status): (bool, bool),
+    (plain, text_status, first_depth): (bool, bool, u16),
     theme: &Theme,
 ) -> (Line<'static>, Option<u16>) {
+    // A service reads `smb 445` (MAP-E2); every other row its own label.
+    let row_label = title.unwrap_or(&row.label);
     let band = selected && (focused || !theme.reverse_states());
     let base = if band {
         theme.selected()
@@ -635,9 +704,10 @@ fn row_line(
     let mark = row.mark.and_then(|m| m.glyph(plain)).unwrap_or(" ");
     spans.push(Span::styled(mark, muted));
     spans.push(Span::styled(" ", base));
-    // QA-2225: an unseen row draws nothing in the block, so its detail may
-    // use those cells.
-    let free_block = row.unseen && row.req.is_none() && row.bar.is_none() && row.sev.is_none();
+    // QA-2225, MAP-E2: a row that draws nothing in the block (a found
+    // path, a service nobody requested) may use those cells for its detail.
+
+    let free_block = row.req.is_none() && row.bar.is_none() && row.sev.is_none();
     let label_area = usize::from(if free_block {
         Block {
             req: None,
@@ -649,7 +719,7 @@ fn row_line(
     } else {
         block.label_area(width)
     });
-    let mut indent = usize::from(row.depth) * 2;
+    let mut indent = usize::from(row.depth.saturating_sub(first_depth)) * 2;
     indent = indent.min(usize::from(width / 3));
     // Cap rows: a muted (or `warn`) line at the row's indent.
     match row.kind {
@@ -681,7 +751,7 @@ fn row_line(
         }
         _ => {}
     }
-    let label_w = columns::cells(&row.label);
+    let label_w = columns::cells(row_label);
     let detail_w = columns::cells(&row.detail)
         + row.warn.map_or(0, |w| {
             columns::cells(w) + if row.detail.is_empty() { 0 } else { 3 }
@@ -700,7 +770,13 @@ fn row_line(
         (true, false, false) => "▶",
         (true, true, true) => "v",
         (true, false, true) => ">",
-        (false, ..) => " ",
+        // MAP-E2 (F6): a path that folds nothing shows whether it was
+        // requested (`•`) or only found (`◌`) where its arrow would be;
+        // MAP-SRC: a share, whether its top was listed.
+        (false, ..) => match row.kind {
+            RowKind::Share { listed, .. } => listed.map_or(" ", |v| seen_glyph(v, plain)),
+            _ => seen_of(row).map_or(" ", |v| seen_glyph(v, plain)),
+        },
     };
     spans.push(Span::styled(" ".repeat(indent), base));
     let arrow_x = row
@@ -713,12 +789,12 @@ fn row_line(
         tint(theme.text_disabled)
     } else if row.muted {
         muted
-    } else if row.host {
+    } else if row.host || matches!(row.kind, RowKind::Share { .. }) {
         base.add_modifier(Modifier::BOLD)
     } else {
         base
     };
-    let label = columns::fit(&row.label, u16::try_from(room).unwrap_or(u16::MAX));
+    let label = columns::fit(row_label, u16::try_from(room).unwrap_or(u16::MAX));
     let shown_label = columns::cells(&label);
     spans.push(Span::styled(label, label_style));
     let mut used = 5 + indent + shown_label;
@@ -809,7 +885,7 @@ fn row_line(
 const DETAIL_BESIDE_WARN: usize = 4;
 
 /// A row's detail in `room` cells (QA-2225): an unseen row cuts its source
-/// word first and keeps the status (`unseen · ffuf im… 403`); every other
+/// word first and keeps the status (`found by ffuf im… 403`); every other
 /// detail is cut at its end.
 fn fit_detail(row: &Row, room: usize) -> String {
     let fit = |s: &str, n: usize| columns::fit(s, u16::try_from(n).unwrap_or(u16::MAX));
@@ -818,7 +894,7 @@ fn fit_detail(row: &Row, room: usize) -> String {
     }
     let found = row.at.as_ref().and_then(|a| a.found_by.as_ref());
     if let (true, Some((src, Some(st)))) = (row.unseen, found) {
-        let head = "unseen · ";
+        let head = "found by ";
         let tail = format!(" {st}");
         let mid = room
             .saturating_sub(columns::cells(head))
@@ -826,7 +902,7 @@ fn fit_detail(row: &Row, room: usize) -> String {
         if mid >= 2 {
             return format!("{head}{}{tail}", fit(src, mid));
         }
-        let short = format!("unseen {st}");
+        let short = format!("found {st}");
         if columns::cells(&short) <= room {
             return short;
         }
@@ -853,8 +929,36 @@ pub fn badge(s: Severity) -> &'static str {
     }
 }
 
-/// The `Status` bar's six cells (§3.5), or the worst class as text in the
-/// plain / no-colour mode.
+/// True for a path that was requested, false for one only found; `None`
+/// for a row that is neither (a host, a service, a folder nobody asked
+/// for itself).
+pub(super) fn seen_of(row: &Row) -> Option<bool> {
+    if !matches!(row.kind, RowKind::Path { .. }) {
+        return None;
+    }
+    if row.unseen {
+        return Some(false);
+    }
+    row.at
+        .as_ref()
+        .is_some_and(|a| !a.methods.trim().is_empty() || a.method.is_some())
+        .then_some(true)
+}
+
+/// The mark of a visited (`•`) or found (`◌`) path, and its plain twin
+/// (`+`, `?`: the scope marks own `*` and `o`).
+pub(super) fn seen_glyph(visited: bool, plain: bool) -> &'static str {
+    match (visited, plain) {
+        (true, false) => "•",
+        (false, false) => "◌",
+        (true, true) => "+",
+        (false, true) => "?",
+    }
+}
+
+/// The `Status` column's seven cells (MAP-E2, replacing the §3.5 bar): the
+/// classes seen as text, each in its colour: `2xx` for one class,
+/// `2·3·4` for several. `plain`: no colour (the text says it all).
 fn status_spans(
     bar: Option<[u64; 4]>,
     plain: bool,
@@ -863,33 +967,47 @@ fn status_spans(
     theme: &Theme,
     out: &mut Vec<Span<'static>>,
 ) {
-    let Some(counts) = bar else {
-        out.push(Span::styled(" ".repeat(usize::from(STATUS_W)), base));
-        return;
-    };
-    if plain {
-        let text = hexe_core::surface::worst_class(counts)
-            .map(|c| format!("{c}xx"))
-            .unwrap_or_default();
-        out.push(Span::styled(
-            format!("{text:<w$}", w = usize::from(STATUS_W)),
-            base,
-        ));
-        return;
-    }
-    let Some(cells) = hexe_core::surface::status_cells(counts) else {
-        out.push(Span::styled(" ".repeat(usize::from(STATUS_W)), base));
-        return;
-    };
-    for c in cells {
-        let fg = match c {
-            0 => theme.border,
-            1 => theme.info,
-            2 => theme.warn,
+    let w = usize::from(STATUS_W);
+    let classes: Vec<u16> = bar
+        .map(|c| {
+            (2u16..=5)
+                .zip(c)
+                .filter(|(_, n)| *n > 0)
+                .map(|(k, _)| k)
+                .collect()
+        })
+        .unwrap_or_default();
+    let style = |class: u16| -> Style {
+        if plain {
+            return base;
+        }
+        let fg = match class {
+            2 => theme.text_muted,
+            3 => theme.info,
+            4 => theme.warn,
             _ => theme.danger,
         };
-        out.push(Span::styled("▄", theme.tint(base, fg, band)));
+        theme.tint(base, fg, band)
+    };
+    let mut used = 0usize;
+    match classes.as_slice() {
+        [] => {}
+        [one] => {
+            out.push(Span::styled(format!("{one}xx"), style(*one)));
+            used = 3;
+        }
+        many => {
+            for (k, class) in many.iter().enumerate() {
+                if k > 0 {
+                    out.push(Span::styled("·", theme.tint(base, theme.text_muted, band)));
+                    used += 1;
+                }
+                out.push(Span::styled(class.to_string(), style(*class)));
+                used += 1;
+            }
+        }
     }
+    out.push(Span::styled(" ".repeat(w.saturating_sub(used)), base));
 }
 
 /// The minimap in the last column of `rows` (§3.8): ticks mark rows with a
@@ -899,31 +1017,34 @@ fn render_minimap(
     t: &Target,
     index: TabId,
     rows: Rect,
+    (lo, hi): (usize, usize),
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut crate::tools::target::nodes::Placer<'_>,
     theme: &Theme,
 ) {
     let s = &t.surface;
-    let n = u64::try_from(s.rows().len()).unwrap_or(u64::MAX);
+    // The listed rows (MAP-E2: the shown host's), counted from `lo`.
+    let n = u64::try_from(hi.saturating_sub(lo)).unwrap_or(u64::MAX);
     if rows.width == 0 || n == 0 {
         return;
     }
+    let offset = s.offset().saturating_sub(lo);
     // The badge rows the build listed (QA-2201: never a walk over every
     // row per frame): O(slices · log badges + badges).
     let badges = s.badges();
     let x = rows.right() - 1;
     let slices = u64::from(rows.height) * 2;
-    let view = (s.offset() as u64)..(s.offset() as u64).saturating_add(u64::from(rows.height));
+    let view = (offset as u64)..(offset as u64).saturating_add(u64::from(rows.height));
     let slice = |j: u64| -> Color {
         let from = j.saturating_mul(n) / slices;
         let to = ((j + 1).saturating_mul(n) / slices).max(from + 1);
-        let lo = usize::try_from(from).unwrap_or(usize::MAX);
-        let hi = usize::try_from(to.min(n)).unwrap_or(usize::MAX);
-        let start = badges.partition_point(|(i, _)| *i < lo);
+        let from_row = lo.saturating_add(usize::try_from(from).unwrap_or(usize::MAX));
+        let to_row = lo.saturating_add(usize::try_from(to.min(n)).unwrap_or(usize::MAX));
+        let start = badges.partition_point(|(i, _)| *i < from_row);
         let worst = badges
             .iter()
             .skip(start)
-            .take_while(|(i, _)| *i < hi)
+            .take_while(|(i, _)| *i < to_row)
             .map(|(_, sev)| *sev)
             .max();
         let in_view = from < view.end && to > view.start;
@@ -944,7 +1065,7 @@ fn render_minimap(
         }
     }
     let track = Rect::new(x, rows.y, 1, rows.height);
-    let off = u64::try_from(s.offset()).unwrap_or(u64::MAX);
+    let off = u64::try_from(offset).unwrap_or(u64::MAX);
     crate::ui::kit::scrollbar::minimap(track, (index, SURF_TREE), n, off, hits);
 }
 
@@ -1127,6 +1248,59 @@ pub fn card_of(t: &Target) -> Option<CardView> {
                 facts,
             })
         }
+        RowKind::Share { host, share, .. } => {
+            let h = tree.hosts.get(host)?;
+            let r = s.shares().get(share)?;
+            // Each account a tool looked as, newest first.
+            for a in r.access.iter().take(3) {
+                let may = match (a.read, a.write) {
+                    (true, true) => "READ · WRITE",
+                    (true, false) => "READ",
+                    (false, true) => "WRITE",
+                    (false, false) => "no access",
+                };
+                facts.push((
+                    "Access",
+                    format!("{may}  as {}", columns::clean(&a.identity)),
+                    a.write,
+                ));
+            }
+            if let Some(t) = r.share_type.as_deref().filter(|t| !t.is_empty()) {
+                facts.push(("Type", columns::clean(t), false));
+            }
+            if let Some(remark) = r.remark.as_deref().filter(|x| !x.trim().is_empty()) {
+                facts.push(("Remark", format!("“{}”", columns::clean(remark)), false));
+            }
+            facts.push((
+                "Listing",
+                if r.listed {
+                    "in the store · opening it sends nothing".to_owned()
+                } else {
+                    "not listed yet · opening it asks first".to_owned()
+                },
+                false,
+            ));
+            if r.listed {
+                if r.unopened > 0 {
+                    facts.push(("Not opened", format!("{} folders", r.unopened), false));
+                }
+                if r.interesting > 0 {
+                    facts.push(("Interesting", format!("{} names", r.interesting), false));
+                }
+                if r.changed > 0 {
+                    facts.push(("Changed", format!("{} entries", r.changed), false));
+                }
+            }
+            let at = super::shares::location(r.kind, &columns::clean(&h.label), &row.label, &[]);
+            facts.push((super::shares::location_label(r.kind), at, false));
+            Some(CardView {
+                title: row.label.clone(),
+                kind: r.kind.noun(),
+                place: Some(columns::clean(&h.label)),
+                scope,
+                facts,
+            })
+        }
         RowKind::Group(_) | RowKind::More(_) | RowKind::Full => None,
     }
 }
@@ -1162,6 +1336,42 @@ pub fn context_line<'a>(t: &'a Target, cx: &RenderCx) -> ContextLine<'a> {
         .labels
         .primary_compact(&Action::Search, &chain)
         .unwrap_or_else(|| "/".to_owned());
+    // MAP-SRC: in the file browser the line's field is the find, over
+    // every listed share; the Map's chips have no rows to filter.
+    if let Some(br) = t.browser.as_deref().filter(|_| t.browsing()) {
+        line.filter = Some(match &br.find {
+            Some(f) => FilterSlot::Editing {
+                prefix: "find ".to_owned(),
+                input: cl::Field::Line(f),
+                placeholder: "a name, in every listed share",
+                focused: tree_focused(t, cx),
+            },
+            None if !br.find_text.trim().is_empty() => FilterSlot::Active {
+                key,
+                text: columns::clean(&br.find_text),
+            },
+            None => FilterSlot::Idle { key },
+        });
+        line.count = Some(Count {
+            shown: br.len() as u64,
+            total: None,
+            noun: "entries",
+        });
+        line.position = Some(columns::fit(
+            &columns::clean(&super::shares::location(
+                br.kind(),
+                &br.host_label,
+                br.share_name(),
+                &br.path,
+            )),
+            60,
+        ));
+        if cx.side_page && t.page_offered() {
+            line.switcher = None;
+            line.rail = true;
+        }
+        return line;
+    }
     let filter = &t.tree.filter;
     line.filter = Some(match &t.filter {
         Some(f) => FilterSlot::Editing {
@@ -1219,6 +1429,12 @@ pub fn context_line<'a>(t: &'a Target, cx: &RenderCx) -> ContextLine<'a> {
         noun: "hosts",
     });
     line.position = position(t, cx.level);
+    // MAP-E2: the hosts page lists the Map's other views and the hosts'
+    // count; the line's switcher would say them twice.
+    if cx.side_page && t.page_offered() {
+        line.switcher = None;
+        line.rail = true;
+    }
     line
 }
 
@@ -1240,12 +1456,12 @@ fn position(t: &Target, level: Level) -> Option<String> {
                 columns::clean(last.unwrap_or("/"))
             );
             if row.unseen {
-                format!("{base} · unseen")
+                format!("{base} · found")
             } else {
                 base
             }
         }
-        (RowKind::Path { .. }, None) if row.unseen => format!("{} · unseen", row.label),
+        (RowKind::Path { .. }, None) if row.unseen => format!("{} · found", row.label),
         _ => row.label.clone(),
     };
     if t.surface.card_open && !level.has_exchange() {
@@ -1281,11 +1497,18 @@ fn position(t: &Target, level: Level) -> Option<String> {
             } else {
                 path
             };
-            let unseen = if row.unseen { " · unseen" } else { "" };
+            let unseen = if row.unseen { " · found" } else { "" };
             match method {
                 Some(m) => format!("{} {head}{path}{unseen}", columns::clean(m)),
                 None => format!("{head}{path}{unseen}"),
             }
+        }
+        RowKind::Share { host, share, .. } => {
+            let h = tree.hosts.get(host)?;
+            // In the shape of the root's kind (real-app run: an export
+            // read `\\\\host\\/export`).
+            let kind = s.shares().get(share).map(|r| r.kind)?;
+            super::shares::location(kind, &columns::clean(&h.label), &row.label, &[])
         }
         RowKind::Group(g) => g.title().to_owned(),
         RowKind::More(_) | RowKind::Full => return None,

@@ -72,6 +72,85 @@ fn filtered_hits_follow_the_selected_canary() {
     assert!(shown.iter().all(|h| h.canary.as_str() == "cnry_AAAAbbbb11"));
 }
 
+/// Roles-tables (docs/design/roles/tables.md §2.1): the hit table sorts by
+/// the column a heading press runs — again on the same column reverses the
+/// whole order — the default (Id, descending) is today's order exactly,
+/// and the selection follows its hit (by identity) across the re-order.
+#[test]
+fn the_hit_table_sorts_by_column_and_keeps_the_selection() {
+    let mut tool = populated();
+    let rows = |t: &Canary| {
+        t.filtered_hits()
+            .iter()
+            .map(|h| (h.txn.0, h.side))
+            .collect::<Vec<_>>()
+    };
+    // Default: newest exchange first, its request before its response.
+    assert_eq!(
+        rows(&tool),
+        [
+            (231, Side::Response),
+            (204, Side::Request),
+            (204, Side::Response)
+        ]
+    );
+
+    // Select the newest hit, then sort by source (a new column starts
+    // ascending): Proxy before Recast, ties in today's order.
+    tool.sel_hit = 0;
+    let keep = tool.selected_hit().map(hit_identity);
+    tool.hit_sort.sort_by(super::render::HitCol::Source);
+    tool.reselect(keep);
+    assert_eq!(
+        rows(&tool),
+        [
+            (204, Side::Request),
+            (204, Side::Response),
+            (231, Side::Response)
+        ]
+    );
+    assert_eq!(
+        tool.selected_hit().map(|h| h.txn.0),
+        Some(231),
+        "the selection follows its hit"
+    );
+
+    // Again on the same column reverses the whole order.
+    let keep = tool.selected_hit().map(hit_identity);
+    tool.hit_sort.sort_by(super::render::HitCol::Source);
+    tool.reselect(keep);
+    assert_eq!(
+        rows(&tool),
+        [
+            (231, Side::Response),
+            (204, Side::Response),
+            (204, Side::Request)
+        ]
+    );
+    assert_eq!(tool.selected_hit().map(|h| h.txn.0), Some(231));
+
+    // The id column: ascending is the exact reverse of today's order,
+    // descending (the default) is today's order.
+    tool.hit_sort.sort_by(super::render::HitCol::Id);
+    assert_eq!(
+        rows(&tool),
+        [
+            (204, Side::Response),
+            (204, Side::Request),
+            (231, Side::Response)
+        ]
+    );
+    tool.hit_sort.sort_by(super::render::HitCol::Id);
+    assert_eq!(
+        rows(&tool),
+        [
+            (231, Side::Response),
+            (204, Side::Request),
+            (204, Side::Response)
+        ]
+    );
+}
+
 #[test]
 fn form_toggle_hides_matching_hits() {
     let mut tool = populated();
@@ -138,6 +217,7 @@ fn draw_tool(tool: &Canary, w: u16, h: u16) -> String {
         level: Default::default(),
         now: crate::tools::wall_now(),
         scope_enforced: true,
+        side_page: false,
     };
     let mut term = match Terminal::new(TestBackend::new(w, h)) {
         Ok(t) => t,
@@ -228,6 +308,40 @@ fn the_new_canary_dialog_is_framed_and_mouse_driven() {
     app.click(x, y);
     assert!(!app.screen().contains("┏ New canary"), "{}", app.screen());
     assert!(app.toast().contains("Not created"), "{}", app.toast());
+}
+
+/// Roles-tables: a press on a sortable hit-table heading is a node whose
+/// press sorts by that column (again: reverses) — driven through the
+/// app's own mouse handling.
+#[test]
+fn a_heading_press_sorts_the_hit_table() {
+    let mut app = crate::testkit::App::sized(120, 40);
+    app.install(Box::new(populated()));
+    app.act(crate::action::Action::SelectTab(ToolId::Canary.tab()));
+    app.settle();
+    let sort = crate::action::Action::Canary(CanaryCmd::SortBy(super::render::HitCol::Source));
+    let (x, y) = app.find(|t| matches!(t, crate::hit::HitTarget::Button(b) if **b == sort));
+    assert!(
+        app.hits().node_at(x, y).is_some(),
+        "the Source heading is a node"
+    );
+    let line_of = |app: &crate::testkit::App, text: &str| {
+        app.screen()
+            .lines()
+            .position(|l| l.contains(text))
+            .unwrap_or_else(|| panic!("{text} on screen:\n{}", app.screen()))
+    };
+    // Default order: the #231 (Recast) row above the #204 Proxy rows.
+    let (recast, proxy) = (line_of(&app, "#231 "), line_of(&app, "#204 "));
+    assert!(recast < proxy, "newest exchange first by default");
+    // A press sorts ascending by source (Proxy before Recast); a second
+    // press on the same heading reverses the whole order.
+    app.click(x, y);
+    let (recast, proxy) = (line_of(&app, "#231 "), line_of(&app, "#204 "));
+    assert!(proxy < recast, "Proxy rows first after the press");
+    app.click(x, y);
+    let (recast, proxy) = (line_of(&app, "#231 "), line_of(&app, "#204 "));
+    assert!(recast < proxy, "reversed after the second press");
 }
 
 /// Twenty hits on canary A (`#20` newest … `#1` oldest, a request hit)
@@ -358,6 +472,51 @@ fn the_hit_list_scrolls_under_the_lens_shell() {
     insta::assert_snapshot!("canary_hits_scrolled_lens_80x24", screen);
 }
 
+/// QA-2463's fixture: 14 canaries, 50 hits on the first token.
+fn crowded50() -> Canary {
+    let canaries: Vec<Token> = (0..14)
+        .map(|i| Token::new(token(&format!("cnry_AAAAbbbb{i:02}")), format!("c{i}")))
+        .collect();
+    let a = canaries[0].id.clone();
+    let hits = (1..=50)
+        .map(|n| hit(&a, n, ToolSource::Proxy, Side::Response, 0, "raw"))
+        .collect();
+    Canary {
+        canaries,
+        hits,
+        ..Canary::default()
+    }
+}
+
+/// QA-2463: at 80 columns the scroll cue was picked by a width guess that
+/// ignored the title already drawn on the rule, and the rule then cut it
+/// mid-word (`↑ 23 above · ↓ 18 mo…`); the cue now measures the rule's real
+/// room and gives way to its short form whole.
+#[test]
+fn a_long_scroll_cue_gives_way_whole_at_80x24() {
+    let mut app = crate::testkit::App::sized(80, 24);
+    app.lens();
+    app.install(Box::new(crowded50()));
+    app.act(crate::action::Action::SelectTab(ToolId::Canary.tab()));
+    // Focus Hits, Down to the middle: both cues show on its rule.
+    app.act(crate::action::Action::FocusNext);
+    app.act(crate::action::Action::FocusNext);
+    for _ in 0..25 {
+        app.keys("down");
+    }
+    app.settle();
+    let screen = app.screen();
+    let hits_rule = screen
+        .lines()
+        .find(|l| l.contains("Hits (50)"))
+        .unwrap_or_else(|| panic!("no Hits rule\n{screen}"));
+    assert!(
+        !hits_rule.contains('…'),
+        "the Hits cue is cut mid-word: {hits_rule}"
+    );
+    assert!(hits_rule.contains('↑'), "no Hits cue: {hits_rule}");
+}
+
 /// UA1 review: the 500 ms refresh re-reads unchanged snapshots; it must
 /// not snap a wheel-scrolled list back to its selection. A refresh that
 /// did change something (a new hit) still follows the selection.
@@ -434,6 +593,7 @@ fn exchange_record(txn: i64) -> HistoryRecord {
         origin_ref: None,
         session_id: None,
         listener_port: None,
+        rewritten_by: None,
     };
     let req = format!("GET /search?q={TOKEN_A} HTTP/1.1\r\nHost: 127.0.0.1:23651\r\n\r\n");
     let resp = format!("HTTP/1.1 200 OK\r\nContent-Length: 30\r\n\r\n<p>{TOKEN_A}</p>");
@@ -441,6 +601,7 @@ fn exchange_record(txn: i64) -> HistoryRecord {
         summary,
         request: HttpMessage::request(req.into_bytes()),
         response: Some(HttpMessage::response(resp.into_bytes())),
+        request_original: None,
     }
 }
 
@@ -493,9 +654,12 @@ fn answer_load(tool: &mut Canary, cx: &mut ToolCx) {
 
 fn overlay_text(tool: &Canary) -> Vec<String> {
     tool.detail
+        .editor()
         .overlays()
         .iter()
-        .map(|o| String::from_utf8_lossy(tool.detail.message().span_bytes(o.span)).into_owned())
+        .map(|o| {
+            String::from_utf8_lossy(tool.detail.editor().message().span_bytes(o.span)).into_owned()
+        })
         .collect()
 }
 
@@ -523,13 +687,19 @@ fn the_detail_shows_the_side_the_hit_is_in() {
     answer_load(&mut tool, &mut cx);
     // `#3 req` selected: the request, title `request`, token highlighted.
     assert_eq!(tool.view, Side::Request);
-    assert!(tool.detail.message().as_bytes().starts_with(b"GET /search"));
+    assert!(tool
+        .detail
+        .editor()
+        .message()
+        .as_bytes()
+        .starts_with(b"GET /search"));
     assert_eq!(overlay_text(&tool), [TOKEN_A]);
     // Down to `#3 resp` (same exchange, no reload): the response.
     tool.handle(&Action::ScrollDown, &mut cx);
     assert_eq!(tool.view, Side::Response);
     assert!(tool
         .detail
+        .editor()
         .message()
         .as_bytes()
         .starts_with(b"HTTP/1.1 200 OK"));
@@ -541,7 +711,12 @@ fn the_detail_shows_the_side_the_hit_is_in() {
     // (the selected hit is in the response).
     tool.handle(&Action::Canary(CanaryCmd::ViewPrev), &mut cx);
     assert_eq!(tool.view, Side::Request);
-    assert!(tool.detail.message().as_bytes().starts_with(b"GET /search"));
+    assert!(tool
+        .detail
+        .editor()
+        .message()
+        .as_bytes()
+        .starts_with(b"GET /search"));
     assert!(overlay_text(&tool).is_empty());
     let screen = draw_tool(&tool, 120, 40);
     assert!(screen.contains("Hit detail · request"), "{screen}");
@@ -550,6 +725,7 @@ fn the_detail_shows_the_side_the_hit_is_in() {
     tool.handle(&Action::Canary(CanaryCmd::ViewNext), &mut cx);
     assert!(tool
         .detail
+        .editor()
         .message()
         .as_bytes()
         .starts_with(b"HTTP/1.1 200 OK"));
@@ -775,7 +951,7 @@ fn an_out_of_range_hit_span_clamps() {
     let _ = draw_tool(&tool, 80, 24);
     tool.handle(&Action::ScrollDown, &mut cx);
     assert_eq!(tool.shown_side, Side::Response);
-    assert!(tool.detail.message().as_bytes().is_empty());
+    assert!(tool.detail.editor().message().as_bytes().is_empty());
     let _ = draw_tool(&tool, 80, 24);
     tool.handle(&Action::SendToRitual, &mut cx);
     tool.handle(&Action::ScrollUp, &mut cx);
@@ -820,6 +996,7 @@ fn draw_laid_out(tool: &mut Canary, w: u16, h: u16) -> String {
             level: Default::default(),
             now: crate::tools::wall_now(),
             scope_enforced: true,
+            side_page: false,
         };
         let mut term = match Terminal::new(TestBackend::new(w, h)) {
             Ok(t) => t,
@@ -981,4 +1158,523 @@ fn a_hit_row_menu_shows_in_traffic_by_mouse() {
     app.click(mx + 1, my);
     app.settle();
     assert_eq!(app.active(), ToolId::Logger, "{}", app.screen());
+}
+
+// ---- BX7: browser sightings and the Oracle pairing ---------------------------------
+
+mod sightings {
+    use std::net::{IpAddr, Ipv4Addr};
+    use std::time::{Duration, UNIX_EPOCH};
+
+    use hexe_core::canary::pairing::{self, PairReport};
+    use hexe_core::canary::sightings::{Sighting, Sink};
+    use hexe_core::oast::{InteractionId, InteractionKind, InteractionSummary, OastSeq, PayloadId};
+
+    use super::*;
+    use crate::tools::findings::source::SourceExchange;
+
+    const PID: &str = "c9tq0aaaaaaaaaaaaaaaaaaaaaaaaaxb4";
+
+    fn pid() -> PayloadId {
+        PayloadId::parse(PID).unwrap()
+    }
+
+    fn seen(
+        n: u32,
+        canary: &CanaryId,
+        sink: Sink,
+        url: &str,
+        last_ms: i64,
+        page: Option<i64>,
+    ) -> Sighting {
+        Sighting {
+            n: u64::from(n),
+            canary: canary.clone(),
+            sink,
+            url: url.to_owned(),
+            frame_url: url.to_owned(),
+            snippet: format!("<div class=\"bio\">{canary}</div>"),
+            stack:
+                "at render (https://shop.example/app.js:12:5)\nat https://shop.example/app.js:40:1"
+                    .to_owned(),
+            when_ms: last_ms,
+            seen_ms: last_ms,
+            last_ms,
+            count: n,
+            page,
+        }
+    }
+
+    /// `populated()` with canary A's sightings, the DOM view on.
+    fn dom_tool() -> Canary {
+        let mut tool = populated();
+        let a = tool.canaries[0].id.clone();
+        let b = tool.canaries[1].id.clone();
+        tool.sightings = vec![
+            seen(
+                1,
+                &a,
+                Sink::SetAttribute,
+                "https://shop.example/search",
+                1_766_138_560_000,
+                None,
+            ),
+            seen(
+                3,
+                &a,
+                Sink::InnerHtml,
+                "https://shop.example/profile",
+                1_766_138_592_000,
+                Some(12),
+            ),
+            seen(
+                1,
+                &b,
+                Sink::DocumentWrite,
+                "https://shop.example/b",
+                1_766_138_600_000,
+                None,
+            ),
+        ];
+        tool.source = SOURCES.len();
+        tool.panes.set_focus(HITS);
+        tool
+    }
+
+    fn callback(seq: i64) -> InteractionSummary {
+        let at = UNIX_EPOCH + Duration::from_secs(1_766_142_000);
+        InteractionSummary {
+            seq: OastSeq(seq),
+            id: InteractionId::new(format!("i{seq}")),
+            kind: InteractionKind::Http,
+            payload_id: pid(),
+            custom_data: None,
+            client_ip: IpAddr::V4(Ipv4Addr::new(203, 0, 113, 7)),
+            client_port: 40_000,
+            server_at: at,
+            received_at: at,
+            server: None,
+            detail: "GET / HTTP/1.1".to_owned(),
+        }
+    }
+
+    /// Pairs canary A and gives the tool its report (`own`: self-triggered).
+    fn paired(tool: &mut Canary, callbacks: usize, own: bool) {
+        tool.canaries[0].oast = Some(pid());
+        let at = UNIX_EPOCH + Duration::from_secs(1_766_142_000);
+        let loads = if own { vec![at] } else { Vec::new() };
+        let cbs = (0..callbacks).map(|i| callback(i as i64)).collect();
+        let report = pairing::report(pid(), cbs, callbacks, &loads);
+        tool.pairing = Some((tool.canaries[0].id.clone(), Ok(report)));
+    }
+
+    #[test]
+    fn the_source_cycle_ends_in_the_browser_dom_view() {
+        let mut tool = populated();
+        let mut cx = ToolCx::default();
+        for _ in 0..SOURCES.len() {
+            tool.command(CanaryCmd::HitsSource, &mut cx);
+        }
+        assert!(tool.dom());
+        assert!(
+            tool.filtered_hits().is_empty(),
+            "hits are not listed in the DOM view"
+        );
+        tool.command(CanaryCmd::HitsSource, &mut cx);
+        assert_eq!(tool.source, 0, "and wraps to all");
+    }
+
+    #[test]
+    fn sightings_are_the_selected_canarys_newest_first_and_counted_unseen() {
+        let mut tool = dom_tool();
+        let shown: Vec<u64> = tool.shown_sightings().iter().map(|s| s.n).collect();
+        assert_eq!(shown, [3, 1], "canary A's, newest first");
+        assert_eq!(tool.hit_rows(), 2);
+        tool.move_selection(5);
+        assert_eq!(tool.sel_hit, 1, "clamped to the sightings");
+        tool.seen_hits = tool.hits.len();
+        assert_eq!(tool.unseen(), 3, "every sighting is unseen until shown");
+        tool.seen_sightings = 3;
+        assert_eq!(tool.unseen(), 0);
+    }
+
+    #[test]
+    fn show_page_in_traffic_opens_the_page_row_or_says_why() {
+        let mut tool = dom_tool();
+        let mut cx = ToolCx::default();
+        tool.command(CanaryCmd::HitShowInTraffic, &mut cx);
+        let reqs = cx.take_requests();
+        assert!(
+            reqs.iter()
+                .any(|r| matches!(r, AppRequest::ShowInTraffic { id, .. } if *id == HistoryId(12))),
+            "{reqs:?}"
+        );
+        tool.sel_hit = 1;
+        tool.command(CanaryCmd::HitShowInTraffic, &mut cx);
+        let reqs = cx.take_requests();
+        assert!(
+            reqs.iter().any(
+                |r| matches!(r, AppRequest::Toast(t, _) if t.starts_with("page not recorded"))
+            ),
+            "{reqs:?}"
+        );
+    }
+
+    /// QA-3052: a sighting's row menu says `Show page in Traffic` and
+    /// offers `Create finding from this`, refused with the pairing's reason
+    /// until a callback comes from elsewhere, then enabled.
+    #[test]
+    fn a_sighting_row_menu_offers_the_page_and_a_finding() {
+        let mut tool = dom_tool();
+        tool.pairing = Some((tool.canaries[0].id.clone(), Ok(PairReport::not_paired())));
+        let menu = tool.context_menu(&MenuTarget::Keyboard).expect("a menu");
+        let labels: Vec<&str> = menu.entries().iter().map(Entry::label).collect();
+        assert!(labels.contains(&"Show page in Traffic"), "{labels:?}");
+        assert!(!labels.contains(&"Show in Traffic"), "{labels:?}");
+        let create = Action::Findings(crate::action::FindingsCmd::CreateFrom);
+        let row = menu
+            .entries()
+            .iter()
+            .find(|e| matches!(e, Entry::Item(i) if i.action == create))
+            .expect("Create finding from this");
+        assert_eq!(row.label(), "Create finding from this");
+        assert!(!row.enabled());
+        assert_eq!(
+            row.reason_text().as_deref(),
+            Some("not paired · pair it with an Oracle payload")
+        );
+        paired(&mut tool, 1, false);
+        let menu = tool.context_menu(&MenuTarget::Keyboard).expect("a menu");
+        let row = menu
+            .entries()
+            .iter()
+            .find(|e| matches!(e, Entry::Item(i) if i.action == create))
+            .expect("Create finding from this");
+        assert!(row.enabled(), "a callback from elsewhere: enabled");
+    }
+
+    #[test]
+    fn a_finding_is_refused_until_a_callback_comes_from_elsewhere() {
+        let mut tool = dom_tool();
+        assert_eq!(tool.finding_source().unwrap_err(), "loading");
+        tool.pairing = Some((tool.canaries[0].id.clone(), Ok(PairReport::not_paired())));
+        assert_eq!(
+            tool.finding_source().unwrap_err(),
+            "not paired · pair it with an Oracle payload"
+        );
+        paired(&mut tool, 0, false);
+        assert_eq!(tool.finding_source().unwrap_err(), "no Oracle callback yet");
+        paired(&mut tool, 2, true);
+        assert_eq!(
+            tool.finding_source().unwrap_err(),
+            "self-triggered · HEXE's own browser called it"
+        );
+        paired(&mut tool, 2, false);
+        let src = tool.finding_source().unwrap();
+        let SourceExchange::Paired { row, extra } = &src.exchange else {
+            panic!("{:?}", src.exchange)
+        };
+        assert_eq!(*row, Some(HistoryId(12)), "the page's row first");
+        assert_eq!(extra.len(), 2, "a note and the attachment");
+        let draft = src.draft("me");
+        assert_eq!(
+            draft.title,
+            "Canary admin-id reached innerHTML and called back"
+        );
+        assert_eq!(draft.status, hexe_core::findings::Status::Draft);
+        assert_eq!(draft.author, "me");
+        // Without its page row, the canary's first traffic hit.
+        tool.sel_hit = 1;
+        let src = tool.finding_source().unwrap();
+        let SourceExchange::Paired { row, .. } = &src.exchange else {
+            panic!()
+        };
+        assert_eq!(*row, Some(HistoryId(204)));
+    }
+
+    #[test]
+    fn the_pair_field_pairs_unpairs_and_refuses_junk() {
+        let mut app = crate::testkit::App::sized(120, 40);
+        let mut tool = populated();
+        tool.canaries[0].oast = Some(pid());
+        app.install(Box::new(tool));
+        app.act(crate::action::Action::SelectTab(ToolId::Canary.tab()));
+        app.act(crate::action::Action::Canary(CanaryCmd::Pair));
+        let screen = app.screen();
+        assert!(screen.contains("┏ Pair with Oracle"), "{screen}");
+        assert!(
+            screen.contains("Oracle payload (id or host · empty unpairs)"),
+            "{screen}"
+        );
+        assert!(
+            screen.contains(&PID[PID.len() - 20..]),
+            "prefilled: {screen}"
+        );
+        assert!(screen.contains("[ Pair ]"), "{screen}");
+        app.act(crate::action::Action::Cancel);
+        assert!(!app.screen().contains("┏ Pair with Oracle"));
+    }
+
+    #[test]
+    fn the_paired_marker_shows_in_the_list() {
+        let mut tool = populated();
+        tool.canaries[0].oast = Some(pid());
+        let screen = draw_tool(&tool, 90, 24);
+        assert!(screen.contains("●⇄cnry_AAAAbbbb11"), "{screen}");
+        assert!(screen.contains("● cnry_CCCCdddd22"), "{screen}");
+    }
+
+    #[test]
+    fn hostile_sighting_text_is_cleaned() {
+        let mut tool = dom_tool();
+        tool.sightings[1].snippet = "a\u{1b}[31mred\u{202e}cnry_AAAAbbbb11".to_owned();
+        tool.sightings[1].url = "https://shop.example/\u{1b}]0;x\u{7}".to_owned();
+        let screen = draw_tool(&tool, 200, 60);
+        assert!(!screen.contains('\u{1b}'), "{screen}");
+        assert!(!screen.contains('\u{202e}'), "{screen}");
+    }
+
+    #[test]
+    fn snapshot_canary_sightings() {
+        let mut tool = dom_tool();
+        paired(&mut tool, 1, false);
+        insta::assert_snapshot!("canary_sightings_80x24", draw_tool(&tool, 80, 24));
+        insta::assert_snapshot!("canary_sightings_200x60", draw_tool(&tool, 200, 60));
+        let mut empty = dom_tool();
+        empty.sightings.clear();
+        insta::assert_snapshot!("canary_sightings_empty_80x24", draw_tool(&empty, 80, 24));
+    }
+
+    /// BX7 on the tree (ST5): in the browser DOM view the hit table's rows
+    /// are the sightings (`sighting-<n>`, page URL untrusted), every drawn
+    /// row is a node, the viewer names the sighting, and a paired canary's
+    /// row says so.
+    #[test]
+    fn the_dom_view_is_on_the_tree() {
+        use crate::dispatch::View as TreeView;
+        let mut tool = dom_tool();
+        paired(&mut tool, 1, false);
+        tool.list_rows = 5;
+        tool.hits_rows = 5;
+        let view = TreeView::ported(tool.tree());
+        assert_eq!(view.tree().problems(), [], "build problems");
+        assert_eq!(view.chain(), tool.focus_chain());
+        let rows: Vec<_> = view
+            .tree()
+            .preorder()
+            .filter(|n| {
+                n.role == hexe_core::tree::Role::Row && n.label.text.starts_with("sighting ")
+            })
+            .collect();
+        assert_eq!(rows.len(), 2, "canary A's two sightings");
+        let page = view
+            .tree()
+            .preorder()
+            .find(|n| {
+                n.role == hexe_core::tree::Role::Cell
+                    && n.value
+                        .as_ref()
+                        .is_some_and(|v| v.text.contains("shop.example/profile"))
+            })
+            .and_then(|n| n.value.clone());
+        assert_eq!(
+            page.map(|v| v.origin),
+            Some(hexe_core::tree::Origin::Target),
+            "the page URL is page-reported"
+        );
+        let a = view
+            .tree()
+            .preorder()
+            .find(|n| n.label.text == "cnry_AAAAbbbb11")
+            .and_then(|n| n.description.clone());
+        assert_eq!(a.map(|d| d.text).as_deref(), Some("active · paired"));
+        insta::assert_snapshot!(
+            "tree__signals__canary_dom",
+            crate::tree::snapshot(view.tree())
+        );
+
+        let mut app = crate::testkit::App::sized(120, 40);
+        app.install(Box::new(dom_tool()));
+        app.act(crate::action::Action::SelectTab(ToolId::Canary.tab()));
+        let (x, y) =
+            app.find(|t| matches!(t, crate::hit::HitTarget::Row { pane, .. } if *pane == HITS));
+        assert!(
+            app.hits().node_at(x, y).is_some(),
+            "the sighting row is a node"
+        );
+    }
+
+    #[test]
+    fn snapshot_canary_pair_field() {
+        let mut tool = populated();
+        tool.open_field(FieldKind::Pair(tool.canaries[0].id.clone()));
+        insta::assert_snapshot!("canary_pair_field_80x24", draw_tool(&tool, 80, 24));
+    }
+}
+
+/// ST5 lane C: Signals › canary on the semantic tree (`tree.rs`, schema
+/// in `docs/ux/oracle.md` §20): the chain is the pane chain in
+/// every state, the snapshot, and the drawn controls are nodes.
+mod canary_tree {
+    use super::*;
+    use crate::dispatch::View as TreeView;
+
+    fn view_of(c: &Canary) -> TreeView {
+        TreeView::ported(c.tree())
+    }
+
+    /// Behaviour unchanged: the tree's focus path gives the pane chain.
+    #[test]
+    fn the_chain_is_the_pane_chain_in_every_state() {
+        let mut c = populated();
+        c.list_rows = 5;
+        c.hits_rows = 5;
+        for pane in [LIST, FORMS, HITS, DETAIL] {
+            c.panes.set_focus(pane);
+            assert_eq!(view_of(&c).chain(), c.focus_chain(), "pane {pane}");
+        }
+        c.open_field(FieldKind::New);
+        assert_eq!(view_of(&c).chain(), c.focus_chain(), "field open");
+        let empty = Canary::default();
+        assert_eq!(view_of(&empty).chain(), empty.focus_chain(), "empty");
+    }
+
+    /// The tree builds cleanly; the selected token row has the focus;
+    /// only the form chips, the dialog's buttons and the sort headings
+    /// offer actions — none to agents but a sort (the lane B decision:
+    /// a sort only reorders what the view shows).
+    #[test]
+    fn the_selected_token_has_the_focus() {
+        let mut c = populated();
+        c.list_rows = 5;
+        let v = view_of(&c);
+        assert_eq!(v.tree().problems(), [], "build problems");
+        let last = v.focus().last().map(|n| n.label.text.clone());
+        assert_eq!(last.as_deref(), Some("cnry_AAAAbbbb11"));
+        for n in v.tree().preorder() {
+            for a in &n.actions {
+                if a.agent == hexe_core::tree::AgentExposure::Never {
+                    continue;
+                }
+                assert!(
+                    matches!(
+                        v.resolve(n.id, a.name.as_str()),
+                        Some(crate::action::Action::Canary(CanaryCmd::SortBy(_)))
+                    ),
+                    "{} is agent-exposed",
+                    a.name
+                );
+            }
+        }
+    }
+
+    /// The tree of two canaries, the first's three hits, a hit loaded.
+    #[test]
+    fn tree_snapshot() {
+        let mut c = populated();
+        c.list_rows = 5;
+        c.hits_rows = 5;
+        let v = view_of(&c);
+        insta::assert_snapshot!("tree__signals__canary", crate::tree::snapshot(v.tree()));
+    }
+
+    /// Every verb the hit viewer's node offers is one Canary takes.
+    #[test]
+    fn the_hit_viewers_verbs_are_handled() {
+        let mut c = one_exchange();
+        let mut cx = ToolCx::new(None);
+        c.panes.set_focus(HITS);
+        c.load_detail(&mut cx);
+        answer_load(&mut c, &mut cx);
+        c.panes.set_focus(DETAIL);
+        crate::ui::roles::message::tests::verbs_are_handled(&mut c);
+    }
+
+    /// A loaded hit's viewer is the message role's node: the view switch,
+    /// the exchange verbs, and a caret that the keys and a drag move
+    /// (before, the pane took no key at all).
+    #[test]
+    fn the_hit_viewer_is_the_message_role() {
+        let mut c = one_exchange();
+        let mut cx = ToolCx::new(None);
+        c.panes.set_focus(HITS);
+        c.load_detail(&mut cx);
+        answer_load(&mut c, &mut cx);
+        c.panes.set_focus(DETAIL);
+        let v = view_of(&c);
+        insta::assert_snapshot!("tree__signals__canary_hit", crate::tree::snapshot(v.tree()));
+        // Every action the viewer lists resolves; none but the view
+        // switch is an agent's.
+        let viewer = v
+            .tree()
+            .get(crate::tools::canary::tree::Ids::viewer())
+            .expect("the viewer");
+        assert_eq!(
+            viewer.role,
+            hexe_core::tree::Role::RequestView { editable: false }
+        );
+        for a in &viewer.actions {
+            assert!(v.resolve(viewer.id, a.name.as_str()).is_some(), "{a:?}");
+            // The pivot on the exchange's entity is the dispatcher's, and
+            // an agent may open it (navigation).
+            let agent = if a.name.as_str() == "graph.pivot_open" {
+                hexe_core::tree::AgentExposure::Read
+            } else {
+                hexe_core::tree::AgentExposure::Never
+            };
+            assert_eq!(a.agent, agent, "{a:?}");
+        }
+        // The keys reach the pane: hex and back, select all, a caret move.
+        assert_eq!(
+            c.handle(&Action::View(crate::action::ViewCmd::Hex), &mut cx),
+            Handled::Yes
+        );
+        assert_eq!(c.detail.view(), crate::tools::peek::MsgView::Hex);
+        assert_eq!(
+            c.handle(&Action::View(crate::action::ViewCmd::Raw), &mut cx),
+            Handled::Yes
+        );
+        assert_eq!(c.handle(&Action::SelectAll, &mut cx), Handled::Yes);
+        assert!(c
+            .focused_editor()
+            .is_some_and(|f| f.editor.selected_bytes().starts_with(b"GET /search")));
+        // The one id for "this exchange in Traffic" runs the hit's own.
+        cx.take_requests();
+        assert_eq!(c.handle(&Action::ShowInTraffic, &mut cx), Handled::Yes);
+        assert!(cx.take_requests().iter().any(|r| matches!(
+            r,
+            AppRequest::ShowInTraffic { id, .. } if *id == HistoryId(3)
+        )));
+        // Its menu is the shared one after the side switch.
+        let menu = c.context_menu(&MenuTarget::Keyboard).expect("a menu");
+        let labels: Vec<&str> = menu.entries().iter().map(|e| e.label()).collect();
+        for want in [
+            "Send to Recast",
+            "Send to Ritual",
+            "Copy",
+            "Show in Traffic",
+            "View: hex",
+        ] {
+            assert!(labels.contains(&want), "{want} in {labels:?}");
+        }
+    }
+
+    /// Every form chip and row drawn is a node; a chip's press is its
+    /// toggle.
+    #[test]
+    fn the_drawn_controls_are_nodes() {
+        let mut app = crate::testkit::App::sized(120, 40);
+        app.install(Box::new(populated()));
+        app.act(crate::action::Action::SelectTab(ToolId::Canary.tab()));
+        let (x, y) = app.find(|t| {
+            matches!(t, crate::hit::HitTarget::Button(a)
+                if **a == crate::action::Action::Canary(CanaryCmd::FormToggle(2)))
+        });
+        assert!(app.hits().node_at(x, y).is_some(), "the chip is a node");
+        app.click(x, y);
+        assert!(canary_of(&app).forms_hidden.contains(&1));
+        let (x, y) =
+            app.find(|t| matches!(t, crate::hit::HitTarget::Row { pane, .. } if *pane == HITS));
+        assert!(app.hits().node_at(x, y).is_some(), "the hit row is a node");
+    }
 }

@@ -293,3 +293,38 @@ follows the failure grammar. Two fold items (next Transmuter item):
 
 **UX SIGN-OFF [G2]**, with F1 and F2 folded into the next Transmuter item.
 
+
+## Tree schema [ST5, built]
+
+The panels view's semantic tree (`docs/arch/semantic-tree.md`, D13, WP-T5;
+builder `crates/hexe-tui/src/tools/transmuter/tree.rs`, pinned by the
+`tree__transmuter__panels-*` snapshots in `tools/transmuter/snapshots/` and
+the captures `docs/design/captures/tree__transmuter__<state>.txt`). Ported as
+the lens is (user, 2026-12-17). Keys after `#`, actions in `{}`;
+`agent=read` marks the only agent-exposed actions (a panel's view chips: they
+change how bytes are shown, never the bytes). Size-independent: a bar button
+that does not fit is `hidden`, panels outside the stack's window are
+`above`/`below` buttons, never removed nodes.
+
+```text
+Window "HEXE"                                                     #root
+└─ Place(transmuter) "Transmuter" = "panels" ctx=transmuter       #transmuter
+   ├─ MultilineTextInput "Input" = "12 B" [focused?] ctx=editor   #input
+   │  │   (Document [read-only] in a hex/JWT view; [busy] while working,
+   │  │    [invalid] — «why» when the transform failed)
+   │  └─ Toolbar "Panel actions"                                  #bar
+   │     ├─ Button "Text" | "Hex" | "JWT" [selected: the view; hidden: no room]
+   │     │    {mouse.transmuter_panel (agent=read)}               #text, #hex, #jwt
+   │     └─ Button "Decode as" | "Encode as" | "Hash with" | "Smart decode"
+   │          {mouse.transmuter_panel}                            #decode, #encode, #hash, #smart
+   ├─ MultilineTextInput "Output N" = "Base64 decode · 7 B" …      #output-N
+   │  ├─ Toolbar "Panel actions" (as above)                       #bar
+   │  └─ Button "Remove transform" {mouse.transmuter_panel}       #remove
+   ├─ Button "More above" = "1 more above" {mouse.transmuter_panel}  #above
+   └─ Button "More below" = "2 more below" {mouse.transmuter_panel}  #below
+```
+
+Chain: the focused panel's `editor`, then `transmuter`. Every click target
+the panels draw (pane, chip, ✕, ▲/▼ rows) is placed as its node with the
+press it always had, so mouse behaviour is unchanged. The recipe view's
+schema is in `transmuter-recipe.md` "Tree schema".

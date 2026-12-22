@@ -741,6 +741,7 @@ fn ctx(id: u64, host: &str) -> ExchangeContext {
         target: Target::new(Scheme::Http, host, 80),
         client_protocol: crate::net::Protocol::Http1,
         client_tls: false,
+        rewritten_by: Vec::new(),
     }
 }
 

@@ -37,6 +37,7 @@ mod api;
 mod render;
 mod table;
 pub mod text;
+mod tree;
 
 #[cfg(test)]
 pub(crate) mod tests;
@@ -63,7 +64,7 @@ use super::{
 use crate::action::{Action, MouseAt};
 use crate::config::{EditorContext, OracleConfig};
 use crate::dialog::{Dialog, DialogId, Questions};
-use crate::editor::{Editor, EditorOptions, EditorOutcome};
+use crate::editor::{Editor, EditorOptions};
 use crate::engine::{EngineHandle, EngineNotice, OastHealth, RequestId};
 use crate::hit::{HitMap, HitTarget, LayoutNote};
 use crate::keymap::chord::Key;
@@ -72,6 +73,7 @@ use crate::line_input::LineInput;
 use crate::menu::{Entry, Item, Menu, MenuTarget};
 use crate::toast::ToastLevel;
 use crate::tools::tab::TabId;
+use crate::ui::roles::message::{self, Exchange, Kind, Pane};
 
 /// Interactions view: the table pane.
 pub const TABLE: usize = 0;
@@ -84,7 +86,6 @@ const SLOT_EDITOR: usize = 1;
 /// Layout slot of the payload list's row area.
 const SLOT_PAYLOADS: usize = 2;
 /// Messages over this are shown cut (`proxy-history.md` §8).
-pub const VIEW_CAP: usize = 256 * 1024;
 /// Longest custom data.
 const MAX_CUSTOM: usize = 16;
 /// Payloads one list load brings (the store's default page).
@@ -324,11 +325,9 @@ pub struct Loaded {
     /// The interaction.
     pub record: StoredInteraction,
     /// The request / DNS query / SMTP transcript (`None`: no details).
-    pub main: Option<Editor>,
+    pub main: Option<Pane>,
     /// The HTTP response (`None`: none recorded).
-    pub response: Option<Editor>,
-    /// Full size of a message shown cut (main, response).
-    pub cut: (Option<usize>, Option<usize>),
+    pub response: Option<Pane>,
 }
 
 /// The detail pane's state.
@@ -346,8 +345,8 @@ pub struct Detail {
 }
 
 impl Detail {
-    /// The editor shown, if any.
-    pub fn editor(&self) -> Option<&Editor> {
+    /// The message pane shown, if any.
+    pub fn pane(&self) -> Option<&Pane> {
         let l = self.loaded.as_ref()?;
         match self.part {
             Some(Part::Response) => l.response.as_ref(),
@@ -355,13 +354,18 @@ impl Detail {
         }
     }
 
-    fn editor_mut(&mut self) -> Option<&mut Editor> {
+    fn pane_mut(&mut self) -> Option<&mut Pane> {
         let part = self.part;
         let l = self.loaded.as_mut()?;
         match part {
             Some(Part::Response) => l.response.as_mut(),
             _ => l.main.as_mut(),
         }
+    }
+
+    /// The editor shown, if any.
+    pub fn editor(&self) -> Option<&Editor> {
+        self.pane().map(Pane::editor)
     }
 }
 
@@ -410,13 +414,6 @@ impl Payloads {
         } else if self.selected >= self.top + rows {
             self.top = self.selected + 1 - rows;
         }
-    }
-
-    fn move_by(&mut self, delta: i64) {
-        let to = i64::try_from(self.selected)
-            .unwrap_or(0)
-            .saturating_add(delta);
-        self.select(usize::try_from(to.max(0)).unwrap_or(0));
     }
 
     /// The selected payload.
@@ -651,6 +648,23 @@ impl Oracle {
                 return self.row_click(*pane, *row, double, api, cx);
             }
         }
+        // A drag that began in the viewer, and a view switch item, are the
+        // message pane's whatever has the focus.
+        let viewer = match action {
+            Action::Drag { from, .. } | Action::DragEnd { from, .. } => {
+                matches!(from.target, Some(HitTarget::Pane { pane: DETAIL, .. }))
+            }
+            Action::MessageView { .. } => true,
+            // A press on the viewer's bottom bar: the keys go there.
+            Action::PaneFind { .. } => {
+                self.panes_mut_ref().set_focus(DETAIL);
+                true
+            }
+            _ => false,
+        };
+        if viewer && self.view == View::Interactions {
+            return self.detail_action(action, cx);
+        }
         match self.view {
             View::Payloads => self.payloads_action(action, api, cx),
             View::Interactions if self.focus() == TABLE => self.table_action(action, api, cx),
@@ -732,6 +746,12 @@ impl Oracle {
                 self.show_view(View::Interactions, api);
                 self.table.select_newest();
                 self.after_selection(api);
+            }
+            OastCmd::SortBy(col) => {
+                self.show_view(View::Interactions, api);
+                if self.table.sort_by(col) {
+                    self.after_selection(api);
+                }
             }
             OastCmd::PayloadNote => {
                 self.show_view(View::Payloads, api);
@@ -958,19 +978,26 @@ impl Oracle {
         api: Option<&dyn OracleApi>,
         cx: &mut ToolCx,
     ) -> Handled {
-        let page = i64::try_from(self.table.view_rows().max(1)).unwrap_or(1);
+        let page = i32::try_from(self.table.view_rows().max(1)).unwrap_or(i32::MAX);
         match action {
-            Action::ScrollUp => self.table.move_by(-1),
-            Action::ScrollDown => self.table.move_by(1),
-            Action::PageUp => self.table.move_by(-page),
-            Action::PageDown => self.table.move_by(page),
-            Action::ScrollTop => self.table.select(0),
-            Action::ScrollBottom => self.table.select_newest(),
+            Action::ScrollUp
+            | Action::ScrollDown
+            | Action::PageUp
+            | Action::PageDown
+            | Action::ScrollTop
+            | Action::ScrollBottom => {
+                // Home/End/page through the shared list navigation
+                // (roles-tables §2.2); the detail reload stays here,
+                // with the caller's api, as the arms had it.
+                let handled = super::list_nav::handle_list_nav(self, action, page, cx);
+                self.after_selection(api);
+                handled
+            }
             Action::Confirm => {
                 if self.table.selected().is_some() {
                     self.interaction_panes.set_focus(DETAIL);
                 }
-                return Handled::Yes;
+                Handled::Yes
             }
             Action::Copy => {
                 let Some(row) = self.table.selected_row() else {
@@ -981,45 +1008,42 @@ impl Oracle {
                     text: full,
                     what: text::COPIED_ROW,
                 });
-                return Handled::Yes;
+                Handled::Yes
             }
-            Action::SendToRecast => return self.send_to_recast(cx),
-            _ => return Handled::No,
+            Action::SendToRecast => self.send_to_recast(cx),
+            _ => Handled::No,
         }
-        self.after_selection(api);
-        Handled::Yes
     }
 
     fn detail_action(&mut self, action: &Action, cx: &mut ToolCx) -> Handled {
-        match action {
-            Action::SendToRecast => return self.send_to_recast(cx),
-            Action::Copy => {
-                let Some(ed) = self.detail.editor() else {
-                    return Handled::No;
-                };
-                let bytes = ed.selected_bytes();
-                if bytes.is_empty() {
-                    return Handled::No;
-                }
-                let text = String::from_utf8_lossy(bytes).into_owned();
-                cx.request(AppRequest::Copy {
-                    text,
-                    what: "selection",
-                });
-                return Handled::Yes;
-            }
-            _ => {}
+        if *action == Action::SendToRecast {
+            return self.send_to_recast(cx);
         }
-        let Some(ed) = self.detail.editor_mut() else {
-            return Handled::No;
+        // The message role: the view switch, caret, selection, mouse; a
+        // selection's copy is the app's, through `focused_editor`.
+        if self.detail.pane_mut().is_some_and(|p| p.handle(action, cx))
+            || self.exchange().run(action, cx)
+        {
+            return Handled::Yes;
+        }
+        Handled::No
+    }
+
+    /// What the shown interaction's exchange verbs act on: an HTTP
+    /// callback's request and the Oracle server that recorded it (so
+    /// nothing reaches the original target). Oracle has no Traffic row.
+    pub(crate) fn exchange(&self) -> Exchange {
+        let Some(l) = self.detail.loaded.as_ref() else {
+            return Exchange::default();
         };
-        match ed.handle(action) {
-            EditorOutcome::Ignored => Handled::No,
-            EditorOutcome::Handled | EditorOutcome::Edited => Handled::Yes,
-            EditorOutcome::Rejected(r) => {
-                cx.toast(r.message(), ToastLevel::Info);
-                Handled::Yes
-            }
+        let Some(http) = l.record.interaction.http.as_ref() else {
+            return Exchange::default();
+        };
+        Exchange {
+            target: self.callback_target(&l.record.interaction, http.protocol),
+            request: Some(http.request.clone()),
+            response: http.response.clone(),
+            ..Exchange::default()
         }
     }
 
@@ -1029,14 +1053,19 @@ impl Oracle {
         api: Option<&dyn OracleApi>,
         cx: &mut ToolCx,
     ) -> Handled {
-        let page = i64::try_from(self.payloads.view_rows.max(1)).unwrap_or(1);
+        let page = i32::try_from(self.payloads.view_rows.max(1)).unwrap_or(i32::MAX);
         match action {
-            Action::ScrollUp => self.payloads.move_by(-1),
-            Action::ScrollDown => self.payloads.move_by(1),
-            Action::PageUp => self.payloads.move_by(-page),
-            Action::PageDown => self.payloads.move_by(page),
-            Action::ScrollTop => self.payloads.select(0),
-            Action::ScrollBottom => self.payloads.select(usize::MAX),
+            Action::ScrollUp
+            | Action::ScrollDown
+            | Action::PageUp
+            | Action::PageDown
+            | Action::ScrollTop
+            | Action::ScrollBottom => {
+                // Home/End/page through the shared list navigation
+                // (roles-tables §2.2); the payloads' edges are the plain
+                // edge rows (the default `nav_edge`).
+                return super::list_nav::handle_list_nav(self, action, page, cx);
+            }
             Action::Confirm => {
                 return self.command(OastCmd::FilterPayload, api, cx);
             }
@@ -1534,35 +1563,36 @@ fn load(r: &StoredInteraction) -> Loaded {
             None,
         ),
     };
-    let mut cut = (None, None);
-    let viewer = |bytes: Vec<u8>, slot: &mut Option<usize>, response: bool| {
-        let full = bytes.len();
-        let bytes = if full > VIEW_CAP {
-            *slot = Some(full);
-            bytes.get(..VIEW_CAP).unwrap_or_default().to_vec()
-        } else {
-            bytes
-        };
+    let kind = if i.kind == InteractionKind::Http {
+        Kind::Http
+    } else {
+        Kind::Bytes
+    };
+    let viewer = |bytes: Vec<u8>, response: bool| {
         let msg = if response {
             HttpMessage::response(bytes)
         } else {
             HttpMessage::request(bytes)
         };
-        Editor::new(msg).with_options(EditorOptions {
-            line_numbers: false,
-            wrap: true,
-            read_only: true,
-            show_status: false,
-            ..EditorOptions::default()
-        })
+        let mut pane = Pane::new(
+            kind,
+            EditorOptions {
+                line_numbers: false,
+                wrap: true,
+                read_only: true,
+                show_status: false,
+                ..EditorOptions::default()
+            },
+        );
+        pane.set_message(&msg);
+        pane
     };
-    let main = main.map(|b| viewer(b, &mut cut.0, false));
-    let response = response.map(|b| viewer(b, &mut cut.1, true));
+    let main = main.map(|b| viewer(b, false));
+    let response = response.map(|b| viewer(b, true));
     Loaded {
         record: r.clone(),
         main,
         response,
-        cut,
     }
 }
 
@@ -1672,6 +1702,11 @@ impl ToolView for Oracle {
     crate::tools::modal_self!();
     crate::tools::sources_self!();
 
+    fn tree(&self) -> crate::dispatch::LensTree {
+        // ST5: the lens is drawn from its tree (`tree.rs`).
+        tree::lens_tree(self)
+    }
+
     fn pane_chain(&self, pane: usize) -> Vec<Context> {
         use Context::*;
         if self.is_off() {
@@ -1679,6 +1714,10 @@ impl ToolView for Oracle {
         }
         match (self.view, pane) {
             (View::Interactions, TABLE) => vec![List, Interactions, Oracle],
+            // The viewer's find field has the keys.
+            (View::Interactions, _) if self.detail.pane().is_some_and(Pane::typing) => {
+                vec![TextInput, Oracle]
+            }
             (View::Interactions, _) => vec![Editor, Oracle],
             (View::Payloads, _) if self.field.is_some() => {
                 vec![TextInput, List, Payloads, Oracle]
@@ -1753,6 +1792,16 @@ impl ToolView for Oracle {
             Item::new(Action::Oast(OastCmd::CopyPayloadCustom)).into(),
             Entry::Separator,
         ]);
+        if self.view == View::Interactions && self.focus() == DETAIL {
+            // The viewer: its own rows, then the message role's.
+            if let Some(p) = self.detail.pane() {
+                entries.extend([
+                    Item::new(Action::OastPollNow).into(),
+                    Item::new(Action::Oast(OastCmd::ShowPayloads)).into(),
+                ]);
+                return Some(message::menu(p, &self.exchange(), entries));
+            }
+        }
         match self.view {
             View::Payloads => {
                 entries.push(Item::new(Action::Oast(OastCmd::ShowInteractions)).into());
@@ -1822,8 +1871,8 @@ impl ToolView for Oracle {
             (View::Interactions, TABLE) => self.table.scroll_by(delta),
             (View::Interactions, _) if self.render.rendering() => self.render.wheel(delta, wheel),
             (View::Interactions, _) => {
-                if let Some(ed) = self.detail.editor_mut() {
-                    ed.handle(wheel);
+                if let Some(p) = self.detail.pane_mut() {
+                    p.handle(wheel, _cx);
                 }
             }
             (View::Payloads, _) => {
@@ -1852,8 +1901,8 @@ impl ToolView for Oracle {
                     }
                 }
                 (SLOT_EDITOR, LayoutNote::Editor(view)) => {
-                    if let Some(ed) = self.detail.editor_mut() {
-                        ed.set_view(view);
+                    if let Some(p) = self.detail.pane_mut() {
+                        changed |= p.set_layout(view);
                     }
                 }
                 _ => {}
@@ -1866,6 +1915,11 @@ impl ToolView for Oracle {
         let api = api_of(cx);
         self.notice(notice, api.as_ref().map(|a| a as &dyn OracleApi), cx);
         self.render.on_engine(notice);
+        if let Some(l) = self.detail.loaded.as_mut() {
+            for p in [l.main.as_mut(), l.response.as_mut()].into_iter().flatten() {
+                p.on_engine(notice);
+            }
+        }
         self.sync_render(cx);
     }
 
@@ -1907,6 +1961,11 @@ impl ToolView for Oracle {
 }
 
 impl crate::tools::Sources for Oracle {
+    fn save_source(&self) -> Option<crate::app::save_file::SaveSource> {
+        // The shown exchange's messages as stored (the message role).
+        self.exchange().save_source()
+    }
+
     fn finding_source(&self) -> Result<super::findings::source::FindingSource, &'static str> {
         use super::findings::source::{self, FindingSource, SourceExchange};
         use hexe_core::findings::{OriginKind, Side};
@@ -1925,15 +1984,15 @@ impl crate::tools::Sources for Oracle {
             .ok_or("no server")?;
         let highlight = if self.focus() == DETAIL {
             match self.detail.part {
-                Some(Part::Response) => {
-                    l.response
-                        .as_ref()
-                        .zip(http.response.as_ref())
-                        .and_then(|(ed, r)| {
-                            source::selection_highlight(ed, Side::Response, r.as_bytes())
-                        })
-                }
-                _ => l.main.as_ref().and_then(|ed| {
+                Some(Part::Response) => l
+                    .response
+                    .as_ref()
+                    .map(Pane::editor)
+                    .zip(http.response.as_ref())
+                    .and_then(|(ed, r)| {
+                        source::selection_highlight(ed, Side::Response, r.as_bytes())
+                    }),
+                _ => l.main.as_ref().map(Pane::editor).and_then(|ed| {
                     source::selection_highlight(ed, Side::Request, http.request.as_bytes())
                 }),
             }
@@ -1981,8 +2040,8 @@ impl crate::tools::Lifecycle for Oracle {
 
     fn on_tick(&mut self, now: Instant, cx: &mut ToolCx) {
         self.render.on_tick(now, cx);
-        if let Some(ed) = self.detail.editor_mut() {
-            ed.tick();
+        if let Some(p) = self.detail.pane_mut() {
+            p.editor_mut().tick();
         }
     }
 
@@ -2078,5 +2137,52 @@ impl crate::tools::Resizable for Oracle {
         ratio: Option<&[u16]>,
     ) {
         self.interaction_panes.apply_layout(orientation, ratio);
+    }
+}
+
+/// The focused list's navigation (roles-tables §2.2): the payloads in
+/// their view, the interactions table while it has the keys. The
+/// table's End is `select_last` (the unseen badge cleared, follow back
+/// on). The detail reload (`after_selection`) stays in `table_action`,
+/// with the caller's api.
+impl super::list_nav::ListNav for Oracle {
+    fn nav_len(&self) -> usize {
+        match self.view {
+            View::Payloads => self.payloads.rows.len(),
+            View::Interactions if self.focus() == TABLE => self.table.rows().len(),
+            _ => 0,
+        }
+    }
+
+    fn nav_selected(&self) -> Option<usize> {
+        match self.view {
+            View::Payloads => Some(self.payloads.selected),
+            View::Interactions if self.focus() == TABLE => self.table.selected_index(),
+            _ => None,
+        }
+    }
+
+    fn nav_select(&mut self, i: usize, _cx: &mut ToolCx) {
+        match self.view {
+            View::Payloads => self.payloads.select(i),
+            View::Interactions if self.focus() == TABLE => self.table.select(i),
+            _ => {}
+        }
+    }
+
+    fn nav_edge(&mut self, edge: super::list_nav::NavEdge, cx: &mut ToolCx) {
+        use super::list_nav::NavEdge;
+        match (self.view, edge) {
+            (View::Interactions, NavEdge::Bottom) if self.focus() == TABLE => {
+                self.table.select_last();
+            }
+            _ => {
+                let Some(last) = self.nav_len().checked_sub(1) else {
+                    return;
+                };
+                let i = if edge == NavEdge::Top { 0 } else { last };
+                self.nav_select(i, cx);
+            }
+        }
     }
 }

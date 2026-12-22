@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/settings/tests.rs
-assertion_line: 299
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                                                                    
+ intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0 
  ◆               │ Settings ▾ / filter…                                                                                                                                                                 
                  │─ Sections ───────────────│━ ▸ Jobs · [jobs] · restart ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   Traffic      – │   Proxy                  │   Max concurrent        4                                            1–64   Jobs running at once, over all hosts                                          
@@ -13,11 +12,11 @@ expression: app.screen()
   Signals      0 │   Mouse                  │   Kill grace            3000 ms                                 100–60000   SIGTERM, then SIGKILL after this                                              
   Jobs         0 │   Clipboard              │   Scrollback            5000 lines                             100–100000   Output lines kept per job                                                     
                  │   Render                 │   Temp dir              unset · system temp                                 Where job directories are made                                                
-                 │   Oracle                 │                                                                                                                                                           
-  Bench          │   Apprentice             │                                                                                                                                                           
-  Recast       0 │   Scanner                │                                                                                                                                                           
-  Ritual       0 │ ▸ Jobs                •1 │                                                                                                                                                           
-  Scanner      0 │   Findings               │                                                                                                                                                           
+  Bench          │   Oracle                 │                                                                                                                                                           
+  Recast       0 │   Apprentice             │                                                                                                                                                           
+  Ritual       0 │   Scanner                │                                                                                                                                                           
+  Scanner      0 │ ▸ Jobs                •1 │                                                                                                                                                           
+                 │   Findings               │                                                                                                                                                           
                  │   Target                 │                                                                                                                                                           
                  │   Wordlists              │                                                                                                                                                           
                  │   Startup                │                                                                                                                                                           
@@ -54,12 +53,12 @@ expression: app.screen()
                  │                          │                                                                                                                                                           
                  │                          │                                                                                                                                                           
                  │                          │                                                                                                                                                           
-  Apprentice   0 │                          │                                                                                                                                                           
-  ○ off          │                          │                                                                                                                                                           
                  │                          │                                                                                                                                                           
                  │                          │                                                                                                                                                           
-  Proxy          │                          │                                                                                                                                                           
-  ○ 127.0.0.1    │                          │ [jobs] per_host_concurrent ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-    :8080        │                          │ Jobs at once against the same host                                                                                                                        
-  Intercept off  │                          │ Default 1 · set in config.toml:2 · restart · [ Reset to 1 ]                                                                                               
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │                                                                                                                                                           
+                 │                          │ [jobs] per_host_concurrent ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Apprentice   0 │                          │ Jobs at once against the same host                                                                                                                        
+  ○ off          │                          │ Default 1 · set in config.toml:2 · restart · [ Reset to 1 ]                                                                                               
  Settings › Jobs │ Intercept off                                                               Right more · Left less · Enter edit · Del reset · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu

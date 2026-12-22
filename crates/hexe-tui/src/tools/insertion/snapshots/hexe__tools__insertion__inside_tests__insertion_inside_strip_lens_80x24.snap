@@ -2,10 +2,10 @@
 source: crates/hexe-tui/src/tools/insertion/inside_tests.rs
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
- Recast ▾ 1 GET /account  to https://shop.test:443                              
- [ Cast ]  [ GET ▾ ]                   [ Group… ]  [ Cast Settings ]  [ + New ] 
-━ ▸ Request · 102 B ━━ brief  raw  hex ━│─ Response ────────────────────────────
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
+ Recast ▾ 1 GET /account  shop.test                                             
+   ▶ Cast ^Space    GET ▾  redirects off  → Ritual      Cast Settings  Tab list 
+━ ▸ Request ━━━━━━━━━━ brief  raw  hex ━│─ Response ────────────────────────────
   1 GET /account?q=1 HTTP/1.1           │                                       
   2 Host: shop.test                     │                                       
   3 Cookie: prefs=eyJsYW5nIjoiZW4iLCJ0aG│                                       
@@ -21,8 +21,8 @@ expression: app.screen()
                                         │                                       
                                         │                                       
                                         │                                       
-                                        │                                       
  Structural ▸ 6                         │                                       
  Inside ▸ 2                             │                                       
  path.segment  path[0]=account   1/4    │                                       
+ 102 B │ / find                         │                                       
  INSERTION  1/12 path.segment               Tab next · Enter checks · Esc leave

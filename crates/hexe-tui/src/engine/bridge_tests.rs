@@ -70,7 +70,11 @@ async fn status_carries_the_menu_and_the_capabilities() {
             "history.find",
             "traffic.show",
             "recast.open",
-            "ritual.open"
+            "ritual.open",
+            "capture.state",
+            "credential.offer",
+            "canary.watchlist",
+            "canary.sighting"
         ]
     );
 }
@@ -282,6 +286,8 @@ async fn every_type_gets_a_reply() {
         .unwrap_or_else(|_| panic!("{} got no answer", kind.as_str()));
         match kind {
             RequestType::Status => assert_eq!(got.unwrap().1["project"], "demo"),
+            // BX7: the watchlist needs no body.
+            RequestType::CanaryWatchlist => assert_eq!(got.unwrap().1["ids"], json!([])),
             RequestType::HexeGo
             | RequestType::ScopeCheck
             | RequestType::ScopeAddHost
@@ -289,7 +295,10 @@ async fn every_type_gets_a_reply() {
             | RequestType::HistoryFind
             | RequestType::TrafficShow
             | RequestType::RecastOpen
-            | RequestType::RitualOpen => {
+            | RequestType::RitualOpen
+            | RequestType::CaptureState
+            | RequestType::CredentialOffer
+            | RequestType::CanarySighting => {
                 let f = got.unwrap_err();
                 assert_eq!(f.code, ErrorCode::BadBody, "{}", kind.as_str());
                 assert!(f.detail["field"].is_string(), "{}", kind.as_str());
@@ -400,6 +409,7 @@ async fn scope_check_says_what_this_browser_refuses() {
             first_exchange_id: FIRST_EXCHANGE_ID,
             own_listeners: OwnListeners::default(),
             pages: hexe_core::page::SharedPageStyle::default(),
+            rewriter: Default::default(),
         },
     )
     .await
@@ -516,6 +526,12 @@ fn changes_push_what_moved() {
     d["menu"] = json!({ "counts": {} });
     let kinds: Vec<_> = changes(Some(&a), &d).into_iter().map(|c| c.0).collect();
     assert_eq!(kinds, ["event.status"]);
+    // BX7: the watchlist's generation.
+    let mut e = a.clone();
+    e["canary_generation"] = json!(3);
+    let got = changes(Some(&a), &e);
+    assert_eq!(got[0], ("event.canary_changed", json!({ "generation": 3 })));
+    assert_eq!(got.len(), 2);
 }
 
 // ---- BX4: intercept.set ---------------------------------------------------------
@@ -781,6 +797,7 @@ async fn live_listener(
                 first_exchange_id: FIRST_EXCHANGE_ID,
                 own_listeners: OwnListeners::default(),
                 pages: hexe_core::page::SharedPageStyle::default(),
+                rewriter: Default::default(),
             },
         )
         .await

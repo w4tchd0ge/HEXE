@@ -1,11 +1,11 @@
-//! Q2 in Recast (lens shell): the action bar (`[ Cast ]`, `[ Cast
-//! Settings ]`, `[ + New ]`) and the attempts strip on the context line
-//! (`attempts 1 201  2 400  3 201`), by key and by mouse. Acceptance 5: a
-//! click on `[ Cast ]` sends exactly as the cast key does.
+//! Q2 in Recast (lens shell), as redesigned 2026-12-21 (`recast.md` §A):
+//! the action row (`▶ Cast`, the attempts ` 1 201   2 400   3 201 `
+//! between `‹ ›`, and the muted `Cast Settings`, `+ New`), by key and by
+//! mouse. Acceptance 5: a click on Cast sends exactly as the cast key does.
 
 use super::*;
-use crate::shell::context_line::AttemptState;
 use crate::testkit::RealEngine;
+use crate::ui::roles::toolbar::CellTone;
 
 fn lens_at(r: Recast, w: u16, h: u16) -> App {
     let mut app = App::with_state(app_with(r), w, h);
@@ -45,18 +45,18 @@ async fn the_bar_holds_the_verbs_under_the_context_line() {
     let app = lens_at(tab_with_response(), 80, 24);
     let screen = app.screen();
     let bar = screen.lines().nth(2).unwrap_or_default();
-    assert!(bar.starts_with(" [ Cast ]"), "{screen}");
-    assert!(
-        bar.trim_end().ends_with("[ Cast Settings ]  [ + New ]"),
-        "{bar}"
-    );
+    // Cast leads the row, filled; under 100 cells there is no tab list
+    // beside the panes, so the row's last control is the way to it.
+    assert!(bar.trim_start().starts_with("▶ Cast"), "{screen}");
+    assert!(bar.contains(" 1 200 "), "the attempt beside Cast: {bar}");
+    assert!(bar.trim_end().ends_with("Tab list"), "{bar}");
     // The `+` left the tab switcher: New is in the bar only.
     let line = screen.lines().nth(1).unwrap_or_default();
     assert!(!line.contains(" + "), "{line}");
     // Content rows at 80×24: 24 − stats bar − context line − bar − rule − status = 19.
     let rule = screen
         .lines()
-        .position(|l| l.contains("Request ·"))
+        .position(|l| l.contains("▸ Request "))
         .unwrap_or_default();
     assert_eq!(rule, 3, "{screen}");
     let status = screen.lines().count().saturating_sub(1);
@@ -91,13 +91,13 @@ async fn bar_low_colour() {
 fn with_no_tab_the_empty_state_stands_in_for_the_bar() {
     let mut app = lens_at(Recast::default(), 80, 24);
     let screen = app.screen();
-    assert!(!screen.contains("[ Cast ]"), "{screen}");
+    assert!(!screen.contains("▶ Cast"), "{screen}");
     assert!(screen.contains("Recast is empty"), "{screen}");
     let (x, y) =
         app.find(|t| matches!(t, crate::hit::HitTarget::Button(a) if **a == Action::RecastNewTab));
     app.click(x, y);
     assert_eq!(recast(&app).set.len(), 1, "New opened a tab");
-    assert!(app.screen().contains("[ Cast ]"), "{}", app.screen());
+    assert!(app.screen().contains("▶ Cast"), "{}", app.screen());
 }
 
 #[test]
@@ -105,23 +105,33 @@ fn every_bar_button_is_its_action() {
     let app = lens_at(one_tab(), 120, 40);
     for (label, action) in [
         (
-            "[ Cast Settings ]",
+            "Cast Settings",
             Action::CastSettings(crate::action::CastSettingsCmd::Toggle),
         ),
-        ("[ + New ]", Action::RecastNewTab),
+        ("+ New", Action::RecastNewTab),
+        ("→ Ritual", Action::SendToRitual),
+        (
+            "redirects off",
+            Action::CastSettings(crate::action::CastSettingsCmd::FollowRedirects),
+        ),
     ] {
         let (x, y) = app.find_text(label);
         let hit = app.hits().hit(x + 1, y);
         assert_eq!(hit, Some(&HitTarget::Button(Box::new(action))), "{label}");
         assert!(app.hits().hover_at(x + 1, y).is_some(), "{label} lights");
     }
-    // QA-1843: `[ Cast ]` is the cast spot, one target across the flip to
-    // `[ Cancel ]`: its press runs the key's action, the second press of a
-    // double click is swallowed.
-    let (x, y) = app.find_text("[ Cast ]");
+    // QA-1843: Cast is the cast spot, one target across the flip to
+    // Cancel: its press runs the key's action, the second press of a
+    // double click is swallowed. The whole filled block is the target.
+    let (x, y) = app.find_text("▶ Cast");
+    assert_eq!(
+        app.hits().hit(x + 11, y),
+        Some(&super::bar::spot_hit(&Action::CastRequest)),
+        "the block's key label is the button too"
+    );
     let spot = super::bar::spot_hit(&Action::CastRequest);
     assert_eq!(app.hits().hit(x + 1, y), Some(&spot));
-    assert!(app.hits().hover_at(x + 1, y).is_some(), "[ Cast ] lights");
+    assert!(app.hits().hover_at(x + 1, y).is_some(), "Cast lights");
     let swallow = Box::new(Action::RecastGroup(crate::action::GroupCmd::Press(
         crate::action::DialogPress::Swallow,
     )));
@@ -155,7 +165,7 @@ async fn a_double_click_on_cast_casts_once_and_never_cancels() {
     send_to(&mut r, "/slow", port);
     let mut app = lens_at(r, 120, 40);
     app.attach(&rig);
-    let (x, y) = app.find_text("[ Cast ]");
+    let (x, y) = app.find_text("▶ Cast");
     app.dbl(x + 2, y);
     let sending = |app: &App| {
         recast(app)
@@ -172,7 +182,7 @@ async fn a_double_click_on_cast_casts_once_and_never_cancels() {
             .is_some_and(|u| u.cancelling)
     };
     assert!(!cancelling(&app), "the second press did not cancel");
-    let (cx_, cy) = app.find_text("[ Cancel ]");
+    let (cx_, cy) = app.find_text("↻ Cancel");
     assert_eq!((cx_, cy), (x, y), "the same spot");
     app.click(cx_ + 2, cy);
     assert!(cancelling(&app), "a separate click cancels");
@@ -183,7 +193,7 @@ async fn a_double_click_on_cast_casts_once_and_never_cancels() {
 fn cast_settings_toggles_by_click_and_key_and_reads_on() {
     let mut app = lens_at(one_tab(), 120, 40);
     assert!(!recast(&app).settings_open());
-    let (x, y) = app.find_text("[ Cast Settings ]");
+    let (x, y) = app.find_text("Cast Settings");
     app.click(x + 2, y);
     assert!(recast(&app).settings_open());
     app.keys("shift+f7");
@@ -195,22 +205,27 @@ fn cast_settings_toggles_by_click_and_key_and_reads_on() {
 #[tokio::test]
 async fn the_attempts_strip_names_every_cast_with_its_status() {
     let r = three_attempts();
-    let strip = super::model::attempts(&r)
-        .map(|a| a.items)
-        .unwrap_or_default();
-    let states: Vec<_> = strip.iter().map(|a| (a.n, a.state, a.active)).collect();
+    let strip = super::model::attempts(&r);
+    let states: Vec<_> = strip
+        .iter()
+        .map(|a| (a.lead.as_str(), a.tone, a.selected))
+        .collect();
     assert_eq!(
         states,
         vec![
-            (1, AttemptState::Status(201), false),
-            (2, AttemptState::Status(400), false),
-            (3, AttemptState::Status(201), true),
+            ("1", CellTone::Http(201), false),
+            ("2", CellTone::Http(400), false),
+            ("3", CellTone::Http(201), true),
         ]
     );
     let app = lens_at(r, 120, 40);
+    // Beside Cast, between older and newer; the context line has neither
+    // the strip nor the old `3/3`.
+    let bar = app.screen().lines().nth(2).unwrap_or_default().to_owned();
+    assert!(bar.contains("‹   1 201   2 400   3 201   ›"), "{bar}");
     let line = app.screen().lines().nth(1).unwrap_or_default().to_owned();
     assert!(
-        line.trim_end().ends_with("attempts 1 201  2 400  3 201"),
+        !line.contains("attempts") && !line.contains("3/3"),
         "{line}"
     );
 }
@@ -218,16 +233,20 @@ async fn the_attempts_strip_names_every_cast_with_its_status() {
 #[tokio::test]
 async fn clicking_an_attempt_steps_back_to_it_and_keys_step_too() {
     let mut app = lens_at(three_attempts(), 120, 40);
-    let line = app.screen().lines().nth(1).unwrap_or_default().to_owned();
-    let Some(at) = line.find("1 201") else {
-        panic!("{line}");
-    };
-    let x = u16::try_from(line[..at].chars().count()).unwrap_or(0);
-    app.click(x, 1);
+    let (x, y) = app.find_text("1 201");
+    assert_eq!(y, 2, "the attempts are on the action row");
+    app.click(x, y);
     assert_eq!(active(recast(&app)).view(), HistoryView::Entry(0));
-    // The shown attempt is underlined in the strip.
-    let strip = super::model::attempts(recast(&app)).map(|a| a.items);
-    assert!(strip.is_some_and(|s| s.first().is_some_and(|a| a.active)));
+    // The shown attempt is the filled cell.
+    let strip = super::model::attempts(recast(&app));
+    assert!(strip.first().is_some_and(|a| a.selected));
+    // `‹` and `›` step.
+    let (x, y) = app.find_text("›");
+    app.click(x, y);
+    assert_eq!(active(recast(&app)).view(), HistoryView::Entry(1));
+    let (x, y) = app.find_text("‹");
+    app.click(x, y);
+    assert_eq!(active(recast(&app)).view(), HistoryView::Entry(0));
     app.keys("alt+right");
     assert_eq!(active(recast(&app)).view(), HistoryView::Entry(1));
     app.act(Action::RecastHistorySelect(Some(2)));
@@ -237,10 +256,15 @@ async fn clicking_an_attempt_steps_back_to_it_and_keys_step_too() {
 #[tokio::test]
 async fn an_edit_adds_a_draft_attempt_last() {
     let mut app = lens_at(three_attempts(), 120, 40);
-    app.click(10, 5);
+    let (x, y) = app.pane(REQUEST);
+    app.click(x + 10, y + 2);
     app.type_text("x");
-    let line = app.screen().lines().nth(1).unwrap_or_default().to_owned();
-    assert!(line.trim_end().ends_with("3 201  draft"), "{line}");
+    let bar = app.screen().lines().nth(2).unwrap_or_default().to_owned();
+    let cells: Vec<&str> = bar.split_whitespace().collect();
+    assert!(
+        cells.windows(4).any(|w| w == ["3", "201", "draft", "›"]),
+        "{bar}"
+    );
 }
 
 #[tokio::test]
@@ -265,20 +289,18 @@ async fn the_strip_gives_way_older_first_and_the_target_stays() {
         );
         let screen = app.screen();
         let line = screen.lines().nth(1).unwrap_or_default();
-        assert!(
-            line.contains("shop.test:443"),
-            "target dropped at {w}: {line}"
-        );
-        assert!(
-            line.contains("9 200") || line.contains("9/9"),
-            "the shown attempt dropped at {w}: {line}"
-        );
+        assert!(line.contains("shop.test"), "target dropped at {w}: {line}");
         let bar = screen.lines().nth(2).unwrap_or_default();
-        assert!(bar.contains("[ Cast ]"), "[ Cast ] dropped at {w}: {bar}");
-        // No half buttons.
-        assert_eq!(bar.matches('[').count(), bar.matches(']').count(), "{bar}");
+        assert!(
+            bar.contains(" 9 200 "),
+            "the shown attempt dropped at {w}: {bar}"
+        );
+        assert!(bar.contains("▶ Cast"), "Cast dropped at {w}: {bar}");
+        // No half controls: a cell is whole or gone.
+        assert!(!bar.contains("  200 "), "{bar}");
         if w == 200 {
-            assert!(line.contains("attempts 1 200"), "{line}");
+            // The newest eight; the oldest gave way first.
+            assert!(bar.contains(" 2 200 ") && !bar.contains(" 1 200 "), "{bar}");
         }
     }
     drop(r);
@@ -303,11 +325,11 @@ async fn cast_by_key_then_click(w: u16, h: u16) {
     app.attach(&rig);
     app.keys("ctrl+space");
     app.wait_for_screen(&mut rig, "1 200").await;
-    let (x, y) = app.find_text("[ Cast ]");
+    let (x, y) = app.find_text("▶ Cast");
     assert_eq!(
         app.hits().hit(x + 2, y),
         Some(&super::bar::spot_hit(&Action::CastRequest)),
-        "{w}x{h}: the click lands on [ Cast ]"
+        "{w}x{h}: the click lands on Cast"
     );
     app.click(x + 2, y);
     app.wait_for_screen(&mut rig, "2 200").await;

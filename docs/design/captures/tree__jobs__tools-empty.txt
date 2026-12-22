@@ -1,0 +1,17 @@
+Window "HEXE" #root
+  Lens(jobs) "Jobs" #jobs
+    TabPanel "Tools" {jobs.new "Run a tool…" secondary} ctx=jobs #tools
+      Region "Jobs" #table
+        Button "Run a tool" {jobs.new "Run a tool…" primary} #run
+        Table "Jobs" [focusable, focused] ctx=list count=0@0 #rows
+          Row "Columns" #header
+            ColumnHeader "Status" {jobs.sort.status "Sort jobs by Status" primary agent=read} #status
+            ColumnHeader "#" = "descending" [selected] {jobs.sort.id "Sort jobs by #" primary agent=read} #id
+            ColumnHeader "Action" {jobs.sort.action "Sort jobs by Action" primary agent=read} #action
+            ColumnHeader "Target" {jobs.sort.target "Sort jobs by Target" primary agent=read} #target
+            ColumnHeader "UTC" {jobs.sort.started "Sort jobs by UTC" primary agent=read} #started
+            ColumnHeader "Duration" {jobs.sort.duration "Sort jobs by Duration" primary agent=read} #duration
+            ColumnHeader "Exit" {jobs.sort.exit "Sort jobs by Exit" primary agent=read} #exit
+          Paragraph "Empty" = "No jobs yet" #empty
+      Region "Output" [focusable] #lower
+        Paragraph "Empty" = "No job selected" #empty

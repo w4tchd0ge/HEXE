@@ -523,6 +523,41 @@ pub struct CookieRow {
     pub name: String,
     /// Requests that carried it (`Seen`).
     pub requests: u64,
+    /// What HEXE's browser captured of it (BX6), if it did.
+    pub browser: Option<BrowserCookieFact>,
+}
+
+/// A cookie as HEXE's browser captured it (BX6, `hexglass.md` §9.4).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BrowserCookieFact {
+    /// `HttpOnly`.
+    pub http_only: bool,
+    /// `Secure`.
+    pub secure: bool,
+    /// The value's size in bytes.
+    pub size: u64,
+    /// The first 8 hex digits of its SHA-256.
+    pub digest: String,
+    /// The value, masked, when values were captured.
+    pub value: Option<crate::graph::card::CardValue>,
+}
+
+/// One `localStorage` / `sessionStorage` key of a port (BX6 `Client
+/// storage`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StorageRow {
+    /// `local` or `session`.
+    pub area: &'static str,
+    /// The key (raw, capped).
+    pub key: String,
+    /// The value's size in bytes.
+    pub size: u64,
+    /// The value looks like a JWT.
+    pub jwt: bool,
+    /// The first 8 hex digits of its SHA-256.
+    pub digest: String,
+    /// The value, masked, when values were captured.
+    pub value: Option<crate::graph::card::CardValue>,
 }
 
 /// One row of an entity card.
@@ -542,6 +577,8 @@ pub enum EntityRow {
     Canary(CanaryFact),
     /// A cookie of a port.
     Cookie(CookieRow),
+    /// A client-storage key of a port (BX6).
+    Storage(StorageRow),
     /// A neighbour entity to drill into.
     Node(EntityNode),
 }
@@ -572,6 +609,8 @@ pub enum EntitySectionKind {
     SameNameElsewhere,
     /// A port's cookies (spec P3).
     PortCookies,
+    /// A port's client-side storage (BX6).
+    ClientStorage,
 }
 
 impl EntitySectionKind {
@@ -584,6 +623,7 @@ impl EntitySectionKind {
             Self::Values => "Values",
             Self::SameNameElsewhere => "Same name elsewhere",
             Self::PortCookies => "Cookies",
+            Self::ClientStorage => "Client storage",
         }
     }
 }

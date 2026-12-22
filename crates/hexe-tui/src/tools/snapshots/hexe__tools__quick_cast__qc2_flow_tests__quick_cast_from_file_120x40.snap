@@ -2,43 +2,43 @@
 source: crates/hexe-tui/src/tools/quick_cast_qc2_tests.rs
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
- Recast ▾ 1 GET /  to https://a.test:443                                                                                
- [ Cast ]  [ GET ▾ ]                                                           [ Group… ]  [ Cast Settings ]  [ + New ] 
-─ Request · 38 B ───────────────────────── brief  raw  hex ─│─ Response ────────────────────────────────────────────────
-  1 GET /?q=abc HTTP/1.1                                    │                                                           
-  2 Host: a.test                                            │                                                           
-  3                                                         │                                                           
-  4                                                         │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+ ← Places                           │ Recast ▾ a.test                                                                   
+                                    │   ▶ Cast ^Space    GET ▾  redirects off  → Ritual    Group…  Cast Settings  + New 
+ / search tabs                      │─ Request ────────────── brief  raw  hex ─│─ Response ─────────────────────────────
+ 1 tab · a.test                     │  1 GET /?q=abc HTTP/1.1                  │                                        
+▸ 1 GET    /?q=abc                  │  2 Host: a.test                          │                                        
+                                    │  3                                       │                                        
+                                    │  4                                       │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
                       ┏ Quick Cast from file → a.test ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                      
                       ┃ File        ~/wordlists/words.txt                                        ┃                      
                       ┃ Save as     (empty: run once)                                            ┃                      
                       ┃                                                                          ┃                      
                       ┃ type the path of a wordlist                                              ┃                      
-                      ┃ A wordlist, one payload per line · ~ is your home                        ┃                      
-                      ┃ Enter runs · Tab next field · Esc cancels                                ┃e request             
+                      ┃ A wordlist, one payload per line · ~ is your home                        ┃sponse yet            
+                      ┃ Enter runs · Tab next field · Esc cancels                                ┃ou send the request   
                       ┃                           [ Run ]   [ Cancel ]                           ┃                      
                       ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                      
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+  Apprentice                      0 │                                          │                                        
+  ○ off                             │ 38 B │ / find                            │                                        
  Recast › New Cast from file │ Intercept off

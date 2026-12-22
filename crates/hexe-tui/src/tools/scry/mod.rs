@@ -31,6 +31,7 @@ pub mod actions;
 mod render;
 #[cfg(test)]
 mod tests;
+mod tree;
 
 use std::time::Instant;
 
@@ -891,6 +892,17 @@ impl Scry {
                 self.command(*cmd, api, cx);
                 Handled::Yes
             }
+            // The shared view switch of every message view: `view.hex`
+            // shows both sides as hex, `view.raw` as text again
+            // (`scry.view_cycle` keeps toggling).
+            Action::View(crate::action::ViewCmd::Hex) => {
+                self.set_hex(true);
+                Handled::Yes
+            }
+            Action::View(crate::action::ViewCmd::Raw) => {
+                self.set_hex(false);
+                Handled::Yes
+            }
             Action::FocusNext | Action::FocusPrev => {
                 handle_pane_navigation(&mut self.panes, action)
             }
@@ -1090,6 +1102,11 @@ impl ToolView for Scry {
 
     fn tool_context(&self) -> Option<Context> {
         DESCRIPTOR.keymap_context
+    }
+
+    fn tree(&self) -> crate::dispatch::LensTree {
+        // ST5: Scry is drawn from its tree (`tree.rs`).
+        tree::lens_tree(self)
     }
 
     fn panes(&self) -> &PaneSet {

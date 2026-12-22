@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/target/tests/s6.rs
-assertion_line: 291
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s │ findings 0             
+ intercept off │ held 0   0.0 Mb/s               findings 0 
  Map ▾ surface  scope  creds                  3 credentials 
 ─┏ Edit credential ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓─
  ┃ Label      lab admin                                   ┃ 

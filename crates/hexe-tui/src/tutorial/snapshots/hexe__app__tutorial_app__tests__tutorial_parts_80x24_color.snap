@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tutorial/app_tests.rs
-assertion_line: 671
 expression: app.styled_at(depth)
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0
     · 0-1 @surface | 1-80 border@surface
  Recast ▾
     · 0-1 @accent | 1-8 border@accent | 8-80 border@surface
@@ -30,7 +29,7 @@ expression: app.styled_at(depth)
     · 8-10 border_focus@surface | 10-71 text@surface | 71-72 border_focus@surface
         ┃ ✓ change 3 to -3 in the body                                 ┃
     · 8-10 border_focus@surface | 10-12 ok@surface b | 12-71 text@surface | 71-72 border_focus@surface
-        ┃ ○ cast it · Ctrl+Space, or click [ Cast ]                    ┃
+        ┃ ○ cast it · Ctrl+Space, or click Cast                        ┃
     · 8-10 border_focus@surface | 10-12 text_muted@surface | 12-71 text@surface | 71-72 border_focus@surface
         ┃                                                              ┃
     · 8-72 border_focus@surface

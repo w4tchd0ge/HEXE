@@ -826,6 +826,16 @@ brief view (mock 9) so reading a request does not leave the Map.
   the status joins the right side only while the response's line 1 is off
   screen. The request's method and path are **not** in the rule (the mock's
   `#23 POST /api/v1/cart ... 201 Created` repeated both).
+- **Views (the message role, R7.1):** the switch on the rule is `brief  raw
+  decoded  hex` (`decoded` only with a response). `brief` is the glance
+  above. `{view.raw}` and `{view.hex}` show both messages in that view and
+  `{view.decoded}` the response decoded, drawn by the message role
+  (`message-views.md` §1.4) in the same rule and parts: the focused message
+  has a caret, a selection, copy and the exchange verbs; a click picks the
+  message. They are the panes the opened exchange shows, so a view chosen
+  there shows here too, and it stays from one previewed request to the next.
+  Before, `view.hex` and `view.decoded` answered with a toast (`Enter for
+  hex`).
 - The preview pane takes focus by `Tab` from the card (then its rule is `━ ▸`
   in `border_focus`, the card's `▸` goes `text_muted`; exactly one cue). Arrows
   and the wheel scroll it; `Enter` (or a double click) **opens the exchange**.
@@ -1468,7 +1478,10 @@ row, else the newest) and their label names it.
 - **Preview** (§7.5): Traffic's peek component (`peek::render`, its rule the
   exchange header `#23 · recast · 13:46:10 UTC … 194 B · 4 ms  brief raw`),
   read-only, side by side from 110 cells; a focus stop (`Tab`), its rule `━ ▸`
-  when focused (`Peek.focused`, Traffic's peek never sets it).
+  when focused (`Peek.focused`, Traffic's peek never sets it). Its switch is
+  the host's (`Peek.switch`: `brief raw decoded hex`); out of `brief` the two
+  messages are the message role's panes (`draw_preview_panes`), the ones the
+  opened exchange shows.
 - **Opened exchange inside the Map** (G13): `Enter` on a request row or the
   preview (or a double click) draws request │ response over the body (stacked
   under 80), raw viewers, the exchange header on the context row; `Esc` comes
@@ -2504,7 +2517,66 @@ selected URL's detail, as at 80 and 120 columns.
 - Last card/help: none (the palette lists `target.services.copy_hosts_line`, `target.services.copy_hosts_command` and `map.copy_cert_name`; no key is named).
 - Data and test:  not needed; regression `tools/target/surface/tests/cert_names.rs` (the preview by keys and mouse at 160×45 and 80×24, `+N more`, the focus cue).
 
-### Tutorial checklist: removing from the Map (playtest J1, 2026-12-13)
+### 30. Tree schema (ST5, as built)
+
+Target's views (the Map lens: tree, card, preview, the opened exchange; Scope;
+Credentials; the Services view and its URL table) as nodes, built by
+`crates/hexe-tui/src/tools/target/nodes.rs`, pinned by
+`tree__map__{surface,scope,creds,empty}` and the captures
+`docs/design/captures/tree__map__*.txt` (the WP-01 variant has its base
+state's tree). Keys after `#`; `«…»` is the target's text. Ported as it is (no
+visual change). Each pane nests one node per context of its chain, so the
+focus path's chain is the view's exactly.
+
+```text
+Lens(map) "Map" = <view> ctx=target                                #map
+├─ Region "Map" ctx=services → Group ctx=sitemap → Group ctx=list   #tree/sitemap/list
+│  └─ Tree "Map tree" ctx=map_tree count=N@first                    #rows
+│     ├─ TreeItem «label» = «detail» [selected, expanded|collapsed] #row-<hash of host/port/path/method>
+│     │  └─ Button "Expand"|"Collapse" {target.toggle_row}         #toggle
+│     └─ TextInput "Filter" ctx=text_input (while open)             #filter
+├─ Region "Card" ctx=list → Article "Card" ctx=map_card             #card/lines
+│     Heading <section> | Paragraph <fact> = «value» | ListItem «row» #line-<hash of the line's key>
+├─ Region "Preview" ctx=list → Document "Request preview" ctx=map_card   #preview/request
+│  (out of the brief glance) Region "Preview" ctx=list → Article "Request preview" ctx=map_card
+│     → RequestView | ResponseView ctx=editor (the message role)    #preview/lines/request|response
+├─ (exchange) Region "Exchange" ctx=list → Article ctx=map_card
+│     → RequestView | ResponseView ctx=editor                       #exchange/lines/request|response
+├─ (Scope) Region "Scope" ctx=scope_rules → List "Rules" ctx=list   #scope/rules
+│     ListItem <rule>                                               #include-<n> | #exclude-<n>
+├─ (Credentials) Region ctx=credentials → List ctx=list             #credentials/list
+│     ListItem <label> = <kind> — secret set|not set                #cred-<id>
+├─ (Services) Region "Services" ctx=services → List "Service tree" ctx=list   #services/hosts
+│     ListItem «row» → Button Expand|Collapse; TextInput "Filter"   #row-<hash>
+│  Region "URLs" ctx=services → Group ctx=list → Table ctx=service_urls   #urls/list/table
+│     Row "Columns" → ColumnHeader "St" | "Size" | "Words" | "Lines" | "Type" | "Path"
+│        [selected: the sorted one; Path carries newest = "newest"; hidden when the width sheds it]
+│        {target.urls.sort_by.<column> (agent=read)}                 #header/<col>
+│     Row «url» | "<n> URLs"                                        #url-<id> | #group-<first id>
+│  Region "Detail" → Document "Service detail"                      #detail
+├─ Toolbar "Controls" → Button <action title> {<action>}            #controls/<action id>-<hash>
+└─ Dialog <modal title> = <kind> [modal] ctx=text_input             #modal
+   └─ Field(path) "Path" = «typed» — «last Tab's names»? [focused] {field.complete}   #path   (a path prompt; rule 12)
+```
+
+**Path prompts complete (rule 12, 2026-12-20).** Every path prompt
+(Import scan…, Import / Export scope rules, the wordlist's `Choose
+file…`) holds a `Field(Path)`, so Tab completes it, not only Import
+scan…: a Tab that would change nothing does nothing (the prompt has one
+field). Each keys line says `Tab completes`; the wordlist's now reads
+`Enter saves to config.toml · Tab completes · Esc cancels` (56 cells).
+Tutorial checklist: none in every row (no tutorial step imports or
+exports a file; the keys line names Tab); test
+`tools/target/tests/l8.rs` (`every_path_prompt_completes`).
+
+**Controls** are the buttons Target draws inside laid-out text (the card's
+crumbs and Show in Traffic, filter chips, sort headings, a modal's fields and
+buttons): read back after each frame and listed by the next frame's and the
+dispatcher's tree (the Settings pattern). Every press the frame records is
+placed as the node registered for it; a modal's regions are adopted as their
+nodes after the shared modal code drew them. Nothing is offered to agents.
+
+## Tutorial checklist: removing from the Map (playtest J1, 2026-12-13)
 
 - Behaviour: §22 (`map.remove` asks and removes a host, service or path; `map.restore` is the one undo; captured traffic stays).
 - Main tutorial:  none (the tutorial removes nothing from its example project; a learner who did would lose the rows later steps light).
@@ -2513,3 +2585,494 @@ selected URL's detail, as at 80 and 120 columns.
 - Practice:       none.
 - Last card/help: none (the palette lists `map.remove` and `map.restore`; no key is named).
 - Data and test:  not needed; regression `tools/target/surface/tests/remove.rs` (dialog by keys and mouse at 80×24 and 160×45, the menu rows, the undo), core `assets/tests_remove.rs`.
+
+## 31. As built: layout E2, hosts on the left bar (MAP-E2; Glamour round 2026-12-21)
+
+The user's pick of the Map prototype round 2 (`docs/design/map-layouts.md`,
+layout **E2**; feedback F5, F6 and F8 in the round's log). It replaces the
+layout of §2 and §9 from 100 columns; under 100 the Map keeps one column
+(§31.6). Nothing in the engine changed: the rows, the card and the preview
+read what they read before.
+
+```text
+ ← Places      Map hosts │ / filter                    │ shop.localhost:8443 · endpoint · in scope
+ 8 hosts · 1 in scope    │  all  • visited 12  ◌ found 3   │  → Recast ^R   → Ritual  Traffic  Copy URL  × Exclude  Points
+                         │   ▼ https 8443  “Shop”  2·4  35 │─ Request · GET /api/v1/cart ─────────────────
+ [x] http(s)           6 │     ▼ /api               2xx 20 │ GET /api/v1/cart HTTP/1.1
+ [x] smb               2 │       • /v1/cart         2xx 12 │ Host: shop.localhost:8443
+ [x] ssh               3 │       ◌ /v1/admin  found by ffuf import 403
+                         │   ▶ ssh 22  OpenSSH 9.7p1       │ …
+▸● shop.localhost     35 │   ▶ smb 445  signing off        │─ Facts ──────────────────────────────────────
+ ○ auth.localhost      8 │                                 │ Requests    12 · 2xx 12
+   10.0.0.7              │                                 │ Methods     GET POST
+                         │                                 │
+  Scope rules        4 › │                                 │
+  Credentials        – › │                                 │
+```
+
+### 31.1 Hosts page (left bar)
+
+The Map supplies a **page** to the left bar (`semantic-tree.md` §8.2) while
+its surface view shows and at least one host is known: `← Places` (back to
+the places; `map.hosts` brings the page back, and so does leaving the Map and
+coming back), the count line (`8 hosts · 1 in scope`, `5 of 8 hosts` while a
+filter hides some), the **service kinds** checklist with counts (`http(s)`,
+`smb`, `ssh`, `database`, `mail`, `rdp/vnc`, `other`; only while more than one
+kind is known; unchecking hides those services, and a host with none left),
+the **hosts** with their scope mark and requests (group headers of §24
+included; a `┃` thumb in the last column when they do not fit), and at the
+bottom the Map's other views, `Scope rules N ›` and `Credentials N ›`. The
+context line's view switcher is not drawn while the page is (the page says
+it).
+
+The page asks 31 cells from 150 columns and 24 under (the shell clamps it to a
+third of the terminal). It is not drawn under 100 columns or while the left bar
+is hidden; the hosts are then the top level of the rows, as in §3.
+
+**One cursor.** A host on the page is the Map's selected row: every verb
+(include, exclude, run, show in Traffic, remove) acts on it as it did in the
+tree. With the page drawn the rows pane lists the **shown host** only (the
+selected row's host): its services, one indent step less. The shown host is
+always open; folding it does nothing. In a Map of more than 5 000 rows a
+folded host is not opened by merely walking past it (a build per host would
+not keep up): the rows pane says `{target.expand} or a click opens this
+host`.
+
+### 31.2 One column: services and paths
+
+Each service is one row, `https 8443`, `smb 445`, `ssh 22` (the service's
+name before its port; the name nmap gave it when HEXE has no short one), with
+a short fact in its detail: an SMB server's signing, a Redis without auth, an
+SMTP that answers VRFY, else the page title of a web service (`“Shop”`). An
+http(s) service expands its path tree under itself (F5).
+
+*Deviation from the prototype:* the prototype drew a non-http service's fact
+on a second line. As built every row is one line (the fact stands in the
+row's detail), so the selection, the scroll bar and the minimap count rows,
+not lines.
+
+### 31.3 Visited and found (F6)
+
+A path that was **requested** is marked `•`; one a tool only **found** (an
+ffuf or scan import) is marked `◌`, drawn dim, and says who found it:
+`found by ffuf import 403` (before: `unseen · ffuf import 403`). The mark
+stands where a folder's arrow would be, so it costs no column; a folder keeps
+its arrow. Plain glyphs: `+` and `?` (`*` and `o` are the scope marks).
+
+The rows' first line holds the chips `all · • visited N · ◌ found N` (the
+shown host's counts with the page, all hosts' without it). They filter the
+rows: `visited` hides the found-only paths, `found` keeps them and the
+folders that lead to them. The chosen chip is bold and underlined. The scope
+legend (`● in scope · ○ partly`, `No rules · all in scope`) stands flush
+right where it fits; the column titles `Req`, `Status`, `Sev.` are gone.
+
+In the tree this is a **state**, not text: a requested path's `TreeItem` is
+`visited` (`NodeState::VISITED`, new in the core vocabulary; AT-SPI: the
+visited state), a found-only one is not and carries `found by …` as its
+value.
+
+The `Status` column is text: `2xx` for one class, `2·3·4` for several, each
+class in its colour (the §3.5 bar is gone; without colour the text says the
+same).
+
+### 31.4 Card: action row, message, facts
+
+Under the card's line the **action row** offers what the selected row can do,
+most used first: `→ Recast` (the filled one, with its live key), `→ Ritual`,
+`Traffic`, `Copy URL`, one scope verb (`× Exclude` on an in-scope row, else
+`● Include`), `Run…` (hosts and services), `Points` (the insertion points of
+the path's newest request, in Recast; nothing is sent), then `Tag…` and
+`Note…` while the entity has none (§31.5). The card's own line above it
+keeps the title, the kind and the scope word. A verb that cannot act is
+disabled (`Traffic` on a row without requests, `Points` on a path nobody
+requested). Short of room the row sheds `Note…`, `Tag…`, `Points`,
+`Copy URL` (first as `Copy`), `Traffic`, the scope verb, `Run…`,
+`→ Ritual`; `→ Recast` loses its key and never drops. The row is
+not drawn while the card is drilled in (the verbs act on the tree's row).
+
+The **request preview** (the shared message role) comes next and takes the
+room; the **sections** stand under it, at most 35 % of the body (at least
+three rows). Tab order follows: rows, preview, sections. Under 100 columns
+the card opened over the body keeps §7.5: sections first (up to 60 %), the
+preview under them; it has the action row too.
+
+### 31.5 What the card no longer repeats
+
+- The Next rows `recast #n`, `ritual on #n`, `these requests in Traffic` and
+  `insertion points on #n` are gone from the tree row's own card: the action
+  row has them. A drilled-in card (a param, a cookie, a finding's request)
+  has no action row and keeps its rows.
+- The rows of a tool that is not installed become one muted line:
+  `install nxc for 3 more actions here` (several tools share the line: `install nxc, ffuf for 5 more actions here`).
+- An empty `Tags` or `Note` row takes no line: the action row's `Tag…` and
+  `Note…` open the dialogs instead (as the row's menu and the palette do).
+  A set tag or note is its row in Facts as before, and its button leaves
+  the action row.
+- A Next rule with nothing left under it is not drawn.
+
+### 31.6 Narrow terminals
+
+The card stands **beside** the rows while the Map's own area is at least 93
+cells (a 118-column terminal less the page); the rows take 48 cells from 150
+columns and 38 under (a dragged splitter keeps its share). Under that the
+card stands **under** the rows (the rows 45 % of the height, at least 8),
+its line a rule. Under 100 columns nothing changed but the rows' look: one
+column, the hosts in the tree, `{map.peek}` peeks, `{nav.confirm}` opens the
+card (which has the action row too).
+
+Checked at 80×24, 100×30, 120×40 and 173×53.
+
+### 31.7 Keys
+
+No new default chord. With the page drawn `{nav.focus_next}` goes page →
+rows → preview → sections → page. On the page the arrows, PgUp/PgDn, Home/End
+walk the hosts; `{nav.confirm}` and `{target.expand}` go into the shown
+host's rows; `{target.collapse}` from a service row goes back to its host on
+the page. `{shell.rail_focus}` puts the keys on the page from anywhere. The
+Map opens with the keys on the rows, also while a host is the selected row:
+the first `{nav.down}` goes into its rows (nothing to press first). A click
+on a host puts the keys on the page; a double click goes into its rows.
+
+New actions (palette; chords are the user's call, `keybindings.md` §3.11):
+`map.places`, `map.hosts`, `map.kind.<kind>`, `map.seen.all|visited|found`,
+`map.insertion_points`.
+
+### 31.8 Tree schema (rule 10)
+
+Added to §30. Keys after `#`; `«…»` is the target's text.
+
+```text
+Lens(map) "Map"                                                      #map
+├─ Toolbar "Paths shown"                                             #seen
+│  ├─ Button "Hosts" {map.hosts}            (after ← Places)         #hosts
+│  ├─ Button "all" [expanded: chosen] {map.seen.all}                 #all
+│  ├─ Button "visited" = N [expanded] {map.seen.visited}             #visited
+│  └─ Button "found" = N [expanded] {map.seen.found}                 #found
+├─ Region "Map" … Tree "Map tree" count=<the shown host's rows>      #tree/…/rows
+│     TreeItem «label» = «detail» [visited, selected, expanded|collapsed]
+│        a service reads «smb 445»; a found-only path lacks `visited`
+│        and its value says «found by ffuf import 403»
+├─ Toolbar "Actions"        (a host, service or path is selected)    #actions
+│  ├─ Button "→ Recast" {message.send_to_recast, primary}            #recast   (paths)
+│  ├─ Button "→ Ritual" {message.send_to_ritual}                     #ritual   (paths)
+│  ├─ Button "Traffic" [disabled: no request] {map.show_in_traffic}  #traffic
+│  ├─ Button "Copy URL" {message.copy_url}                           #copy     (web)
+│  ├─ Button "Include"|"Exclude" {target.scope.include|exclude}      #scope
+│  ├─ Button "Run…" {target.run_action}                              #run      (hosts, services)
+│  ├─ Button "Points" [disabled: no request] {map.insertion_points}  #points   (paths)
+│  ├─ Button "Tag…" {graph.tag_add}         (no tag yet)             #tag
+│  └─ Button "Note…" {graph.note_edit}      (no note yet)            #note
+└─ … (§30)
+
+Bar(left) › the Map's page                                            #rail
+├─ Button "Places" {map.places}                                      #rail/map-back
+├─ Region "Map hosts" ctx=target                                     #rail/map-hosts
+│  ├─ Status "Hosts" = "8 hosts · 1 in scope"                        #count
+│  ├─ Group "Service kinds"                 (more than one kind)     #kinds
+│  │  └─ CheckBox "smb" = on|off — "2 services" {map.kind.smb}       #<kind>
+│  └─ Group ctx=services → Group ctx=sitemap → Group ctx=list
+│     └─ List "Hosts" ctx=map_tree count=N@first                     #hosts
+│        {mouse.map_hosts_scroll ×2, navigation: the wheel}
+│        └─ ListItem «host» = "35 requests" — "in scope"
+│           [selected: the shown host; focused: the keys are here]
+│           {mouse.map_select_row}                                   #row-<hash>
+│           (a group header: ListItem "No open ports" [expanded|collapsed])
+└─ Group "Map views"                                                 #rail/map-views
+   ├─ Button "Scope rules" = N {target.show_scope}                   #scope
+   └─ Button "Credentials" = N|– {target.show_credentials}           #creds
+```
+
+The host list nests the rows pane's contexts, so the focus path's chain on
+the page is the rows' chain: the same keys act on a host there. Target-
+controlled text: host names, service titles and facts, paths, the `found by`
+source. Nothing here is offered to agents (the default); the scope verbs and
+`Run…` never are.
+
+The chips and the action row are drawn by the `Toolbar` role
+(`ui/roles/toolbar.rs`); the page through the bar role's `Form::draw`. No new
+`HitTarget` kind.
+
+### Tutorial checklist: layout E2 (MAP-E2, 2026-12-21)
+
+- Main tutorial:  changed words only: the `unseen row` step now reads `A dim ◌ row was found by a tool … it says found by. A • row was requested.` (`chapters.toml`); its anchor (`region:unseen row`) and completion are unchanged.
+- First visit:    changed words only: the Map tour's card ends `A dim ◌ row was found, not requested.` No step for the hosts page: the tour must read the same at 80 columns, where the page is not drawn, and the page's rows name themselves.
+- Live tip:       changed words only: `untagged-host` says `Click Tag…` (the action row), no new tip (the chips carry their counts; `install <tool> for N more actions here` is its own hint).
+- Practice:       changed way only: `tag-host` is done from the action row's `Tag…` (the empty `Tags` row is gone); its hint and completion are unchanged. The `unseen` task's hint reads `Dim ◌ rows in the Map say found by.`
+- Last card/help: none new (the palette lists the `map.*` actions; no key is named).
+- Data and test:  the example project needs nothing new; `tutorial/headless_tests.rs` green.
+
+## 32. As built: Map sources, the file browser of a share (MAP-SRC; Glamour round 2026-12-21, variant D)
+
+The user's pick of the Map sources prototype ("Build d for real", feedback
+F8–F13; pictures `map-sources/round3`). The engine side is
+`docs/arch/remote-tree.md`: one store of what tools listed, merged per folder,
+and a gate every browse run passes. **Nothing here crawls** (F9: no
+`spider_plus`): a listing is one folder, asked for by one press.
+
+### 32.1 Shares under their service
+
+A share a tool listed (`nxc --shares`, an import) is a row under its service,
+before the service's paths:
+
+```text
+   ▼ smb 445  Windows Server 2019 · 8 shares · 5 readable
+         ADMIN$  no access                      muted
+       • Finance$  read                         • its top folder is in the store
+       • IT  read · write                       write is the warn tail
+       ◌ Scans  read                            ◌ nobody listed it yet
+         IPC$  not a disk share · IPC
+```
+
+A service with shares shows them without a press. The row's one verb is
+**Browse** (the action row's filled button, `{shares.open}`, `{nav.confirm}`,
+`{target.expand}`, a double click). Its card is the share's facts from the
+store: what each account that looked may do, type, remark, whether opening it
+sends anything, how many folders are not opened, interesting names, changed
+entries, the UNC path. The Map's text filter finds a share by its name.
+
+### 32.2 The browser
+
+Entering a share puts the browser in the rows' and the card's place; the hosts
+page stays on the left bar.
+
+```text
+ / filter…                                                              7 entries
+ ← services  fs01  › Finance$  › Backups              Re-list  Find ^F  Download…  Copy path
+ all  changed 4  interesting 3  not opened 2                 as CORP\svc_backup · read
+ Archive\   │     Name                    Size     Modified │ ERP_2026-12-21.bak
+ Backups\   │     2025\                      — 14 Dec 02:00 │
+ Invoices\  │  ~  2026\                4 items 14 Dec 02:00 │ Change     new at the last listing
+ Payroll\   │   ◆ ERP_2026-12-14.bak   4.3 GiB 14 Dec 02:00 │ Size       4.5 GiB · 4831838208 bytes
+ Reports\   │ ▸+◆ ERP_2026-12-21.bak   4.5 GiB 21 Dec 02:00 │ Kind       ◆ backup · the name looks
+            │  −  old-notes.txt          911 B 14 Dec 02:00 │            like a backup or a dump
+            │                                               │ UNC        \\192.0.2.20\Finance$\
+ 4 of 7                   listed 21 Dec 14:40 by nxc as corp\svc_backup · from the store, no request
+```
+
+- **Path row.** `← services` (back), the host, then one crumb per folder from
+  the share down; a click goes there. The shown folder is the "on" one. When
+  the path is long the middle crumbs give way first. The verbs stand right of
+  the path, or on their own row under it when both do not fit (F12: they no
+  longer fall off).
+- **Chips.** `all · changed N · interesting N · not opened N` (and `find N`
+  while a find shows). A chip other than `all` is a flat answer over the whole
+  share, from the store. Right: the account and what it may do.
+- **Parent column** (from 110 cells of Map width): the entries beside the
+  shown folder, the shown one marked; at a share's top the service's shares.
+  It scrolls to keep the shown folder in sight. A click on a folder goes there.
+- **Listing** (the `Table` role): the gutter holds the change mark, always
+  (decision 1): `+` new, `−` gone, `~` changed. A gone entry stays, struck and
+  dimmed, until the next re-list of its folder (decision 2). After the gutter a
+  flag: `◆` a name worth a look, `↓` downloaded. Folders end in `\`; their size
+  cell says `4 items`, `—` (never opened), `denied`, or `⠋ listing`. A file
+  being fetched says `⠋ fetching`. `Modified` goes when the listing is under 58
+  cells (a 100-column terminal); the selected entry's time then stands in the
+  footer.
+- **Details** (from 64 cells): the selected entry. Values wrap under
+  themselves, a path breaks after `\` and `/`, nothing is cut; under 36 cells
+  the labels go and the values stay.
+- **Footer.** `4 of 7`, and where the rows came from: `listed <when> by <tool>
+  as <account> · from the store, no request`, or the listing under way.
+- **Row 0** stays the app's context line; its field is the find.
+
+Empty states say what to do: `Not listed yet` (re-list asks), `Access denied`
+with the server's status and the account, `Empty folder`, `Nothing changed
+here`, `No name matches`.
+
+### 32.3 What sends a request, and what asks
+
+| Press | From the store | Sends |
+|---|---|---|
+| open a share, walk listed folders, the crumbs, the parent column | yes | nothing |
+| the chips, the find (`{find.open}`, `{nav.search}`) over every listed share | yes | nothing |
+| open a folder nobody listed, `{shares.relist}` | | one `nxc --dir` for that folder |
+| `{shares.download}` | | one `nxc --get-file` |
+
+Every run is checked by the engine's gate first (`prepare`, which sends
+nothing), then:
+
+- **A listing is confirmed once per host, share and account** (decision 4).
+  The dialog shows the exact command (`«cred:label»` where the secret would
+  be), the account, the scope word. Its `Account…` button asks again as the
+  next account (guest, null, the stored passwords and NTLM hashes); nothing
+  runs in between. The leave ends when another host is selected or the Map is
+  left. A host that is not in scope asks every time and says so.
+- **A download asks for every file** (decision 3) and names where the
+  evidence goes: `evidence/<host>/<share>/<path>` in the project, never a path
+  the target chose, with its SHA-256 in the details afterwards.
+- A share nobody listed yet asks for its first listing as it opens.
+
+A run that fails says so in a toast and leaves the browser where it was.
+Opening a never-listed folder goes into it when its listing arrives, if the
+selection is still on it.
+
+### 32.4 Keys
+
+No new default chord (decision 5). In the browser the list keys walk the
+rows; `{nav.confirm}` and `{target.expand}` open the selected entry (a hit of
+a chip: its folder, the entry selected); `{target.collapse}` and `{nav.cancel}`
+go up one folder, out of a chip, and from the share's top back to the
+services. `{find.open}` and `{nav.search}` open the find; in it the arrows walk
+the hits, `{nav.confirm}` keeps them, `{nav.cancel}` closes it.
+`{nav.focus_next}` moves between the hosts page and the browser. The Map's row
+verbs (include, exclude, run, remove) answer `Esc back to the services first`:
+no hidden row is acted on.
+
+New actions (palette; chords are the user's call, `keybindings.md` §3.11):
+`shares.open`, `shares.close`, `shares.up`, `shares.relist`,
+`shares.download`, `shares.copy_path`, `shares.show.all|changed|interesting|not_opened`.
+
+### 32.5 Tree schema (rule 10)
+
+Added to §30 and §31.8. Keys after `#`; `«…»` is the target's text.
+
+```text
+Region "Map" … Tree "Map tree"
+   TreeItem «Finance$» = «read»              (a share: RowKind::Share)   #row-<hash>
+Toolbar "Actions"                            (a share is selected)       #actions
+└─ Button "Browse" {shares.open, primary}                                #browse
+Region "Card" … Article "Card"               (a share is selected)
+   Paragraph "Access" = «READ  as corp\svc_backup»                       #share-fact-<n>
+
+Lens(map), while the browser shows (in place of seen, tree, actions, card, preview):
+├─ Toolbar "Path"                                                        #share-path
+│  ├─ Button "Services" {shares.close}                                   #back
+│  ├─ Label «fs01.corp.acme.test»                                        #host
+│  └─ Button «Backups» [expanded: the shown folder] {mouse.shares_crumb} #crumb-<n>
+├─ Toolbar "Entries shown"                                               #share-show
+│  ├─ Button "all" [expanded: chosen] {shares.show.all}                  #all
+│  ├─ Button "changed" = N {shares.show.changed}                         #changed
+│  ├─ Button "interesting" = N {shares.show.interesting}                 #interesting
+│  ├─ Button "not opened" = N {shares.show.not_opened}                   #not opened
+│  ├─ Button "find" = N [expanded] {mouse.shares_find}  (a find shows)   #find
+│  └─ Label «as CORP\svc_backup · read»                                  #account
+├─ Toolbar "Share actions"                                               #share-verbs
+│  ├─ Button "Re-list" [disabled: a chip shows] {shares.relist}          #relist
+│  ├─ Button "Find" {find.open}                                          #find
+│  ├─ Button "Download…" [disabled: not a file] {shares.download}        #download
+│  └─ Button "Copy path" {shares.copy_path}                              #copy
+├─ List "Beside" count=N                                                 #share-beside
+│  └─ ListItem «Invoices» [selected: the shown folder]
+│        {mouse.shares_parent, primary; folders only}                    #beside-<n>
+├─ Region "Share browser" ctx=target → … (the rows' chain)               #shares
+│  └─ Table "Listing" = «\\192.0.2.20\Finance$\Backups» count=N@first    #listing
+│     ├─ Row "Columns": ColumnHeader "Flag" "Name" "Size" "Modified"     #header
+│     ├─ Row «ERP_2026-12-21.bak» = "new"|"gone"|"changed"
+│     │     [selected, focused] {mouse.shares_select, primary}           #entry-<id>
+│     │     Cell = "interesting"|"downloaded" · Cell = «name» ·
+│     │     Cell = «4.5 GiB» · Cell = «21 Dec 02:00»
+│     └─ SearchBox "Find" = <text> ctx=text_input [focused]  (while open) #find
+└─ DescriptionList "Details" = «the selected entry's name»               #share-details
+   └─ Term "Size" · Definition «4.5 GiB · 4831838208 bytes» …            #term-<n> #def-<n>
+```
+
+The listing nests the rows pane's contexts, so the same keys act in it.
+Target-controlled text: share, folder and file names, sizes and times, the
+server's status of a refused folder, the remark, account names a tool
+printed. **No action of the browser is offered to agents** (the default
+exposure): opening a folder can list it on the target, and a re-list or a
+download always does. The dialogs are the app's `Dialog` role.
+
+The path, the chips and the verbs are drawn by the `Toolbar` role, the
+listing by the `Table` role (new tone `Gone`: muted and struck, for an entry
+that is no longer there); the parent column and the details are laid out in
+`shares_render.rs` and placed as their nodes. No new `HitTarget` kind: a row
+is `HitTarget::Row` of the listing (pane 8) or the parent column (pane 9).
+
+### 32.6 MAP-E2 follow-ups built with it (2026-12-21)
+
+1. **One marker column.** A path row's scope mark is drawn only where it
+   warns (out of, or excluded from, a scope its parent is in). Under a host
+   that is partly in scope every path used to carry `●` beside its `•`/`◌`.
+2. **The rows column grows with the width**: 40 % of the Map's area, never
+   under 48 (38 under 150 columns), and the card keeps at least 72 cells
+   (QA-3084 point 1).
+3. **Next rows that repeat the action row are gone**: a found path's `request
+   it · send to Recast` is the row's `→ Recast` (QA-3084 point 3). With the
+   keys on the hosts page the status line names the page's keys (`its rows`,
+   include, exclude, run; QA-3084 point 5).
+
+### Tutorial checklist: Map sources (MAP-SRC, 2026-12-21)
+
+- Main tutorial:  none. The tutorial's example project has no SMB service, and a made-up share in it would teach on data the user cannot reproduce without a file server; the Map chapter is unchanged.
+- First visit:    none. The Map tour must read the same on every project; share rows exist only after a share listing.
+- Live tip:       none new. The share row names its verb (`Browse` with its key on the action row) and the browser's empty states say what the next press does and whether it sends anything.
+- Practice:       none (no share in the example project to practise on).
+- Last card/help: none new (the palette lists the `shares.*` actions; no key is named).
+- Data and test:  the example project needs nothing new; `tutorial/headless_tests.rs` green.
+
+## 33. As built: NFS exports and the FTP root in the same browser (MAP-SRC2; 2026-12-22)
+
+The user, F14 ("Map browser with nxc NFS too? … Yes plus ftp") and F15 (NFS stays
+on nxc; the confirm says what nxc does). The engine side is
+`docs/arch/remote-tree.md` §9. **The browser of §32 is unchanged and knows no
+protocol**: what differs is words, taken from the root's kind, and three things
+taken from the root's source (the logins, the command, the lines of the
+confirm).
+
+### 33.1 Rows
+
+```text
+   ▼ ftp 21  vsftpd 3.0.5 · 1 FTP root · 1 readable
+       ◌ /  read
+     rpcbind 111
+   ▼ nfs 2049  2 exports · 2 readable
+       ◌ /export/data  read · write
+       ◌ /srv/backup  read
+```
+
+- Exports appear after `Run ▸ nxc: NFS exports` on the nfs or rpcbind row; the
+  FTP root after `Run ▸ nxc: FTP anonymous login` (or the password login) worked.
+  Both are ordinary tool runs with their own confirm.
+- The card says `export` or `FTP root` where a share's says `share`, and its
+  path fact is `URL` (`nfs://host/export/data`, `ftp://host/`) where a share's
+  is `UNC`. An export's remark is the server's access list.
+- `Browse`, the chips, the find, re-list, download and copy path are §32's.
+
+### 33.2 The question
+
+The first listing of a root and every download ask, as in §32.3. The dialog's
+lines are the same, with the kind's word (`Asked once for this export, until
+you leave the host.`), then **what the source says about this run**:
+
+| Run | Extra line |
+|---|---|
+| NFS, any | `nxc also runs its own extra NFS check on each call: it tests whether the server lets it reach files outside the export. HEXE does not use that access.` |
+| FTP as anonymous | none |
+| FTP as a stored login | `FTP is not encrypted: these credentials will cross the wire in cleartext.` |
+
+The account picker (`Account…`) offers what the source takes: a share `guest`,
+`null` and stored passwords and hashes; an FTP root `anonymous` and stored
+passwords (never a hash); an export has one login (`no login`) and no button.
+
+### 33.3 Tree schema (rule 10)
+
+Added to §32.5. The confirmation is an app overlay outside the tree, so while
+one is open the browser says it in words:
+
+```text
+Lens(map), while the browser shows and a confirmation of it is open:
+└─ AlertDialog «Browse /export/data on nas.corp.acme.test?»              #share-ask
+   ├─ Paragraph «As no login · in scope»                                 #ask-line-0
+   ├─ Paragraph «Lists one folder per press. No file is read.»           #ask-line-1
+   ├─ Paragraph «Asked once for this export, until you leave the host.»  #ask-line-2
+   ├─ Paragraph «nxc also runs its own extra NFS check on each call: …»  #ask-line-3
+   └─ Code "Command" = «/usr/bin/nxc nfs 192.0.2.30 --share=… --ls=/»    #ask-command
+Table "Listing" = «nfs://192.0.2.30/export/data»                         (the path in the kind's shape)
+TreeItem «/export/data» = «read»   (an export or FTP root: RowKind::Share, as a share)
+```
+
+The node offers **no action**: the answer is the user's, in the dialog, and
+nothing of the browser is offered to agents (§32.5). Its text holds target
+names (the root, the host, a folder), so it is marked untrusted. Tree snapshots:
+`tree__sources_nfs_ask_120x40`, `tree__sources_ftp_ask_login_120x40`.
+
+### Tutorial checklist: NFS and FTP sources (MAP-SRC2, 2026-12-22)
+
+- Main tutorial:  none. As for MAP-SRC: the example project has no file service, and a made-up export would teach on data the user cannot reproduce.
+- First visit:    none. Root rows exist only after a tool listed them.
+- Live tip:       none new. The row names its verb (`Browse`), the confirm says in plain lines what is sent and what nxc also does.
+- Practice:       none (nothing in the example project to practise on).
+- Last card/help: none new (no new action: the browser's `shares.*` actions act on every kind of root; the three new `Run ▸` entries are catalogue actions).
+- Data and test:  the example project needs nothing new; `tutorial/headless_tests.rs` green.
+

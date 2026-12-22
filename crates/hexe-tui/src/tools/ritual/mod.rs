@@ -66,6 +66,9 @@ pub(crate) mod setup;
 mod task_tests;
 #[cfg(test)]
 pub(crate) mod tests;
+pub(crate) mod tree;
+#[cfg(test)]
+mod tree_tests;
 
 use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
@@ -102,6 +105,8 @@ use crate::menu::{self, Entry, Item, Menu, MenuTarget};
 use crate::scry::marks::{ScryRow, Slot, Toggle};
 use crate::toast::ToastLevel;
 use crate::tools::tab::TabId;
+use crate::ui::roles::message::find::{Find, Subject as FindSubject};
+use crate::ui::roles::message::{Kind, Pane};
 
 /// Positions: the template editor.
 const TEMPLATE: usize = 0;
@@ -337,6 +342,9 @@ pub struct Tab {
     target: Option<Target>,
     /// The request template (editable; points drawn as overlays).
     template: Editor,
+    /// The template's bottom bar (the message role's find and replace; a
+    /// replace is an edit the points follow like any other).
+    find: Find,
     /// Validated insertion points in the template.
     points: InsertionPoints,
     /// The points before the reveal's last *Add point to Ritual* replaced
@@ -373,10 +381,10 @@ pub struct Tab {
     attack: AttackState,
     /// Its results.
     results: Results,
-    /// The selected result's request (read-only).
-    request: Editor,
-    /// The selected result's response (read-only).
-    response: Editor,
+    /// The selected result's request (the message role's pane).
+    request: Pane,
+    /// The selected result's response.
+    response: Pane,
     /// History row being loaded for the viewers, and the request id.
     loading: Option<(RequestId, HistoryId)>,
     /// History row the viewers show.
@@ -436,8 +444,9 @@ impl Tab {
         self.loading = None;
         self.pivot = None;
         self.viewer_note = None;
-        self.request.set_message(HttpMessage::request(Vec::new()));
-        self.response.set_message(HttpMessage::response(Vec::new()));
+        self.request.set_message(&HttpMessage::request(Vec::new()));
+        self.response
+            .set_message(&HttpMessage::response(Vec::new()));
     }
 
     fn new(id: u32, request: HttpMessage, target: Option<Target>) -> Self {
@@ -447,6 +456,7 @@ impl Tab {
             name: None,
             target,
             template: Editor::new(request).with_options(host_options(false)),
+            find: Find::default(),
             points: InsertionPoints::empty(),
             points_undo: None,
             point_row: 0,
@@ -461,9 +471,8 @@ impl Tab {
             forms: [FormState::default(), FormState::default()],
             attack: AttackState::Idle,
             results: Results::default(),
-            request: Editor::new(HttpMessage::request(Vec::new())).with_options(host_options(true)),
-            response: Editor::new(HttpMessage::response(Vec::new()))
-                .with_options(host_options(true)),
+            request: Pane::new(Kind::Http, host_options(true)),
+            response: Pane::new(Kind::Http, host_options(true)),
             loading: None,
             shown: None,
             shown_target: None,
@@ -662,10 +671,32 @@ impl Tab {
             .cloned()
     }
 
+    /// The results viewer in editor slot `slot`, if it is one.
+    fn pane_mut(&mut self, slot: usize) -> Option<&mut Pane> {
+        match slot {
+            SLOT_REQUEST => Some(&mut self.request),
+            SLOT_RESPONSE => Some(&mut self.response),
+            _ => None,
+        }
+    }
+
+    /// What the results viewers' exchange verbs act on (the message
+    /// role): the shown request as stored, where it went, its Traffic row.
+    pub(crate) fn exchange(&self) -> crate::ui::roles::message::Exchange {
+        crate::ui::roles::message::Exchange {
+            history: self.shown,
+            target: self.shown_target.clone().or_else(|| self.target.clone()),
+            request: self.shown.and_then(|_| self.request.wire().cloned()),
+            response: self.shown.and_then(|_| self.response.wire().cloned()),
+            positions: Vec::new(),
+            mark: None,
+        }
+    }
+
     fn editor_mut(&mut self, slot: usize) -> &mut Editor {
         match slot {
-            SLOT_REQUEST => &mut self.request,
-            SLOT_RESPONSE => &mut self.response,
+            SLOT_REQUEST => self.request.editor_mut(),
+            SLOT_RESPONSE => self.response.editor_mut(),
             _ => &mut self.template,
         }
     }
@@ -1868,8 +1899,8 @@ impl Ritual {
                 Some(e) => format!("✗ {e}"),
                 None => "Not recorded (history is off)".to_owned(),
             });
-            t.request.set_message(HttpMessage::request(Vec::new()));
-            t.response.set_message(HttpMessage::response(Vec::new()));
+            t.request.set_message(&HttpMessage::request(Vec::new()));
+            t.response.set_message(&HttpMessage::response(Vec::new()));
             return;
         };
         if t.shown == Some(hid) || t.loading.is_some_and(|(_, h)| h == hid) {
@@ -1919,11 +1950,16 @@ impl Ritual {
                     t.shown = Some(hid);
                     t.shown_target = Some(record_target(t.target.as_ref(), &rec.summary));
                     t.viewer_note = None;
-                    t.request.set_message(rec.request.clone());
+                    t.request.set_message(&rec.request);
                     match &rec.response {
-                        Some(r) => t.response.set_message(r.clone()),
+                        Some(r) => {
+                            t.response.set_message(r);
+                            // The bottom bar's time.
+                            t.response
+                                .set_time(crate::tools::peek::response_took(&rec.summary, true));
+                        }
                         None => {
-                            t.response.set_message(HttpMessage::response(Vec::new()));
+                            t.response.set_message(&HttpMessage::response(Vec::new()));
                             t.viewer_note = Some("No response".to_owned());
                         }
                     }
@@ -2615,7 +2651,8 @@ impl Ritual {
         let hid = t.results.selected_row()?.history_id?;
         (t.shown == Some(hid)).then_some(())?;
         let target = t.shown_target.clone().or_else(|| t.target.clone())?;
-        Some((t.request.message().clone(), target))
+        // The request as stored, whole (the viewer may show it cut).
+        Some((t.request.wire()?.clone(), target))
     }
 
     /// True when the request and response editors show the selected
@@ -2678,7 +2715,7 @@ impl Ritual {
             Action::SendToRitual => {
                 let positions = self
                     .tab()
-                    .and_then(|t| t.request.selection())
+                    .and_then(|t| t.request.editor().selection())
                     .filter(|_| self.panes().focus() == REQUEST)
                     .map(|s| std::iter::once(s.start..s.end).collect())
                     .unwrap_or_default();
@@ -2931,6 +2968,15 @@ impl Ritual {
         let Some(t) = self.tab_mut() else {
             return Handled::No;
         };
+        // A results viewer: the message role's pane takes it (caret,
+        // selection, scrolling, the view).
+        if let Some(pane) = t.pane_mut(slot) {
+            return if pane.handle(action, cx) {
+                Handled::Yes
+            } else {
+                Handled::No
+            };
+        }
         let before = (slot == SLOT_TEMPLATE).then(|| t.template.message().clone());
         match t.editor_mut(slot).handle(action) {
             EditorOutcome::Edited => {
@@ -2954,6 +3000,43 @@ impl Ritual {
         }
     }
 
+    /// The template's bottom bar (F5): a press on it, a `find.*` command
+    /// or a menu row while the template has the focus (`focused`), and
+    /// typing while one of its fields has the keys. A replace edits the
+    /// template, so the points follow it as they follow typing. False
+    /// when the action is not the bar's.
+    fn template_find(&mut self, action: &Action, focused: bool, cx: &mut ToolCx) -> bool {
+        let Some(t) = self.tab_mut() else {
+            return false;
+        };
+        let mine = match action {
+            Action::PaneFind { response, .. } => !*response,
+            Action::Find(_) | Action::FindPick(_) => focused,
+            _ => focused && t.find.typing(),
+        };
+        if !mine {
+            return false;
+        }
+        let before = t.template.message().clone();
+        let revision = t.template.revision();
+        let took = t
+            .find
+            .handle(action, &mut FindSubject::of(&mut t.template), cx);
+        if t.template.revision() != revision {
+            let dropped = t.follow_edit(&before);
+            if dropped > 0 {
+                let s = if dropped == 1 { "" } else { "s" };
+                let text = format!("Edit removed {dropped} position{s}");
+                t.pos_error = Some(text.clone());
+                cx.toast(text, ToastLevel::Warn);
+            }
+        }
+        if took && matches!(action, Action::PaneFind { .. }) {
+            self.panes_mut().set_focus(TEMPLATE);
+        }
+        took
+    }
+
     /// The focused pane's editor slot, if it is an editor.
     fn focused_slot(&self) -> Option<usize> {
         let focus = self.panes().focus();
@@ -2968,8 +3051,8 @@ impl Ritual {
     fn arm_tick(&mut self, now: Instant) {
         let pending = self.tabs.iter().any(|t| {
             t.template.highlight_pending()
-                || t.request.highlight_pending()
-                || t.response.highlight_pending()
+                || t.request.editor().highlight_pending()
+                || t.response.editor().highlight_pending()
         });
         if !pending {
             self.tick_due = None;
@@ -3130,10 +3213,22 @@ impl Ritual {
         }
         let view = self.view();
         let focus = self.panes().focus();
+        if view == RitualView::Positions && self.template_find(action, focus == TEMPLATE, cx) {
+            return Handled::Yes;
+        }
         if matches!(action, Action::Undo) && view == RitualView::Positions && self.undo_points(cx) {
             return Handled::Yes;
         }
         match action {
+            // A results viewer's exchange verbs act on the exchange it
+            // shows (the message role), whatever row the table is on.
+            Action::SendToRecast | Action::SendToRitual
+                if view == RitualView::Results
+                    && matches!(self.focused_slot(), Some(SLOT_REQUEST | SLOT_RESPONSE))
+                    && self.tab().is_some_and(|t| t.exchange().run(action, cx)) =>
+            {
+                return Handled::Yes;
+            }
             Action::SendToRitual => {
                 self.send_to_new_tab(cx);
                 return Handled::Yes;
@@ -3181,6 +3276,28 @@ impl Ritual {
         }
         // Mouse on editors: route by geometry.
         match action {
+            // The message role's view switch, to its side's results viewer.
+            Action::MessageView { response, .. } | Action::PaneFind { response, .. }
+                if self.view() == RitualView::Results =>
+            {
+                let (slot, pane) = if *response {
+                    (SLOT_RESPONSE, RESPONSE)
+                } else {
+                    (SLOT_REQUEST, REQUEST)
+                };
+                // A press on a viewer's bottom bar: the keys go there.
+                if matches!(action, Action::PaneFind { .. }) {
+                    self.panes_mut().set_focus(pane);
+                }
+                return self.route_editor(slot, action, cx);
+            }
+            Action::ShowInTraffic
+                if self.view() == RitualView::Results && self.focused_slot().is_some() =>
+            {
+                if self.tab().is_some_and(|t| t.exchange().run(action, cx)) {
+                    return Handled::Yes;
+                }
+            }
             Action::Click(at) | Action::DoubleClick(at) | Action::TripleClick(at) => {
                 if let Some(slot) = self.editor_at(at) {
                     return self.route_editor(slot, action, cx);
@@ -3243,7 +3360,7 @@ impl Ritual {
         // H3: the shown result's request and response.
         let request = (!self.shown_result()).then_some(why);
         let response = request.or(t
-            .filter(|t| t.response.message().is_empty())
+            .filter(|t| t.response.editor().message().is_empty())
             .map(|_| "no response"));
         entries.extend(menu::scry_row_entries(request, response));
         entries.extend([
@@ -3381,6 +3498,11 @@ impl ToolView for Ritual {
         DESCRIPTOR.keymap_context
     }
 
+    fn tree(&self) -> crate::dispatch::LensTree {
+        // ST5: Ritual is dispatched from its tree and drawn from it.
+        tree::lens_tree(self)
+    }
+
     fn panes(&self) -> &PaneSet {
         if self.tabs.is_empty() {
             return &self.no_tab;
@@ -3438,7 +3560,17 @@ impl ToolView for Ritual {
                 t.forms.iter().any(|f| f.edit.is_some())
                     && matches!(t.view, RitualView::Payloads | RitualView::Options)
             });
-        if editing {
+        // A find field has the keys: a results viewer's or the
+        // template's.
+        let finding = self
+            .tab()
+            .is_some_and(|t| match (self.view(), self.panes().focus()) {
+                (RitualView::Results, REQUEST) => t.request.typing(),
+                (RitualView::Results, RESPONSE) => t.response.typing(),
+                (RitualView::Positions, TEMPLATE) => t.find.typing(),
+                _ => false,
+            });
+        if editing || finding {
             return vec![Context::TextInput, Context::Ritual];
         }
         self.pane_chain(self.panes().focus())
@@ -3462,8 +3594,8 @@ impl ToolView for Ritual {
         let t = self.tab()?;
         let (editor, context, stem) = match self.focused_slot()? {
             SLOT_TEMPLATE => (&t.template, EditorContext::Ritual, "ritual-template"),
-            SLOT_REQUEST => (&t.request, EditorContext::Other, "ritual-request"),
-            _ => (&t.response, EditorContext::Other, "ritual-response"),
+            SLOT_REQUEST => (t.request.editor(), EditorContext::Other, "ritual-request"),
+            _ => (t.response.editor(), EditorContext::Other, "ritual-response"),
         };
         Some(FocusedEditor {
             editor,
@@ -3527,7 +3659,7 @@ impl ToolView for Ritual {
         self.panes_mut().set_focus(pane)
     }
 
-    fn scroll_pane(&mut self, pane: usize, delta: i32, wheel: &Action, _cx: &mut ToolCx) {
+    fn scroll_pane(&mut self, pane: usize, delta: i32, wheel: &Action, cx: &mut ToolCx) {
         let page = self.page;
         let view = self.view();
         let Some(t) = self.tab_mut() else {
@@ -3538,10 +3670,10 @@ impl ToolView for Ritual {
                 t.template.handle(wheel);
             }
             (RitualView::Results, REQUEST) => {
-                t.request.handle(wheel);
+                t.request.handle(wheel, cx);
             }
             (RitualView::Results, RESPONSE) => {
-                t.response.handle(wheel);
+                t.response.handle(wheel, cx);
             }
             (RitualView::Results, _) => t.results.scroll(i64::from(delta), page),
             (RitualView::Payloads | RitualView::Options, _) => {
@@ -3620,16 +3752,17 @@ impl ToolView for Ritual {
             // selected point and the whole-attack switch.
             (RitualView::Positions, POINTS) => Some(Menu::new(self.points_menu(t))),
             (RitualView::Results, _) => {
-                let ed = if focus == REQUEST {
+                // A results viewer: the message role's rows.
+                let pane = if focus == REQUEST {
                     &t.request
                 } else {
                     &t.response
                 };
-                let m = Menu::new(menu::editor_entries(ed, None));
-                Some(match ed.caret_cell() {
-                    Some(p) => m.at(p),
-                    None => m,
-                })
+                Some(crate::ui::roles::message::menu(
+                    pane,
+                    &t.exchange(),
+                    Vec::new(),
+                ))
             }
             _ => Some(Menu::new(vec![
                 Item::new(Action::Ritual(RitualCmd::Start)).into(),
@@ -3647,7 +3780,12 @@ impl ToolView for Ritual {
         for (slot, note) in hits.notes_for(index) {
             match note {
                 LayoutNote::Editor(view) => {
-                    t.editor_mut(slot).set_view(view);
+                    match t.pane_mut(slot) {
+                        Some(p) => {
+                            p.set_layout(view);
+                        }
+                        None => t.editor_mut(slot).set_view(view),
+                    }
                     if let Some(v) = t.views.get_mut(slot) {
                         *v = Some(view);
                     }
@@ -3658,6 +3796,8 @@ impl ToolView for Ritual {
                 LayoutNote::Area(_) => {}
             }
         }
+        // The template bar's hits follow the template's bytes.
+        changed |= t.find.sync(&mut FindSubject::of(&mut t.template));
         if let Some(p) = page {
             if p != self.page {
                 self.page = p;
@@ -3669,6 +3809,15 @@ impl ToolView for Ritual {
 
     fn on_engine(&mut self, notice: &EngineNotice, cx: &mut ToolCx) {
         match notice {
+            // What a results viewer's bottom bar asked for.
+            EngineNotice::Find { .. } => {
+                for t in &mut self.tabs {
+                    t.request.on_engine(notice);
+                    t.response.on_engine(notice);
+                    t.find
+                        .on_engine(notice, &mut FindSubject::of(&mut t.template));
+                }
+            }
             EngineNotice::Ritual { attack, update, .. } => self.on_update(*attack, update, cx),
             EngineNotice::HistoryRecord { request, result } => {
                 self.on_record(*request, result, cx);
@@ -3781,6 +3930,11 @@ impl ToolView for Ritual {
 }
 
 impl crate::tools::Sources for Ritual {
+    fn save_source(&self) -> Option<crate::app::save_file::SaveSource> {
+        // The shown exchange's messages as stored (the message role).
+        self.tab()?.exchange().save_source()
+    }
+
     fn quick_cast_source(&self) -> Result<super::QuickCastSource, &'static str> {
         // QC1: the template pane only (the result viewers are read-only
         // copies of what was sent).
@@ -3840,7 +3994,11 @@ impl crate::tools::Sources for Ritual {
             super::ComparePart::Request => (&t.request, "request"),
             super::ComparePart::Response => (&t.response, "response"),
         };
-        let bytes = ed.message().clone();
+        // The message as stored, whole (the viewer may show it cut).
+        let bytes = ed
+            .wire()
+            .cloned()
+            .unwrap_or_else(|| ed.editor().message().clone());
         (!bytes.is_empty()).then(|| super::CompareSource {
             bytes,
             label: format!("Ritual #{} · {n} {what}", t.id),
@@ -3865,20 +4023,20 @@ impl crate::tools::Sources for Ritual {
         }
         let highlight = match self.panes().focus() {
             REQUEST => source::selection_highlight(
-                &t.request,
+                t.request.editor(),
                 Side::Request,
-                t.request.message().as_bytes(),
+                t.request.editor().message().as_bytes(),
             ),
             RESPONSE => source::selection_highlight(
-                &t.response,
+                t.response.editor(),
                 Side::Response,
-                t.response.message().as_bytes(),
+                t.response.editor().message().as_bytes(),
             ),
             _ => None,
         };
         let src = FindingSource::new(
             SourceExchange::History(hid),
-            t.request.message().as_bytes(),
+            t.request.editor().message().as_bytes(),
             target,
             OriginKind::Ritual,
             format!("Ritual #{} · {}", t.id, r.index),
@@ -3993,8 +4151,8 @@ impl crate::tools::Lifecycle for Ritual {
         }
         for t in &mut self.tabs {
             t.template.tick();
-            t.request.tick();
-            t.response.tick();
+            t.request.editor_mut().tick();
+            t.response.editor_mut().tick();
         }
         self.tick_due = None;
         self.arm_tick(now);

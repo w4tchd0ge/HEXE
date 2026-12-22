@@ -4,6 +4,39 @@
 
 use crate::action::Category;
 
+/// A column of the jobs table, in display order (tree.rs maps each to its
+/// slot and heading). Sortable like every table (roles-tables).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum JobColumn {
+    /// The job's state word.
+    Status,
+    /// Its id (`#`).
+    Id,
+    /// The action or tool label.
+    Action,
+    /// The target as named by the user.
+    Target,
+    /// When it started (UTC).
+    Started,
+    /// How long it ran.
+    Duration,
+    /// The exit code.
+    Exit,
+}
+
+impl JobColumn {
+    /// Every column, in display order.
+    pub const ALL: [JobColumn; 7] = [
+        Self::Status,
+        Self::Id,
+        Self::Action,
+        Self::Target,
+        Self::Started,
+        Self::Duration,
+        Self::Exit,
+    ];
+}
+
 /// Something the user can do in the Tools tab's Jobs panel.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum JobsCmd {
@@ -48,12 +81,15 @@ pub enum JobsCmd {
     /// Tick or clear the Run a tool form's checkbox (subfinder's `All
     /// sources`; click; not bindable, Space ticks it from the keyboard).
     FormCheck,
+    /// Sort the table by this column; again on the same column reverses
+    /// (a header click; roles-tables — click and palette only, no chord).
+    SortBy(JobColumn),
 }
 
 impl JobsCmd {
     /// Every command, in palette order.
     pub fn all() -> Vec<JobsCmd> {
-        vec![
+        let mut v = vec![
             Self::Show,
             Self::New,
             Self::Cancel,
@@ -67,7 +103,9 @@ impl JobsCmd {
             Self::FindNext,
             Self::FindPrev,
             Self::FindClose,
-        ]
+        ];
+        v.extend(JobColumn::ALL.into_iter().map(Self::SortBy));
+        v
     }
 
     /// Keymap id, palette title and category.
@@ -86,6 +124,15 @@ impl JobsCmd {
             Self::FindNext => ("jobs.find_next", "Next match in job output"),
             Self::FindPrev => ("jobs.find_prev", "Previous match in job output"),
             Self::FindClose => ("jobs.find_close", "Close find in job output"),
+            Self::SortBy(c) => match c {
+                JobColumn::Status => ("jobs.sort.status", "Sort jobs by Status"),
+                JobColumn::Id => ("jobs.sort.id", "Sort jobs by #"),
+                JobColumn::Action => ("jobs.sort.action", "Sort jobs by Action"),
+                JobColumn::Target => ("jobs.sort.target", "Sort jobs by Target"),
+                JobColumn::Started => ("jobs.sort.started", "Sort jobs by UTC"),
+                JobColumn::Duration => ("jobs.sort.duration", "Sort jobs by Duration"),
+                JobColumn::Exit => ("jobs.sort.exit", "Sort jobs by Exit"),
+            },
             Self::FormField(_) => return ("mouse.jobs_field", "Focus field", Category::Mouse),
             Self::FormTool(_) => return ("mouse.jobs_tool", "Pick tool", Category::Mouse),
             Self::FormCheck => return ("mouse.jobs_check", "Tick checkbox", Category::Mouse),

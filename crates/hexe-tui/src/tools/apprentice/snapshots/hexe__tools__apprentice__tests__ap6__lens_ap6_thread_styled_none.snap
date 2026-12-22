@@ -1,10 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/apprentice/ap6_tests.rs
-assertion_line: 276
 expression: app.styled_at(depth)
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                                                ◆ temporary
-    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-148 text@surface | 148-150 text_muted@surface | 150-160 text@surface
+ intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                         findings 0 │ ◆ temporary
+    · 0-1 @surface | 1-15 text_muted@surface u | 15-17 border@surface u | 17-22 text_muted@surface u | 22-69 text@surface u | 69-144 text_muted@surface u | 144-146 text@surface u | 146-148 border@surface u | 148-150 text_muted@surface u | 150-160 text@surface u
  ◆ temporary     │ inbox  thread  activity  cage  memory                                                                                                  1 new
     · 0-1 @surface | 1-17 text_muted@surface | 17-18 border | 18-19 @surface | 19-26 text_muted@surface | 26-34 text@surface bu | 34-154 text_muted@surface | 154-160 warn@surface b
                  │ your pentest data never leaves this box
@@ -23,16 +22,16 @@ expression: app.styled_at(depth)
     · 2-6 text | 15-16 text_disabled | 17-18 border | 19-34 text_muted | 35-37 ok
                  │ model says · qwen
     · 17-18 border | 19-36 text_muted
-                 │   The cart takes qty=-3.
-    · 17-18 border | 21-43 text_muted
-  Bench          │ wrote MEMORY.md +120 B
-    · 2-7 text_muted | 17-18 border | 19-41 text_muted
-  Recast       0 │
+  Bench          │   The cart takes qty=-3.
+    · 2-7 text_muted | 17-18 border | 21-43 text_muted
+  Recast       0 │ wrote MEMORY.md +120 B
+    · 2-8 text | 15-16 text_disabled | 17-18 border | 19-41 text_muted
+  Ritual       0 │
     · 2-8 text | 15-16 text_disabled | 17-18 border
-  Ritual       0 │ > and the JWT?
-    · 2-8 text | 15-16 text_disabled | 17-18 border | 19-20 accent | 21-33 text
-  Scanner      0 │ about  request:23
-    · 2-9 text | 15-16 text_disabled | 17-18 border | 19-24 text_muted | 26-36 text
+  Scanner      0 │ > and the JWT?
+    · 2-9 text | 15-16 text_disabled | 17-18 border | 19-20 accent | 21-33 text
+                 │ about  request:23
+    · 17-18 border | 19-24 text_muted | 26-36 text
                  │ query_history · ok
     · 17-18 border | 19-34 text_muted | 35-37 ok
                  │ model says · qwen
@@ -75,21 +74,21 @@ expression: app.styled_at(depth)
     · 17-18 border
                  │
     · 17-18 border
+                 │
+    · 17-18 border
+                 │
+    · 17-18 border
+                 │
+    · 17-18 border
+                 │
+    · 17-18 border
+                 │
+    · 17-18 border
+                 │
+    · 17-18 border
 ▸ Apprentice   1 │
     · 0-1 text_muted b | 2-16 text b | 17-18 border
   ● T1 · local   │
     · 2-3 info | 4-6 info b | 7-14 text_muted | 17-18 border
-                 │
-    · 17-18 border
-                 │
-    · 17-18 border
-  Proxy          │
-    · 2-7 text_muted | 17-18 border
-  ○ 127.0.0.1    │
-    · 2-3 text_muted | 4-13 text | 17-18 border
-    :8080        │
-    · 4-9 text | 17-18 border
-  Intercept off  │
-    · 2-15 text | 17-18 border
  Apprentice › Tier 1 read-only · local │ Intercept off │ ◆ temporary      Enter open · M-Right view · F8 mode · Sh-F9 halt · ^G go to · ^P palette · Space menu
     · 0-1 @surface | 1-12 accent@surface b | 12-39 text@surface | 39-74 text_muted@surface | 74-80 key@surface b | 80-85 text@surface | 85-87 border@surface | 87-95 key@surface b | 95-100 text@surface | 100-102 border@surface | 102-105 key@surface b | 105-110 text@surface | 110-112 border@surface | 112-118 key@surface b | 118-123 text@surface | 123-125 border@surface | 125-128 key@surface b | 128-134 text@surface | 134-136 border@surface | 136-139 key@surface b | 139-147 text@surface | 147-149 border@surface | 149-155 key@surface b | 155-160 text@surface

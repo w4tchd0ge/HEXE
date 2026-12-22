@@ -1,14 +1,13 @@
 ---
 source: crates/hexe-tui/src/tools/oracle/tests.rs
-assertion_line: 1449
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
  Signals ▾ oracle ▾  │ Interactions 4 ▾ · oast.fun ✗ unreachable [ Retry now ]  
  Payload  ssrf1.c58bduhe008dovpvhvugmz6kfa5g00001.oast.fun         [ Copy new ] 
 ━ ▸ Interactions · 4 ━━━━━━━━━━ ! oracle server unreachable: connect timed out ━
 dns http smtp  payload:all                                                      
-     # UTC      Type Payload   Custom Client IP       Detail                    
+    #▲ UTC      Type Payload   Custom Client IP       Detail                    
     10 22:23:30 DNS  …a5g00001 —      192.0.2.53      NS query                  
     11 22:23:31 DNS  …a5g00001 ssrf1  192.0.2.53      A query                   
     12 22:23:32 HTTP …a5g00001 ssrf1  203.0.113.7     GET /x HTTP/1.1           

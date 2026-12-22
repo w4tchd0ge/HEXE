@@ -13,6 +13,9 @@ pub(crate) mod access;
 pub mod actions;
 mod render;
 mod render_access;
+pub(crate) mod tree;
+#[cfg(test)]
+mod tree_tests;
 
 #[cfg(test)]
 mod tests;
@@ -141,6 +144,12 @@ pub struct Extensions {
     /// Plugins whose refused registrations this load were already said
     /// (PC6 §13.9: once per load), with the count.
     refusals_said: std::collections::HashMap<String, usize>,
+    /// The list's room in rows at the last frame (ST5: the dispatcher
+    /// tree's window).
+    list_rows: u16,
+    /// The Details pane's buttons the last frame placed, in drawing order
+    /// (ST5: the dispatcher tree's `controls`).
+    controls: Vec<Action>,
 }
 
 /// The cleaned action labels of one plugin view: the plugin, the view,
@@ -168,6 +177,8 @@ impl Default for Extensions {
             access_cursor: None,
             pending: Vec::new(),
             refusals_said: std::collections::HashMap::new(),
+            list_rows: 0,
+            controls: Vec::new(),
         }
     }
 }
@@ -875,6 +886,11 @@ impl ToolView for Extensions {
     crate::tools::lifecycle_self!();
     crate::tools::modal_self!();
 
+    fn tree(&self) -> crate::dispatch::LensTree {
+        // ST5: the tab is drawn from its tree.
+        tree::lens_tree(self)
+    }
+
     fn pane_chain(&self, pane: usize) -> Vec<Context> {
         if pane == LIST {
             vec![Context::List, Context::Extensions]
@@ -1065,11 +1081,27 @@ impl ToolView for Extensions {
         // show the cursor's row) becomes the stored one, so the next key
         // or wheel step starts from what is on screen.
         for (slot, note) in hits.notes_for(index) {
-            if let (render::SCROLL_NOTE, crate::hit::LayoutNote::Area(r)) = (slot, note) {
-                self.detail_scroll = r.y;
-                self.reveal = false;
+            match (slot, note) {
+                (render::SCROLL_NOTE, crate::hit::LayoutNote::Area(r)) => {
+                    self.detail_scroll = r.y;
+                    self.reveal = false;
+                }
+                (render::ROWS_NOTE, crate::hit::LayoutNote::Area(r)) => self.list_rows = r.height,
+                _ => {}
             }
         }
+        // The Details buttons this frame placed, for the dispatcher's tree.
+        // (At most `MAX_CONTROLS`: a Details pane never draws that many.)
+        let placed: std::collections::HashSet<_> =
+            hits.layout().iter().map(|(_, n, _)| *n).collect();
+        self.controls = (0..tree::MAX_CONTROLS)
+            .map(tree::Ids::control)
+            .filter(|id| placed.contains(id))
+            .filter_map(|id| match hits.lower(&HitTarget::Node(id)) {
+                HitTarget::Button(a) => Some((**a).clone()),
+                _ => None,
+            })
+            .collect();
         false
     }
 

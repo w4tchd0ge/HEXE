@@ -114,7 +114,9 @@ impl Message {
 /// entry (`name`, `description`, `inputSchema` → `parameters`; annotations
 /// dropped).
 pub fn tools_param(offer: impl Into<Offer>) -> Value {
-    let listed = tools::list_tools(offer);
+    // ST4: the window's tools are for MCP clients; the driver runs inside
+    // HEXE.
+    let listed = tools::list_tools_where(offer, |n| !super::super::ui_tools::is_ui_tool(n));
     let entries = listed
         .get("tools")
         .and_then(Value::as_array)

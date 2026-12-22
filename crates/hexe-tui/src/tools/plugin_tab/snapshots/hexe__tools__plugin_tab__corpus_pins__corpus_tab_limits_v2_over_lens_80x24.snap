@@ -1,0 +1,26 @@
+---
+source: crates/hexe-tui/src/tools/plugin_tab/corpus_pins.rs
+assertion_line: 340
+expression: "tab_alone(& app, id)"
+---
+ ◇ Rows over the caps    script.limits-v2                                 5000+ 
+━ ▸ List · 5000+ rows ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1/5000+ 
+▸ row 0                                                                        █
+  row 1                                                                        │
+  row 2                                                                        │
+  row 3                                                                        │
+  row 4                                                                        │
+  row 5                                                                        │
+ ! first 5000 rows shown · 5000 rows without a usable key                       
+─ Table · 1 row ────────────────────────────────────────────────────────────────
+  C0       C1       C2       C3       C4       C5       C6       C7      +8 cols
+▸ cccccc…  cccccc…  cccccc…  cccccc…  cccccc…  cccccc…  cccccc…  ccccc…         
+                                                                                
+                                                                                
+                                                                                
+ ! first 16 columns shown                                                       
+─ Empty · 0 rows ───────────────────────────────────────────────────────────────
+                                                                                
+ Nothing to show                                                                
+ eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee 
+ e…

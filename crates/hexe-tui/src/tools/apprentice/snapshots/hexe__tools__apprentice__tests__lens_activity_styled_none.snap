@@ -1,10 +1,9 @@
 ---
 source: crates/hexe-tui/src/tools/apprentice/tests.rs
-assertion_line: 455
 expression: app.styled_at(depth)
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                        ◆ temporary
-    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-24 text@surface | 24-26 border@surface | 26-30 text@surface | 30-56 text_muted@surface | 56-58 border@surface | 58-67 text_muted@surface | 67-108 text@surface | 108-110 text_muted@surface | 110-120 text@surface
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                     findings 0 │ ◆ temporary
+    · 0-1 @surface | 1-15 text_muted@surface u | 15-17 border@surface u | 17-22 text_muted@surface u | 22-49 text@surface u | 49-104 text_muted@surface u | 104-106 text@surface u | 106-108 border@surface u | 108-110 text_muted@surface u | 110-120 text@surface u
  Apprentice ▾ inbox  thread  activity  cage  memory   / filter…                                                   2 new
     · 0-1 @surface r | 1-12 accent@surface br | 12-29 text_muted@surface | 29-39 text@surface bu | 39-54 text_muted@surface | 54-56 key@surface b | 56-114 text_disabled@surface | 114-120 warn@surface b
  tool results went to your MCP client

@@ -1,0 +1,226 @@
+Lens(traffic) "Traffic" = "all" ctx=logger #traffic
+  Split "Traffic layout" = "auto · peek" {traffic.layout_next "Traffic layout: next" secondary, traffic.layout_auto "Traffic layout: auto (by width)" secondary, traffic.layout_side "Traffic layout: side by side" secondary, traffic.layout_bottom "Traffic layout: pair at the bottom" secondary} #layout
+    Region "Traffic list" [focusable] ctx=history #list
+      Table "Log" [focusable] ctx=list count=24@0 #table
+        Row "Columns" #header
+          ColumnHeader "#" = "descending" {history.sort.id "Sort history by #" primary agent=read} #id
+          ColumnHeader "Tool" {history.sort.tool "Sort history by Tool" primary agent=read} #tool
+          ColumnHeader "Method" {history.sort.method "Sort history by Method" primary agent=read} #method
+          ColumnHeader "Host" {history.sort.host "Sort history by Host" primary agent=read} #host
+          ColumnHeader "Path" {history.sort.url "Sort history by URL" primary agent=read} #path
+          ColumnHeader "Status" {history.sort.status "Sort history by Status" primary agent=read} #status
+          ColumnHeader "Size" {history.sort.length "Sort history by Length" primary agent=read} #size
+          ColumnHeader "Size bar" #bar
+          ColumnHeader "Type" {history.sort.mime "Sort history by MIME" primary agent=read} #type
+          ColumnHeader "Time" {history.sort.duration "Sort history by Took" primary agent=read} #time
+        Row "#24" #history:24
+          Cell "#" = "24" #id
+          Cell "Tool" = "Proxy" #tool
+          Cell "Method" = «GET» #method
+          Cell "Host" = «shop.test» #host
+          Cell "Path" = «/» #path
+          Cell "Status" = "200" #status
+          Cell "Size" = "524" #size
+          Cell "Size bar" = "0/32" #bar
+          Cell "Type" = "html" #type
+          Cell "Time" = "54 ms" #time
+        Row "#23" [focusable, focused, selected] #history:23
+          Cell "#" = "23" #id
+          Cell "Tool" = "Ritual" #tool
+          Cell "Method" = «GET» #method
+          Cell "Host" = «api.shop.test» #host
+          Cell "Path" = «/search?q=x» #path
+          Cell "Status" = "500" #status
+          Cell "Size" = "523" #size
+          Cell "Size bar" = "0/32" #bar
+          Cell "Type" = "html" #type
+          Cell "Time" = "53 ms" #time
+        Row "#22" #history:22
+          Cell "#" = "22" #id
+          Cell "Tool" = "Recast" #tool
+          Cell "Method" = «GET» #method
+          Cell "Host" = «shop.test» #host
+          Cell "Path" = «/api/users/42» #path
+          Cell "Status" = "404" #status
+          Cell "Size" = "522" #size
+          Cell "Size bar" = "0/32" #bar
+          Cell "Type" = "html" #type
+          Cell "Time" = "52 ms" #time
+        Row "#21" #history:21
+          Cell "#" = "21" #id
+          Cell "Tool" = "Proxy" #tool
+          Cell "Method" = «GET» #method
+          Cell "Host" = «api.shop.test» #host
+          Cell "Path" = «/login» #path
+          Cell "Status" = "302" #status
+          Cell "Size" = "521" #size
+          Cell "Size bar" = "0/32" #bar
+          Cell "Type" = "html" #type
+          Cell "Time" = "51 ms" #time
+        Row "#20" #history:20
+          Cell "#" = "20" #id
+          Cell "Tool" = "Ritual" #tool
+          Cell "Method" = «POST» #method
+          Cell "Host" = «shop.test» #host
+          Cell "Path" = «/» #path
+          Cell "Status" = "200" #status
+          Cell "Size" = "520" #size
+          Cell "Size bar" = "0/32" #bar
+          Cell "Type" = "html" #type
+          Cell "Time" = "50 ms" #time
+        Row "#19" #history:19
+          Cell "#" = "19" #id
+          Cell "Tool" = "Recast" #tool
+          Cell "Method" = «GET» #method
+          Cell "Host" = «api.shop.test» #host
+          Cell "Path" = «/search?q=x» #path
+          Cell "Status" = "500" #status
+          Cell "Size" = "519" #size
+          Cell "Size bar" = "0/32" #bar
+          Cell "Type" = "html" #type
+          Cell "Time" = "49 ms" #time
+        Row "#18" #history:18
+          Cell "#" = "18" #id
+          Cell "Tool" = "Proxy" #tool
+          Cell "Method" = «GET» #method
+          Cell "Host" = «shop.test» #host
+          Cell "Path" = «/api/users/42» #path
+          Cell "Status" = "404" #status
+          Cell "Size" = "518" #size
+          Cell "Size bar" = "0/32" #bar
+          Cell "Type" = "html" #type
+          Cell "Time" = "48 ms" #time
+        Row "#17" #history:17
+          Cell "#" = "17" #id
+          Cell "Tool" = "Ritual" #tool
+          Cell "Method" = «GET» #method
+          Cell "Host" = «api.shop.test» #host
+          Cell "Path" = «/login» #path
+          Cell "Status" = "302" #status
+          Cell "Size" = "517" #size
+          Cell "Size bar" = "0/32" #bar
+          Cell "Type" = "html" #type
+          Cell "Time" = "47 ms" #time
+        Row "#16" #history:16
+          Cell "#" = "16" #id
+          Cell "Tool" = "Recast" #tool
+          Cell "Method" = «GET» #method
+          Cell "Host" = «shop.test» #host
+          Cell "Path" = «/» #path
+          Cell "Status" = "200" #status
+          Cell "Size" = "516" #size
+          Cell "Size bar" = "0/32" #bar
+          Cell "Type" = "html" #type
+          Cell "Time" = "46 ms" #time
+        Row "#15" #history:15
+          Cell "#" = "15" #id
+          Cell "Tool" = "Proxy" #tool
+          Cell "Method" = «POST» #method
+          Cell "Host" = «api.shop.test» #host
+          Cell "Path" = «/search?q=x» #path
+          Cell "Status" = "500" #status
+          Cell "Size" = "515" #size
+          Cell "Size bar" = "0/32" #bar
+          Cell "Type" = "html" #type
+          Cell "Time" = "45 ms" #time
+        Row "#14" #history:14
+          Cell "#" = "14" #id
+          Cell "Tool" = "Ritual" #tool
+          Cell "Method" = «GET» #method
+          Cell "Host" = «shop.test» #host
+          Cell "Path" = «/api/users/42» #path
+          Cell "Status" = "404" #status
+          Cell "Size" = "514" #size
+          Cell "Size bar" = "0/32" #bar
+          Cell "Type" = "html" #type
+          Cell "Time" = "44 ms" #time
+        Row "#13" #history:13
+          Cell "#" = "13" #id
+          Cell "Tool" = "Recast" #tool
+          Cell "Method" = «GET» #method
+          Cell "Host" = «api.shop.test» #host
+          Cell "Path" = «/login» #path
+          Cell "Status" = "302" #status
+          Cell "Size" = "513" #size
+          Cell "Size bar" = "0/32" #bar
+          Cell "Type" = "html" #type
+          Cell "Time" = "43 ms" #time
+        Row "#12" #history:12
+          Cell "#" = "12" #id
+          Cell "Tool" = "Proxy" #tool
+          Cell "Method" = «GET» #method
+          Cell "Host" = «shop.test» #host
+          Cell "Path" = «/» #path
+          Cell "Status" = "200" #status
+          Cell "Size" = "512" #size
+          Cell "Size bar" = "0/32" #bar
+          Cell "Type" = "html" #type
+          Cell "Time" = "42 ms" #time
+        Row "#11" #history:11
+          Cell "#" = "11" #id
+          Cell "Tool" = "Ritual" #tool
+          Cell "Method" = «GET» #method
+          Cell "Host" = «api.shop.test» #host
+          Cell "Path" = «/search?q=x» #path
+          Cell "Status" = "500" #status
+          Cell "Size" = "511" #size
+          Cell "Size bar" = "0/32" #bar
+          Cell "Type" = "html" #type
+          Cell "Time" = "41 ms" #time
+        Row "#10" #history:10
+          Cell "#" = "10" #id
+          Cell "Tool" = "Recast" #tool
+          Cell "Method" = «POST» #method
+          Cell "Host" = «shop.test» #host
+          Cell "Path" = «/api/users/42» #path
+          Cell "Status" = "404" #status
+          Cell "Size" = "510" #size
+          Cell "Size bar" = "0/32" #bar
+          Cell "Type" = "html" #type
+          Cell "Time" = "40 ms" #time
+        Row "#9" #history:9
+          Cell "#" = "9" #id
+          Cell "Tool" = "Proxy" #tool
+          Cell "Method" = «GET» #method
+          Cell "Host" = «api.shop.test» #host
+          Cell "Path" = «/login» #path
+          Cell "Status" = "302" #status
+          Cell "Size" = "509" #size
+          Cell "Size bar" = "0/32" #bar
+          Cell "Type" = "html" #type
+          Cell "Time" = "39 ms" #time
+        Row "#8" #history:8
+          Cell "#" = "8" #id
+          Cell "Tool" = "Ritual" #tool
+          Cell "Method" = «GET» #method
+          Cell "Host" = «shop.test» #host
+          Cell "Path" = «/» #path
+          Cell "Status" = "ERR" #status
+          Cell "Size" = "" #size
+          Cell "Size bar" = "0/32" #bar
+          Cell "Type" = "html" #type
+          Cell "Time" = "38 ms" #time
+        Row "#7" #history:7
+          Cell "#" = "7" #id
+          Cell "Tool" = "Recast" #tool
+          Cell "Method" = «GET» #method
+          Cell "Host" = «api.shop.test» #host
+          Cell "Path" = «/search?q=x» #path
+          Cell "Status" = "500" #status
+          Cell "Size" = "507" #size
+          Cell "Size bar" = "0/32" #bar
+          Cell "Type" = "html" #type
+          Cell "Time" = "37 ms" #time
+        Row "#6" #history:6
+          Cell "#" = "6" #id
+          Cell "Tool" = "Proxy" #tool
+          Cell "Method" = «GET» #method
+          Cell "Host" = «shop.test» #host
+          Cell "Path" = «/api/users/42» #path
+          Cell "Status" = "404" #status
+          Cell "Size" = "506" #size
+          Cell "Size bar" = "0/32" #bar
+          Cell "Type" = "html" #type
+          Cell "Time" = "36 ms" #time
+    Splitter "Divider" = "default" [hidden] {mode.resize "Mode: resize panes" secondary, layout.pane_grow "Grow focused pane" secondary, layout.pane_shrink "Shrink focused pane" secondary} #divider
+    Region "Exchange" [focusable, hidden] {traffic.peek "Peek / close peek" secondary} #exchange

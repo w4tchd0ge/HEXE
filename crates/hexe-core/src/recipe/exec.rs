@@ -29,6 +29,7 @@ use crate::ops::flow::{self, FlowStep, OnError};
 use crate::ops::{Args, Capped, Cost, OpClass, OpCx, OpError, Operation};
 
 use super::compile::{Body, Kind, Node, Step};
+use super::process::ProcessRuntime;
 use super::profile::Budgets;
 use super::registers::{substitute, Registers, Slot, Unresolved, MAX_REGISTER_BYTES};
 use super::run::{BlockRun, BranchStats, StepReport, StepState, MAX_BLOCK_RUNS};
@@ -146,6 +147,8 @@ pub(super) struct Exec<'a> {
     path: Vec<u32>,
     reports: Vec<StepReport>,
     tallies: Vec<Tally>,
+    /// The process steps' permit, sessions and logs.
+    process: ProcessRuntime,
 }
 
 impl<'a> Exec<'a> {
@@ -156,6 +159,7 @@ impl<'a> Exec<'a> {
         last: usize,
         focus: &'a [u32],
         reports: Vec<StepReport>,
+        process: ProcessRuntime,
     ) -> Self {
         Self {
             steps,
@@ -170,12 +174,41 @@ impl<'a> Exec<'a> {
             path: Vec::new(),
             tallies: vec![Tally::default(); reports.len()],
             reports,
+            process,
         }
     }
 
     /// The reports, once the run is over.
     pub(super) fn into_reports(self) -> Vec<StepReport> {
-        self.reports
+        let mut reports = self.reports;
+        for (index, log) in self.process.finish() {
+            if let Some(r) = reports.get_mut(index) {
+                r.log = Some(Arc::from(log.bytes));
+            }
+        }
+        reports
+    }
+
+    /// Runs process step `index` over `data` (charged like any call).
+    fn call_process(
+        &mut self,
+        index: usize,
+        op: &crate::ops::process::ProcessOp,
+        data: &[u8],
+        registers: &Registers,
+    ) -> Result<(Vec<u8>, Option<&'static str>), OpError> {
+        self.spend(Cost::linear(data.len()).work)?;
+        let regs: Vec<Option<Arc<[u8]>>> = registers
+            .iter()
+            .map(|s| match s {
+                Slot::Set(b) => Some(b.clone()),
+                _ => None,
+            })
+            .collect();
+        let cx = self.cx;
+        let (out, note) = self.process.call(index, op, data, &regs, &cx)?;
+        self.spend(Cost::linear(out.len()).work)?;
+        Ok((out, note))
     }
 
     fn fail(&mut self, index: usize, error: OpError) -> Fail {
@@ -509,6 +542,9 @@ impl<'a> Exec<'a> {
         match step.kind {
             Kind::Op => {
                 let out = self.op_for(step, registers).and_then(|op| {
+                    if let Some(p) = op.get().process() {
+                        return self.call_process(index, p, data, registers);
+                    }
                     let out = self.call(op.get(), data, step.plugin)?;
                     Ok((out, op.get().warning()))
                 });

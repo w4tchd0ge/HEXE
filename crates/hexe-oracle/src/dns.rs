@@ -310,6 +310,21 @@ pub fn respond(
     Some((reply, Outcome::Answered, Some(q)))
 }
 
+/// A truncated empty answer to `packet` (header + question, TC set), sent
+/// instead of the full answer to a source over its rate limit: a real
+/// resolver retries over TCP, and a spoofed victim gets nothing larger than
+/// the query (no amplification). `None` when `packet` is not a query.
+pub fn slip(packet: &[u8]) -> Option<Vec<u8>> {
+    let q = parse_query(packet).ok()?;
+    let question = packet.get(12..q.question_end)?;
+    let mut out = header(q.id, q.flags, false, rcode::NOERROR, [1, 0, 0, 0]);
+    if let Some(f) = out.get_mut(2) {
+        *f |= 0x02;
+    }
+    out.extend_from_slice(question);
+    Some(out)
+}
+
 /// One resource record whose owner is the question name (`owner = None`)
 /// or an explicit name.
 struct Rr {
@@ -660,7 +675,33 @@ mod tests {
         assert_eq!(presentation(&[]), ".");
     }
 
+    #[test]
+    fn slip_is_a_truncated_echo_never_larger_than_the_query() {
+        let mut q = query("x.oast.example", rtype::TXT);
+        // An EDNS OPT record in the additional section makes the query
+        // longer than its question; the slip drops it.
+        q[11] = 1;
+        q.extend([0, 0, 41, 0x10, 0, 0, 0, 0, 0, 0, 0]);
+        let reply = slip(&q).unwrap();
+        assert!(reply.len() < q.len());
+        assert!(reply[2] & 0x80 != 0, "QR");
+        assert!(reply[2] & 0x02 != 0, "TC");
+        assert_eq!(ancount(&reply), 0);
+        assert_eq!(&reply[..2], &q[..2]);
+        let mut r = q.clone();
+        r[2] |= 0x80;
+        assert!(slip(&r).is_none(), "never answer a response");
+        assert!(slip(&[0u8; 5]).is_none());
+    }
+
     proptest! {
+        #[test]
+        fn slips_never_outgrow_the_packet(bytes in proptest::collection::vec(any::<u8>(), 0..600)) {
+            if let Some(reply) = slip(&bytes) {
+                prop_assert!(reply.len() <= bytes.len());
+            }
+        }
+
         #[test]
         fn arbitrary_packets_never_panic(bytes in proptest::collection::vec(any::<u8>(), 0..600)) {
             let z = zone();

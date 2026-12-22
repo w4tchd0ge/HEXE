@@ -37,6 +37,29 @@ struct Painter<'b, 'o> {
     /// Longest overlay in bytes: one starting further than this before a
     /// row cannot touch it ([`overlays_in`] skips those by binary search).
     reach: usize,
+    /// Find hits (sorted, disjoint) and the current one.
+    hits: &'o [Span],
+    hit_at: Option<usize>,
+}
+
+/// The find hits touching `span`, with the current one's place among
+/// them: two binary searches (the hits are sorted and disjoint).
+fn hits_in(hits: &[Span], at: Option<usize>, span: Span) -> (&[Span], Option<usize>) {
+    let begin = hits.partition_point(|h| h.end <= span.start);
+    let end = hits.partition_point(|h| h.start < span.end.max(span.start + 1));
+    let end = end.max(begin);
+    (
+        hits.get(begin..end).unwrap_or_default(),
+        at.filter(|i| (begin..end).contains(i)).map(|i| i - begin),
+    )
+}
+
+/// `st` with the find hit at `offset` drawn over it (under the selection).
+fn hit_style(st: Style, offset: usize, hits: (&[Span], Option<usize>), theme: &Theme) -> Style {
+    match hits.0.iter().position(|h| h.contains(offset)) {
+        Some(i) => theme.find_hit(st, hits.1 == Some(i)),
+        None => st,
+    }
 }
 
 impl Painter<'_, '_> {
@@ -128,6 +151,7 @@ fn decorate(
     mut st: Style,
     offset: usize,
     overlays: &[Overlay],
+    found: (&[Span], Option<usize>),
     sel: Option<Span>,
     theme: &Theme,
 ) -> Style {
@@ -148,6 +172,7 @@ fn decorate(
             }
         };
     }
+    st = hit_style(st, offset, found, theme);
     if sel.is_some_and(|s| s.contains(offset)) {
         st = theme.on_selection(st);
     }
@@ -186,6 +211,8 @@ impl Editor {
             hcol,
             reach: overlays.iter().map(|o| o.span.len()).max().unwrap_or(0),
             overlays,
+            hits: &self.hits,
+            hit_at: self.hit_at,
         };
         // What the scroll bar shows (A3): the first byte and line in view,
         // and the first byte after it.
@@ -304,6 +331,7 @@ impl Editor {
         let width = usize::from(p.rect.width);
         let (placed, clipped) = lay.place_clipped(row, p.hcol, p.hcol + width);
         let ovs = overlays_in(p.overlays, Span::new(row.start, row.ending.end), p.reach);
+        let found = hits_in(p.hits, p.hit_at, Span::new(row.start, row.ending.end));
         let control = theme.syntax.get(Syn::Control);
         let mut ri = placed
             .first()
@@ -317,7 +345,7 @@ impl Editor {
             } else {
                 syn_of(&self.runs, ri, off)
             };
-            let st = decorate(theme.syntax.get(syn), off, &ovs, sel, theme);
+            let st = decorate(theme.syntax.get(syn), off, &ovs, found, sel, theme);
             match pl.glyph.kind {
                 GlyphKind::Char(c) => {
                     let mut b = [0u8; 4];
@@ -327,7 +355,7 @@ impl Editor {
                 GlyphKind::Tab => {
                     // `»` in the first cell, blanks (with the syntax
                     // background, so selections stay a band) after it.
-                    let marker = decorate(control, off, &ovs, sel, theme);
+                    let marker = decorate(control, off, &ovs, found, sel, theme);
                     p.put(y, pl.x, 1, TAB_MARKER, marker, true);
                     if pl.w > 1 {
                         p.put(y, pl.x + 1, pl.w - 1, &" ".repeat(pl.w - 1), st, true);
@@ -376,12 +404,13 @@ impl Editor {
         p.put(y, 0, 8, &format!("{rel:08x}"), control, true);
         let bytes = self.msg.span_bytes(Span::new(row.start, row.end));
         let ovs = overlays_in(p.overlays, Span::new(row.start, row.end), p.reach);
+        let found = hits_in(p.hits, p.hit_at, Span::new(row.start, row.end));
         p.put(y, HEX_ASCII_X - 1, 1, "|", control, true);
         for (i, b) in bytes.iter().enumerate() {
             let off = row.start + i;
             let printable = (0x20..0x7f).contains(b);
             let base = if printable { plain } else { muted };
-            let st = decorate(base, off, &ovs, sel, theme);
+            let st = decorate(base, off, &ovs, found, sel, theme);
             p.put(y, hex_x(i), 2, &format!("{b:02x}"), st, true);
             let ch = if printable {
                 char::from(*b).to_string()

@@ -1,0 +1,9 @@
+---
+source: crates/hexe-tui/src/tools/dashboard.rs
+assertion_line: 245
+expression: text
+---
+Window "HEXE" #root
+  Place(dashboard) "Dashboard" #dashboard
+    Region "Tasks" = "No tasks yet" [focusable, focused] ctx=list #tasks
+    Region "Event log" = "Welcome to hexe" [focusable] ctx=list #log

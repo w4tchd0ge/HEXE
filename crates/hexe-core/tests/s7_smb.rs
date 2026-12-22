@@ -391,7 +391,13 @@ async fn a_stored_lm_nt_hash_goes_through_a_file_and_its_nt_half_is_scrubbed() {
         raw.contains("corp.example\\alice:«cred:alice-pw» (Pwn3d!)"),
         "{raw}"
     );
-    assert!(!rec.summary.display_command.contains("8846"));
+    // The NT prefix, not a 4-char substring: a random temp-dir path in the
+    // display command can itself contain "8846" (QA-1645).
+    assert!(
+        !rec.summary.display_command.contains("8846f7eaee8fb117"),
+        "NT half scrubbed from the display command: {}",
+        rec.summary.display_command
+    );
     let rows = fx.store.smb_results(fx.smb.id).await.unwrap();
     let listed = SmbSummary::from_records(&rows)
         .shares

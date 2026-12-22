@@ -1,0 +1,16 @@
+Window "HEXE" #root
+  Lens(jobs) "Jobs" = "scans" #jobs
+    TabPanel "Scans" #scans
+      Region "Scan tasks" [focusable] ctx=scanner #tasks
+        Table "Task list" [focusable, focused] ctx=list count=0@0 #table
+          Row "Columns" #header
+            ColumnHeader "#" #number
+            ColumnHeader "Check" #check
+            ColumnHeader "Point" #point
+            ColumnHeader "Requests" #requests
+            ColumnHeader "Issues" #issues
+            ColumnHeader "State" #state
+      Region "Issues" = "Issues (0)" [focusable] ctx=scanner #issues
+        List "Issue list" [focusable] ctx=list count=0@0 #list
+      Region "Issue detail" [focusable] ctx=scanner #detail
+        Document "No issue selected" [focusable, read-only] ctx=editor #empty

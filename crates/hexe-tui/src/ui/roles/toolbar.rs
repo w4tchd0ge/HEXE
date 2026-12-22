@@ -1,8 +1,18 @@
 //! The `Toolbar` role (§10): one row of verbs, drawn from the toolbar
-//! node's children. A `Button` is `[ Label ]` (the default look when it
-//! offers a `Primary` action, `On` while `EXPANDED`, `text_disabled` while
-//! `DISABLED`); a `ComboBox` is a chip (`group … ▾`, its parts toned); a
-//! `Label` is a muted note. Each child records its rect in the layout map.
+//! node's children, **weighted by use** (`docs/ux/recast.md` §A, the
+//! 2026-12-21 redesign: the most used verb is the widest and the only
+//! filled one, the rare ones are muted at the right).
+//!
+//! A `Button` is drawn by its [`Weight`]: `[ Label ]` (a plain button; the
+//! default look when it offers a `Primary` action, `On` while `EXPANDED`,
+//! `text_disabled` while `DISABLED`), a [`Weight::Wide`] filled block (the
+//! primary verb with its key), [`Weight::Flat`] text (a frequent verb that
+//! needs no frame: `POST ▾`, `→ Ritual`) or [`Weight::Quiet`] muted text
+//! (the rare ones). A `ComboBox` is a chip (`group … ▾`, its parts toned);
+//! a `Label` is a muted note; a `List` is a strip of **cells**, one per
+//! `ListItem` (the attempts: ` 1 200 `, the shown one filled), each its
+//! own node with its own press. Each child records its rect in the layout
+//! map.
 //!
 //! How a child gives way is a layout hint ([`Hint`], keyed by node id,
 //! never in the tree): its give-way rank (lowest goes first, `None` never
@@ -44,9 +54,75 @@ pub enum Tone {
     Warn,
 }
 
+/// How much room and ink a button gets (by how often it is used).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Weight {
+    /// `[ Label ]`.
+    #[default]
+    Button,
+    /// A filled block as wide as its text says (the primary verb).
+    Wide,
+    /// Plain text, no frame.
+    Flat,
+    /// Muted text, no frame (rare verbs).
+    Quiet,
+}
+
+/// How one cell of a strip is coloured.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum CellTone {
+    /// `text`.
+    #[default]
+    Plain,
+    /// An HTTP status: its `http.status_*` colour.
+    Http(u16),
+    /// Failed (`danger`).
+    Danger,
+    /// Running (`accent`).
+    Busy,
+    /// Not sent yet (`warn`).
+    Warn,
+}
+
+/// One cell of a `List` child's strip.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Cell {
+    /// The `ListItem` it draws (its press is the node's).
+    pub node: NodeId,
+    /// A muted lead (`1`).
+    pub lead: String,
+    /// The toned text (`200`).
+    pub text: String,
+    /// Its colour.
+    pub tone: CellTone,
+    /// The one shown: filled.
+    pub selected: bool,
+}
+
+impl Cell {
+    /// ` 1 200 `.
+    fn label(&self) -> String {
+        match (self.lead.is_empty(), self.text.is_empty()) {
+            (true, _) => format!(" {} ", self.text),
+            (false, true) => format!(" {} ", self.lead),
+            (false, false) => format!(" {} {} ", self.lead, self.text),
+        }
+    }
+}
+
+/// The text of a strip showing `cells`.
+pub fn strip_label(cells: &[Cell]) -> String {
+    cells.iter().map(Cell::label).collect::<Vec<_>>().join(" ")
+}
+
 /// How one toolbar child gives way and what a chip shows (a layout hint).
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Hint {
+    /// How a button is drawn.
+    pub weight: Weight,
+    /// A `List` child's strip, widest form first (each form the cells it
+    /// keeps); [`Hint::text`] and [`Hint::shorter`] are their labels.
+    pub strips: Vec<Vec<Cell>>,
     /// Give-way rank: the lowest goes first; `None` never drops.
     pub drop: Option<u8>,
     /// Shorter forms, each with its give-way rank.
@@ -110,10 +186,47 @@ fn text(node: &Node, hint: Option<&Hint>) -> String {
     if let Some(t) = hint.and_then(|h| h.text.clone()) {
         return t;
     }
-    match node.role {
-        Role::Button => format!("[ {} ]", node.label.text),
+    match (&node.role, hint.map(|h| h.weight).unwrap_or_default()) {
+        (Role::Button, Weight::Button) => format!("[ {} ]", node.label.text),
         _ => node.label.text.clone(),
     }
+}
+
+/// The spans of strip `cells`.
+fn strip_spans(cells: &[Cell], theme: &Theme) -> Vec<(NodeId, u16, Vec<Span<'static>>)> {
+    cells
+        .iter()
+        .map(|c| {
+            let tone = match c.tone {
+                CellTone::Plain => Style::default().fg(theme.text),
+                CellTone::Http(code) => theme.http_status(Some(code)),
+                CellTone::Danger => Style::default().fg(theme.danger),
+                CellTone::Busy => Style::default().fg(theme.accent),
+                CellTone::Warn => Style::default().fg(theme.warn),
+            }
+            .add_modifier(Modifier::BOLD);
+            // The shown cell is filled with its own colour (reverse video
+            // says the same without colour).
+            let (lead, text) = if c.selected {
+                let fill = tone.add_modifier(Modifier::REVERSED);
+                (fill, fill)
+            } else {
+                (theme.muted(), tone)
+            };
+            let mut spans = vec![Span::styled(" ", lead)];
+            if !c.lead.is_empty() {
+                spans.push(Span::styled(c.lead.clone(), lead));
+                if !c.text.is_empty() {
+                    spans.push(Span::styled(" ", lead));
+                }
+            }
+            if !c.text.is_empty() {
+                spans.push(Span::styled(c.text.clone(), text));
+            }
+            spans.push(Span::styled(" ", text));
+            (c.node, width(&c.label()), spans)
+        })
+        .collect()
 }
 
 /// Draws toolbar `bar` of `tree` into the one-row `area` and records each
@@ -155,17 +268,41 @@ pub fn draw(
             continue;
         }
         let rect = Rect::new(row.x.saturating_add(x), row.y, w, 1);
-        let tone = hints.get(&n.id).map(|h| h.tone).unwrap_or_default();
+        let hint = hints.get(&n.id);
+        // A strip: each kept cell is its own node with its own press.
+        if let Some(cells) = hint.and_then(|h| h.strips.iter().find(|c| strip_label(c) == label)) {
+            hits.place_node(rect, n.id, Part::Body, None);
+            let mut cx = rect.x;
+            for (node, cw, spans) in strip_spans(cells, theme) {
+                let cell = Rect::new(cx, rect.y, cw.min(rect.right().saturating_sub(cx)), 1);
+                frame.render_widget(Paragraph::new(Line::from(spans)), cell);
+                if let Some(item) = tree.get(node) {
+                    let gesture = crate::dispatch::gesture(item, actions, false);
+                    hits.place_node(cell, node, Part::Body, gesture);
+                }
+                cx = cx.saturating_add(cw).saturating_add(1);
+            }
+            continue;
+        }
+        let tone = hint.map(|h| h.tone).unwrap_or_default();
+        let weight = hint.map(|h| h.weight).unwrap_or_default();
         let line = match look(n, tone) {
             Look::Chip(tone) => chip_spans(&label, tone, theme),
             look => {
-                let style = match look {
-                    Look::Default => theme.button(false, true),
-                    Look::On => theme
+                let plain = Style::default().fg(theme.text);
+                let style = match (look, weight) {
+                    (Look::Disabled, Weight::Wide) => Style::default()
+                        .fg(theme.text_disabled)
+                        .add_modifier(Modifier::REVERSED),
+                    (Look::Disabled, _) => Style::default().fg(theme.text_disabled),
+                    (Look::Note, _) => theme.muted(),
+                    (Look::Default, _) => theme.button(false, true),
+                    (Look::On, Weight::Button) => theme
                         .button(false, false)
                         .add_modifier(Modifier::BOLD | Modifier::UNDERLINED),
-                    Look::Disabled => Style::default().fg(theme.text_disabled),
-                    Look::Note => theme.muted(),
+                    (Look::On, _) => plain.add_modifier(Modifier::BOLD | Modifier::UNDERLINED),
+                    (_, Weight::Quiet) => theme.muted(),
+                    (_, Weight::Flat) => plain,
                     _ => theme.button(false, false),
                 };
                 Line::from(Span::styled(label.clone(), style))

@@ -232,6 +232,14 @@ pub(super) struct WhenSpec {
     /// passive check, the observed target's.
     #[serde(default)]
     pub scheme: Option<Vec<String>>,
+    /// The request path (without the query) matches this regex (SR2: a
+    /// backup name is only derived from a path that names a file).
+    #[serde(default)]
+    pub path: Option<String>,
+    /// The request path does not match this regex (SR2: an API route is
+    /// expected to take write methods).
+    #[serde(default)]
+    pub path_not: Option<String>,
 }
 
 /// The check's `recipe` field: a named reference or an inline chain.

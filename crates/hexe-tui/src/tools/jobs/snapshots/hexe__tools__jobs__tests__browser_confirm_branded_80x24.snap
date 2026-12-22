@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/jobs/tests.rs
-assertion_line: 2709
 expression: app.screen()
 ---
- intercept ┏ Open HEXE's browser ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓           
+ intercept ┏ Open HEXE's browser ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓findings 0 
  Jobs ▾ too┃  Browser /opt/google/chrome/chrome · Google Chrome     █    0 jobs 
 ─ Jobs ────┃  156.0.8078.79                                         █un a tool ─
            ┃  Proxy 127.0.0.1:41873 (this browser only)             █           

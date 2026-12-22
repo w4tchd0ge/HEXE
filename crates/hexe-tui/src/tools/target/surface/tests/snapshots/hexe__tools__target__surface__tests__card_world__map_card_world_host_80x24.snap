@@ -1,11 +1,11 @@
 ---
 source: crates/hexe-tui/src/tools/target/surface/tests/card_world.rs
-assertion_line: 434
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0            
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
  Map ▾ surface  scope 3  creds   / filter…    in scope hide:404 hide:static   3 
 ─ shop.acme.test ───────────────────────────────────────────── host · in scope ─
+ Traffic  × Exclude  Run…                                                       
 ─ Facts ────────────────────────────────────────────────────────────────────────
  Address     192.0.2.10                                                         
  Names       shop.acme.test  certificate · claimed · seen in traffic            
@@ -19,7 +19,6 @@ expression: app.screen()
 ─ Services 2 ───────────────────────────────────────────────────────────────────
 ▸ 22  ssh  OpenSSH 9.7p1                                                        
   443  https  nginx · 23 requests  HIGH                                         
-                                                                                
                                                                                 
                                                                                 
                                                                                 

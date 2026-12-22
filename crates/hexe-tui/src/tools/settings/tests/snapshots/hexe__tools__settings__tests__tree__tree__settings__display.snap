@@ -1,0 +1,86 @@
+---
+source: crates/hexe-tui/src/tools/settings/tests/tree.rs
+expression: checked(&app)
+---
+Window "HEXE" #root
+  Place(settings) "Settings" ctx=settings #settings
+    Region "Sections" ctx=settings_sections #sections
+      List "Sections" [focusable] ctx=list count=24@0 #list
+        ListItem "Section" = "Proxy" [focusable] #ordinal:0
+        ListItem "Section" = "Scope" [focusable] #ordinal:1
+        ListItem "Section" = "Browser" [focusable] #ordinal:2
+        ListItem "Section" = "Display" [focusable, selected] #ordinal:3
+        ListItem "Section" = "Mouse" [focusable] #ordinal:4
+        ListItem "Section" = "Clipboard" [focusable] #ordinal:5
+        ListItem "Section" = "Render" [focusable] #ordinal:6
+        ListItem "Section" = "Oracle" [focusable] #ordinal:7
+        ListItem "Section" = "Apprentice" [focusable] #ordinal:8
+        ListItem "Section" = "Scanner" [focusable] #ordinal:9
+        ListItem "Section" = "Jobs" [focusable] #ordinal:10
+        ListItem "Section" = "Findings" [focusable] #ordinal:11
+        ListItem "Section" = "Target" [focusable] #ordinal:12
+        ListItem "Section" = "Wordlists" [focusable] #ordinal:13
+        ListItem "Section" = "Startup" [focusable] #ordinal:14
+        ListItem "Section" = "Tutorial" [focusable] #ordinal:15
+        ListItem "Section" = "Logging" [focusable] #ordinal:16
+        ListItem "Section" = "Keymap" [focusable] #ordinal:17
+        ListItem "Section" = "Editors" [focusable] #ordinal:19
+        ListItem "Section" = "Tools" [focusable] #ordinal:20
+        ListItem "Section" = "Actions" [focusable] #ordinal:21
+        ListItem "Section" = "Project" [focusable] #ordinal:22
+        ListItem "Section" = "Files" [focusable] #ordinal:23
+    Region "Settings" = "Display · [ui]" ctx=settings_fields #fields
+      List "Settings" [focusable] ctx=list count=18@0 #list
+        ListItem "Key labels" [focusable, focused, selected] #ordinal:0
+          Button "physical" {mouse.settings_pick "Set value" primary} #mouse.settings_pick~3346fd190e794e19
+          Button "produced" {mouse.settings_pick "Set value" primary} #mouse.settings_pick~2aa45c1909972d8a
+        ListItem "Theme" [focusable] #ordinal:1
+          Button "auto" {mouse.settings_pick "Set value" primary} #mouse.settings_pick~e6572c3b44da9e04
+          Button "dark" {mouse.settings_pick "Set value" primary} #mouse.settings_pick~ef2fed3b49ea8463
+          Button "light" {mouse.settings_pick "Set value" primary} #mouse.settings_pick~d42a763b3a5169ae
+          Button "ansi" {mouse.settings_pick "Set value" primary} #mouse.settings_pick~dda6a73b3fec6fad
+        ListItem "Colour depth" [focusable] #ordinal:2
+          Button "auto" {mouse.settings_pick "Set value" primary} #mouse.settings_pick~6f6c440fe8d64007
+          Button "truecolor" {mouse.settings_pick "Set value" primary} #mouse.settings_pick~65f0130fe33b3a08
+          Button "256" {mouse.settings_pick "Set value" primary} #mouse.settings_pick~5d096e0fde1f45e1
+          Button "16" {mouse.settings_pick "Set value" primary} #mouse.settings_pick~5466ad0fd93ceef2
+          Button "none" {mouse.settings_pick "Set value" primary} #mouse.settings_pick~4c8ff80fd50812cb
+        ListItem "Accent" [focusable] #ordinal:3
+        ListItem "[ Choose your colours… ]" [focusable] #ordinal:4
+          Button "[ Choose your colours… ]" {mouse.settings_button "Run button" primary} #mouse.settings_button~eb784bd5c9395240
+        ListItem "Glyphs" [focusable] #ordinal:5
+          Button "auto" {mouse.settings_pick "Set value" primary} #mouse.settings_pick~aa5230f863f79ab0
+          Button "unicode" {mouse.settings_pick "Set value" primary} #mouse.settings_pick~b21b61f868210c2f
+          Button "plain" {mouse.settings_pick "Set value" primary} #mouse.settings_pick~985c6af8599d8d9a
+        ListItem "Terminal" [focusable] #ordinal:6
+          Button "Step down" {mouse.settings_step "Step value" primary} #mouse.settings_step~941d70ee28f5ba0e
+          Button "Step up" {mouse.settings_step "Step value" primary} #mouse.settings_step~67c101c4e2880587
+        ListItem "Inside" [focusable] #ordinal:7
+          Button "auto" {mouse.settings_pick "Set value" primary} #mouse.settings_pick~e926fead8f86b906
+          Button "none" {mouse.settings_pick "Set value" primary} #mouse.settings_pick~f2a32fad9521bf05
+          Button "tmux" {mouse.settings_pick "Set value" primary} #mouse.settings_pick~fb5374ad9a0f809c
+          Button "zellij" {mouse.settings_pick "Set value" primary} #mouse.settings_pick~02e615ad9e0a6dfb
+          Button "screen" {mouse.settings_pick "Set value" primary} #mouse.settings_pick~0b964aada2f81462
+        ListItem "[ Choose your terminal… ]" [focusable] #ordinal:8
+          Button "[ Choose your terminal… ]" {mouse.settings_button "Run button" primary} #mouse.settings_button~a2e29fed1f16a7a3
+        ListItem "Brief folds" [focusable] #ordinal:9
+        ListItem "Traffic layout" [focusable] #ordinal:10
+          Button "auto" {mouse.settings_pick "Set value" primary} #mouse.settings_pick~3aad8c1d8d7c3ae0
+          Button "side" {mouse.settings_pick "Set value" primary} #mouse.settings_pick~43503d1d925e769f
+          Button "bottom" {mouse.settings_pick "Set value" primary} #mouse.settings_pick~2a6a461d8492e8ca
+        ListItem "Recast layout" [focusable] #ordinal:11
+          Button "auto" {mouse.settings_pick "Set value" primary} #mouse.settings_pick~c6b04f12bc42e185
+          Button "side" {mouse.settings_pick "Set value" primary} #mouse.settings_pick~bd341e12b6a7db86
+          Button "stacked" {mouse.settings_pick "Set value" primary} #mouse.settings_pick~d6f33512c52b907b
+        ListItem "Window title" [focusable] #ordinal:12
+          Button "Toggle" {mouse.settings_toggle "Toggle" primary} #mouse.settings_toggle~f749eb4586681762
+        ListItem "Eye candy" [focusable] #ordinal:13
+          Button "Toggle" {mouse.settings_toggle "Toggle" primary} #mouse.settings_toggle~00c66c458c03a551
+        ListItem "Reduced motion" [focusable] #ordinal:14
+          Button "Toggle" {mouse.settings_toggle "Toggle" primary} #mouse.settings_toggle~e70715457d7f839c
+        ListItem "Dim unfocused panes" [focusable] #ordinal:15
+          Button "Toggle" {mouse.settings_toggle "Toggle" primary} #mouse.settings_toggle~ee99b645817a70fb
+        ListItem "Menu icons" [focusable] #ordinal:16
+          Button "Toggle" {mouse.settings_toggle "Toggle" primary} #mouse.settings_toggle~d4da9f4572f6bc06
+        ListItem "Tree watch (local)" [focusable] #ordinal:17
+          Button "Toggle" {mouse.settings_toggle "Toggle" primary} #mouse.settings_toggle~de56d0457891c205

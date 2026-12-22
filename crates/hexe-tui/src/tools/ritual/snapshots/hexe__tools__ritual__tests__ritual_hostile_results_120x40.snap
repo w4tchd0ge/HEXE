@@ -1,9 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/ritual/tests.rs
-assertion_line: 623
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
  Ritual ▾ 1 POST /login?q=abc ↻  +                                                                             1 result 
  Positions  Payloads  Options  Results 1                                                 1/1  ⏸ Pause M-P  ■ Cancel M-K 
 ━ ▸ Results ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

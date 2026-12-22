@@ -39,6 +39,10 @@ pub(super) struct Linked {
     pub urls: usize,
     pub tls: usize,
     pub smb: usize,
+    /// Remote tree listings merged (MAP-SRC).
+    pub listings: usize,
+    /// Downloads recorded (MAP-SRC).
+    pub downloads: usize,
     pub refused: usize,
     /// ffuf hits: what became of them (L4, QA-176).
     pub hits: UrlTally,
@@ -234,6 +238,92 @@ pub(super) fn link(
                     params![job, service, to_json(result.as_ref())?, at_us],
                 )?;
                 out.smb += 1;
+                // MAP-SRC: a share table makes the shares roots of the
+                // remote tree, with what this login may do on each.
+                if let (Some(shares), Some(who)) = (&result.shares, &result.shares_as) {
+                    crate::rtree::store::file_shares(
+                        tx,
+                        ServiceId(service),
+                        shares,
+                        &who.identity(),
+                        Some(JobId(job)),
+                        at_us,
+                    )?;
+                }
+            }
+            Discovery::RemoteListing(filed) => {
+                // MAP-SRC: only a listing of this service's own host and
+                // port, as for TLS and SMB results.
+                let ours = canonical_host(&filed.host).is_some_and(|h| names.contains(&h))
+                    && i64::from(filed.port) == port;
+                let root = if ours {
+                    crate::rtree::store::ensure_root(
+                        tx,
+                        ServiceId(service),
+                        filed.tree,
+                        &filed.root,
+                        at_us,
+                    )?
+                } else {
+                    None
+                };
+                let Some(root) = root else {
+                    out.refused += 1;
+                    continue;
+                };
+                crate::rtree::store::apply(
+                    tx,
+                    root,
+                    &filed.listing,
+                    Some(JobId(job)),
+                    None,
+                    at_us,
+                )?;
+                out.listings += 1;
+            }
+            Discovery::RemoteRoots(found) => {
+                // MAP-SRC2: only roots of this service's own host. The
+                // port must be the service's too, except for NFS: nxc is
+                // pointed at the portmapper and prints the port it ended
+                // on, which need not be the row the run was started from.
+                let ours = canonical_host(&found.host).is_some_and(|h| names.contains(&h))
+                    && (i64::from(found.port) == port
+                        || found.tree == crate::rtree::RootKind::NfsExport);
+                let listable = matches!(
+                    found.tree,
+                    crate::rtree::RootKind::NfsExport | crate::rtree::RootKind::Ftp
+                );
+                if !ours || !listable || found.roots.is_empty() {
+                    out.refused += 1;
+                    continue;
+                }
+                crate::rtree::store::file_roots(
+                    tx,
+                    ServiceId(service),
+                    found.tree,
+                    &found.roots,
+                    &found.identity,
+                    Some(JobId(job)),
+                    at_us,
+                )?;
+            }
+            Discovery::Download(d) => {
+                let ours = canonical_host(&d.host).is_some_and(|h| names.contains(&h))
+                    && i64::from(d.port) == port;
+                let kept = ours
+                    && crate::rtree::store::record_download(
+                        tx,
+                        ServiceId(service),
+                        d,
+                        Some(JobId(job)),
+                        at_us,
+                    )?
+                    .is_some();
+                if kept {
+                    out.downloads += 1;
+                } else {
+                    out.refused += 1;
+                }
             }
             _ => {}
         }

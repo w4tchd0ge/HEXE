@@ -113,6 +113,47 @@ pub(super) fn confirm_for(t: &mut Target, api: &Fake, p: PreparedAction) -> Dial
     }
 }
 
+/// QA-2997: the definition's note describes its own args, so an edited
+/// command's confirm leaves it out; the unedited confirm keeps it.
+#[test]
+fn qa2997_an_edited_confirm_leaves_the_definitions_note_out() {
+    let has_note = |d: &Dialog| {
+        d.code
+            .as_ref()
+            .is_some_and(|c| c.after.iter().any(|l| l.contains("filters soft 404s")))
+    };
+    // Unedited: the note shows.
+    let api = Fake::default();
+    let mut t = fixture_on(&api, "443/tcp");
+    rows_with_root(&mut t, &api);
+    let p = ffuf(&t, &AlwaysAllow, &RunOptions::default());
+    let d = confirm_for(&mut t, &api, p.clone());
+    assert!(
+        has_note(&d),
+        "the unedited confirm keeps the definition's note: {:?}",
+        d.code.as_ref().map(|c| &c.after)
+    );
+    // Edited: the note is left out.
+    let api = Fake::default();
+    let mut t = fixture_on(&api, "443/tcp");
+    rows_with_root(&mut t, &api);
+    let p = ffuf(&t, &AlwaysAllow, &RunOptions::default());
+    let edited = ffuf(
+        &t,
+        &AlwaysAllow,
+        &RunOptions {
+            args: Some(p.args_text().to_vec()),
+            ..RunOptions::default()
+        },
+    );
+    let d = confirm_for(&mut t, &api, edited);
+    assert!(
+        !has_note(&d),
+        "the edited confirm leaves the definition's note out: {:?}",
+        d.code.as_ref().map(|c| &c.after)
+    );
+}
+
 #[test]
 fn the_confirm_shows_the_output_path_the_origin_and_edit_command() {
     let api = Fake::default();

@@ -62,6 +62,10 @@ pub struct RunLimits {
     /// instead of the joined result. A block closed before that step runs
     /// every branch. Empty runs every branch.
     pub focus: Vec<u32>,
+    /// What process steps (`shell`, `python`) may run: set by the engine
+    /// for an explicit bake only. `None` (every other run): a process step
+    /// fails without starting anything (PT-L3.3).
+    pub process: Option<Arc<super::ProcessPermit>>,
 }
 
 impl Default for RunLimits {
@@ -72,6 +76,7 @@ impl Default for RunLimits {
             cancel: None,
             stop_after: None,
             focus: Vec::new(),
+            process: None,
         }
     }
 }
@@ -157,6 +162,10 @@ pub struct StepReport {
     /// For a `fork` / `subsection`: each run that ran every branch, in run
     /// order (one per path; at most [`MAX_BLOCK_RUNS`]).
     pub block_runs: Vec<BlockRun>,
+    /// For a process step: what the program wrote to stderr (a python
+    /// step's `print()`), at most [`MAX_PROCESS_LOG`](super::MAX_PROCESS_LOG)
+    /// bytes, as written (untrusted: escape it to show it).
+    pub log: Option<Arc<[u8]>>,
 }
 
 /// The outcome of a run as a whole.
@@ -276,6 +285,13 @@ impl BuiltRecipe {
         self.steps.is_empty()
     }
 
+    /// Whether any enabled step is a process step (`shell`, `python`): the
+    /// recipe is not deterministic (chip `runs a command`), is never
+    /// payload-safe, and runs only on a bake (PT-L3.3).
+    pub fn has_process_steps(&self) -> bool {
+        self.steps.iter().any(|s| s.enabled && s.process)
+    }
+
     /// Whether any enabled step is a flow-control step that changes what
     /// runs (a comment or a label alone does not count).
     pub fn has_flow(&self) -> bool {
@@ -310,7 +326,12 @@ impl BuiltRecipe {
     /// that is exceeded (a fork or loop that turns out large stops at once):
     /// run it off the UI thread instead.
     pub fn run_inline(&self, input: &[u8], limits: &RunLimits) -> Option<RunOutput> {
-        if input.len() > INLINE_MAX_INPUT || self.steps.iter().any(|s| s.enabled && s.plugin) {
+        if input.len() > INLINE_MAX_INPUT
+            || self
+                .steps
+                .iter()
+                .any(|s| s.enabled && (s.plugin || s.process))
+        {
             return None;
         }
         let profile = self.budgets;
@@ -348,6 +369,7 @@ impl BuiltRecipe {
                 failed: 0,
                 branches: None,
                 block_runs: Vec::new(),
+                log: None,
             })
             .collect();
         let done = |status, steps| RunOutput {
@@ -374,6 +396,10 @@ impl BuiltRecipe {
             limits.stop_after.unwrap_or(usize::MAX),
             &limits.focus,
             reports,
+            super::process::ProcessRuntime::new(
+                limits.process.clone(),
+                self.profile == Profile::Workbench,
+            ),
         );
         let result = exec.run_block(&self.tree, input.to_vec(), &mut Vec::new(), 0);
         let steps = exec.into_reports();

@@ -1,0 +1,28 @@
+---
+source: crates/hexe-tui/src/testkit/capture/find.rs
+expression: app.screen()
+---
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
+ Traffic ▾ ‹ back │ #11 · proxy · 13:41:17 UTC            coupon applied twice? 
+─ Request ──────────── brief  raw  hex ─│─ Response  raw  decoded  hex  render ─
+  1 POST /api/v1/cart HTTP/1.1          │  1 HTTP/1.1 201 Created               
+  2 Host: 127.0.0.1:9000                │  2 Server: shopd/2.4                  
+  3 User-Agent: Mozilla/5.0 (X11; Linux │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
+    x86_64) Firefox/131.0               │  4 Content-Type: application/json     
+  4 Accept: */*                         │  5 Content-Length: 24                 
+  5 Cookie: sid=c0ffee1234              │  6                                    
+  6 Content-Type: application/json      │  7 {"ok": true, "items": 3}           
+  7 Content-Length: 45                  │                                       
+  8                                     │                                       
+  9 {"sku":"A-1001","qty":3,"coupon":"WE│                                       
+    LCOME10"}                           │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+                                        │                                       
+  Plain  ▾  / HTTP            1/1 ‹ ›   │ 156 B · 56 ms │ / find                
+ 10/19 │ Intercept off           ^R recast · Esc back · ^P palette · M-; menu

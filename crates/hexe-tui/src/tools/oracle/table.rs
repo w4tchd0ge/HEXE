@@ -14,12 +14,16 @@
 //! would push the selected one out of view, follow stops and new rows count
 //! towards the badge instead.
 
+use std::cmp::Ordering;
 use std::collections::VecDeque;
 
 use hexe_core::oast::{InteractionKind, InteractionSummary, OastQuery, OastSeq, PayloadId};
+use hexe_core::tree::SortDir;
 
 use super::api::OracleApi;
+use super::render::Col;
 use crate::engine::RequestId;
+use crate::ui::roles::table::SortState;
 
 /// Most rows held (the newest ones).
 pub const CAP: usize = 5000;
@@ -94,6 +98,9 @@ impl Filter {
 pub struct Table {
     rows: VecDeque<InteractionSummary>,
     filter: Filter,
+    /// The table's sort (roles-tables): arrival ascending by default, the
+    /// order the table has always shown.
+    sort: SortState<Col>,
     /// Stored interactions (unfiltered), once counted.
     total: Option<u64>,
     /// Matching interactions, once counted.
@@ -118,6 +125,10 @@ impl Default for Table {
         Self {
             rows: VecDeque::new(),
             filter: Filter::default(),
+            sort: SortState {
+                column: Col::Seq,
+                dir: SortDir::Asc,
+            },
             total: None,
             matched: None,
             selected: None,
@@ -136,8 +147,31 @@ impl Default for Table {
     }
 }
 
+/// The row order for `sort`: the column's value, reversed when the
+/// direction is descending. `Note` is display-only (it belongs to the
+/// payload, not the row), so it never reaches here — `Equal` keeps the
+/// match total.
+fn cmp_rows(sort: SortState<Col>, a: &InteractionSummary, b: &InteractionSummary) -> Ordering {
+    let rank = |k: InteractionKind| KINDS.iter().position(|x| *x == k).unwrap_or(usize::MAX);
+    let ord = match sort.column {
+        Col::Seq => a.seq.cmp(&b.seq),
+        Col::Utc => a.received_at.cmp(&b.received_at),
+        Col::Type => rank(a.kind).cmp(&rank(b.kind)),
+        Col::Payload => a.payload_id.cmp(&b.payload_id),
+        Col::Custom => a.custom_data.cmp(&b.custom_data),
+        Col::Ip => a.client_ip.cmp(&b.client_ip),
+        Col::Detail => a.detail.cmp(&b.detail),
+        Col::Note => Ordering::Equal,
+    };
+    match sort.dir {
+        SortDir::Asc => ord,
+        SortDir::Desc => ord.reverse(),
+    }
+}
+
 impl Table {
-    /// The loaded rows, oldest first.
+    /// The loaded rows, in the current sort order (oldest first under the
+    /// default arrival sort).
     pub fn rows(&self) -> &VecDeque<InteractionSummary> {
         &self.rows
     }
@@ -145,6 +179,11 @@ impl Table {
     /// The filters.
     pub fn filter(&self) -> &Filter {
         &self.filter
+    }
+
+    /// The table's sort.
+    pub fn sort(&self) -> SortState<Col> {
+        self.sort
     }
 
     /// Stored interactions, once known.
@@ -251,9 +290,8 @@ impl Table {
                     }
                 }
                 self.rows = list.into();
-                while self.rows.len() > CAP {
-                    self.rows.pop_front();
-                }
+                self.sort_rows();
+                self.trim_to_cap();
                 self.loaded = true;
                 if self.selected_index().is_none() {
                     self.selected = None;
@@ -322,15 +360,18 @@ impl Table {
         if self.counts.is_empty() {
             self.matched = Some(self.matched.unwrap_or(0).saturating_add(1));
         }
-        self.rows.push_back(row.clone());
-        if self.rows.len() > CAP {
-            self.rows.pop_front();
-            self.top = self.top.saturating_sub(1);
-            if self.selected_index().is_none() {
-                self.selected = None;
-            }
-        }
-        let newest = self.rows.len() - 1;
+        // Insert at the sorted position (at the end under the default
+        // arrival sort, where the row is the newest).
+        let sort = self.sort;
+        let at = self
+            .rows
+            .make_contiguous()
+            .partition_point(|r| cmp_rows(sort, row, r) != Ordering::Less);
+        self.rows.insert(at, row.clone());
+        self.trim_to_cap();
+        let Some(at) = self.rows.iter().position(|r| r.seq == row.seq) else {
+            return;
+        };
         if self.follow {
             let next_top = self.max_top();
             // The selected row must stay in view as the viewport moves.
@@ -343,7 +384,7 @@ impl Table {
             }
             self.follow = false;
         }
-        if newest >= self.top + self.view_rows.max(1) {
+        if at >= self.top + self.view_rows.max(1) {
             self.unseen = self.unseen.saturating_add(1);
         }
     }
@@ -359,27 +400,40 @@ impl Table {
         self.update_follow();
     }
 
-    /// Moves the selection by `delta` rows (selects the newest first).
-    pub fn move_by(&mut self, delta: i64) {
-        let Some(i) = self.selected_index() else {
-            if !self.rows.is_empty() {
-                let i = if delta < 0 { self.rows.len() - 1 } else { 0 };
+    /// Selects the newest arrival (wherever it sorts) and clears the badge;
+    /// follows new ones when that row is the last of the current order (the
+    /// default arrival sort), as before.
+    pub fn select_newest(&mut self) {
+        match self.rows.iter().enumerate().max_by_key(|(_, r)| r.seq) {
+            Some((i, _)) => {
                 self.select(i);
+                self.unseen = 0;
+                if self.follow {
+                    self.top = self.max_top();
+                }
             }
-            return;
-        };
-        let to = i64::try_from(i).unwrap_or(0).saturating_add(delta).max(0);
-        self.select(usize::try_from(to).unwrap_or(0));
+            None => {
+                self.follow = true;
+                self.unseen = 0;
+                self.top = self.max_top();
+            }
+        }
     }
 
-    /// Selects the newest row and follows new ones.
-    pub fn select_newest(&mut self) {
+    /// Selects the last row of the current order and clears the badge (End;
+    /// under the default arrival sort this is `select_newest`).
+    pub fn select_last(&mut self) {
         if let Some(last) = self.rows.len().checked_sub(1) {
             self.select(last);
+            self.unseen = 0;
+            if self.follow {
+                self.top = self.max_top();
+            }
+        } else {
+            self.follow = true;
+            self.unseen = 0;
+            self.top = self.max_top();
         }
-        self.follow = true;
-        self.unseen = 0;
-        self.top = self.max_top();
     }
 
     /// Scrolls the viewport by `delta` rows without moving the selection.
@@ -441,6 +495,51 @@ impl Table {
         self.filter = Filter::default();
         self.refilter(api);
         true
+    }
+
+    /// Sorts by `col` (again on the same column reverses); false when the
+    /// column is display-only. The selection (an arrival number) survives
+    /// the re-order; follow recomputes from the new order.
+    pub fn sort_by(&mut self, col: Col) -> bool {
+        if !Col::SORTABLE.contains(&col) {
+            return false;
+        }
+        self.sort.sort_by(col);
+        self.sort_rows();
+        self.scroll_into_view();
+        self.update_follow();
+        true
+    }
+
+    /// Re-orders the loaded rows by the current sort (stable).
+    fn sort_rows(&mut self) {
+        let sort = self.sort;
+        self.rows
+            .make_contiguous()
+            .sort_by(|a, b| cmp_rows(sort, a, b));
+    }
+
+    /// Drops the oldest arrivals over `CAP`, wherever they sort (under the
+    /// default arrival sort that is the front, as before), in one pass.
+    fn trim_to_cap(&mut self) {
+        let over = self.rows.len().saturating_sub(CAP);
+        if over == 0 {
+            return;
+        }
+        let mut seqs: Vec<OastSeq> = self.rows.iter().map(|r| r.seq).collect();
+        let (_, cut, _) = seqs.select_nth_unstable(over - 1);
+        let cut = *cut;
+        let above = self
+            .rows
+            .iter()
+            .take(self.top)
+            .filter(|r| r.seq <= cut)
+            .count();
+        self.top = self.top.saturating_sub(above);
+        if self.selected.is_some_and(|s| s <= cut) {
+            self.selected = None;
+        }
+        self.rows.retain(|r| r.seq > cut);
     }
 
     fn refilter(&mut self, api: Option<&dyn OracleApi>) {

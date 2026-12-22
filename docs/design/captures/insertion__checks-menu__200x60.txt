@@ -1,60 +1,60 @@
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
- ◆               │ Recast ▾ 1 POST /api/v1/cart  to http://127.0.0.1:9000
-                 │ [ Cast ]  [ POST ▾ ]                                                                                                                        [ Group… ]  [ Cast Settings ]  [ + New ]
-  Traffic      – │─ Request · 245 B · INSERTION · 10 + 12 points ────────────────────────── brief  raw  hex ─│─ Response ───────────────────────────────────────────────────────────────────────────────
-  Held         0 │  1 POST /api/v1/cart HTTP/1.1                                                             │
-  Map          0 │  2 Host: 127.0.0┏ path.segment · no checks match ━━━━━━━━━━━━━━━━━━━━━━━━┓                │
-  Findings     – │  3 User-Agent: M┃  Saved Casts                                           ┃                │
-  Signals      0 │  4 Accept: */*  ┃▸ ↻ Byte range %00–%ff · 256 requests                   ┃                │
-  Jobs         0 │  5 Cookie: sid=c┃  ↻ Byte range 0x00–0xff (raw) · 256 requests           ┃                │
-                 │  6 Content-Type:┃  ↻ Printable ASCII (0x20–0x7e) · 95 requests           ┃                │
-                 │  7 Content-Lengt┃  ↻ Special characters · 28 requests                    ┃                │
-  Bench          │  8              ┃  ↻ Numbers 0–999 · 1,000 requests                      ┃                │
-▸ Recast       1 │  9 {"sku":"A-100┃────────────────────────────────────────────────────────┃                │
-  Ritual       0 │                 ┃    New Cast from file…                                 ┃                │
-  Scanner      0 │                 ┃    New Cast…                                           ┃                │
-                 │                 ┃    Ask Apprentice…        the engine is still starting ┃                │
-                 │                 ┃────────────────────────────────────────────────────────┃                │
-                 │                 ┃    No checks ma…  no check's contexts match this point ┃                │
-                 │                 ┗ Enter starts at once · scope checked ━━━━━━━━━━━━━━━━━━┛                │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │                                      No response yet
-                 │                                                                                           │                            Appears after you send the request
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-  Apprentice   0 │                                                                                           │
-  ○ off          │                                                                                           │
-                 │                                                                                           │
-                 │                                                                                           │
-  Proxy          │                                                                                           │
-  ○ 127.0.0.1    │                                                                                           │
-    :8080        │ Structural  method  path  /suffix  +header  +param  +member  raw ×3  names ×3             │
-  Intercept off  │ path.segment  path[2]=cart   3/10                                                         │
+ intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
+ ← Places                           │ Recast ▾ http 127.0.0.1:9000
+                                    │   ▶ Cast ^Space       POST ▾  redirects off  → Ritual                                                                                Group…  Cast Settings  + New
+ / search tabs                      │─ Request · INSERTION · 10 + 12 points ───────────────────────── brief  raw  hex ─│─ Response ─────────────────────────────────────────────────────────────────────
+ 1 tab · http 127.0.0.1:9000        │  1 POST /api/v1/cart HTTP/1.1                                                    │
+▸ 1 POST   /api/v1/cart             │  2 Host: 127.0.0┏ path.segment · no checks match ━━━━━━━━━━━━━━━━━━━━━━┓         │
+                                    │  3 User-Agent: M┃  Saved Casts                                         ┃         │
+                                    │  4 Accept: */*  ┃▸ Byte range %00–%ff · 256 requests                   ┃         │
+                                    │  5 Cookie: sid=c┃  Byte range 0x00–0xff (raw) · 256 requests           ┃         │
+                                    │  6 Content-Type:┃  Printable ASCII (0x20–0x7e) · 95 requests           ┃         │
+                                    │  7 Content-Lengt┃  Special characters · 28 requests                    ┃         │
+                                    │  8              ┃  Numbers 0–999 · 1,000 requests                      ┃         │
+                                    │  9 {"sku":"A-100┃──────────────────────────────────────────────────────┃         │
+                                    │                 ┃  New Cast from file…                                 ┃         │
+                                    │                 ┃  New Cast…                                           ┃         │
+                                    │                 ┃  Ask Apprentice…        the engine is still starting ┃         │
+                                    │                 ┃──────────────────────────────────────────────────────┃         │
+                                    │                 ┃  No checks ma…  no check's contexts match this point ┃         │
+                                    │                 ┗ Enter starts at once · scope checked ━━━━━━━━━━━━━━━━┛         │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │                                 No response yet
+                                    │                                                                                  │                       Appears after you send the request
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │                                                                                  │
+                                    │ Structural  method  path  /suffix  +header  +param  +member  raw ×3  names ×3    │
+  Apprentice                      0 │ path.segment  path[2]=cart   3/10                                                │
+  ○ off                             │ 245 B │ / find                                                                   │
  Recast │ Intercept off                                                                                                                       Insertion mode · Tab next · Enter for checks · Esc leaves

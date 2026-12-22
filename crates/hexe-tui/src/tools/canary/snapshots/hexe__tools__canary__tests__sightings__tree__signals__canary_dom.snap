@@ -1,0 +1,41 @@
+---
+source: crates/hexe-tui/src/tools/canary/tests.rs
+expression: "crate::tree::snapshot(view.tree())"
+---
+Window "HEXE" #root
+  Lens(signals) "Signals" = "canary" ctx=canary #signals
+    Region "Canaries" = "Canaries · 7 new" ctx=canary_list #canaries
+      List "Canary list" [focusable] ctx=list count=2@0 #list
+        ListItem "cnry_AAAAbbbb11" = "admin-id" — "active · paired" [selected] #cnry_AAAAbbbb11
+        ListItem "cnry_CCCCdddd22" = "csrf-x" — "active" #cnry_CCCCdddd22
+    Region "Forms" [focusable] ctx=canary_forms #forms
+      CheckBox "raw" = "1" [selected] {canary.form.toggle.1 "Toggle form 1" primary} #form-1
+      CheckBox "url-encode" = "0" [selected] {canary.form.toggle.2 "Toggle form 2" primary} #form-2
+      CheckBox "url-encode-all" = "0" [selected] {canary.form.toggle.3 "Toggle form 3" primary} #form-3
+      CheckBox "double-url" = "0" [selected] {canary.form.toggle.4 "Toggle form 4" primary} #form-4
+      CheckBox "base64" = "1" [selected] {canary.form.toggle.5 "Toggle form 5" primary} #form-5
+      CheckBox "hex" = "1" [selected] {canary.form.toggle.6 "Toggle form 6" primary} #form-6
+      CheckBox "html-entity" = "0" [selected] {canary.form.toggle.7 "Toggle form 7" primary} #form-7
+      CheckBox "unicode-escape" = "0" [selected] {canary.form.toggle.8 "Toggle form 8" primary} #form-8
+    Region "Hits" = "Hits (2) · browser DOM" ctx=canary_hits #hits
+      Table "Hit list" [focusable] ctx=list count=2@0 #table
+        Row "Columns" #header
+          ColumnHeader "when" #when
+          ColumnHeader "where" #where
+          ColumnHeader "page" #page
+          ColumnHeader "link" #link
+          ColumnHeader "×" #count
+        Row "sighting 3" [focusable, focused, selected] #sighting-3
+          Cell "when" = "10:03:12" #when
+          Cell "where" = "innerHTML" #where
+          Cell "page" = «shop.example/profile» #page
+          Cell "link" = "page" #link
+          Cell "×" = "3" #count
+        Row "sighting 1" #sighting-1
+          Cell "when" = "10:02:40" #when
+          Cell "where" = "setAttribute" #where
+          Cell "page" = «shop.example/search» #page
+          Cell "link" = "" #link
+          Cell "×" = "1" #count
+    Region "Hit detail" #detail
+      Document "Hit detail" = "Sighting" — "sighting 3" [focusable, read-only] ctx=editor #viewer

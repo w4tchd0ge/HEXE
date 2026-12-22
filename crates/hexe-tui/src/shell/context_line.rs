@@ -1113,8 +1113,10 @@ fn filter_part(slot: &FilterSlot, plan: &Plan, max: Option<u16>, theme: &Theme) 
     }
 }
 
-/// The target's part (`to https://host:port/path`), its URL shortened by
-/// `plan`; with `max`, an open field is cut to that many cells.
+/// The target's part, compact (F2): `host` for HTTPS on 443, the port or
+/// `http ` said only when they differ, shortened by `plan`. An open field
+/// is led by `to ` and, with `max`, cut to that many cells; an unset
+/// target by `target `.
 fn target_part(t: &TargetSlot, plan: &Plan, max: Option<u16>, theme: &Theme) -> Part {
     let hit = Some(HitTarget::Button(Box::new(t.action.clone())));
     let to = Span::styled("to ", theme.muted());
@@ -1134,12 +1136,13 @@ fn target_part(t: &TargetSlot, plan: &Plan, max: Option<u16>, theme: &Theme) -> 
         return p;
     }
     if let Some(warn) = &t.unset {
+        let lead = Span::styled("target ", theme.muted());
         let text = match max {
-            Some(m) => ellipsize(warn, m.saturating_sub(3).max(1)),
+            Some(m) => ellipsize(warn, m.saturating_sub(7).max(1)),
             None => warn.clone(),
         };
         return Part::new(
-            vec![to, Span::styled(text, Style::default().fg(theme.warn))],
+            vec![lead, Span::styled(text, Style::default().fg(theme.warn))],
             1,
             hit,
         );
@@ -1156,7 +1159,7 @@ fn target_part(t: &TargetSlot, plan: &Plan, max: Option<u16>, theme: &Theme) -> 
     };
     url.push_str(&path);
     Part::new(
-        vec![to, Span::styled(url, Style::default().fg(theme.text))],
+        vec![Span::styled(url, Style::default().fg(theme.text))],
         1,
         hit,
     )

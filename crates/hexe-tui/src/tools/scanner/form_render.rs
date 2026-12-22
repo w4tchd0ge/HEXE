@@ -15,9 +15,11 @@ use ratatui::widgets::{Block, BorderType, Borders, Clear, Paragraph};
 use ratatui::Frame;
 
 use super::form::{calibrate_text, on_off, Field, RerunForm, ScopeState};
+use super::tree::Ids;
 use crate::action::{Action, ScannerCmd};
-use crate::hit::{HitMap, HitTarget};
+use crate::hit::HitTarget;
 use crate::theme::Theme;
+use crate::tools::lens_tree::Placer;
 use crate::tools::RenderCx;
 use crate::ui::{ellipsize, width};
 
@@ -34,7 +36,13 @@ const PICK_ROWS: usize = 8;
 pub const NOTE: &str = "Changed fields are marked. The first run stays listed.";
 
 /// Draws the form centred in `area`, dimming what is under it.
-pub fn render_form(f: &RerunForm, area: Rect, frame: &mut Frame, hits: &mut HitMap, cx: &RenderCx) {
+pub fn render_form(
+    f: &RerunForm,
+    area: Rect,
+    frame: &mut Frame,
+    hits: &mut Placer<'_>,
+    cx: &RenderCx,
+) {
     let theme = cx.theme;
     // Dim the list underneath; a click outside the form lands on the
     // backdrop and does nothing.
@@ -68,6 +76,9 @@ pub fn render_form(f: &RerunForm, area: Rect, frame: &mut Frame, hits: &mut HitM
     let inner = block.inner(rect);
     frame.render_widget(block, rect);
     hits.push(rect, HitTarget::Overlay);
+    // ST5: the form is its dialog node too (the raw region stays: the app
+    // finds an open overlay's rectangle from it).
+    hits.node(rect, Ids::form(), HitTarget::Overlay);
     // The right-hand caption, one rule cell before the corner.
     let (sent, budget, issues) = f.was;
     let s = if issues == 1 { "" } else { "s" };
@@ -123,7 +134,7 @@ pub fn render_form(f: &RerunForm, area: Rect, frame: &mut Frame, hits: &mut HitM
         draw_picker(f, at, area, frame, hits, theme);
     } else if let Some(pf) = &f.params_form {
         // SC5 §3: the params form over the Rerun form.
-        crate::ui::scan_params::render_with(theme, pf, area, frame, hits);
+        crate::ui::scan_params::render_with(theme, pf, area, frame, hits.map);
     } else if f.focus == Field::Target && f.params_form.is_none() {
         let r = row(7 + extra);
         let x0 = r.x + 2 + LABEL_W;
@@ -171,7 +182,7 @@ fn draw_field(
     r: Rect,
     plain: bool,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut Placer<'_>,
     theme: &Theme,
 ) {
     let focused = f.focus == field && f.picker.is_none();
@@ -187,7 +198,11 @@ fn draw_field(
     } else {
         ScannerCmd::FormField(field.index())
     };
-    hits.push(r, HitTarget::Button(Box::new(Action::Scanner(press))));
+    hits.node(
+        r,
+        Ids::field(field),
+        HitTarget::Button(Box::new(Action::Scanner(press))),
+    );
     let marker = if focused { "▸ " } else { "  " };
     let mut spans = vec![
         Span::styled(marker, theme.base().patch(band)),
@@ -280,8 +295,9 @@ fn draw_field(
         spans.push(Span::styled(" ▾", theme.muted().patch(band)));
         let x = value_x + vw + 1;
         if x < r.right() {
-            hits.push(
+            hits.node(
                 Rect::new(x, r.y, 1, 1),
+                Ids::field(field),
                 HitTarget::Button(Box::new(Action::Scanner(ScannerCmd::FormOpen(
                     field.index(),
                 )))),
@@ -392,7 +408,7 @@ fn target_layout(f: &RerunForm, room: u16) -> TargetLayout {
 }
 
 /// `[ Run ]  [ Run as it was ]  [ Cancel ]`.
-fn draw_buttons(f: &RerunForm, r: Rect, frame: &mut Frame, hits: &mut HitMap, theme: &Theme) {
+fn draw_buttons(f: &RerunForm, r: Rect, frame: &mut Frame, hits: &mut Placer<'_>, theme: &Theme) {
     let blocked = f.blocker().is_some();
     let mut x = r.x + 2;
     for (k, field) in [Field::Run, Field::RunAsWas, Field::Cancel]
@@ -418,8 +434,9 @@ fn draw_buttons(f: &RerunForm, r: Rect, frame: &mut Frame, hits: &mut HitMap, th
         };
         let rect = Rect::new(x, r.y, w, 1);
         frame.render_widget(Paragraph::new(Span::styled(text, style)), rect);
-        hits.push(
+        hits.node(
             rect,
+            Ids::form_button(k),
             HitTarget::ReleaseButton(Box::new(Action::Scanner(ScannerCmd::FormButton(
                 u8::try_from(k).unwrap_or(2),
             )))),
@@ -434,7 +451,7 @@ fn draw_picker(
     at: Rect,
     area: Rect,
     frame: &mut Frame,
-    hits: &mut HitMap,
+    hits: &mut Placer<'_>,
     theme: &Theme,
 ) {
     let Some(p) = &f.picker else {
@@ -475,8 +492,9 @@ fn draw_picker(
         let marker = if i == p.sel { "▸ " } else { "  " };
         let text = ellipsize(&format!("{marker}{}", row.label), inner.width);
         frame.render_widget(Paragraph::new(Span::styled(text, style)).style(style), r);
-        hits.push(
+        hits.node(
             r,
+            Ids::pick(i),
             HitTarget::Button(Box::new(Action::Scanner(ScannerCmd::FormPick(
                 u16::try_from(i).unwrap_or(u16::MAX),
             )))),

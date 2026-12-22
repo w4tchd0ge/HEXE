@@ -1,0 +1,2 @@
+Lens(signals) "Signals" = "oracle" ctx=oracle #signals
+  Region "Oracle" = "Oracle is off" [focusable, focused] #off

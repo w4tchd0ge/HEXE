@@ -1,10 +1,9 @@
 ---
 source: crates/hexe-tui/src/shell/space_tests.rs
-assertion_line: 1338
 expression: table
 ---
     recast  60 │ Recast │ Intercept off  1:1         ^Space cast · ^G go to
-    recast 200 │ Recast › Request │ Intercept off  Ln 1, Col 1 · 0/144 B   JSON · ascii · CRLF        ^Space cast · M-Sh-. history · M-. next tab · ^N new tab · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu
+    recast 200 │ Recast › Request │ Intercept off  Ln 1, Col 1 · offset 0   JSON · ascii · CRLF       ^Space cast · M-Sh-. history · M-. next tab · ^N new tab · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu
     ritual  60 │ Ritual │ Intercept off       s sort · ^R recast · ^G go to
     ritual 200 │ Ritual › Results │ Intercept off                                                                            s sort · ^R recast · M-Right view · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu
   settings  60 │ Settings │ Intercept off   Enter open · F8 mode · ^G go to

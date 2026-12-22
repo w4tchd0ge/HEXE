@@ -2,43 +2,43 @@
 source: crates/hexe-tui/src/tools/recast/group_tests.rs
 expression: app.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
- Recast ▾ 1 GET /login  2 GET /account  3 GET /search  4 GET /api/v1/cart  to http://127.0.0.1:9000                     
- [ Cast ]  [ Cast group ]  group login flow · 3 of 3 ▾  [ GET ▾ ]              [ Group… ]  [ Cast Settings ]  [ + New ] 
-━ ▸ Request · 72 B ━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ────────────────────────────────────────────────
-  1 GET /search?q=%3Cscript%3E&sort=price HTTP/1.1          │                                                           
-  2 Host: 127.0.0.1:9000                                    │                                                           
-  3                                                         │                                                           
-  4                                                         │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                           ┏ Group ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                           
-                           ┃  Name        login flow                                        ┃                           
-                           ┃  Mode        sequence, one connection ▾    Cookies shared  on  ┃                           
-                           ┃                                                                ┃                           
-                           ┃  Items                         Captures                        ┃                           
-                           ┃  1 GET /login   in scope                                       ┃                           
-                           ┃  2 GET /account in scope                                       ┃                           
-                           ┃▸ 3 GET /search  in scope                                       ┃e yet                      
-                           ┃  Cookies for GET /search  on                                   ┃nd the request             
-                           ┃  Sh-Up/Sh-Down reorder · Del removes · [ + Capture ]           ┃                           
-                           ┃                                                                ┃                           
-                           ┃  [ Done ]  [ Cancel ]                                          ┃                           
-                           ┃  [ Remove this item ]  [ Delete group ]                        ┃                           
-                           ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
-                                                            │                                                           
- Recast › Group │ Intercept off  Ln 1, Col 1 · 0/72 B   No body · CRLF
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+ ← Places                           │ Recast ▾ http 127.0.0.1:9000                                                      
+                                    │   ▶ Cast ^Space    [ Cast group ]  group login flow ▾  GET ▾  redirects off       
+ / search tabs                      │━ ▸ Request ━━━━━━━━━━━━ brief  raw  hex ━│─ Response ─────────────────────────────
+ 4 tabs · http 127.0.0.1:9000       │  1 GET /search?q=%3Cscript%3E&sort=price │                                        
+  1 GET    /login                   │    HTTP/1.1                              │                                        
+  2 GET    /account                 │  2 Host: 127.0.0.1:9000                  │                                        
+▸ 3 GET    /search?q=%3Cscript…     │  3                                       │                                        
+  4 GET    /api/v1/cart             │  4                                       │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │        ┏ Group ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓         
+                                    │        ┃  Name        login flow                                        ┃         
+                                    │        ┃  Mode        sequence, one connection ▾    Cookies shared  on  ┃         
+                                    │        ┃                                                                ┃         
+                                    │        ┃  Items                         Captures                        ┃         
+                                    │        ┃  1 GET /login   in scope                                       ┃         
+                                    │        ┃  2 GET /account in scope                                       ┃         
+                                    │        ┃▸ 3 GET /search  in scope                                       ┃         
+                                    │        ┃  Cookies for GET /search  on                                   ┃equest   
+                                    │        ┃  Sh-Up/Sh-Down reorder · Del removes · [ + Capture ]           ┃         
+                                    │        ┃                                                                ┃         
+                                    │        ┃  [ Done ]  [ Cancel ]                                          ┃         
+                                    │        ┃  [ Remove this item ]  [ Delete group ]                        ┃         
+                                    │        ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛         
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+                                    │                                          │                                        
+  Apprentice                      0 │                                          │                                        
+  ○ off                             │ 72 B │ / find                            │                                        
+ Recast › Group │ Intercept off  Ln 1, Col 1 · offset 0   No body · CRLF

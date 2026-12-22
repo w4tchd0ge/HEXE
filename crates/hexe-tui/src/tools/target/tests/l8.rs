@@ -131,7 +131,7 @@ fn tab_completes_off_the_ui_thread() {
     };
     assert_eq!(p.input.text(), "~/scan");
     assert_eq!(
-        p.matches.as_ref().map(|m| m.line(60)).as_deref(),
+        p.matches().map(|m| m.line(60)).as_deref(),
         Some("scan1.xml  scan2.xml  scans/")
     );
     // A Tab key (not only FocusNext) completes too.
@@ -162,7 +162,7 @@ fn tab_completes_off_the_ui_thread() {
         panic!()
     };
     assert_eq!(p.input.text(), "~/scans");
-    assert!(p.matches.is_none(), "an edit clears the list");
+    assert!(p.matches().is_none(), "an edit clears the list");
     // No match says so.
     act(&mut t, &api, Action::FocusNext);
     reply(
@@ -179,7 +179,7 @@ fn tab_completes_off_the_ui_thread() {
     let Some(Modal::Path(p)) = &t.modal else {
         panic!()
     };
-    assert_eq!(p.matches, Some(CompletionNote::NoMatch));
+    assert_eq!(p.matches(), Some(&CompletionNote::NoMatch));
 }
 
 /// The list fits its line: names give way to `+N more`, escaped.
@@ -764,5 +764,27 @@ fn the_origin_dialog_fits_its_text_and_keeps_its_keys() {
         assert!(!screen.contains("import)       …"), "{screen}");
         let status = screen.lines().last().unwrap_or_default();
         assert!(status.contains("⏎ add · Esc skip"), "{status}");
+    }
+}
+
+/// Rule 12: every path prompt's field is a `Field(Path)`, so Tab completes
+/// the scope import and export paths too, not only `Import scan…`.
+#[test]
+fn every_path_prompt_completes() {
+    for c in [TargetCmd::Import, TargetCmd::Export] {
+        let api = Fake::default();
+        let mut t = services();
+        cmd(&mut t, &api, c);
+        if c == TargetCmd::Import {
+            type_in(&mut t, &api, "~/sc");
+        }
+        api.clear();
+        act(&mut t, &api, Action::FieldComplete);
+        let Some(Modal::Path(p)) = &t.modal else {
+            panic!("no prompt");
+        };
+        let typed = p.input.text().to_owned();
+        assert_eq!(api.calls(), [Call::AssetsComplete(typed)], "{c:?}");
+        assert!(p.keys().contains("Tab completes"), "{c:?}");
     }
 }

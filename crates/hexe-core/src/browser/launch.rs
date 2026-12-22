@@ -15,6 +15,7 @@ use super::extension;
 use super::locate::{self, Build, Env, Found};
 use super::process::{self, LaunchSpec, Running};
 use super::profile::{self, Prepared};
+use super::user_ext;
 use super::{BrowserSettings, ProfileMode, START_URL};
 use crate::bridge::auth::Secret;
 use crate::project::ProjectDir;
@@ -71,7 +72,13 @@ pub struct PlanInput {
     pub upstream_unverified: bool,
     /// Hexglass's bridge (`None`: not started, or `[browser] extension = false`).
     pub bridge: Option<BridgeSeed>,
+    /// The user extensions this project turned on and the user allowed on
+    /// this machine (BX-E): copied into the profile and loaded.
+    pub user_extensions: Vec<user_ext::ToLoad>,
 }
+
+/// What became of one allowed user extension at this launch.
+pub type UserExtResult = (String, Result<user_ext::Inspected, user_ext::Refusal>);
 
 /// The warning shown when upstream certificates are not verified
 /// (QA-1773; the confirm dialog and the running strip).
@@ -149,6 +156,9 @@ pub struct LaunchPlan {
     /// Hexglass is installed in the profile and named in the argv (the
     /// caller keeps the bridge only then).
     pub extension_loaded: bool,
+    /// Each allowed user extension (BX-E): copied and named in the argv,
+    /// or why not.
+    pub user_extensions: Vec<UserExtResult>,
 }
 
 impl LaunchPlan {
@@ -187,6 +197,14 @@ impl LaunchPlan {
         }
     }
 
+    /// The user extensions named in the argv (the `ext n` chip).
+    pub fn user_loaded(&self) -> usize {
+        self.user_extensions
+            .iter()
+            .filter(|(_, r)| r.is_ok())
+            .count()
+    }
+
     /// Starts exactly the planned argv (a tracked child, its own process
     /// group). Must be called from an async task, not the blocking pool:
     /// `setpriv`'s parent-death signal follows the spawning thread.
@@ -216,6 +234,7 @@ pub async fn plan(input: PlanInput) -> Result<LaunchPlan, String> {
         start_url,
         upstream_unverified,
         bridge,
+        user_extensions,
     } = input;
     super::guard::check_extra_flags(&settings.extra_flags)?;
     if settings.extension {
@@ -277,6 +296,12 @@ pub async fn plan(input: PlanInput) -> Result<LaunchPlan, String> {
     }
     let (extension, bridge_port) =
         install_extension(&settings, &found.build, bridge, &prepared.path).await;
+    let user_results = install_user_extensions(&found.build, &prepared.path, user_extensions).await;
+    let user_loaded: Vec<String> = user_results
+        .iter()
+        .filter(|(_, r)| r.is_ok())
+        .map(|(n, _)| n.clone())
+        .collect();
     let setpriv = find_setpriv();
     let spec = ArgsSpec {
         profile: prepared.path.clone(),
@@ -290,14 +315,18 @@ pub async fn plan(input: PlanInput) -> Result<LaunchPlan, String> {
             start_url
         },
         bridge_port,
+        user_extensions: user_loaded,
     };
     let (program, args) = match args::command_line(&found.path, setpriv.as_deref(), &spec) {
         Ok(cl) => cl,
         Err(why) => {
             // No launch: the bridge.json just written holds a dead secret.
             let profile = prepared.path.clone();
-            let _ =
-                tokio::task::spawn_blocking(move || extension::remove_bridge_file(&profile)).await;
+            let _ = tokio::task::spawn_blocking(move || {
+                let _ = extension::remove_bridge_file(&profile);
+                let _ = user_ext::remove_all(&profile);
+            })
+            .await;
             return Err(why);
         }
     };
@@ -340,7 +369,39 @@ pub async fn plan(input: PlanInput) -> Result<LaunchPlan, String> {
         warnings,
         extension,
         extension_loaded: bridge_port.is_some(),
+        user_extensions: user_results,
     })
+}
+
+/// The `Extension` reason for user extensions on Google Chrome (D12).
+pub const USER_EXT_ON_CHROME: &str = "unavailable on Chrome (ignores --load-extension)";
+
+/// Copies the allowed user extensions into the profile (BX-E), or removes
+/// old copies when none are allowed or the build cannot load them.
+async fn install_user_extensions(
+    build: &Build,
+    profile: &std::path::Path,
+    list: Vec<user_ext::ToLoad>,
+) -> Vec<UserExtResult> {
+    let unusable = if *build == Build::Branded("Google Chrome") {
+        Some(USER_EXT_ON_CHROME.to_owned())
+    } else if user_ext::dir(profile).to_string_lossy().contains(',') {
+        Some("the profile path contains a comma".to_owned())
+    } else {
+        None
+    };
+    let profile = profile.to_path_buf();
+    tokio::task::spawn_blocking(move || match unusable {
+        Some(why) => {
+            let _ = user_ext::remove_all(&profile);
+            list.into_iter()
+                .map(|t| (t.name, Err(user_ext::Refusal::Io(why.clone()))))
+                .collect()
+        }
+        None => user_ext::install(&profile, &list),
+    })
+    .await
+    .unwrap_or_default()
 }
 
 /// Writes Hexglass into the profile when it is on and can load; the
@@ -428,6 +489,7 @@ mod tests {
             start_url: String::new(),
             upstream_unverified: false,
             bridge: None,
+            user_extensions: Vec::new(),
         }
     }
 
@@ -531,6 +593,88 @@ mod tests {
         assert!(!p.extension_loaded);
         assert_eq!(p.extension, EXTENSION_ON_CHROME);
         assert!(p.argv_display().contains(" --disable-extensions "));
+    }
+
+    /// BX-E: an allowed user extension is copied into the profile and
+    /// shares Hexglass's one pair; one whose files changed since it was
+    /// allowed is not loaded; Google Chrome loads none.
+    #[tokio::test]
+    async fn allowed_user_extensions_are_copied_and_named_with_hexglass() {
+        let bin = tempfile::tempdir().unwrap();
+        let tmp = tempfile::tempdir().unwrap();
+        let ext = tempfile::tempdir().unwrap();
+        std::fs::write(
+            ext.path().join("manifest.json"),
+            r#"{"manifest_version":3,"name":"a","version":"1"}"#,
+        )
+        .unwrap();
+        let hash = user_ext::inspect(ext.path()).unwrap().hash;
+        let ok = user_ext::ToLoad {
+            name: "a".into(),
+            source: ext.path().to_path_buf(),
+            fingerprint: user_ext::fingerprint(ext.path(), &hash),
+        };
+        let stale = user_ext::ToLoad {
+            name: "b".into(),
+            fingerprint: "0".repeat(64),
+            ..ok.clone()
+        };
+        let env = fake(bin.path(), "Chromium 156.0.1.2");
+        let mut i = input(env, project(&tmp), BrowserSettings::default());
+        i.bridge = Some(seed());
+        i.user_extensions = vec![ok.clone(), stale];
+        let p = plan(i).await.unwrap();
+        assert_eq!(p.user_loaded(), 1);
+        assert!(p.user_extensions[0].1.is_ok());
+        assert_eq!(p.user_extensions[1].1, Err(user_ext::Refusal::Changed));
+        let copy = user_ext::loaded_dir(&p.profile.path, "a");
+        assert!(copy.join("manifest.json").is_file());
+        let list = format!(
+            "{},{}",
+            p.profile.path.join("hexglass").display(),
+            copy.display()
+        );
+        let a: Vec<String> = p
+            .args
+            .iter()
+            .map(|x| x.to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(
+            a.iter()
+                .filter(|x| x.starts_with("--load-extension"))
+                .collect::<Vec<_>>(),
+            [&format!("--load-extension={list}")]
+        );
+        assert_eq!(
+            a.iter()
+                .filter(|x| x.starts_with("--disable-extensions-except"))
+                .collect::<Vec<_>>(),
+            [&format!("--disable-extensions-except={list}")]
+        );
+        // The Hexglass group still forms.
+        assert!(p.argv_grouped().group.is_some());
+
+        // Google Chrome: none loaded, the reason given, the copies gone.
+        use std::os::unix::fs::PermissionsExt;
+        let chrome = bin.path().join("google-chrome");
+        std::fs::write(&chrome, "#!/bin/sh\necho 'Google Chrome 156.0.1.2'\n").unwrap();
+        std::fs::set_permissions(&chrome, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let env = Env {
+            path: Some(bin.path().as_os_str().to_owned()),
+            has_display: true,
+            is_root: false,
+            home: None,
+        };
+        let settings = BrowserSettings {
+            binary: chrome.display().to_string(),
+            ..BrowserSettings::default()
+        };
+        let mut i = input(env, project(&tmp), settings);
+        i.user_extensions = vec![ok];
+        let p = plan(i).await.unwrap();
+        assert_eq!(p.user_loaded(), 0);
+        assert!(!p.argv_display().contains("--load-extension"));
+        assert!(!user_ext::dir(&p.profile.path).exists());
     }
 
     /// QA-1773: with upstream verification off the dialog says so.

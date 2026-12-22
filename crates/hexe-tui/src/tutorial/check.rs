@@ -115,6 +115,9 @@ pub struct RowFact {
     pub status: Option<u16>,
     /// Its path (with the query).
     pub path: String,
+    /// The row is open (a Map tree row expanded into its children, EG5:
+    /// `row expanded`; a list row never is).
+    pub expanded: bool,
 }
 
 /// The app as the checks see it.
@@ -254,6 +257,9 @@ pub enum NamedCheck {
     SelectionIs(SelectionTarget),
     /// `filter shows …`.
     FilterShows(FilterTarget),
+    /// `row expanded <path>`: a visible row of that path is open (the Map
+    /// tree's row expanded into its methods, EG5 §10 item 14).
+    RowExpanded(String),
     /// `body contains [request|response] <bytes>`.
     BodyContains(Which, String),
     /// `attempt count is N`.
@@ -371,6 +377,12 @@ impl NamedCheck {
                 return Err(format!("bad filter target `{r}`"));
             };
             return Ok(Self::FilterShows(t));
+        }
+        if let Some(r) = rest("row expanded ") {
+            if r.is_empty() {
+                return Err("`row expanded` needs a path".into());
+            }
+            return Ok(Self::RowExpanded(r.to_owned()));
         }
         if let Some(r) = rest("body contains") {
             let (which, bytes) = if let Some(b) = r.strip_prefix("response ") {
@@ -516,6 +528,11 @@ impl NamedCheck {
                     }),
                 }
             }
+            Self::RowExpanded(path) => t
+                .list
+                .as_ref()
+                .and_then(|l| l.rows.as_ref())
+                .is_some_and(|rows| rows.iter().any(|r| r.expanded && r.path == *path)),
             Self::BodyContains(which, bytes) => {
                 let msg = match which {
                     Which::Request => &t.request,
@@ -678,6 +695,7 @@ mod tests {
                         id: Some(12),
                         status: Some(500),
                         path: "/api/v1/export?fmt=csv".into(),
+                        expanded: false,
                     }]),
                     editing: false,
                     query: "export".into(),
@@ -742,6 +760,38 @@ mod tests {
         assert!(CheckExpr::parse("entity has tag")
             .unwrap_or_else(|e| panic!("{e}"))
             .holds(&tagged, &base));
+    }
+
+    /// QA-EG5-13: `row expanded <path>` holds for a visible row of that
+    /// path that is open, and for no other row (another folder's expand
+    /// does not satisfy it).
+    #[test]
+    fn a_row_expanded_reads_the_open_row_of_its_path() {
+        let base = Baseline::default();
+        let mut p = probe();
+        let h = |p: &Probe, s: &str| CheckExpr::parse(s).map(|c| c.holds(p, &base));
+        assert_eq!(h(&p, "row expanded /api/v1/export?fmt=csv"), Ok(false));
+        if let Some(l) = p.tool.list.as_mut() {
+            if let Some(rows) = l.rows.as_mut() {
+                rows.push(RowFact {
+                    id: Some(13),
+                    status: None,
+                    path: "/api/v1/users/42".into(),
+                    expanded: true,
+                });
+                rows.push(RowFact {
+                    id: Some(14),
+                    status: None,
+                    path: "/static".into(),
+                    expanded: false,
+                });
+            }
+        }
+        assert_eq!(h(&p, "row expanded /api/v1/users/42"), Ok(true));
+        assert_eq!(h(&p, "row expanded /static"), Ok(false));
+        assert_eq!(h(&p, "row expanded /api/v1/export?fmt=csv"), Ok(false));
+        assert!(CheckExpr::parse("row expanded").is_err());
+        assert!(CheckExpr::parse("row expanded ").is_err());
     }
 
     /// QA-1921: while the filter prompt has the keyboard no `filter shows`

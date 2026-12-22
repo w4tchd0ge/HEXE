@@ -1,0 +1,35 @@
+# A plugin tool (plugin API 1.8): pure sandboxed computation an explicit
+# engine caller runs as a job. It permutes subdomain words over the in-scope
+# hosts hexe hands it; it sends nothing, reads no files and holds no
+# capability — the Rhai sandbox is the whole boundary.
+# ENGINE ONLY in PC10: there is no Jobs-tab row or Action yet. An engine
+# caller constructs `jobs::PluginToolRequest`, sets its input, validated
+# `args` and scope policy, then calls `jobs::PluginToolJob::start` once for
+# the user's explicit action. The default AlwaysConfirm scope refuses hosts;
+# AlwaysAllow is only for trusted automation/tests. No run starts on load.
+# `docs/EXTENSIONS.md` ("Plugin tools") has the rules.
+
+[plugin]
+id          = "example.host-permutator"
+name        = "Host permutator"
+version     = "0.1.0"
+api         = "1.8"
+description = "Permutes subdomain words over the in-scope hosts of a run"
+runtime     = "rhai"
+entry       = "main.rhai"
+# No capabilities: a tool needs none in v1 (design §6.12, decision 2).
+capabilities = []
+
+# Manifest settings are not implicit tool input: pure tools cannot read
+# them. This section pins the directory-package loading path; the tool's
+# words come only from its declared `args` in main.rhai. Changing this
+# setting therefore cannot change tool output.
+[settings]
+title = "Host permutator"
+
+[[settings.field]]
+key     = "words"
+label   = "Manifest example (not tool input)"
+help    = "Directory-loading example only; the pure tool reads explicit args.words, not this setting"
+kind    = "text"
+default = "www,api,dev,test"

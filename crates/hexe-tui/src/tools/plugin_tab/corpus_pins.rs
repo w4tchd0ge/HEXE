@@ -49,17 +49,22 @@ mod fixture {
 }
 
 /// The corpus script with a view.
-const HEADER_TALLY: &str =
+pub(crate) const HEADER_TALLY: &str =
     include_str!("../../../../hexe-core/tests/plugin_corpus/header-tally.rhai");
 
-/// The corpus script `source`, loaded as API 1.2 under `script.<stem>`
-/// (as `plugin_corpus.rs` loads it).
-fn script(stem: &str, source: &str) -> Arc<dyn Plugin> {
+/// The corpus script `source`, loaded under `script.<stem>` as the API it
+/// was written against (as `plugin_corpus.rs` loads it): 1.2, or 1.9 for
+/// a `-v2` entry (ST6.3, the `rows` pane).
+pub(crate) fn script(stem: &str, source: &str) -> Arc<dyn Plugin> {
     let meta = PluginMeta {
         id: format!("script.{stem}"),
         name: stem.to_owned(),
         version: "1".to_owned(),
-        api_version: ApiVersion::new(1, 2),
+        api_version: if stem.ends_with("-v2") {
+            ApiVersion::new(1, 9)
+        } else {
+            ApiVersion::new(1, 2)
+        },
         description: String::new(),
     };
     let budget = Budget {
@@ -72,7 +77,16 @@ fn script(stem: &str, source: &str) -> Arc<dyn Plugin> {
 
 /// The test-only corpus script that runs into hexe's limits: its view
 /// `over` returns a model over the caps.
-const LIMITS: &str = include_str!("../../../../hexe-core/tests/plugin_corpus/limits.rhai");
+pub(crate) const LIMITS: &str =
+    include_str!("../../../../hexe-core/tests/plugin_corpus/limits.rhai");
+
+/// The API 1.9 corpus entry with keyed rows, entities and row actions.
+pub(crate) const ROWS_V2: &str =
+    include_str!("../../../../hexe-core/tests/plugin_corpus/rows-v2.rhai");
+
+/// The API 1.9 corpus entry that asks past every `rows` cap.
+pub(crate) const LIMITS_V2: &str =
+    include_str!("../../../../hexe-core/tests/plugin_corpus/limits-v2.rhai");
 
 /// [`shown_view`] for a plugin with one view.
 fn shown(w: u16, h: u16, plugin: Arc<dyn Plugin>) -> (App, TabId) {
@@ -86,6 +100,17 @@ fn shown(w: u16, h: u16, plugin: Arc<dyn Plugin>) -> (App, TabId) {
 /// its registry then says (the declared view, its model) reaches the tab
 /// as the engine's notices do.
 fn shown_view(w: u16, h: u16, plugin: Arc<dyn Plugin>, named: Option<&str>) -> (App, TabId) {
+    let mut app = App::sized(w, h);
+    app.lens();
+    let tab = load_view(&mut app, plugin, named);
+    (app, tab)
+}
+
+/// Loads `plugin` into a real host, feeds it the fixture traffic and
+/// shows the tab of its view `named` (its one view when `None`) with
+/// that view's model in `app` (ST6: the tree pins and the
+/// `tree__plugin__*` captures draw the same views as the cell pins).
+pub(crate) fn load_view(app: &mut App, plugin: Arc<dyn Plugin>, named: Option<&str>) -> TabId {
     let id = plugin.meta().id;
     let registry = PluginRegistry::new();
     let mut host = PluginHost::new(registry.clone());
@@ -119,8 +144,6 @@ fn shown_view(w: u16, h: u16, plugin: Arc<dyn Plugin>, named: Option<&str>) -> (
     let view = registered.spec.id.clone();
     let model = registry.view_model(&id, &view).expect("the view's model");
 
-    let mut app = App::sized(w, h);
-    app.lens();
     app.notice(EngineNotice::PluginViews(Box::new(ViewsUpdate {
         views: views
             .iter()
@@ -149,7 +172,7 @@ fn shown_view(w: u16, h: u16, plugin: Arc<dyn Plugin>, named: Option<&str>) -> (
         model: ViewUpdate::Model(Arc::new(model)),
     });
     app.settle();
-    (app, tab)
+    tab
 }
 
 /// The plugin tab `id` alone, drawn into the app's `w`x`h` as the app
@@ -183,20 +206,28 @@ macro_rules! assert_tab {
     }};
 }
 
-fn header_tally(w: u16, h: u16) -> (App, TabId) {
+pub(super) fn header_tally(w: u16, h: u16) -> (App, TabId) {
     shown(w, h, script("header-tally", HEADER_TALLY))
 }
 
-fn native_demo(w: u16, h: u16) -> (App, TabId) {
+pub(super) fn native_demo(w: u16, h: u16) -> (App, TabId) {
     shown(w, h, demo_plugin())
 }
 
-fn limits(w: u16, h: u16) -> (App, TabId) {
+pub(super) fn limits(w: u16, h: u16) -> (App, TabId) {
     shown_view(w, h, script("limits", LIMITS), Some("over"))
 }
 
+pub(super) fn rows_v2(w: u16, h: u16) -> (App, TabId) {
+    shown(w, h, script("rows-v2", ROWS_V2))
+}
+
+pub(super) fn limits_v2(w: u16, h: u16, view: &str) -> (App, TabId) {
+    shown_view(w, h, script("limits-v2", LIMITS_V2), Some(view))
+}
+
 /// The corpus scripts whose views are snapshotted below.
-const WITH_VIEWS: &[&str] = &["header-tally", "limits"];
+const WITH_VIEWS: &[&str] = &["header-tally", "limits", "rows-v2", "limits-v2"];
 
 /// Every corpus script that registers a view is snapshotted here: a new
 /// corpus entry with a view cannot be added without its snapshots.
@@ -273,4 +304,38 @@ fn limits_lens_80x24() {
 #[test]
 fn limits_lens_120x40() {
     assert_tab!(limits(120, 40), "limits_lens");
+}
+
+// ---- rows-v2.rhai (API 1.9): view `hosts`, keyed rows -------------------------
+
+#[test]
+fn rows_v2_lens_80x24() {
+    let (app, id) = rows_v2(80, 24);
+    let screen = tab_alone(&app, id);
+    assert!(screen.contains("a.example"), "{screen}");
+    assert_tab!((app, id), "rows_v2_lens");
+}
+
+#[test]
+fn rows_v2_lens_120x40() {
+    assert_tab!(rows_v2(120, 40), "rows_v2_lens");
+}
+
+// ---- limits-v2.rhai (API 1.9): `rows` panes past the caps ---------------------
+
+#[test]
+fn limits_v2_keys_lens_80x24() {
+    let (app, id) = limits_v2(80, 24, "keys");
+    let screen = tab_alone(&app, id);
+    // HEXE says what it fixed.
+    assert!(screen.contains("without a usable key"), "{screen}");
+    assert_tab!((app, id), "limits_v2_keys_lens");
+}
+
+#[test]
+fn limits_v2_over_lens_80x24() {
+    let (app, id) = limits_v2(80, 24, "over");
+    let screen = tab_alone(&app, id);
+    assert!(screen.contains("5000"), "{screen}");
+    assert_tab!((app, id), "limits_v2_over_lens");
 }

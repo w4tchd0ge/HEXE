@@ -8,6 +8,9 @@
 //!   (about 800 nodes). `spec` is making the `NodeSpec`s (what a builder
 //!   does from state), `build` is `TreeBuilder::build`, `diff` compares two
 //!   consecutive frames (scrolled by one row, focus moved).
+//! - `plugin` (ST6.5): a plugin view's `Rows` table at the caps, 5,000
+//!   keyed rows of 16 cells (plugin text), each with an entity and two row
+//!   actions, virtualised to its 55 visible rows, under the tab's chrome.
 //! - `stress`: the same table not virtualised (10,000 rows, about 100,000
 //!   nodes), for headroom only; no real screen does this.
 //!
@@ -98,7 +101,11 @@ fn headers(slot: &'static str) -> NodeSpec {
 /// One Traffic frame: rows `first..first+shown` of `TOTAL_ROWS`, `focus`
 /// focused.
 fn frame(first: u64, shown: u64, focus: u64) -> NodeSpec {
-    let mut stats = NodeSpec::new(NodeKey::slot("stats"), Role::StatsBar, hexe("Stats"));
+    let mut stats = NodeSpec::new(
+        NodeKey::slot("stats"),
+        Role::Bar(hexe_core::tree::BarEdge::Top),
+        hexe("Stats"),
+    );
     for s in ["project", "proxy", "scope", "oast", "jobs", "clock"] {
         stats.children.push(
             NodeSpec::new(NodeKey::slot(s), Role::Label, hexe("chip"))
@@ -190,6 +197,84 @@ fn frame(first: u64, shown: u64, focus: u64) -> NodeSpec {
         ))
 }
 
+/// Rows and columns of the plugin `Rows` table (the view caps).
+const PLUGIN_ROWS: u64 = 5_000;
+const PLUGIN_COLUMNS: usize = 16;
+
+/// A plugin tab with a `Rows` table at the caps, rows `first..first+shown`
+/// shown, `focus` selected.
+fn plugin_frame(first: u64, shown: u64, focus: u64) -> NodeSpec {
+    let p = |s: String| TreeText::plugin("bench.plugin", s);
+    let mut header = NodeSpec::new(NodeKey::slot("header"), Role::Row, hexe("Header row"));
+    for c in 0..PLUGIN_COLUMNS {
+        header = header.child(NodeSpec::new(
+            NodeKey::Ordinal(c as u32),
+            Role::ColumnHeader,
+            p(format!("Column {c}")),
+        ));
+    }
+    let mut table = NodeSpec::new(NodeKey::slot("rows"), Role::Table, hexe("Rows"))
+        .count(Count {
+            total: PLUGIN_ROWS,
+            first_shown: first,
+        })
+        .child(header);
+    for id in first..(first + shown).min(PLUGIN_ROWS) {
+        let host = format!("h{id}.example");
+        let mut row = NodeSpec::new(
+            NodeKey::plugin("bench.plugin", host.clone()),
+            Role::Row,
+            p(host.clone()),
+        )
+        .action(NodeAction::new(
+            "nav.confirm",
+            "Confirm",
+            ActionKind::Primary,
+        ))
+        .action(NodeAction::new("scan", "Scan", ActionKind::Secondary))
+        .action(NodeAction::new("forget", "Forget", ActionKind::Secondary))
+        .action(NodeAction::new(
+            "graph.pivot_open",
+            "Pivot (next actions)",
+            ActionKind::Navigation,
+        ));
+        if let Ok(e) = format!("host:{host}").parse() {
+            row = row.entity(e);
+        }
+        if id == focus {
+            row = row.state(NodeState::SELECTED | NodeState::FOCUSED);
+        }
+        for c in 0..PLUGIN_COLUMNS {
+            row = row.child(
+                NodeSpec::new(
+                    NodeKey::Ordinal(c as u32),
+                    Role::Cell,
+                    p(format!("Column {c}")),
+                )
+                .value(p(format!("cell {id}.{c}"))),
+            );
+        }
+        table = table.child(row);
+    }
+    let region = NodeSpec::new(NodeKey::Ordinal(0), Role::Region, p("Hosts".to_owned()))
+        .context(ContextName::new("list"))
+        .state(NodeState::FOCUSABLE)
+        .child(table);
+    NodeSpec::new(NodeKey::slot("root"), Role::Window, hexe("HEXE")).child(
+        NodeSpec::new(
+            NodeKey::plugin("bench.plugin", "hosts"),
+            Role::Place("plugin".into()),
+            p("Hosts seen".to_owned()),
+        )
+        .child(NodeSpec::new(
+            NodeKey::slot("owner"),
+            Role::Label,
+            hexe("◇ plugin"),
+        ))
+        .child(NodeSpec::new(NodeKey::slot("panes"), Role::Split, hexe("Panes")).child(region)),
+    )
+}
+
 fn median(mut v: Vec<Duration>) -> Duration {
     v.sort();
     v.get(v.len() / 2).copied().unwrap_or_default()
@@ -200,6 +285,10 @@ fn us(d: Duration) -> String {
 }
 
 fn case(name: &str, shown: u64, runs: usize) {
+    case_of(name, shown, runs, frame);
+}
+
+fn case_of(name: &str, shown: u64, runs: usize, frame: fn(u64, u64, u64) -> NodeSpec) {
     let mut builder = TreeBuilder::new();
     let (mut spec_t, mut build_t, mut diff_t) = (Vec::new(), Vec::new(), Vec::new());
     let mut nodes = 0;
@@ -244,5 +333,6 @@ fn main() {
     }
     println!("semantic tree bench, median of {runs} runs");
     case("busy", VISIBLE_ROWS, runs);
+    case_of("plugin", VISIBLE_ROWS, runs, plugin_frame);
     case("stress", TOTAL_ROWS, runs.min(5));
 }

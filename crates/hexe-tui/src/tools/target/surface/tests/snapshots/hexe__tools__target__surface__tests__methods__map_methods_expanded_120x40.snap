@@ -2,43 +2,43 @@
 source: crates/hexe-tui/src/tools/target/surface/tests/methods.rs
 expression: a.screen()
 ---
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0                                                    
- Map ▾ surface  scope 3  creds      in scope hide:404  3 │ /api/v1/users/42        path · shop.acme.test:443 · in scope 
-   ● in scope · ○ partly                 Req Status Sev. │                                                              
- ● ▼ shop.acme.test  192.0.2.10           23 ▄▄▄▄▄▄      │                                                              
-       22 ssh  OpenSSH 9.7p1                             │                                                              
-       80 http  nginx · not browsed                      │                                                              
-     ▼ 443 https  nginx 1.24.0            23 ▄▄▄▄▄▄      │                                                              
-         /  GET                            1 ▄▄▄▄▄▄      │                                                              
-         /account  GET                     2 ▄▄▄▄▄▄      │                                                              
-         /admin  GET                       1 ▄▄▄▄▄▄      │                                                              
-       ▼ /api/v1                          12 ▄▄▄▄▄▄      │                                                              
-           cart  POST                      4 ▄▄▄▄▄▄ HIGH │                                                              
-           debug  unseen · ffuf 403                      │                                                              
-           export  GET  ?fmt ?from         1 ▄▄▄▄▄▄ MED  │                                                              
-           orders  GET                     2 ▄▄▄▄▄▄      │                                                              
-         ▼ users                           5 ▄▄▄▄▄▄      │                                                              
-             1  GET                        1 ▄▄▄▄▄▄      │                                                              
-▸          ▼ 42  GET PUT DELETE            3 ▄▄▄▄▄▄      │                                                              
-               GET                         1 ▄▄▄▄▄▄      │                                                              
-               PUT                         1 ▄▄▄▄▄▄      │                                                              
-               DELETE                      1 ▄▄▄▄▄▄      │                           Loading…                           
-             9001  GET                     1 ▄▄▄▄▄▄      │                                                              
-         /backup  unseen · ffuf 200                      │                                                              
-         /favicon.ico  GET                 1 ▄▄▄▄▄▄      │                                                              
-         /login  POST                      1 ▄▄▄▄▄▄      │                                                              
-         /search  GET  ?page ?q ?sort      3 ▄▄▄▄▄▄      │                                                              
-       ▶ /static  2 files                  2 ▄▄▄▄▄▄      │                                                              
-       8080 http  Jetty 11 · not browsed                 │                                                              
- ● ▼ fs01.corp.acme.test  192.0.2.20                     │                                                              
-       445 smb  Windows Server 2016                 HIGH │                                                              
-       3389 rdp                                          │                                                              
-       5985 winrm                                        │                                                              
- × ▶ cdn.acme.test  443 https             12 ▄▄▄▄▄▄      │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
-                                                         │                                                              
- 42 │ Intercept off       Enter open · ^R recast · t traffic · . pivot · a include · ^G go to · ^P palette · Space menu
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+ ← Places     Map hosts │ /   in scope hide:404 hide:static  3 │ /api/v1/users/42                       path · in scope 
+                        │ all  • visited 14  ◌ found 2         │  → Recast ^R   → Ritual  Traffic  Copy URL  × Exclude  
+ 3 hosts · 2 in scope   │     ssh 22  OpenSSH 9.7p1            │                                                        
+                        │     http 80  nginx · not browsed     │                                                        
+ [x] http(s)          4 │   ▼ https 443  nginx 1.24.0  23      │                                                        
+ [x] smb              1 │     • /  GET                  1      │                                                        
+ [x] ssh              1 │     • /account  GET           2      │                                                        
+ [x] rdp/vnc          1 │     • /admin  GET             1      │                                                        
+ [x] other            1 │     ▼ /api/v1                12      │                                                        
+                        │       • cart  POST            4 HIGH │                                                        
+▸● shop.acme.test    23 │       ◌ debug  found by ffuf 403     │                                                        
+ ● fs01.corp.acme.test  │       • export  GET  ?fmt …   1 MED  │                                                        
+ × cdn.acme.test     12 │       • orders  GET           2      │                                                        
+                        │       ▼ users                 5      │                                                        
+                        │         • 1  GET              1      │                                                        
+                        │▸        ▼ 42  GET PUT DELE…   3      │                                                        
+                        │           • GET               1      │                                                        
+                        │           • PUT               1      │                                                        
+                        │           • DELETE            1      │                                                        
+                        │         • 9001  GET           1      │                        Loading…                        
+                        │     ◌ /backup  found by ffuf 200     │                                                        
+                        │     • /favicon.ico  GET       1      │                                                        
+                        │     • /login  POST            1      │                                                        
+                        │     • /search  GET  ?page …   3      │                                                        
+                        │     ▶ /static  2 files        2      │                                                        
+                        │     http 8080  Jetty 11 · not brows… │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+                        │                                      │                                                        
+  Scope rules       3 › │                                      │                                                        
+  Credentials         › │                                      │                                                        
+                        │                                      │                                                        
+  Apprentice          0 │                                      │                                                        
+  ○ off                 │                                      │                                                        
+ Map › 42 │ Intercept off             Enter open · ^R recast · t traffic · . pivot · ^G go to · ^P palette · Space menu

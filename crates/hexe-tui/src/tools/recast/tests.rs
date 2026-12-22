@@ -57,7 +57,7 @@ fn send_to(r: &mut Recast, path: &str, port: u16) -> Vec<AppRequest> {
     cx.take_requests()
 }
 
-fn toasts(requests: &[AppRequest]) -> Vec<String> {
+pub(super) fn toasts(requests: &[AppRequest]) -> Vec<String> {
     requests
         .iter()
         .filter_map(|r| match r {
@@ -157,14 +157,14 @@ async fn black_hole() -> (SocketAddr, tokio::task::JoinHandle<()>) {
     (addr, task)
 }
 
-fn active(r: &Recast) -> &RecastTab {
+pub(super) fn active(r: &Recast) -> &RecastTab {
     match r.set.active() {
         Some(t) => t,
         None => panic!("no active tab"),
     }
 }
 
-fn active_ui(r: &Recast) -> &TabUi {
+pub(super) fn active_ui(r: &Recast) -> &TabUi {
     match r.active_ui() {
         Some((_, ui)) => ui,
         None => panic!("no active tab"),
@@ -550,6 +550,12 @@ fn saved_tabs_load_and_replace_the_empty_state() {
     let screen = app.screen();
     assert!(!screen.contains("Recast is empty"), "{screen}");
     assert!(screen.contains("/saved/two"), "{screen}");
+    // The tab list stands where the places were: both tabs are rows.
+    assert!(screen.contains("2 tabs · "), "{screen}");
+    assert!(screen.contains("/saved/one"), "{screen}");
+    // `← Places` puts the rail back, with Recast's count.
+    app.act(Action::RecastList(super::list_actions::ListCmd::Places));
+    let screen = app.screen();
     assert!(
         screen.lines().any(|l| l.starts_with("▸ Recast       2 ")),
         "{screen}"
@@ -1045,8 +1051,8 @@ async fn sends_through_the_real_engine_and_records_a_recast_row() {
     let screen = draw(&state, 120, 40);
     assert!(screen.contains("echo:/via-engine"), "{screen}");
     assert!(screen.contains("200 OK"), "{screen}");
-    // The context line's attempts: the one cast, answered.
-    assert!(screen.contains("attempts 1 200"), "{screen}");
+    // The action row's attempts: the one cast, answered.
+    assert!(screen.contains("‹   1 200   ›"), "{screen}");
 
     let Some(store) = engine.handle().history().cloned() else {
         panic!("no history store");
@@ -1100,6 +1106,7 @@ fn draw_tool_in(r: &Recast, w: u16, h: u16, theme: crate::theme::Theme) -> Strin
         level: Default::default(),
         now: crate::tools::wall_now(),
         scope_enforced: true,
+        side_page: false,
     };
     let mut term = match Terminal::new(TestBackend::new(w, h)) {
         Ok(t) => t,
@@ -1155,7 +1162,7 @@ fn app_with(r: Recast) -> AppState {
 
 /// Marks the active tab in flight through a real engine whose events are
 /// never applied (the snapshot decides how the send ends).
-fn begin(r: &mut Recast) {
+pub(super) fn begin(r: &mut Recast) {
     if r.engine.is_none() {
         r.engine = Some(RecastEngine::new(client()));
     }
@@ -1164,7 +1171,7 @@ fn begin(r: &mut Recast) {
 }
 
 /// Ends the active tab's send with `response` after `ms` milliseconds.
-fn complete(r: &mut Recast, response: &str, ms: u64) {
+pub(super) fn complete(r: &mut Recast, response: &str, ms: u64) {
     let tab = active(r);
     let (id, send) = match tab.sending() {
         Some(s) => (tab.id(), s),
@@ -1296,7 +1303,9 @@ async fn snapshot_hook_note_on_the_request_rule_at_three_widths() {
     s.theme_inputs.shell = shell;
     s.theme = std::mem::take(&mut s.theme).with_shell(shell);
     for (w, h, want) in [
-        (120, 40, "hook add-h applied"),
+        // 120 cells: the tab list is beside the panes, each 41 wide.
+        (160, 45, "hook add-h applied"),
+        (120, 40, "hook applied"),
         (80, 24, "hook applied"),
         (60, 16, "hook add-h applied"),
     ] {
@@ -1353,14 +1362,15 @@ async fn lens_attempt_notes_count_hooks_name_vars_and_keep_a_downgrade() {
             .lines()
             .find(|l| l.contains("brief  raw  hex"))
             .unwrap_or_default()
-            .to_owned()
+            // The rule says `{{variables}}` where it has the room.
+            .replace("{{variables}}", "vars")
     };
-    let one = draw(&lens(attempt(&["pentest"])), 200, 50);
+    let one = draw(&lens(attempt(&["pentest"])), 240, 50);
     assert!(
         rule(&one).contains("hook pentest + vars applied on cast"),
         "{one}"
     );
-    let several = draw(&lens(attempt(&["pentest", "a", "b"])), 200, 50);
+    let several = draw(&lens(attempt(&["pentest", "a", "b"])), 240, 50);
     assert!(
         rule(&several).contains("pentest and 2 hooks + vars applied on cast"),
         "{several}"
@@ -1370,9 +1380,11 @@ async fn lens_attempt_notes_count_hooks_name_vars_and_keep_a_downgrade() {
         i.downgraded_h2 = true;
     }));
     // Room for both on the rule; less, the status line keeps `+1 note`.
-    let wide = draw(&both, 200, 50);
+    let wide = draw(&both, 240, 50);
+    // (With the room the rule names the reason between them.)
+    let wide_rule = rule(&wide).replace(" · host not in scope", "");
     assert!(
-        rule(&wide).contains("! {{token}} not filled · sent as HTTP/1.1"),
+        wide_rule.contains("! {{token}} not filled · sent as HTTP/1.1"),
         "{wide}"
     );
     let narrow = draw(&both, 120, 40);
@@ -1422,7 +1434,7 @@ fn a_view_key_never_asks_for_the_lens_shell() {
     assert_eq!(view(&fresh), Some(MsgView::Hex));
 }
 
-fn lens(r: Recast) -> AppState {
+pub(super) fn lens(r: Recast) -> AppState {
     let mut s = app_with(r);
     let shell = crate::shell::Shell::Lens;
     s.theme_inputs.shell = shell;
@@ -1481,7 +1493,9 @@ async fn snapshot_withheld_variables_note_at_three_widths() {
     let s = lens(r);
     let mut statuses = Vec::new();
     for (w, h, rule_says) in [
-        (120, 40, "! {{token}} not filled"),
+        // 120 cells: the tab list is beside the panes, each 41 wide.
+        (160, 45, "! {{token}} not filled"),
+        (120, 40, "vars not filled"),
         (80, 24, "vars not filled"),
         (60, 16, "! {{token}} not filled"),
     ] {
@@ -1545,7 +1559,7 @@ async fn the_withheld_note_is_a_click_target_for_variables() {
         |_| {},
     ));
     assert_eq!(
-        hit_at(&classic, 120, 40, "! {{token}} not filled"),
+        hit_at(&classic, 160, 45, "! {{token}} not filled"),
         want,
         "classic border"
     );
@@ -1555,9 +1569,14 @@ async fn the_withheld_note_is_a_click_target_for_variables() {
         |_| {},
     ));
     assert_eq!(
-        hit_at(&s, 120, 40, "! {{token}} not filled"),
+        hit_at(&s, 160, 45, "! {{token}} not filled"),
         want,
         "lens rule note"
+    );
+    assert_eq!(
+        hit_at(&s, 120, 40, "vars not filled"),
+        want,
+        "lens title beside the tab list"
     );
     assert_eq!(hit_at(&s, 80, 24, "vars not filled"), want, "lens title");
     assert_eq!(
@@ -2012,9 +2031,9 @@ fn hostile_tab_titles_render_escaped() {
     );
     let screen = draw(&app_with(r), 120, 40);
     assert_clean(&screen);
-    let strip = screen.lines().nth(1).unwrap_or_default();
-    assert!(strip.contains("GET /·evil·"), "{strip}");
-    assert!(strip.contains("x·[31mred·2J·gnp·"), "{strip}");
+    // The tab list's rows.
+    assert!(screen.contains("1 GET    /·evil·"), "{screen}");
+    assert!(screen.contains("2 GET    x·[31mred·2J·gnp·"), "{screen}");
 
     // The close confirmation.
     let mut r = Recast::default();
@@ -2074,7 +2093,10 @@ fn hostile_target_host_renders_escaped() {
     r.receive(&req, &mut cx());
     let screen = draw(&app_with(r), 120, 40);
     assert_clean(&screen);
-    assert!(screen.contains("https://a·b·c:443"), "{screen}");
+    // F2: https on 443 is the host alone, on the context line and in the
+    // tab list's count.
+    assert!(screen.contains("Recast ▾ a·b·c"), "{screen}");
+    assert!(screen.contains("1 tab · a·b·c"), "{screen}");
 }
 
 /// `display_text` stays linear on megabytes of zero-width characters (a
@@ -2114,9 +2136,9 @@ fn hostile_five_megabyte_curl_paste() {
     for ch in HOSTILE {
         assert!(!said[0].contains(ch), "{said:?}");
     }
-    // The strip and target bar still draw.
+    // The strip and the target still draw.
     let screen = draw(&app_with(r), 80, 24);
-    assert!(screen.contains("http://a.test:80"), "{screen}");
+    assert!(screen.contains("http a.test"), "{screen}");
 }
 
 /// A paste without a target always opens the target bar (a warning used
@@ -2295,8 +2317,10 @@ async fn a_truncated_response_says_so() {
         history_ids: Vec::new(),
     };
     r.on_engine(&EngineNotice::Recast(Box::new(ev)), &mut cx());
-    let screen = draw(&app_with(r), 120, 40);
-    assert!(screen.contains(" B · truncated · 5 ms"), "{screen}");
+    let screen = draw(&app_with(r), 160, 45);
+    // The rule says it; size and time are the bottom bar's (F5).
+    assert!(screen.contains("Response · truncated"), "{screen}");
+    assert!(screen.contains(" B · 5 ms"), "{screen}");
 }
 
 /// Recast's own modals never trap Ctrl+Q, and Esc from the real keymap
@@ -2526,9 +2550,9 @@ fn double_and_middle_click_on_the_strip() {
         crate::hit::tests::FakeClock::new(),
         crate::hit::ClickConfig::default(),
     );
-    // The first tab's label on the context line.
-    let Some(label) = hits.regions().iter().find_map(|(r, t)| match t {
-        HitTarget::Label { press, .. } if **press == Action::RecastSelectTab(0) => Some(*r),
+    // The first tab's row in the tab list.
+    let Some(label) = hits.lowered().find_map(|(r, t)| match t {
+        HitTarget::Label { press, .. } if **press == Action::RecastSelectTab(0) => Some(r),
         _ => None,
     }) else {
         panic!("no label for the first tab")
@@ -2554,9 +2578,8 @@ fn double_and_middle_click_on_the_strip() {
         s.apply(a);
     }
     let screen = draw(&s, 120, 40);
-    let strip = screen.lines().nth(1).unwrap_or_default().to_owned();
-    assert!(!strip.contains("GET /a"), "{strip}");
-    assert!(strip.contains("GET /b"), "{strip}");
+    assert!(!screen.contains("GET    /a"), "{screen}");
+    assert!(screen.contains("2 GET    /b"), "{screen}");
 }
 
 /// QA-20: in the rename dialog Ctrl+U clears, Ctrl+A selects all, typing

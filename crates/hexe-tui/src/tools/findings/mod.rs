@@ -37,6 +37,7 @@ pub mod source;
 #[cfg(test)]
 pub(crate) mod tests;
 pub mod transfer;
+pub(crate) mod tree;
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
@@ -77,6 +78,7 @@ use crate::keymap::chord::Key;
 use crate::keymap::{Context, KeyChord, Mods};
 use crate::menu::{Entry, Item, Menu, MenuTarget, Submenu};
 use crate::toast::ToastLevel;
+use crate::ui::roles::message::{self, Pane};
 
 /// Pane indices.
 pub const LIST: usize = 0;
@@ -279,10 +281,34 @@ pub enum Shown {
 #[derive(Debug, Default)]
 struct Viewer {
     shown: Option<Shown>,
-    /// The editor over the text, the exchange side or the note.
+    /// The editor over the text or the note.
     editor: Option<Editor>,
+    /// The shown side of an exchange: the message role's pane (it and
+    /// `editor` are never both set).
+    pane: Option<Pane>,
+    /// The pane the shown one replaces, kept for its view (raw, hex)
+    /// until the new side's bytes are at hand. Never drawn.
+    was: Option<Pane>,
     /// The text editor has unsaved edits.
     dirty: bool,
+}
+
+impl Viewer {
+    /// The editor shown, whichever kind of content it is over.
+    fn ed(&self) -> Option<&Editor> {
+        self.pane
+            .as_ref()
+            .map(Pane::editor)
+            .or(self.editor.as_ref())
+    }
+
+    /// [`Self::ed`], to change it.
+    fn ed_mut(&mut self) -> Option<&mut Editor> {
+        match self.pane.as_mut() {
+            Some(p) => Some(p.editor_mut()),
+            None => self.editor.as_mut(),
+        }
+    }
 }
 
 /// The open finding: the stored copy and the local draft.
@@ -1260,6 +1286,8 @@ impl Findings {
             self.viewer = Viewer {
                 shown: Some(what),
                 editor: None,
+                pane: None,
+                was: self.viewer.pane.take().or(self.viewer.was.take()),
                 dirty: false,
             };
         }
@@ -1276,6 +1304,7 @@ impl Findings {
         };
         match self.viewer.shown {
             Some(Shown::Text(field)) => {
+                self.viewer.pane = None;
                 if self.viewer.editor.is_none() {
                     let text = field.get(&o.draft).as_bytes().to_vec();
                     self.viewer.editor = Some(text_editor(text, false));
@@ -1284,9 +1313,18 @@ impl Findings {
             }
             Some(Shown::Evidence(i, side)) => {
                 let ev = o.evidence.as_ref().and_then(|e| e.get(i));
-                self.viewer.editor = ev.and_then(|ev| evidence_editor(ev, side, &self.blobs));
+                let was = self.viewer.pane.take().or(self.viewer.was.take());
+                self.viewer.pane =
+                    ev.and_then(|ev| evidence_pane(ev, side, &self.blobs, was.as_ref()));
+                if self.viewer.pane.is_none() {
+                    self.viewer.was = was;
+                }
+                self.viewer.editor = ev.and_then(evidence_note);
             }
-            None => self.viewer.editor = None,
+            None => {
+                self.viewer.editor = None;
+                self.viewer.pane = None;
+            }
         }
     }
 
@@ -2085,6 +2123,12 @@ impl Findings {
             SourceExchange::Job { job_id, caption } => {
                 api.create(draft, vec![job_evidence(*job_id, caption)])
             }
+            // BX7: a paired canary sighting, the page's exchange first.
+            SourceExchange::Paired {
+                row: Some(row),
+                extra,
+            } => api.create_from_history_with(draft, *row, highlights, extra.clone()),
+            SourceExchange::Paired { row: None, extra } => api.create(draft, extra.clone()),
         };
         let as_sent = src.as_sent;
         self.pending.push((
@@ -2212,6 +2256,15 @@ impl Findings {
             SourceExchange::Job { job_id, caption } => {
                 api.add_evidence(row.id, job_evidence(*job_id, caption))
             }
+            // BX7: added to a finding, a paired sighting is its page's
+            // exchange, else its note (one item per add).
+            SourceExchange::Paired { row: Some(h), .. } => {
+                api.add_evidence_from_history(row.id, *h, highlights)
+            }
+            SourceExchange::Paired { row: None, extra } => match extra.first() {
+                Some(e) => api.add_evidence(row.id, e.clone()),
+                None => return,
+            },
         };
         self.pending.push((
             req,
@@ -2485,6 +2538,19 @@ impl Findings {
                 return false;
             }
             Action::Findings(cmd) => return self.command(*cmd, api, cx),
+            // The message role's view switch, and its one id for "this
+            // exchange in Traffic".
+            Action::MessageView { .. } => return self.viewer_action(action, cx),
+            // A press on the evidence viewer's bottom bar: the keys go there.
+            Action::PaneFind { .. } if self.viewer.pane.is_some() => {
+                self.leave_pane(api, cx);
+                self.panes.set_focus(VIEWER);
+                return self.viewer_action(action, cx);
+            }
+            Action::ShowInTraffic if self.input.is_none() => {
+                self.show_in_traffic(cx);
+                return true;
+            }
             // UA2 (FINDINGS-02): the pinned request goes to Recast / Ritual
             // from the list row, an Evidence row and the viewer.
             Action::SendToRecast if self.input.is_none() => {
@@ -2658,6 +2724,11 @@ impl Findings {
 
     /// Hands `action` to the viewer's editor.
     fn viewer_action(&mut self, action: &Action, cx: &mut ToolCx) -> bool {
+        if let Some(p) = self.viewer.pane.as_mut() {
+            // An exchange side: the message role's caret, selection,
+            // scrolling and view switch.
+            return p.handle(action, cx);
+        }
         let Some(ed) = self.viewer.editor.as_mut() else {
             return false;
         };
@@ -2738,7 +2809,7 @@ impl Findings {
     /// [`crate::tools::Lifecycle::on_tick`] with an explicit API (tests): the text
     /// filter's and the duplicate probe's debounce timers.
     pub fn tick_with(&mut self, now: Instant, api: Option<&dyn FindingsCalls>) {
-        if let Some(ed) = self.viewer.editor.as_mut() {
+        if let Some(ed) = self.viewer.ed_mut() {
             ed.tick();
         }
         if self.text_due.is_some_and(|d| d <= now) {
@@ -3085,8 +3156,7 @@ impl Findings {
         let positions = match (self.panes.focus(), self.viewer.shown) {
             (VIEWER, Some(Shown::Evidence(j, Side::Request))) if j == i => self
                 .viewer
-                .editor
-                .as_ref()
+                .ed()
                 .and_then(Editor::selection)
                 .map(|s| s.start..s.end)
                 .into_iter()
@@ -3141,6 +3211,32 @@ impl Findings {
             filter: Some(String::new()),
             mark,
         });
+    }
+
+    /// What the viewer's exchange verbs act on (the message role): the
+    /// pinned request once its bytes are at hand, where it went, its
+    /// Traffic row and the first highlight as the mark there.
+    pub(crate) fn exchange(&self) -> message::Exchange {
+        let Ok((_, x)) = self.exchange_evidence() else {
+            return message::Exchange::default();
+        };
+        message::Exchange {
+            history: x.source_history,
+            target: Some(x.target.clone()),
+            request: self
+                .blobs
+                .get(&x.request)
+                .map(|b| HttpMessage::request(b.clone())),
+            response: x
+                .response
+                .and_then(|r| self.blobs.get(&r))
+                .map(|b| HttpMessage::response(b.clone())),
+            positions: Vec::new(),
+            mark: x
+                .highlights
+                .first()
+                .map(|h| (h.side, h.range.start as usize..h.range.end as usize)),
+        }
     }
 
     /// Why Send to / Show in Traffic cannot act here (menu rows), if so.
@@ -3319,13 +3415,18 @@ impl Findings {
     }
 
     fn viewer_menu(&self) -> Menu {
+        if let Some(p) = &self.viewer.pane {
+            // An exchange side: its side switch, then the
+            // message role's rows (send, copy, Show in Traffic, the view).
+            let own = vec![
+                Item::new(Action::Findings(FindingsCmd::ViewPrev)).into(),
+                Item::new(Action::Findings(FindingsCmd::ViewNext)).into(),
+            ];
+            return message::menu(p, &self.exchange(), own);
+        }
         let text = matches!(self.viewer.shown, Some(Shown::Text(_)));
         let exchange = matches!(self.viewer.shown, Some(Shown::Evidence(..)));
-        let selected = self
-            .viewer
-            .editor
-            .as_ref()
-            .is_some_and(|e| e.selection().is_some());
+        let selected = self.viewer.ed().is_some_and(|e| e.selection().is_some());
         let mut entries: Vec<Entry> = Vec::new();
         if text {
             entries.push(
@@ -3444,38 +3545,54 @@ fn job_evidence(job_id: i64, caption: &str) -> NewEvidence {
     }
 }
 
-/// The viewer editor for evidence `ev` on `side`, once its bytes are in
-/// `blobs` (notes need none; attachments are drawn as metadata, no editor).
-fn evidence_editor(ev: &Evidence, side: Side, blobs: &HashMap<BlobRef, Bytes>) -> Option<Editor> {
+/// The viewer pane for the exchange `ev` on `side`, once its bytes are in
+/// `blobs`: the message role's pane, the finding's highlights marked. It
+/// keeps the view (raw, hex) of `was`, the pane it replaces.
+fn evidence_pane(
+    ev: &Evidence,
+    side: Side,
+    blobs: &HashMap<BlobRef, Bytes>,
+    was: Option<&Pane>,
+) -> Option<Pane> {
+    let EvidenceKind::Exchange(x) = &ev.kind else {
+        return None;
+    };
+    let blob = match side {
+        Side::Request => Some(x.request),
+        Side::Response => x.response,
+    }?;
+    let bytes = blobs.get(&blob)?;
+    let msg = match side {
+        Side::Request => HttpMessage::request(bytes.clone()),
+        Side::Response => HttpMessage::response(bytes.clone()),
+    };
+    let mut pane = Pane::viewer();
+    pane.set_message(&msg);
+    if let Some(was) = was {
+        pane.keep_view_of(was);
+    }
+    let shown = pane.editor().message().len();
+    let overlays = x
+        .highlights
+        .iter()
+        .filter(|h| h.side == side)
+        .filter_map(|h| {
+            let start = usize::try_from(h.range.start).ok()?;
+            let end = usize::try_from(h.range.end).ok()?.min(shown);
+            (start < end).then_some(crate::editor::Overlay {
+                span: Span { start, end },
+                kind: OverlayKind::Insertion,
+            })
+        })
+        .collect();
+    pane.set_overlays(overlays);
+    Some(pane)
+}
+
+/// The viewer editor for a note (attachments are drawn as metadata, no
+/// editor; an exchange has [`evidence_pane`]).
+fn evidence_note(ev: &Evidence) -> Option<Editor> {
     match &ev.kind {
-        EvidenceKind::Exchange(x) => {
-            let blob = match side {
-                Side::Request => Some(x.request),
-                Side::Response => x.response,
-            }?;
-            let bytes = blobs.get(&blob)?;
-            let msg = match side {
-                Side::Request => HttpMessage::request(bytes.clone()),
-                Side::Response => HttpMessage::response(bytes.clone()),
-            };
-            let mut ed = crate::tools::proxy::viewer(&msg);
-            let shown = ed.message().len();
-            let overlays = x
-                .highlights
-                .iter()
-                .filter(|h| h.side == side)
-                .filter_map(|h| {
-                    let start = usize::try_from(h.range.start).ok()?;
-                    let end = usize::try_from(h.range.end).ok()?.min(shown);
-                    (start < end).then_some(crate::editor::Overlay {
-                        span: Span { start, end },
-                        kind: OverlayKind::Insertion,
-                    })
-                })
-                .collect();
-            ed.set_overlays(overlays);
-            Some(ed)
-        }
         EvidenceKind::Note { text } => Some(text_editor(text.as_bytes().to_vec(), true)),
         _ => None,
     }
@@ -3574,6 +3691,11 @@ impl ToolView for Findings {
         ToolId::Findings
     }
 
+    #[cfg(test)]
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+
     fn tool_context(&self) -> Option<Context> {
         DESCRIPTOR.keymap_context
     }
@@ -3597,6 +3719,13 @@ impl ToolView for Findings {
     crate::tools::tutorial_self!();
     crate::tools::sources_self!();
 
+    fn tree(&self) -> crate::dispatch::LensTree {
+        // Focus as logic, not as drawn (ST3): an overlay of the app hides
+        // the focus mark, never the keys' place.
+        let built = tree::build(self, true);
+        crate::dispatch::LensTree::from_window(built.spec, built.resolve)
+    }
+
     fn pane_chain(&self, pane: usize) -> Vec<Context> {
         if self.transfer.is_some() {
             return vec![Context::TextInput, Context::Findings];
@@ -3610,6 +3739,10 @@ impl ToolView for Findings {
                 vec![Context::TextInput, Context::List, Context::FindingDetail]
             }
             DETAIL => vec![Context::List, Context::FindingDetail],
+            // The evidence viewer's find field has the keys.
+            VIEWER if self.viewer.pane.as_ref().is_some_and(|p| p.typing()) => {
+                vec![Context::TextInput]
+            }
             VIEWER => vec![Context::Editor],
             _ => Vec::new(),
         };
@@ -3642,7 +3775,7 @@ impl ToolView for Findings {
             Shown::Evidence(..) => "finding-evidence",
         };
         Some(super::FocusedEditor {
-            editor: self.viewer.editor.as_ref()?,
+            editor: self.viewer.ed()?,
             context: crate::config::EditorContext::Other,
             stem,
         })
@@ -3675,7 +3808,7 @@ impl ToolView for Findings {
                 self.click(&Action::Click(at.clone()), at, api, cx);
             }
             Some(HitTarget::Pane { pane: VIEWER, .. }) => {
-                if let Some(ed) = self.viewer.editor.as_mut() {
+                if let Some(ed) = self.viewer.ed_mut() {
                     ed.point_at(at.column, at.row);
                 }
             }
@@ -3718,7 +3851,7 @@ impl ToolView for Findings {
                 let s = u16::try_from(s).ok().filter(|s| *s < a.height)?;
                 Some(Position::new(a.x.saturating_add(2), a.y + s))
             }),
-            _ => self.viewer.editor.as_ref().and_then(Editor::caret_cell),
+            _ => self.viewer.ed().and_then(Editor::caret_cell),
         };
         Some(match cell {
             Some(p) => m.at(p),
@@ -3791,7 +3924,9 @@ impl ToolView for Findings {
                     self.detail_area = Some(r);
                 }
                 (VIEWER, LayoutNote::Editor(view)) => {
-                    if let Some(ed) = self.viewer.editor.as_mut() {
+                    if let Some(p) = self.viewer.pane.as_mut() {
+                        changed |= p.set_layout(view);
+                    } else if let Some(ed) = self.viewer.editor.as_mut() {
                         ed.set_view(view);
                     }
                 }
@@ -3804,6 +3939,10 @@ impl ToolView for Findings {
     fn on_engine(&mut self, notice: &EngineNotice, cx: &mut ToolCx) {
         let api = api_of(cx);
         let api = api.as_ref().map(|a| a as &dyn FindingsCalls);
+        // What the evidence viewer asked for (a decoded view, a find).
+        if let Some(p) = self.viewer.pane.as_mut() {
+            p.on_engine(notice);
+        }
         self.on_notice(notice, api, cx);
     }
 
@@ -3820,6 +3959,11 @@ impl ToolView for Findings {
 }
 
 impl crate::tools::Sources for Findings {
+    fn save_source(&self) -> Option<crate::app::save_file::SaveSource> {
+        // The shown exchange's messages as stored (the message role).
+        self.exchange().save_source()
+    }
+
     fn finding_source(&self) -> Result<FindingSource, &'static str> {
         // UA2: the send rows bring the app's Create finding / Add as
         // evidence pair; here the exchange already is a finding's evidence.
@@ -3885,7 +4029,7 @@ impl crate::tools::Lifecycle for Findings {
     }
 
     fn deadline(&self) -> Option<Instant> {
-        let ed = self.viewer.editor.as_ref().and_then(Editor::next_deadline);
+        let ed = self.viewer.ed().and_then(Editor::next_deadline);
         [self.text_due, ed, self.dup_due.map(|(at, _)| at)]
             .into_iter()
             .flatten()

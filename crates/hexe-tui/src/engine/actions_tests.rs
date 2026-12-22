@@ -1413,15 +1413,12 @@ async fn warm_fills_the_presence_the_run_a_tool_form_reads() -> R {
     let paths = DataPaths::for_project(&dir.path().join("ca"), project.dir());
     let (engine, _rx) = start(paths).await?;
     let h = engine.handle();
-    // Let the start-up warm-up finish: it found nothing to look for.
-    tokio::time::sleep(Duration::from_millis(200)).await;
+    // QA-2607: no fixed start-up sleep and no "still Unknown" assert here.
+    // The start-up warm-up task reads the registry when it happens to be
+    // scheduled, so whether it saw the empty one (before `configure`) or
+    // this one is a scheduling accident, not a property to pin.
     let before = h.actions().cached_presence();
     assert!(before.contains_key("nmap"), "the form's tools are listed");
-    assert!(
-        before.values().all(|a| *a == Availability::Unknown),
-        "{before:?}"
-    );
-    h.actions().warm(vec!["nmap".to_owned(), "true".to_owned()]);
     let deadline = tokio::time::Instant::now() + WAIT;
     let known = |a: Option<&Availability>| {
         matches!(
@@ -1429,13 +1426,23 @@ async fn warm_fills_the_presence_the_run_a_tool_form_reads() -> R {
             Some(Availability::Present { .. } | Availability::Missing { .. })
         )
     };
+    let tools = || vec!["nmap".to_owned(), "true".to_owned()];
+    h.actions().warm(tools());
+    let mut asked = tokio::time::Instant::now();
     loop {
         let now = h.actions().cached_presence();
-        if known(now.get("nmap")) && known(now.get("true")) {
-            assert!(
-                matches!(now.get("true"), Some(Availability::Present { .. })),
-                "{now:?}"
-            );
+        // QA-2607: a probe that failed transiently under load is cached as
+        // Missing for MISSING_TTL; asking again once that has passed
+        // re-probes, so the answer does not hang on one probe's luck. At
+        // most one ask per MISSING_TTL, so probes do not pile up on a
+        // loaded box.
+        if matches!(now.get("true"), Some(Availability::Missing { .. }))
+            && asked.elapsed() >= super::actions::MISSING_TTL
+        {
+            h.actions().warm(tools());
+            asked = tokio::time::Instant::now();
+        }
+        if known(now.get("nmap")) && matches!(now.get("true"), Some(Availability::Present { .. })) {
             break;
         }
         assert!(

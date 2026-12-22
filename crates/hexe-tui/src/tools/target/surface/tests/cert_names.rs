@@ -142,6 +142,11 @@ fn on_name(a: &mut App, want: &str) {
         })
         .unwrap_or_else(|| panic!("no name row {want}"));
     assert!(t.card.select(i));
+    // Under 100 cells the card is only on screen opened over the body: a
+    // focus on a card that is not drawn goes back to the tree (QA-3007).
+    if !t.level.has_exchange() {
+        t.surface.card_open = true;
+    }
     t.surface_panes.set_focus(SURF_CARD);
     a.state.dirty = true;
     a.settle();

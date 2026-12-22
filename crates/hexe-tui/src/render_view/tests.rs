@@ -427,6 +427,7 @@ fn draw_buf(
         level: Default::default(),
         now: crate::tools::wall_now(),
         scope_enforced: true,
+        side_page: false,
     };
     let mut term = Terminal::new(TestBackend::new(80, 24)).unwrap();
     let mut hits = HitMap::new();
@@ -674,6 +675,7 @@ fn draw_body(p: &RenderPane, images: image::ImageCx<'_>, w: u16, h: u16) -> Stri
         level: Default::default(),
         now: crate::tools::wall_now(),
         scope_enforced: true,
+        side_page: false,
     };
     let mut term = Terminal::new(TestBackend::new(w, h)).unwrap();
     let mut hits = HitMap::new();
@@ -1057,6 +1059,12 @@ async fn leaving_the_tab_cancels_the_render() {
     let mut cx = ToolCx::new(Some(handle.clone()));
     let mut p = RenderPane::default();
     p.run(RenderCmd::ShowRender, &mut cx);
+    // QA-ST5-01: hold both render slots, so the request below cannot start
+    // until they are released. The cancel then lands while it waits (its
+    // token is already cancelled when a slot frees, so no answer can
+    // follow either way) — deterministically, not on wall time.
+    let gate1 = handle.hold_render_slot().await;
+    let gate2 = handle.hold_render_slot().await;
     p.set_subject(Some(&response(&"a".repeat(200_000))), &mut cx);
     let State::Pending { request: first, .. } = p.state else {
         panic!("pending");
@@ -1073,12 +1081,15 @@ async fn leaving_the_tab_cancels_the_render() {
         panic!("re-render on return");
     };
     assert_ne!(first, second);
+    // Release the slots: the cancelled request never starts, the fresh one
+    // renders and answers.
+    drop(gate1);
+    drop(gate2);
     rig.wait_for(
         "re-rendered",
         |n| matches!(n, EngineNotice::Rendered { request, .. } if *request == second),
     )
     .await;
-    tokio::time::sleep(Duration::from_millis(200)).await;
     while let Ok(n) = rig.rx.try_recv() {
         rig.seen.push(n);
     }
@@ -1554,6 +1565,7 @@ fn drawing_a_pending_render_never_blocks_the_frame() {
         level: Default::default(),
         now: crate::tools::wall_now(),
         scope_enforced: true,
+        side_page: false,
     };
     let mut term = Terminal::new(TestBackend::new(80, 24)).unwrap();
 

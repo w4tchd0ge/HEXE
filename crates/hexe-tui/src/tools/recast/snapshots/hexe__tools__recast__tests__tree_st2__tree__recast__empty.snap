@@ -4,10 +4,12 @@ expression: snapshot(&t)
 ---
 Window "HEXE" #root
   Place(recast) "Recast" ctx=recast #recast
-    TabList "Recast tabs" {recast.tab_next "Next Recast tab" navigation agent=read, recast.tab_prev "Previous Recast tab" navigation agent=read, recast.tab_new "New Recast tab" secondary} #tabs
+    Region "Tab list" #side
+      TabList "Recast tabs" [focusable] {mouse.recast_tabs_down "Next listed Recast tab" navigation, mouse.recast_tabs_up "Previous listed Recast tab" navigation, recast.tab_next "Next Recast tab" navigation agent=read, recast.tab_prev "Previous Recast tab" navigation agent=read, recast.tab_new "New Recast tab" secondary, recast.tabs_focus "Focus Recast tab list" secondary agent=read, nav.search "Search or filter" secondary} count=0@0 #recast-tabs
     Toolbar "Cast bar" #bar
       Button "Cast" [disabled] {recast.cast "Cast request" secondary} #cast
       Button "Group…" [disabled] {recast.group_dialog "Group…" secondary} #group
       Button "Cast Settings" {cast_settings.toggle "Toggle Cast Settings" secondary agent=read} #settings
       Button "+ New" {recast.tab_new "New Recast tab" secondary} #new
+      Button "Tab list" {recast.tabs_focus "Focus Recast tab list" secondary} #tabs
     Paragraph "No Recast item" = "Send a request here, or start a new one" [focused] ctx=editor #empty

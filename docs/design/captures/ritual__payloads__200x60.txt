@@ -1,4 +1,4 @@
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+ intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
  ◆               │ Ritual ▾ 1 POST /api/v1/cart  +
                  │ Positions  Payloads  Options  Results                                                                                                                         0 requests  ▶ Start F4
   Traffic      – │━ ▸ Payloads · 0 requests ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -8,11 +8,17 @@
   Signals      0 │                + Add item · or paste lines here
   Jobs         0 │ Processing, in order
                  │                + ‹ Add prefix ›
-                 │ Requests
-  Bench          │                0 requests
-  Recast       0 │                Set 1: The list is empty
-▸ Ritual       1 │
+  Bench          │ Requests
+  Recast       0 │                0 requests
+▸ Ritual       1 │                Set 1: The list is empty
   Scanner      0 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
+                 │
                  │
                  │
                  │
@@ -51,10 +57,4 @@
                  │
   Apprentice   0 │
   ○ off          │
-                 │
-                 │
-  Proxy          │
-  ○ 127.0.0.1    │
-    :8080        │
-  Intercept off  │
  Ritual › Payloads │ Intercept off                                                                        F4 start · M-Right view · ^N new tab · F8 mode · ^Q quit · ^G go to · ^P palette · M-; menu

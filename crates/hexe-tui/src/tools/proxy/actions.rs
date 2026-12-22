@@ -431,6 +431,73 @@ impl HistoryAction {
     }
 }
 
+/// A WebSockets history column (roles-tables): the sort key and the
+/// heading, in display order. Every column sorts; the default (Id,
+/// ascending) reproduces the order the table has always shown (oldest
+/// first). `pub` as the other command-carried column enums are:
+/// `InterceptCmd::WsSortBy` carries it into the crate-wide `Action`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum WsCol {
+    /// The message id (`#`).
+    Id,
+    /// The connection (the upgrade request's row).
+    Conn,
+    /// Direction (to server / to client).
+    Dir,
+    /// The frame's opcode.
+    Type,
+    /// Payload length.
+    Length,
+    /// When it was relayed (UTC).
+    Time,
+    /// The flags word.
+    Flags,
+    /// The connection's URL.
+    Url,
+}
+
+impl WsCol {
+    /// Every column, in display order.
+    pub const ALL: [WsCol; 8] = [
+        WsCol::Id,
+        WsCol::Conn,
+        WsCol::Dir,
+        WsCol::Type,
+        WsCol::Length,
+        WsCol::Time,
+        WsCol::Flags,
+        WsCol::Url,
+    ];
+
+    /// The column's key among the header's and cells' siblings.
+    pub const fn key(self) -> &'static str {
+        match self {
+            WsCol::Id => "id",
+            WsCol::Conn => "conn",
+            WsCol::Dir => "dir",
+            WsCol::Type => "type",
+            WsCol::Length => "length",
+            WsCol::Time => "time",
+            WsCol::Flags => "flags",
+            WsCol::Url => "url",
+        }
+    }
+
+    /// The column's heading.
+    pub const fn label(self) -> &'static str {
+        match self {
+            WsCol::Id => "#",
+            WsCol::Conn => "Conn",
+            WsCol::Dir => "Dir",
+            WsCol::Type => "Type",
+            WsCol::Length => "Length",
+            WsCol::Time => "UTC",
+            WsCol::Flags => "Flags",
+            WsCol::Url => "URL",
+        }
+    }
+}
+
 /// Something the user can do to the intercept queue (B3) beyond the
 /// top-level Forward / Drop / Toggle intercept actions. Lives in
 /// [`Action::Intercept`](crate::action::Action) so the palette lists it.
@@ -440,6 +507,11 @@ pub enum InterceptCmd {
     ForwardAll,
     /// Turn response interception on or off.
     ToggleResponses,
+    /// Turn the `Content-Length` update of an edited message on forward on
+    /// or off (`[proxy] intercept_update_content_length`, saved).
+    ToggleAutoLength,
+    /// The app flipped that switch: the view mirrors `on` (not bindable).
+    SetAutoLength(bool),
     /// Go to Proxy and show the intercept view.
     ShowIntercept,
     /// Go to Proxy and show the HTTP history.
@@ -462,6 +534,10 @@ pub enum InterceptCmd {
     WsHex,
     /// WebSockets history: clear every filter.
     WsClearFilters,
+    /// WebSockets history: sort the message table by this column; again on
+    /// the same column reverses (a heading press; roles-tables — click and
+    /// palette only, no chord).
+    WsSortBy(WsCol),
     /// Forward this queue item (a button carries the id it was drawn for,
     /// so a release after the queue moved on fires nothing; not bindable).
     ForwardItem(InterceptId),
@@ -491,6 +567,7 @@ impl InterceptCmd {
         vec![
             Self::ForwardAll,
             Self::ToggleResponses,
+            Self::ToggleAutoLength,
             Self::ShowIntercept,
             Self::ShowHistory,
         ]
@@ -498,7 +575,7 @@ impl InterceptCmd {
 
     /// The WebSocket commands (B5), listed after the HTTP history actions.
     pub fn ws_all() -> Vec<InterceptCmd> {
-        vec![
+        let mut v = vec![
             Self::ShowWebSockets,
             Self::ToggleWsToServer,
             Self::ToggleWsToClient,
@@ -507,7 +584,9 @@ impl InterceptCmd {
             Self::WsEditedOnly,
             Self::WsHex,
             Self::WsClearFilters,
-        ]
+        ];
+        v.extend(WsCol::ALL.iter().map(|c| Self::WsSortBy(*c)));
+        v
     }
 
     /// True for the commands that bring the Proxy view to the front.
@@ -528,6 +607,7 @@ impl InterceptCmd {
                 | Self::WsEditedOnly
                 | Self::WsHex
                 | Self::WsClearFilters
+                | Self::WsSortBy(_)
         )
     }
 
@@ -541,6 +621,14 @@ impl InterceptCmd {
         match self {
             Self::ForwardAll => ("proxy.forward_all", "Forward all intercepted messages"),
             Self::ToggleResponses => ("proxy.intercept_responses", "Toggle intercepting responses"),
+            Self::ToggleAutoLength => (
+                "proxy.intercept_update_content_length",
+                "Toggle updating Content-Length on forward",
+            ),
+            Self::SetAutoLength(_) => (
+                "proxy.intercept_set_update_content_length",
+                "Set updating Content-Length on forward",
+            ),
             Self::ShowIntercept => ("proxy.show_intercept", "Go to Proxy intercept"),
             Self::ShowHistory => ("proxy.show_history", "Go to Traffic › proxy"),
             Self::ShowWebSockets => ("proxy.show_websockets", "Go to Proxy WebSockets history"),
@@ -560,6 +648,16 @@ impl InterceptCmd {
             ),
             Self::WsHex => ("websockets.hex", "Toggle WebSocket message hex view"),
             Self::WsClearFilters => ("websockets.clear", "Clear WebSockets filters"),
+            Self::WsSortBy(c) => match c {
+                WsCol::Id => ("websockets.sort.id", "Sort messages by #"),
+                WsCol::Conn => ("websockets.sort.conn", "Sort messages by connection"),
+                WsCol::Dir => ("websockets.sort.dir", "Sort messages by direction"),
+                WsCol::Type => ("websockets.sort.type", "Sort messages by type"),
+                WsCol::Length => ("websockets.sort.length", "Sort messages by length"),
+                WsCol::Time => ("websockets.sort.time", "Sort messages by time"),
+                WsCol::Flags => ("websockets.sort.flags", "Sort messages by flags"),
+                WsCol::Url => ("websockets.sort.url", "Sort messages by URL"),
+            },
             Self::ForwardItem(_) => ("proxy.forward_item", "Forward intercepted message"),
             Self::DropItem(_) => ("proxy.drop_item", "Drop intercepted message"),
             Self::ForwardAllAt(_) => ("proxy.forward_all_at", "Forward all intercepted messages"),

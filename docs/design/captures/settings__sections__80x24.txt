@@ -1,17 +1,17 @@
- intercept off │ held 0 │ 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ │ findings 0
+ intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0
  Settings ▾ / filter…
 ━ ▸ Sections ━━━━━━━│─ Proxy · [proxy] ─────────────────────────────────────────
- ▸ Proxy           █│ ▸ Listen address        127.0.0.1:8080            ip:port
-   Scope           █│   Intercept on start    [ ] off
-   Browser         █│   Verify upstream TLS ! [ ] off                      asks
-   Display         █│   History hides         image, media, cs…
-   Mouse           █│
+ ▸ Proxy           █│ ▸ Listen address             127.0.0.1:8080       ip:port
+   Scope           █│   Intercept on start         [ ] off
+   Browser         █│   Verify upstream TLS      ! [ ] off                 asks
+   Display         █│   Update length on forward   [x] on
+   Mouse           █│   History hides              image, medi…
    Clipboard       █│
-   Render          █│
-   Oracle          █│
-   Apprentice      █│
-   Scanner         █│
-   Jobs            █│
+   Render          █│   Match and replace ─────────────────────────────────────
+   Oracle          █│   Rules rewrite requests the proxy forwards, before scope…
+   Apprentice      █│   [ Add rule ]
+   Scanner         █│   [ Pause all ]
+   Jobs            █│   0 rules · 0 on · 0 rewritten
    Findings        █│
    Target          █│
    Wordlists       █│

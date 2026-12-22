@@ -1,0 +1,13 @@
+---
+source: crates/hexe-tui/src/tools/extensions/tree_tests.rs
+assertion_line: 112
+expression: checked(&app)
+---
+Window "HEXE" #root
+  Place(extensions) "Extensions" ctx=extensions #extensions
+    Region "Extensions" = "3 loaded" #list
+      List "Plugins" [focusable] ctx=list count=3@0 #plugins
+        ListItem "enabled" = plugin(hexe.demo)«Demo» [focusable] #hexe.demo
+        ListItem "disabled" = plugin(hexe.demo.rhai)«Demo (Rhai)» [focusable, focused, selected] #hexe.demo.rhai
+        ListItem "faulted" = plugin(script.broken)«broken» — plugin(script.broken)«demo panic check» [focusable, invalid] #script.broken
+    Region "Details" = plugin(hexe.demo.rhai)«Demo (Rhai)» [focusable] #detail

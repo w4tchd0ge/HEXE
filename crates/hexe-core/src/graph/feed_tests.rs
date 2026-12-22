@@ -839,6 +839,29 @@ fn asset_provenance_names_the_import_that_reported_it() {
     assert!(!is_asset_source("proxy") && !is_asset_source("recast"));
 }
 
+/// QA-EG2-4: a port a scan reported closed is not an open port — the
+/// host's pivot Enrich rows and the Graph view's port group never list it
+/// (the Map hides closed ports, user decision 2026-11-20). A port with no
+/// reported state still shows.
+#[test]
+fn a_closed_port_is_not_listed_as_open() {
+    let hosts = [host(1, &["192.0.2.10"], vec![name("shop.example", true)])];
+    let mut closed = service(1, 1, 22, "ssh");
+    closed.state = "closed".to_owned();
+    let mut filtered = service(2, 1, 81, "http");
+    filtered.state = "filtered".to_owned();
+    let services = [service(3, 1, 443, "https"), closed, filtered];
+    let mut world = World::new();
+    sync_assets(&mut world, &hosts, &services);
+    let id = host_by(&world, "192.0.2.10").unwrap();
+    let ports = comp::host::scanned_ports(&world, id);
+    assert_eq!(
+        ports.iter().map(|p| p.port).collect::<Vec<_>>(),
+        [81, 443],
+        "{ports:?}"
+    );
+}
+
 /// QA-EG5-1: an endpoint's key below its host is the same before and after
 /// a scan merges the traffic host into the scanned one (its durable key's
 /// root changes from the name to the address).
@@ -919,4 +942,139 @@ fn a_host_a_job_filed_reads_job_not_nmap() {
     assert_eq!(sources(host_by(&world, "192.0.2.10").unwrap()), ["nmap"]);
     assert_eq!(sources(host_by(&world, "www.acme.test").unwrap()), ["job"]);
     assert!(is_asset_source("job"));
+}
+
+// ---- browser observations (BX6) -------------------------------------------
+
+fn observed(values: bool) -> Vec<crate::bridge::observations::OriginObs> {
+    use crate::bridge::capture::{CookieObs, How, StorageObs};
+    use crate::bridge::observations::{EndpointObs, OriginObs};
+    let sha = "ab".repeat(32);
+    vec![OriginObs {
+        origin: "https://shop.example".to_owned(),
+        captured_ms: 7_000,
+        page: Some("/".to_owned()),
+        values,
+        cookies: vec![CookieObs {
+            name: "sid".to_owned(),
+            size: 6,
+            sha256: sha.clone(),
+            http_only: true,
+            secure: true,
+            value: values.then(|| "s3cr3t".to_owned()),
+        }],
+        local: vec![StorageObs {
+            key: "token".to_owned(),
+            size: 9,
+            sha256: sha.clone(),
+            jwt: true,
+            value_omitted: false,
+            value: values.then(|| "eyJ.x.y".to_owned()),
+        }],
+        session: Vec::new(),
+        endpoints: vec![
+            EndpointObs {
+                path: "/api/orders".to_owned(),
+                how: How::Fetch,
+            },
+            EndpointObs {
+                path: "/".to_owned(),
+                how: How::Page,
+            },
+        ],
+    }]
+}
+
+/// G4: a captured cookie is the traffic cookie's node (same key), stamped
+/// `browser` with its capture data; the storage sits on the port; each
+/// endpoint is discovered by `browser`. A second sync changes nothing.
+#[test]
+fn browser_observations_land_on_the_traffic_keys() {
+    let mut world = World::new();
+    // Traffic first: the same cookie under the port's root endpoint.
+    world.apply(exchange(Exchange {
+        host: "shop.example".to_owned(),
+        port: 443,
+        source: "proxy".to_owned(),
+        at_ms: 1_000,
+        request: b"GET /cart HTTP/1.1\r\nHost: shop.example\r\nCookie: sid=1\r\n\r\n".to_vec(),
+    }));
+    let cookies_before: Vec<_> = world.iter::<comp::Param>().map(|(id, _)| id).collect();
+    world.apply(browser(&observed(false)));
+    let cookies: Vec<(EntityId, &comp::Param)> = world
+        .iter::<comp::Param>()
+        .filter(|(_, p)| p.location == ParamLocation::Cookie)
+        .collect();
+    assert_eq!(
+        cookies.len(),
+        1,
+        "one node for traffic's and the browser's sid"
+    );
+    let (sid, _) = cookies[0];
+    assert!(cookies_before.contains(&sid));
+    let bc = world
+        .get::<comp::BrowserCookie>(sid)
+        .expect("browser cookie");
+    assert!(bc.http_only && bc.secure);
+    assert_eq!(
+        (bc.size, bc.value.as_deref()),
+        (6, None),
+        "no value by default"
+    );
+    let sources: Vec<&str> = world
+        .get::<comp::Provenance>(sid)
+        .unwrap()
+        .sources
+        .iter()
+        .map(|s| s.source.as_str())
+        .collect();
+    assert_eq!(sources, ["proxy", BROWSER]);
+    assert_eq!(
+        world.get::<comp::Seen>(sid).unwrap().count,
+        1,
+        "no Seen from the browser"
+    );
+
+    let (port, storage) = world.iter::<comp::ClientStorage>().next().expect("storage");
+    assert_eq!(world.get::<comp::Port>(port).unwrap().number, 443);
+    assert_eq!(storage.local[0].key, "token");
+    assert!(storage.local[0].jwt);
+    assert_eq!(storage.local[0].value, None);
+
+    let found: Vec<(String, String)> = world
+        .iter::<comp::Discovered>()
+        .map(|(id, d)| {
+            (
+                world
+                    .get::<comp::Endpoint>(id)
+                    .unwrap()
+                    .path
+                    .as_str()
+                    .to_owned(),
+                d.source.clone(),
+            )
+        })
+        .collect();
+    assert!(found.contains(&("/api/orders".to_owned(), BROWSER.to_owned())));
+
+    let once = fingerprint(&world);
+    world.apply(browser(&observed(false)));
+    assert_eq!(fingerprint(&world), once, "a re-sync is idempotent");
+}
+
+/// With values, the world keeps them (cut) for the masked card rows.
+#[test]
+fn browser_values_reach_the_world_only_when_captured() {
+    let mut world = World::new();
+    world.apply(browser(&observed(true)));
+    let (_, bc) = world.iter::<comp::BrowserCookie>().next().unwrap();
+    assert_eq!(bc.value.as_deref(), Some("s3cr3t"));
+    let (_, st) = world.iter::<comp::ClientStorage>().next().unwrap();
+    assert_eq!(st.local[0].value.as_deref(), Some("eyJ.x.y"));
+    // A hostile origin in the store makes nothing.
+    let mut bad = observed(true);
+    bad[0].origin = "javascript:alert(1)".to_owned();
+    let mut w = World::new();
+    w.apply(browser(&bad));
+    assert_eq!(w.iter::<comp::Port>().count(), 0);
 }

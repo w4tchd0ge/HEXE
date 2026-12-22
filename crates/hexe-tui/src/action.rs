@@ -28,10 +28,13 @@ pub use crate::tools::logger::actions::LoggerCmd;
 pub use crate::tools::oracle::actions::OastCmd;
 pub use crate::tools::proxy::actions::{HistoryAction, InterceptCmd};
 pub use crate::tools::recast::group_actions::{DialogButton, DialogPress, GroupCmd};
+pub use crate::tools::recast::list_actions::ListCmd;
 pub use crate::tools::ritual::actions::RitualCmd;
 pub use crate::tools::scanner::actions::ScannerCmd;
 pub use crate::tools::scry::actions::ScryCmd;
 pub use crate::tools::settings::actions::SettingsCmd;
+pub use crate::tools::settings::browser_ext_actions::BrowserExtCmd;
+pub use crate::tools::settings::rules_actions::RulesCmd;
 use crate::tools::tab::TabId;
 pub use crate::tools::target::actions::TargetCmd;
 pub use crate::tools::transmuter::actions::TransmuterCmd;
@@ -166,6 +169,8 @@ pub enum Action {
     /// Clear the terminal and paint the whole screen again (CQ-9): for a
     /// screen another program or a lost escape sequence wrote over.
     Redraw,
+    /// Turn eye candy (`[ui] eyecandy`) on or off for this session.
+    EyecandyToggle,
     /// The first-run walkthrough (J3): open it, or one of its controls.
     Walkthrough(WalkCmd),
     /// "Your terminal" (Q9): open it, or one of its controls.
@@ -196,6 +201,10 @@ pub enum Action {
     FocusNext,
     /// Move focus to the previous pane.
     FocusPrev,
+    /// Complete the typed path of the focused `Field(Path)` (rule 12: the
+    /// role's own action; `Tab` on such a field runs it,
+    /// [`crate::dispatch::ROLE_KEYS`]).
+    FieldComplete,
     /// Grow the focused pane (resize the adjacent split boundary).
     PaneGrow,
     /// Shrink the focused pane (resize the adjacent split boundary).
@@ -298,6 +307,30 @@ pub enum Action {
     /// bytes as received (playtest E6; a rule's switch item, mouse only:
     /// the palette's `view.decoded` toggles).
     ResponseDecoded(bool),
+    /// Set the view of a message pane (`response`: which side's pane): a
+    /// view switch item of the message role, mouse only, so a click names
+    /// its own pane; the keys' `view.*` act on the focused pane.
+    MessageView {
+        /// The response pane's switch (else the request's).
+        response: bool,
+        /// The view to show.
+        view: ViewCmd,
+    },
+    /// A find bar command on the focused message pane (the message
+    /// role's bottom bar, feedback F5 / F5b).
+    Find(FindCmd),
+    /// A find bar command on the message pane of one side (`response`):
+    /// a press on a pane's own bar, mouse only, so a click names its pane
+    /// (the keys' `find.*` act on the focused one).
+    PaneFind {
+        /// The response pane's bar (else the request's).
+        response: bool,
+        /// What was pressed.
+        cmd: FindCmd,
+    },
+    /// A row of a find bar's mode or recipe menu: a runtime menu row, not
+    /// bindable; the focused pane's bar takes it.
+    FindPick(FindPick),
     /// Activate Recast tab `i` (zero-based display index; mouse only).
     RecastSelectTab(usize),
     /// Show attempt `n` (zero-based) of the active Recast tab, or its
@@ -307,6 +340,8 @@ pub enum Action {
     CastSettings(CastSettingsCmd),
     /// A Recast group command (Q3): cast the group, the dialog, the chip.
     RecastGroup(GroupCmd),
+    /// A command of Recast's tab list and its search (F7, F9, F14).
+    RecastList(ListCmd),
     /// Follow the shown `3xx` attempt's redirect by hand: the next hop as a
     /// new attempt, after the scope check (Q4; "Follow redirects" off).
     RecastFollowRedirect,
@@ -381,6 +416,9 @@ pub enum Action {
     SendToScry,
     /// Add the selected row's response to Scry's items (H3).
     SendResponseToScry,
+    /// Show the exchange a message viewer holds as its row in Traffic
+    /// (the message role's verb; the one id for "this exchange").
+    ShowInTraffic,
     /// Pipe to shell (P0.4): send the selection (or the whole message) to
     /// a command's stdin; opens the command prompt, runs nothing by itself.
     PipeToShell,
@@ -427,6 +465,12 @@ pub enum Action {
     DialogExpandGroup,
     /// A Settings action (J5: edit, step, reset, undo, reveal).
     Settings(SettingsCmd),
+    /// The proxy's match-and-replace rules (MR): the list, the form, the
+    /// test and Traffic's sent / original switch.
+    Rules(RulesCmd),
+    /// The user's extensions in HEXE's browser (BX-E): the list under
+    /// Settings › Browser, on/off per project, allow, remove.
+    BrowserExt(BrowserExtCmd),
     /// An Extensions action (I2: load, enable, disable, unload, reload).
     Extensions(ExtensionsCmd),
     /// Run a plugin-contributed context-menu item (I2). Carries the plugin
@@ -451,6 +495,21 @@ pub enum Action {
         /// The plugin view's tab.
         tab: TabId,
         /// The action's id within the view (`[a-z0-9_]{1,32}`).
+        action: String,
+    },
+    /// Run a view action on one row of a `Rows` pane of the plugin view in
+    /// tab `tab` (ST6, plugin API 1.9): the row's node action, its menu row
+    /// and its palette row. Not bindable (it carries the row's key). The
+    /// row must still have that key and offer the action, else nothing is
+    /// sent. Never offered to agents (O3).
+    PluginRow {
+        /// The plugin view's tab.
+        tab: TabId,
+        /// The pane.
+        pane: usize,
+        /// The row's key (the plugin's).
+        key: String,
+        /// The action's id within the view.
         action: String,
     },
     /// Run a plugin's global command (PC3, `plugin-views.md` §12): the one
@@ -725,6 +784,87 @@ pub enum ViewCmd {
     Decoded,
 }
 
+/// A command of a message pane's find bar (feedback F5 / F5b,
+/// `docs/ux/message-views.md` §5). None has a default chord: the bar
+/// opens by a click and from the palette (the defaults are the user's
+/// call, `docs/ux/keybindings.md` §3.11).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum FindCmd {
+    /// Open the bar with the keys in the find field (seeded from a
+    /// one-line selection).
+    Open,
+    /// Open the bar with the keys in the replace field.
+    ReplaceField,
+    /// Close the bar; the keys go back to the message.
+    Close,
+    /// Go to the next match.
+    Next,
+    /// Go to the previous match.
+    Prev,
+    /// Open the mode menu (plain, regex, escape sequences, recipe).
+    Mode,
+    /// Toggle match case.
+    Case,
+    /// Toggle selection only.
+    Selection,
+    /// Replace the current match.
+    Replace,
+    /// Replace every match, as one undo step.
+    ReplaceAll,
+    /// Pick the saved recipe a recipe replace runs.
+    Recipe,
+}
+
+impl FindCmd {
+    /// Every command, in palette order.
+    pub fn all() -> [FindCmd; 11] {
+        [
+            Self::Open,
+            Self::ReplaceField,
+            Self::Next,
+            Self::Prev,
+            Self::Mode,
+            Self::Case,
+            Self::Selection,
+            Self::Replace,
+            Self::ReplaceAll,
+            Self::Recipe,
+            Self::Close,
+        ]
+    }
+
+    /// Keymap id and palette title.
+    pub fn meta(self) -> (&'static str, &'static str) {
+        match self {
+            Self::Open => ("find.open", "Find in message"),
+            Self::ReplaceField => ("find.replace_field", "Find and replace in message"),
+            Self::Close => ("find.close", "Find: close"),
+            Self::Next => ("find.next", "Find: next match"),
+            Self::Prev => ("find.prev", "Find: previous match"),
+            Self::Mode => ("find.mode", "Find: mode…"),
+            Self::Case => ("find.case", "Find: match case"),
+            Self::Selection => ("find.selection", "Find: selection only"),
+            Self::Replace => ("find.replace", "Find: replace match"),
+            Self::ReplaceAll => ("find.replace_all", "Find: replace all"),
+            Self::Recipe => ("find.recipe", "Find: pick recipe…"),
+        }
+    }
+
+    /// True for the commands that change the message.
+    pub fn edits(self) -> bool {
+        matches!(self, Self::Replace | Self::ReplaceAll)
+    }
+}
+
+/// What a row of a find bar's menus sets.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum FindPick {
+    /// How the fields are read.
+    Mode(hexe_core::find::Mode),
+    /// The saved recipe of this library name.
+    Recipe(String),
+}
+
 /// What `save.*` takes (playtest E7, `docs/ux/message-views.md` §2).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct SaveCmd {
@@ -950,8 +1090,10 @@ impl Action {
             ExampleOpen,
             ExampleClose,
             Redraw,
+            EyecandyToggle,
             FocusNext,
             FocusPrev,
+            FieldComplete,
             PaneGrow,
             PaneShrink,
             SplitToggle,
@@ -977,6 +1119,7 @@ impl Action {
         );
         v.extend(ViewCmd::all().map(View));
         v.extend(SaveCmd::all().map(Save));
+        v.extend(FindCmd::all().map(Find));
         v.extend([
             ScrollUp,
             ScrollDown,
@@ -1024,6 +1167,7 @@ impl Action {
             HooksReload,
             SendToScry,
             SendResponseToScry,
+            ShowInTraffic,
             ToggleIntercept,
             Forward,
             Drop,
@@ -1065,6 +1209,7 @@ impl Action {
         ]);
         v.extend(CastSettingsCmd::all().into_iter().map(CastSettings));
         v.extend(GroupCmd::all().into_iter().map(RecastGroup));
+        v.extend(ListCmd::all().into_iter().map(RecastList));
         v.extend(ScannerCmd::all().into_iter().map(Scanner));
         v.extend(TargetCmd::all().into_iter().map(Target));
         v.extend(TransmuterCmd::all().into_iter().map(Transmuter));
@@ -1102,6 +1247,10 @@ impl Action {
                 // HEXE's managed browser (Q10) sits with the Proxy actions,
                 // and the keys of its Hexglass menu (BX3) after it.
                 .chain(BrowserCmd::all().into_iter().map(Browser))
+                // BX-E: the user's browser extensions, with the browser.
+                .chain(BrowserExtCmd::all().into_iter().map(BrowserExt))
+                // MR: match and replace sits with the Proxy actions.
+                .chain(RulesCmd::all().into_iter().map(Rules))
                 .chain(crate::glass::GlassCmd::all().into_iter().map(Glass))
                 // The "port in use" dialog (playtest C1) too.
                 .chain(
@@ -1156,6 +1305,7 @@ impl Action {
             CommandPalette => ("app.palette", "Open command palette", C::App),
             Help => ("app.help", "Show keyboard shortcuts", C::App),
             Redraw => ("app.redraw", "Redraw the screen", C::App),
+            EyecandyToggle => ("ui.eyecandy.toggle", "Toggle eye candy", C::App),
             Walkthrough(c) => c.meta(),
             Terminal(c) => c.meta(),
             Colours(c) => c.meta(),
@@ -1168,6 +1318,7 @@ impl Action {
             ExampleClose => ("example.close", "Close example project", C::App),
             FocusNext => ("focus.next", "Focus next pane", C::Navigation),
             FocusPrev => ("focus.prev", "Focus previous pane", C::Navigation),
+            FieldComplete => ("field.complete", "Complete path", C::Navigation),
             PaneGrow => ("layout.pane_grow", "Grow focused pane", C::Navigation),
             PaneShrink => ("layout.pane_shrink", "Shrink focused pane", C::Navigation),
             SplitToggle => (
@@ -1243,6 +1394,13 @@ impl Action {
             RecastMethodMenu => ("recast.method_menu", "Change method…", C::Recast),
             RecastSetMethod(_) => ("mouse.recast_method", "Set method", C::Mouse),
             ResponseDecoded(_) => ("mouse.response_decoded", "Response view: decoded", C::Mouse),
+            MessageView { .. } => ("mouse.message_view", "Message view", C::Mouse),
+            Find(c) => {
+                let (id, title) = c.meta();
+                (id, title, C::Message)
+            }
+            PaneFind { .. } => ("mouse.find", "Find bar", C::Mouse),
+            FindPick(_) => ("mouse.find_pick", "Find: set mode or recipe", C::Mouse),
             RecastSelectTab(_) => ("mouse.recast_tab", "Select Recast tab", C::Mouse),
             RecastHistorySelect(_) => ("recast.history_select", "Show attempt", C::Mouse),
             CastSettings(c) => {
@@ -1250,6 +1408,10 @@ impl Action {
                 (id, title, if c.is_mouse() { C::Mouse } else { C::Recast })
             }
             RecastGroup(c) => {
+                let (id, title) = c.meta();
+                (id, title, if c.is_mouse() { C::Mouse } else { C::Recast })
+            }
+            RecastList(c) => {
                 let (id, title) = c.meta();
                 (id, title, if c.is_mouse() { C::Mouse } else { C::Recast })
             }
@@ -1315,6 +1477,11 @@ impl Action {
             ),
             CastForm(_) => ("cast.form", "Quick Cast form", C::Message),
             SendResponseToScry => ("scry.send_response_to", "Send response to Scry", C::Message),
+            ShowInTraffic => (
+                "exchange.show_in_traffic",
+                "Show this exchange in Traffic",
+                C::Message,
+            ),
             Scry(c) => c.meta(),
             ScryOverlay(c) => c.meta(),
             Logger(c) => c.meta(),
@@ -1328,6 +1495,14 @@ impl Action {
                 C::Navigation,
             ),
             Settings(c) => c.meta(),
+            Rules(c) => {
+                let (id, title) = c.meta();
+                (id, title, if c.is_mouse() { C::Mouse } else { C::Proxy })
+            }
+            BrowserExt(c) => {
+                let (id, title) = c.meta();
+                (id, title, if c.is_mouse() { C::Mouse } else { C::Proxy })
+            }
             Extensions(c) => c.meta(),
             Apprentice(c) => {
                 let (id, title) = c.meta();
@@ -1335,6 +1510,7 @@ impl Action {
             }
             PluginMenuItem { .. } => ("plugin.menu_item", "Plugin action", C::Extensions),
             PluginView { .. } => ("plugin_view.run", "Plugin view action", C::Extensions),
+            PluginRow { .. } => ("plugin_view.row", "Plugin row action", C::Extensions),
             PluginCommand { .. } => ("plugin.command", "Plugin command", C::Extensions),
             PluginViewActions => ("plugin_view.actions", "Plugin actions", C::Extensions),
             PluginViewReload => ("plugin_view.reload", "Reload this plugin", C::Extensions),

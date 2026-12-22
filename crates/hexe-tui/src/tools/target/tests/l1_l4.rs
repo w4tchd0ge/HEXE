@@ -146,12 +146,9 @@ fn a_refusal_stays_while_the_path_is_edited() {
         .get(keys.saturating_sub(1))
         .copied()
         .unwrap_or_default();
-    assert!(
-        above
-            .trim_matches(|c: char| c == '┃' || c == ' ' || c == '│')
-            .is_empty(),
-        "{after}"
-    );
+    // Inside the prompt's frame (the Map's hosts page stands beside it).
+    let inside = above.split('┃').nth(1).unwrap_or_default();
+    assert!(inside.trim().is_empty(), "{after}");
 }
 
 /// L1: `Services::show_import` selects the import's first host and
@@ -216,7 +213,7 @@ async fn a_real_nmap_job_reaches_the_map_and_toasts() {
     assert_eq!(app.toast(), "nmap done · 3 new hosts · 7 services");
     app.wait_for_screen_within(&mut rig, "www.example", step)
         .await;
-    assert!(app.screen().contains("Map ▾ surface"), "{}", app.screen());
+    assert!(app.screen().contains("Map hosts"), "{}", app.screen());
     app.act(Action::Jobs(crate::tools::jobs::actions::JobsCmd::Show));
     app.act(Action::Jobs(crate::tools::jobs::actions::JobsCmd::Results));
     app.wait_for_screen_within(&mut rig, "[ Show in Map ]", step)

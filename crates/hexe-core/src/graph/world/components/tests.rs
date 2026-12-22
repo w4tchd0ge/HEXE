@@ -178,6 +178,8 @@ fn the_builtin_registry_is_whole() {
             "asset_service",
             "canary_hit",
             "tech",
+            "browser_cookie",
+            "client_storage",
         ]
     );
     // No two components share a name, and a world takes them all.
