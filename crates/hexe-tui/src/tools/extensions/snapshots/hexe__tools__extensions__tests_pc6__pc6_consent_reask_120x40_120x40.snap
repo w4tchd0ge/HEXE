@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/extensions/tests_pc6.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  Extensions ▾                                                                                                           
 ─ Extensions (12) ────────────────────────────────────│─ Details ───────────────────────────────────────────────────────
   ○ UNLOADED Acme OAST                                │Acme OAST                                                        
@@ -11,14 +13,13 @@ expression: app.screen()
   ○ UNLOADED Acme OAST                                │source   Rhai · directory plugins/acme-oast                      
   ○ UNLOADED Acme OAST                        changed │state    UNLOADED · asks before it loads · 3 access requests     
   ● ENABLED  Acme OAST                                │         [ Enable… ]                                             
-  ● ENABLED  Acme OAST                        partial │surfaces oracle, settings declared                               
-  ● ENABLED  Acme OAST  ┏ Enable b.asks? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓d                       
-  ✗ INVALID  bad-one    ┃                                                                      ┃d                       
-  ● ENABLED  Acme OAST  ┃  Acme OAST 0.3.0 · api 1.6 · plugins/acme-oast                       ┃d                       
-  ● ENABLED  mine       ┃  Oracle provider for Acme's interaction server                       ┃                        
-  ○ UNLOADED later      ┃                                                                      ┃                        
-                        ┃  Its files changed since you last allowed it.                        ┃rver                    
-                        ┃  Read what it asks again.                                            ┃                        
+  ● ENABLED  Acme OAST  ┏ Enable b.asks? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                        
+  ● ENABLED  Acme OAST  ┃                                                                      ┃d                       
+  ✗ INVALID  bad-one    ┃  Acme OAST 0.3.0 · api 1.6 · plugins/acme-oast                       ┃d                       
+  ● ENABLED  Acme OAST  ┃  Oracle provider for Acme's interaction server                       ┃d                       
+  ● ENABLED  mine       ┃                                                                      ┃                        
+  ○ UNLOADED later      ┃  Its files changed since you last allowed it.                        ┃                        
+                        ┃  Read what it asks again.                                            ┃rver                    
                         ┃  It asks to:                                                         ┃                        
                         ┃   • read past exchanges from your history, beyond what its           ┃                        
                         ┃     hooks saw                                                        ┃                        
@@ -32,7 +33,6 @@ expression: app.screen()
                         ┃      Tab, arrows move · Enter picks · Esc cancels                    ┃                        
                         ┃                                                                      ┃                        
                         ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                        
-                                                      │                                                                 
                                                       │                                                                 
                                                       │                                                                 
                                                       │                                                                 

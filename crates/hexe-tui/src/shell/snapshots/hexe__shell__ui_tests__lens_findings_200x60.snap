@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/shell/ui_tests.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ◆               │                                                                                                                                                                           5 findings 
                  │─ Findings · 5 ────────────────────────────────────────────────────────────────────────────│─ Detail · F-3 · v1 ──────────────────────────────────────────────────────────────────────
   Traffic      – │ / filter  crit high med low info none │ draft conf fp fixed retest                        │ Title       SQL injection in login                                                       
@@ -34,14 +36,12 @@ expression: app.screen()
                  │                                                                                           │                                                                                          
                  │                                                                                           │                                                                                          
                  │                                                                                           │                                                                                          
-                 │                                                                                           │                                                                                          
                  │                                                                                           │━ ▸ Evidence 1 · Request │ Response ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━
                  │                                                                                           │ POST /login HTTP/1.1                                                                     
                  │                                                                                           │ Host: api.shop.test                                                                      
                  │                                                                                           │ Content-Type: application/x-www-form-urlencoded                                          
                  │                                                                                           │                                                                                          
                  │                                                                                           │ user=admin'--&pass=x                                                                     
-                 │                                                                                           │                                                                                          
                  │                                                                                           │                                                                                          
                  │                                                                                           │                                                                                          
                  │                                                                                           │                                                                                          

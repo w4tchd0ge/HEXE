@@ -2,9 +2,11 @@
 source: crates/hexe-tui/src/tools/settings/tests/keymap.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ◆               │ Settings ▾ / filter…                                                                                                                                                                 
-                 │─ Sections ───────────────│━ ▸ Keymap · keymap.toml ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ↓ 37 more ━
+                 │─ Sections ───────────────│━ ▸ Keymap · keymap.toml ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ↓ 39 more ━
   Traffic      – │   Proxy                  │   Context                          ‹ Recast ›   [recast] · inherits Global · 16 bound here                                                               █
   Held         0 │   Scope                  │   Search                           / an action's title, id or key                                                                                        █
   Map          0 │   Browser                │   keymap.toml · 1 override · 0 warnings                                                                                                                  █
@@ -31,8 +33,8 @@ expression: app.screen()
                  │   Files                  │   Follow redirect                   unbound here  + add                                          recast.follow_redirect                                  █
                  │                          │   Cast group                        Shift+F5  F17  + add                                         recast.cast_group                                       █
                  │                          │   Group…                            Ctrl+F5  + add                                               recast.group_dialog                                     █
-                 │                          │   Group send mode…                  unbound here  + add                                          recast.group_mode_menu                                  █
-                 │                          │   Rename group…                     unbound here  + add                                          recast.group_rename                                     █
+                 │                          │   Group send mode…                  unbound here  + add                                          recast.group_mode_menu                                  │
+                 │                          │   Rename group…                     unbound here  + add                                          recast.group_rename                                     │
                  │                          │   Delete group…                     unbound here  + add                                          recast.group_delete                                     │
                  │                          │   Group marked items…               unbound here  + add                                          recast.group_marked                                     │
                  │                          │   Collapse or expand group          Ctrl+Shift+F5  + add                                         recast.group_collapse                                   │
@@ -52,8 +54,6 @@ expression: app.screen()
                  │                          │   Next tool                         Ctrl+. (kitty)  Alt+.  Ctrl+PgDn · global  + add             tab.next                                                │
                  │                          │   Previous tool                     Ctrl+, (kitty)  Alt+,  Ctrl+PgUp · global  + add             tab.prev                                                │
                  │                          │   Open view menu                    Alt+V · global  + add                                        shell.view_menu                                         │
-                 │                          │   Columns and sort…                 Shift+F6 · global  + add                                     list.column_menu                                        │
-                 │                          │   Open navigation menu              Ctrl+G  Ctrl+Shift+G (kitty) · global  + add                 shell.go_menu                                           │
                  │                          │ Previous request in history · [recast] · change Ctrl+Shift+, ─────────────────────────────────────────────────────────────────────────────────────────────
                  │                          │ Got Ctrl+T · the terminal sent 't' + Ctrl                                                                                                                 
                  │                          │ ! It hides [global] Toggle intercept wherever [recast] has focus                                                                                          

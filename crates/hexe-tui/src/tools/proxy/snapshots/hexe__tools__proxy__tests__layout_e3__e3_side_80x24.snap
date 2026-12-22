@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/proxy/layout_tests.rs
 expression: screen
 ---
- intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
  Traffic ▾ proxy ▾            20 flows │                                        
    #▲ Method Path         Status  Size │─ Request ──────────── brief  raw  hex ─
     1 GET    /               200   481 │  1 POST /api/v1/cart HTTP/1.1         █

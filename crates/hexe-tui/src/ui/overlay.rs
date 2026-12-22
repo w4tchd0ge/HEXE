@@ -142,8 +142,14 @@ pub fn render(
     // dims nothing either: the user is still reading the panes (AP2, §3.1);
     // an overlay opened from it stacks above it and dims nothing further.
     let beneath = state.apprentice.beneath.as_ref();
+    // The box itself is placed below the top bar's panel (when the frame
+    // has one: the startup prompt draws none).
+    let boxed = match crate::shell::top_panel::of(hits) {
+        Some(_) => crate::shell::top_panel::overlay_area(area),
+        None => area,
+    };
     if let Some(win) = beneath {
-        crate::apprentice::render(state, win, area, frame, hits);
+        crate::apprentice::render(state, win, boxed, frame, hits);
     }
     // A quick menu (Q1) leaves the status line live: it names the menu and
     // its keys there, and `Esc close` is clickable.
@@ -178,6 +184,7 @@ pub fn render(
             theme.variant() == crate::theme::Variant::Light,
             |_| true,
         );
+        crate::shell::top_panel::repaint_edges(hits, frame.buffer_mut(), theme);
     }
     match overlay {
         // The window leaves the status line to its hints (they are its keys
@@ -196,24 +203,24 @@ pub fn render(
         _ => hits.push(under, HitTarget::Backdrop),
     }
     match overlay {
-        Overlay::Palette(p) => render_palette(state, p, area, frame, hits),
-        Overlay::Dialog(d) => render_dialog(state, d, area, frame, hits),
-        Overlay::Menu(m) => super::menu::render(state, m, area, frame, hits),
-        Overlay::Projects(p) => render_projects(state, p, area, frame, hits),
-        Overlay::Help(h) => super::help::render(state, h, area, frame, hits),
-        Overlay::Walkthrough(w) => super::onboarding::render(state, w, area, frame, hits),
-        Overlay::Terminal(t) => super::onboarding::terminal::render(state, t, area, frame, hits),
-        Overlay::Colours(c) => super::onboarding::colours::render(state, c, area, frame, hits),
-        Overlay::Apprentice(win) => crate::apprentice::render(state, win, area, frame, hits),
-        Overlay::Quick(q) => super::quick_menu::render(state, q, area, frame, hits),
-        Overlay::GoToId(p) => super::quick_menu::render_go_to_id(state, p, area, frame, hits),
-        Overlay::Tutorial(c) => super::tutorial::render_card(state, c, area, frame, hits),
-        Overlay::CastForm(form) => super::cast_form::render(state, form, area, frame, hits),
-        Overlay::EntityEdit(d) => super::entity_edit::render(state, d, area, frame, hits),
-        Overlay::ScanParams(f) => super::scan_params::render(state, f, area, frame, hits),
-        Overlay::PortInUse(p) => super::port_prompt::render(state, p, area, frame, hits),
-        Overlay::Findings(m) => super::findings_menu::render(state, m, area, frame, hits),
-        Overlay::Consent(d) => super::consent::render(state, d, area, frame, hits),
+        Overlay::Palette(p) => render_palette(state, p, boxed, frame, hits),
+        Overlay::Dialog(d) => render_dialog(state, d, boxed, frame, hits),
+        Overlay::Menu(m) => super::menu::render(state, m, boxed, frame, hits),
+        Overlay::Projects(p) => render_projects(state, p, boxed, frame, hits),
+        Overlay::Help(h) => super::help::render(state, h, boxed, frame, hits),
+        Overlay::Walkthrough(w) => super::onboarding::render(state, w, boxed, frame, hits),
+        Overlay::Terminal(t) => super::onboarding::terminal::render(state, t, boxed, frame, hits),
+        Overlay::Colours(c) => super::onboarding::colours::render(state, c, boxed, frame, hits),
+        Overlay::Apprentice(win) => crate::apprentice::render(state, win, boxed, frame, hits),
+        Overlay::Quick(q) => super::quick_menu::render(state, q, boxed, frame, hits),
+        Overlay::GoToId(p) => super::quick_menu::render_go_to_id(state, p, boxed, frame, hits),
+        Overlay::Tutorial(c) => super::tutorial::render_card(state, c, boxed, frame, hits),
+        Overlay::CastForm(form) => super::cast_form::render(state, form, boxed, frame, hits),
+        Overlay::EntityEdit(d) => super::entity_edit::render(state, d, boxed, frame, hits),
+        Overlay::ScanParams(f) => super::scan_params::render(state, f, boxed, frame, hits),
+        Overlay::PortInUse(p) => super::port_prompt::render(state, p, boxed, frame, hits),
+        Overlay::Findings(m) => super::findings_menu::render(state, m, boxed, frame, hits),
+        Overlay::Consent(d) => super::consent::render(state, d, boxed, frame, hits),
     }
 }
 
@@ -1621,18 +1628,35 @@ fn render_projects(
     frame: &mut Frame,
     hits: &mut HitMap,
 ) {
-    let theme = &state.theme;
-    let rows = p.rows(&state.project);
-    let n = u16::try_from(rows.len())
+    let (w, h) = projects_size(state, p, area);
+    // Anchored like the palette, off pane borders (`projects.md` §10 #13).
+    let rect = anchored(frame, area, w, h);
+    draw_projects(state, p, rect, true, frame, hits);
+}
+
+/// The width and height the picker's box wants on a screen of `area`.
+pub(super) fn projects_size(state: &AppState, p: &ProjectPicker, area: Rect) -> (u16, u16) {
+    let n = u16::try_from(p.rows(&state.project).len())
         .unwrap_or(u16::MAX)
         .clamp(1, PALETTE_MAX_ROWS);
-    // Anchored like the palette, off pane borders (`projects.md` §10 #13).
-    let rect = anchored(
-        frame,
-        area,
+    (
         area.width.saturating_sub(4).min(PALETTE_MAX_WIDTH),
         n.saturating_add(3),
-    );
+    )
+}
+
+/// Draws the picker's box in `rect`; `caret` puts the terminal cursor in
+/// its text line.
+pub(super) fn draw_projects(
+    state: &AppState,
+    p: &ProjectPicker,
+    rect: Rect,
+    caret: bool,
+    frame: &mut Frame,
+    hits: &mut HitMap,
+) {
+    let theme = &state.theme;
+    let rows = p.rows(&state.project);
     frame.render_widget(Clear, rect);
     let current = if p.mode == ProjectMode::Startup {
         " hexe ".to_owned()
@@ -1671,7 +1695,7 @@ fn render_projects(
         p.placeholder(),
         inner,
         Style::default().fg(theme.text),
-        true,
+        caret,
         theme,
         frame,
     );

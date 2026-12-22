@@ -2,10 +2,11 @@
 source: crates/hexe-tui/src/tools/plugin_tab/tests_pc3.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  Extensions ▾                                                                                                           
 ━ ▸ Extensions ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Details ───────────────────────────────────────────────────────
-                                                      │                                                                 
                                                       │                                                                 
                                                       │                                                                 
                                                       │                                                                 
@@ -24,7 +25,6 @@ expression: app.screen()
                    No plugins loaded                  │                                                                 
                     l loads plugins                   │                       No plugin selected                        
             scripts live in the plugins dir           │                     Select one for details                      
-                                                      │                                                                 
                                                       │                                                                 
                                                       │                                                                 
                                                       │                                                                 

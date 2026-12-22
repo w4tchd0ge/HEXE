@@ -1,6 +1,6 @@
 //! The app's side of eye candy: before each frame it stamps the effect
 //! clock and notices what is new since the last frame (a Traffic row, an
-//! Oracle hit, a held request, a toast, a focus or lens change), starting
+//! Oracle hit, a held request, a new finding, a toast, a focus or lens change), starting
 //! one effect per change. Nothing here runs while eye candy is off.
 
 use std::time::Instant;
@@ -19,7 +19,8 @@ impl AppState {
     pub(crate) fn eyecandy_before_draw(&mut self) {
         let now = self.now();
         self.eyecandy.stamp(now);
-        if !self.eyecandy.effective() {
+        // Without colour there is nothing to fade with.
+        if !self.eyecandy.effective() || self.theme.depth() == crate::theme::Depth::None {
             return;
         }
         self.eyecandy.prune(now);
@@ -65,20 +66,34 @@ impl AppState {
                 vec![
                     Target::Button {
                         action: Action::Intercept(InterceptCmd::ShowIntercept),
-                        row: Some(0),
+                        bar: true,
                     },
                     Target::Button {
                         action: Lens::Held.go_action(),
-                        row: None,
+                        bar: false,
                     },
                 ],
                 now,
             );
         }
+        // A new finding (F15): the book's newest entry moved on. A book
+        // that was only read from the project file has nothing unseen: no
+        // news. The count may stand still (a full book drops its oldest).
+        let news = watch.findings.0 > old.findings.0 && watch.findings.1 > 0;
+        let glint_due = self
+            .eyecandy
+            .last_glint
+            .is_none_or(|t| now.saturating_duration_since(t) >= super::GLINT_GAP);
+        if news && glint_due {
+            self.eyecandy.last_glint = Some(now);
+            let entry = crate::shell::bars::entry_id(hexe_core::tree::BarEdge::Top, "findings");
+            self.eyecandy
+                .start(Kind::Glint, vec![Target::BarEdge(entry)], now);
+        }
         if watch.signals > old.signals {
             let mut targets = vec![Target::Button {
                 action: Lens::Signals.go_action(),
-                row: None,
+                bar: false,
             }];
             if let Some((n, id)) = self.eyecandy_newest(|k| numbered(k, "interaction-")) {
                 if self.eyecandy.newest_signal.is_none_or(|seen| n > seen) {
@@ -92,6 +107,12 @@ impl AppState {
             .eyecandy
             .last_row
             .is_none_or(|t| now.saturating_duration_since(t) >= super::ROW_GAP);
+        // A flood of traffic fades nothing: it would redraw the screen 30
+        // times a second for as long as it lasts.
+        let arrived = watch.history > old.history;
+        if arrived && !self.eyecandy.row_may_fade(now) {
+            return;
+        }
         if watch.history > old.history && gap_over {
             let newest = self.eyecandy_newest(|k| match k {
                 NodeKey::History(id) => u64::try_from(id.0).ok(),
@@ -123,6 +144,7 @@ impl AppState {
         Watch {
             history: self.proxy.history.unwrap_or(0),
             held: self.proxy.pending,
+            findings: (self.stats.shown.newest_seq, self.stats.shown.unseen),
             signals: self.oast_unseen,
             toast: self.toast.as_ref().map(|t| (t.expires, t.text.clone())),
             focus: (self.active, title),

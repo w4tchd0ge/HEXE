@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/quick_cast_qc4_tests.rs
 expression: masked(app)
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                           findings 0 │ 14:00 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places                           │ Recast ▾ a.test                                                                   
                                     │   ▶ Cast ^Space    GET ▾  redirects off  → Ritual    Group…  Cast Settings  + New 
  / search tabs                      │━ ▸ Request ━━━━━━━━━━━━ brief  raw  hex ━│─ Response ─────────────────────────────
@@ -21,10 +23,8 @@ expression: masked(app)
                                     │                                          │                                        
                                     │                                          │                                        
                                     │                                          │                                        
-                                    │                                          │                                        
                                     │                                          │             No response yet            
                                     │                                          │   Appears after you send the request   
-                                    │                                          │                                        
                                     │                                          │                                        
                                     │                                          │                                        
                                     │                                          │                                        

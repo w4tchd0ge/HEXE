@@ -223,7 +223,7 @@ fn scanner_shows_no_hint_and_names_the_way_in() {
     );
     let (w, h) = app.size();
     // Below the stats bar and the context line.
-    let body_buttons = (2..h - 1)
+    let body_buttons = (app.state.context_row() + 1..h - 1)
         .flat_map(|y| (18..w).map(move |x| (x, y)))
         .filter(|(x, y)| matches!(app.hits().hit(*x, *y), Some(HitTarget::Button(_))))
         .count();

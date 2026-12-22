@@ -1,4 +1,6 @@
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  Traffic ▾ all  proxy  sockets   / filter…                                 both ways all types edited hex   12 messages
     #▲ Conn Dir      Type    Length UTC      Flags URL
     #1   #3 → server text      21 B 22:13:21       wss://chat.example.com/socket?room=1
@@ -13,8 +15,6 @@
    #10   #4 ← client binary    30 B 22:13:30       wss://chat.example.com/socket?room=1
    #11   #4 → server text      31 B 22:13:31       wss://chat.example.com/socket?room=1
    #12   #4 ← client text      32 B 22:13:32       wss://chat.example.com/socket?room=1
-
-
 
 
 

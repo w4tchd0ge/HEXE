@@ -62,7 +62,7 @@ impl AppState {
     pub(crate) fn consent_action(&mut self, action: &Action) {
         let now = self.now();
         let plain = self.theme.glyphs == crate::shell::glyphs::Glyphs::Plain;
-        let screen = self.screen;
+        let screen = self.overlay_screen();
         let (armed, fit) = {
             let Some(Overlay::Consent(d)) = &self.overlay else {
                 return;

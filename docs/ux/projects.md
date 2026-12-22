@@ -521,6 +521,154 @@ rename under them would leave writers on the old path, and a copy across
 file systems would race live writes. The restart reuses the tested
 shutdown path.
 
+## 12. The start sign [START-SIGN]
+
+The startup prompt (§11) opens with HEXE's sign: thunder, a strike, the
+sign, and the picker sliding out from under it. The user's logo
+(`crates/hexe-tui/assets/start-sign.txt`) is the art; the look was chosen
+from previews (F1–F12 of the 2026-12-22 feedback). Code:
+`crates/hexe-tui/src/startup/sign/`, colours `theme/sign.rs`, the screen
+`ui/start.rs`.
+
+### 12.1 A state machine over procedurally animated art
+
+- **States:** `Storm → Ignite → Alive → Rise → Idle`,
+  `Idle → Egg(kind) → Return → Idle`, and `Leave` while a picked project
+  opens. **Events:** time, skip, a click on the sign, resize, a project
+  picked, a pick refused. Every event is valid in every state.
+- **Grains.** The letters are grains, one per half cell of the art, each
+  with a position, a velocity, a colour and a home. A state never sets a
+  position or a colour: it sets a target, a spring and forces, and a
+  fixed-step simulation (120 steps a second, whatever the frame rate)
+  moves the grains. The easter eggs act on the same grains.
+- **Values.** Everything else (how much of the light stripe is drawn,
+  its running light, the effect in the sign, the floor grid, how high
+  the sign is, how far the picker is out, a moon, a hole, the hexdump's
+  panel) is a continuous value with one target per state, followed by a
+  critically damped spring. Nothing is switched.
+- **A grain at rest is her character** (`█▓▒░▀▄`): at rest the letters
+  are exactly the art; in flight a grain is a half cell.
+- **Lightning** is the one thing that starts at once: three strikes at
+  0.25 s, 0.80 s and 1.45 s (never more than three flashes a second),
+  the screen lit softly (at most 42 % towards a dark blue).
+- **Limits, held by tests:** no grain moves more than 1.5 cells or
+  changes colour more than 0.1 per step, over the start, every egg,
+  skips at random moments, random events and resizes (seeded). The
+  picture's mean change per frame at a state change stays below the
+  largest change inside the states.
+
+### 12.2 The start
+
+About 6 s: Storm 1.45 s, Ignite 1.65 s (the sign blends in with retro
+colours, scan lines and a floor grid), Alive 2.1 s (the light stripe
+draws itself around the sign, the effect comes on), Rise 1.0 s (the sign
+moves to the top, the picker slides out from under it).
+
+- `Esc`, `Enter`, `Space` and a left click **skip** the start and do
+  nothing else: no project opens, hexe does not quit. A skip raises the
+  speed towards `Idle` and arrives within 250 ms from any point, without
+  a cut; a repeat of the key while it arrives is swallowed. `Ctrl+Q` and
+  signals always work.
+- Other keys do nothing until the picker shows; from then on it takes
+  input (typing, arrows). Its rows take the mouse once it is fully out.
+- Nothing waits for the sign: the project list and the choice of the
+  effect are read off the UI thread before the first frame, and a picked
+  project opens at once.
+
+### 12.3 What lives in the sign
+
+One of seven generated effects fills the inside of the sign (37×20 half
+cells) behind the letters: **Mirror, Circuit, Glitch, Stardust, Horizon,
+Tesla, Oscilloscope**. Each is seeded anew at every start, runs in fixed
+steps (30 a second) and never loops; it keeps running during an egg. One
+is chosen per start, none twice before all seven were shown: the round
+is kept in `<data>/start-sign.state` (one line; a missing or broken file
+starts a new round). The choice sits behind one function
+(`sign::choose`), where a setting can take over later. Horizon's sun is ice blue or pink (half and half, by the seed), never orange or yellow like the letters, and not turned with the accent; a pink sun never stands over the magenta ground (it gets the violet one); a theme whose accent is within 50° of hue of one sun gets the other (F16, F17). **The letters always win:** every half cell an
+effect paints behind a letter or next to one is taken back towards the
+background until its lightness is at least 0.25 away from the letters'
+(a test holds it for 50 seeds over 60 s per effect; lightning may break
+it for a moment). Glitch and Tesla
+hold the flash limit over the whole sign (a test counts frames in which
+a fifth of the sign changes its lightness by more than 0.2: at most
+three a second).
+
+### 12.4 Easter eggs
+
+Five left clicks on the sign within 1.6 s start an egg; each click
+chips a few sparks off and speeds the light stripe up. Six eggs, in a
+shuffled round (none repeats before all were shown): **Broom** (a witch
+sweeps the grains off and conjures them back), **Bats** (they fly as
+bats in front of a rising moon), **Black hole** (it pulls them into its
+disc and throws them out), **Alchemy** (they become gold, goo, oil and
+brew in a small falling-sand world; the picker is solid ground), **Life**
+(Conway's Game of Life borrows them, forwards and back), **Hexdump**
+(they become hex digits, rain down and are decoded to `tell your
+friends!`, two lines of nine bytes, the hex derived from the text in
+code). An egg ends by itself after about 8 s; `Return` gives the grains
+their homes back. The project list stays usable throughout, and picking
+a project ends an egg calmly.
+
+### 12.5 Leaving
+
+`Leave` begins when a pick is accepted: the running light stops, the
+effect dims and slows, an egg lets go. The project opens meanwhile and
+the app starts the moment it is open; input goes to the project at once.
+The startup screen's last frame then fades into the shell over 360 ms
+(first its characters sink into the shell's background, then the
+shell's rise out of it), as a post-pass over the app's first frames
+(`eyecandy/outro.rs`). A refused pick wakes the sign again.
+
+### 12.6 Layout
+
+| Screen | What shows |
+|---|---|
+| 60×22 and up | the sign (39×12: light stripe, one free row, nine rows of art, light stripe) and the picker directly under it as one block, the authorised-use line on the last row. The block sits a little above the middle of a tall screen: its top row is two fifths of the rows left free by a block of 12 + 11 rows (173×53: row 11; 100×30: row 2; 80×24: row 0), whatever the list's length, so it does not jump while filtering |
+| 80×24 | sign rows 0–11, picker rows 12–22 (up to 8 list rows), line row 23 |
+| 40×16 up to that | the five rows of letters, still, then the picker |
+| smaller | the title line and the picker, as before |
+
+The sign moves only from 60×22; a terminal resized below that ends the
+animation for the session (the still sign or the letters stay).
+
+### 12.7 Motion off, colours, cost
+
+- **No motion** (the still sign, the picker at once): `[ui]
+  reduced_motion`, `NO_MOTION` / `HEXE_NO_MOTION` / `REDUCED_MOTION`
+  set and non-empty, a terminal without colour, a screen under 60×22.
+  The sign does not depend on `[ui] eyecandy`.
+- **Colours** come from the theme's accent: the palette was designed
+  against the default accent and is turned to the theme's hue (greys
+  stay); a light theme gets black where a dark one gets white
+  (`theme/sign.rs`). Truecolor: as designed. 256 colours: each colour
+  mapped to the nearest index. 16 colours: foreground only (no mixed
+  backgrounds), colours too close to the background left out.
+- **Cost:** 30 frames a second while something moves, 12.5 at rest;
+  only changed cells are written. Measured 2026-12-22 (release build,
+  100×30, truecolor, in tmux): 1.0 % of a core with the sign at rest,
+  2.5 % during the start, 0.1 % with the still sign. A terminal slow to take a frame gets
+  fewer frames (the next one waits three times as long as the last one
+  took), so input never queues behind drawing.
+
+### 12.8 Tree schema (rule 10)
+
+```text
+Window "hexe"                                   #startup
+└─ Custom(sign) "HEXE"                          #startup/sign
+     (HEXE's own label; no value, no target text, no action;
+      the same node in every state of the animation)
+```
+
+The animation is visual only: no state of it adds, removes or changes a
+node (test `the_tree_is_the_same_whatever_the_sign_shows`). The egg
+clicks are a pointer gesture on the sign's node and deliberately no
+action: an egg is found, not listed. The picker's own nodes follow when
+the pickers are ported to the tree (§4).
+
+### Tutorial checklist (start sign)
+
+- Tutorial step: none (it plays before a project is open). First-visit tour: none. Live tip: none. Practice task: none. Last card/help row: none (the eggs stay hidden on purpose).
+
 ## A damaged project database (QA-2327, 2026-11-20)
 
 **As built.** A project database that SQLite reports as damaged or not a

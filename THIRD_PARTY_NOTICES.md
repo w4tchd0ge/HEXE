@@ -1,8 +1,8 @@
 # Third-party notices
 
 HEXE is a clean-room project: no third-party source code is copied into it.
-The items below are **test data** quoted from other projects, with their
-origin and licence.
+The items below are **test data** and **prompt texts** that come from other
+projects, with their origin and licence.
 
 ## CyberChef test vectors
 
@@ -38,3 +38,47 @@ origin and licence.
   - and the CyberChef contributors
 - **Licence:** Apache License, Version 2.0 (every file above)
   (<https://www.apache.org/licenses/LICENSE-2.0>)
+
+## Cloudflare security-audit-skill (hunt prompts)
+
+- **Where:** `crates/hexe-core/src/apprentice/tier3/hunt_prompts/prompts/`
+  (compiled into the binary)
+- **What:** the texts of the hunt-prompt library: the shared
+  `_core-discipline.md` and ten attack-class files. They are adapted, not copied
+  one to one: reworked for testing a running target through HEXE instead of
+  reading source code, regrouped, and extended with HEXE's own tool and check
+  names. The head of each file says what it was ported from:
+  - the skill's core principles: `_core-discipline.md`
+  - `ATTACK-CLASSES.md`: `injection.md`, `access-control-and-logic.md`,
+    `obvious-exposures.md`
+  - the companion file of the same subject: `ai-and-llm.md`, `client-side.md`,
+    `data-isolation.md`, `protocols-rpc-and-messaging.md`,
+    `resource-and-availability.md`, `web-protocol-and-auth.md`
+  - several source-only companion files, shortened: `source-only-classes.md`
+- **Source:** <https://github.com/cloudflare/security-audit-skill>
+- **Copyright:** Copyright (c) 2025-2026 Cloudflare, Inc.
+- **Licence:** MIT, in full (also in `prompts/LICENSE-MIT` beside the files):
+
+```text
+MIT License
+
+Copyright (c) 2025-2026 Cloudflare, Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

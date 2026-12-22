@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/target/surface/tests/card.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places     Map hosts │ /   in scope hide:404 hide:static  3 │ shop.acme.test                         host · in scope 
                         │ all  • visited 14  ◌ found 2         │ Traffic  × Exclude  Run…                               
  3 hosts · 2 in scope   │     ssh 22  OpenSSH 9.7p1            │─ Facts ────────────────────────────────────────────────
@@ -28,8 +30,6 @@ expression: app.screen()
                         │     http 8080  Jetty 11 · not brows… │             install nmap for 1 more action here        
                         │                                      │─ Imports 1 ────────────────────────────────────────────
                         │                                      │  scan1.xml  Nov 18 11:06 · 3 new services              
-                        │                                      │                                                        
-                        │                                      │                                                        
                         │                                      │                                                        
                         │                                      │                                                        
                         │                                      │                                                        

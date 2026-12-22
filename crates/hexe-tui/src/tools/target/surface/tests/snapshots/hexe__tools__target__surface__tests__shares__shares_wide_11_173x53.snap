@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/target/surface/tests/shares.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                 0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                             findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places            Map hosts │ / filter…                                                                                                                         7 entries 
                                │ ← services  fs01.corp.acme.test  › Finance$  › Backups                                               Re-list  Find ^F  Download…  Copy path 
  3 hosts · 2 in scope          │                                                                                                                                             
@@ -22,8 +24,6 @@ expression: app.screen()
                                │                     │                                                                            │                                          
                                │                     │                                                                            │ UNC         \\192.0.2.20\Finance$\       
                                │                     │                                                                            │             Backups\ERP_2026-12-21.bak   
-                               │                     │                                                                            │                                          
-                               │                     │                                                                            │                                          
                                │                     │                                                                            │                                          
                                │                     │                                                                            │                                          
                                │                     │                                                                            │                                          

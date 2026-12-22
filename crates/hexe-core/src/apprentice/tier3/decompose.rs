@@ -1,11 +1,11 @@
 //! Apprentice **Tier 3** — the goal-decomposition / task-seeding stage
-//! (`docs/design/apprentice-tier3.md` §2.1/§2.2, roadmap AT4).
+//! (`docs/design/apprentice-tier3.md` §7, item AT4).
 //!
 //! This is the **setup** stage: it turns an operator's authorized goal into
 //! seeded planning state — verifiable **goals**, operation **constraints**
 //! (allow/deny) and an explicit, minimal **test scope** — *before anything
 //! runs*. It calls the model in a short, bounded loop
-//! ([`DECOMPOSE_MAX_ROUNDS`], the §2.2 "~8 turns") over a strictly confined
+//! ([`DECOMPOSE_MAX_ROUNDS`]) over a strictly confined
 //! toolset: only [`set_goals`/`set_constraints`/`add_test_scope`](tools::DECOMPOSE_TOOLS)
 //! are advertised, so this stage can neither read traffic, send a request, nor
 //! touch the target.
@@ -24,10 +24,7 @@
 //! - **Never panic on model output.** Malformed/oversized/garbage replies end
 //!   the stage with a typed [`DecomposeStop`], never a crash.
 //!
-//! The decompose system prompt is the real product (roadmap §6). Until AT1
-//! lands the verbatim §2.2 text in `tier3::prompts`, this module carries a
-//! confinement-only placeholder with an explicit `AT1 prompt` seam
-//! ([`DECOMPOSE_SYSTEM_PLACEHOLDER`]).
+//! The stage's instructions are [`prompts::SETUP`].
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -46,14 +43,14 @@ use crate::apprentice::tools::{
     GoalsReceipt, SetConstraintsArgs, SetGoalsArgs, TestScopeReceipt, ToolError,
 };
 
+use super::prompts;
 use super::store::{ExplorationStore, Goal, GoalKind};
 
 // ---------------------------------------------------------------------------
-// Bounds (roadmap §2.2 "~8 turns"; §7.3 caps are copied, not reused from AP6)
+// Bounds (this stage's own, separate from the conversational driver's)
 // ---------------------------------------------------------------------------
 
-/// Turn bound for the decompose stage (roadmap §2.2: "a handful of turns …
-/// documented as ~8"). Each round is one model request.
+/// Most model requests one decompose run makes.
 pub const DECOMPOSE_MAX_ROUNDS: u32 = 8;
 /// Stream bytes read for one round before the stage gives up.
 pub const DECOMPOSE_ROUND_BYTES: usize = 256 * 1024;
@@ -76,31 +73,13 @@ const MAX_SEED_VALUE: usize = 2 * 1024;
 
 /// The exact names the decompose stage advertises and will dispatch; a call to
 /// anything else is refused *before* dispatch, so the stage cannot be widened
-/// by model output (roadmap §3.2 confinement).
+/// by model output.
 pub const DECOMPOSE_TOOL_NAMES: [&str; 3] = ["set_goals", "set_constraints", "add_test_scope"];
 
-/// The decompose stage **system prompt** — a **placeholder** until AT1.
-///
-/// It states only the stage's confinement (distinguish a goal from an attack
-/// step, extract constraints first, register only explicitly stated scope,
-/// invent nothing) and carries no operational attack guidance. The real
-/// controls are the three-tool-only offer and the cage, both in code.
-///
-// AT1 prompt: replace [`decompose_system_prompt`]'s body with the verbatim
-// §2.2 text once it lands in `super::prompts` (e.g. `super::prompts::DECOMPOSE`).
-// The goal text always goes in the user message, never here, so a prompt that
-// references a variable cannot inject the goal twice (§2.2 wording point).
-pub const DECOMPOSE_SYSTEM_PLACEHOLDER: &str = "You are setting up an authorized web application security test. \
-From the operator's goal, record three things and nothing else. \
-(1) The verifiable goals — the deliverables to prove, each a deliverable and not an attack step or a recon action — with set_goals. \
-(2) The operation constraints that bound what the run may touch, with set_constraints: register only constraints the goal explicitly states, invent none, and when you are unsure of the type use deny (more conservative). \
-(3) The explicit, minimal test scope — only the assets the operator explicitly authorized — with add_test_scope. \
-You have no other tools: you cannot read traffic, send a request, or touch the target. When the goals, constraints and scope are recorded, stop.";
-
-/// The decompose stage system prompt (the AT1 seam is documented on
-/// [`DECOMPOSE_SYSTEM_PLACEHOLDER`]).
+/// The stage's whole system message. Static: the goal always goes in the user
+/// message, so operator text never becomes part of HEXE's instructions.
 pub fn decompose_system_prompt() -> &'static str {
-    DECOMPOSE_SYSTEM_PLACEHOLDER
+    prompts::SETUP
 }
 
 // ---------------------------------------------------------------------------
@@ -114,14 +93,13 @@ pub enum ConstraintKind {
     /// The named surface / host / operation is in bounds.
     Allow,
     /// The named surface / host / operation is out of bounds — the conservative
-    /// default when the kind is unstated (roadmap §2.2).
+    /// default when the kind is unstated.
     Deny,
 }
 
 impl ConstraintKind {
     /// Reads the model's `kind` string. An absent or unrecognised value is
-    /// [`Self::Deny`] — the conservative choice (§2.2: "when unsure about the
-    /// type, use deny").
+    /// [`Self::Deny`]: reading it as a permission could only do harm.
     pub fn parse(kind: Option<&str>) -> Self {
         match kind.map(|k| k.trim().to_ascii_lowercase()).as_deref() {
             Some("allow") => Self::Allow,
@@ -148,7 +126,7 @@ pub struct Constraint {
 }
 
 /// The decompose stage's write-back sink — the "shared structured state" of
-/// setup (roadmap §3.1). Goals land in the shared [`ExplorationStore`] through
+/// setup. Goals land in the shared [`ExplorationStore`] through
 /// its existing API; operation constraints and the recorded test scope are held
 /// here until the orchestrator (AT5) wires them to the project scope cage and
 /// the engagement DB (roadmap D-T3.5).
@@ -415,8 +393,7 @@ impl DecomposeStop {
 pub struct DecomposeReport {
     /// True when the model finished on its own (a round with no tool calls)
     /// **and** at least one goal was seeded. On `false`, the run should still
-    /// start, but the operator is told decomposition did not complete
-    /// (roadmap §2.2 failure handling).
+    /// start, but the operator is told decomposition did not complete.
     pub complete: bool,
     /// Rounds (model requests) made.
     pub rounds: u32,
@@ -521,7 +498,7 @@ pub async fn run_decompose<M: ModelTransport>(
 }
 
 /// The user message: the goal, then the description. The goal lives in the
-/// **user** message, never the system prompt (roadmap §2.2 wording point).
+/// **user** message, never the system prompt.
 fn user_message(goal: &DecomposeGoal) -> String {
     let mut out = clamp(goal.goal.trim(), MAX_GOAL_TEXT);
     if let Some(d) = goal
@@ -952,10 +929,7 @@ mod tests {
             .as_str()
             .unwrap();
         assert!(user.contains("Find an IDOR on /api/users"));
-        assert!(
-            !system.contains("/api/users"),
-            "goal must not be in the system prompt"
-        );
+        assert_eq!(system, prompts::SETUP, "HEXE's fixed text and nothing else");
     }
 
     #[tokio::test]

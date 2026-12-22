@@ -2,8 +2,8 @@
 source: crates/hexe-tui/src/tools/recast/layout_tests.rs
 expression: app.styled()
 ---
- intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0
-    · 0-1 @surface | 1-15 text_muted@surface u | 15-17 border@surface u | 17-22 text_muted@surface u | 22-35 text@surface u | 35-78 text_muted@surface u | 78-80 text@surface u
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0
+    · 0-1 @surface_raised | 1-15 text_muted@surface_raised u | 15-17 border@surface_raised u | 17-22 text_muted@surface_raised u | 22-35 text@surface_raised u | 35-78 text_muted@surface_raised u | 78-80 text@surface_raised u
  Recast ▾ 1 GET /search  http 127.0.0.1:9000
     · 0-1 @accent | 1-8 accent_fg@accent b | 8-9 text_muted@surface | 9-10 @selection | 10-24 selection_fg@selection b | 24-25 @surface | 25-80 text@surface
    ▶ Cast ^Space    GET ▾  redirects off  → Ritual      Cast Settings  Tab list

@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/proxy/tests.rs
 expression: screen
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx scope   20 flows │ #2 · proxy · 11-14 22:13 UTC                                 
    #▲ Method Host             Path          Status  Size │─ Request ────────────────────────────────── brief  raw  hex ─
     1 POST   www.example.com  /login?next=/ac… 302  1037 │  1 GET /api/v1/users/42 HTTP/1.1                             
@@ -20,16 +22,14 @@ expression: screen
    13 POST   www.example.com  /static/app.js   500  1481 │                                                              
    14 GET    www.example.com  /search?q=hexe   200  1518 │                                                              
    15 GET    api.example.com  /                200  1555 │                                                              
-   16 GET    www.example.com  /login?next=/ac… 302  1592 │                                                              
-   17 POST   www.example.com  /api/v1/users/42 404  1629 │ 103 B │ / find                                               
-   18 GET    api.example.com  /static/app.js   500  1666 │─ Response ─────────────────────── raw  decoded  hex  render ─
-   19 GET    www.example.com  /search?q=hexe   200  1703 │  1 HTTP/1.1 200 OK                                           
-   20 GET    www.example.com  /                200  1740 │  2 Content-Type: text/html                                   
-                                                         │  3 Content-Length: 38                                        
+   16 GET    www.example.com  /login?next=/ac… 302  1592 │ 103 B │ / find                                               
+   17 POST   www.example.com  /api/v1/users/42 404  1629 │─ Response ─────────────────────── raw  decoded  hex  render ─
+   18 GET    api.example.com  /static/app.js   500  1666 │  1 HTTP/1.1 200 OK                                           
+   19 GET    www.example.com  /search?q=hexe   200  1703 │  2 Content-Type: text/html                                   
+   20 GET    www.example.com  /                200  1740 │  3 Content-Length: 38                                        
                                                          │  4                                                           
                                                          │  5 <html><title>Hello</title>hi</html>                       
                                                          │  6                                                           
-                                                         │                                                              
                                                          │                                                              
                                                          │                                                              
                                                          │                                                              

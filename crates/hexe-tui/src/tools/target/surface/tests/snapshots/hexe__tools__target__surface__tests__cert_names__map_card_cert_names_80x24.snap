@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/target/surface/tests/cert_names.rs
 expression: app.screen()
 ---
- intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
  Map ▾ surface  scope 3  creds   / filter…    in scope hide:404 hide:static   3 
  all  • visited 26  ◌ found 2                             ● in scope · ○ partly 
  ● ▼ shop.acme.test  192.0.2.10                               23 2·3·4·5       ▀

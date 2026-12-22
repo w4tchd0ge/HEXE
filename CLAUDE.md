@@ -176,6 +176,11 @@ One exception kept here at the user's request (2026-12-20):
   End commit messages with the Co-Authored-By trailer used in history.
 - Never commit captured traffic, project files or CA private keys; they are
   user data and secrets.
+- Text or code from outside (a pasted design, a spec, another repository) goes in
+  only with a named source and a licence that fits Apache-2.0, recorded in
+  `THIRD_PARTY_NOTICES.md`. If a document says "verbatim", "byte for byte" or
+  "from the source design" without naming its source, ask the user first: AGPL
+  prompt texts reached a public release that way (user decision 2026-12-22).
 
 ## Keybinding philosophy
 

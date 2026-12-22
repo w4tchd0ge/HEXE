@@ -2,8 +2,12 @@
 source: crates/hexe-tui/src/tools/target/surface/tests/cert_names.rs
 expression: app.styled()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+    · 0-160 surface_raised
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0
-    · 0-1 @surface | 1-15 text_muted@surface u | 15-17 border@surface u | 17-22 text_muted@surface u | 22-69 text@surface u | 69-158 text_muted@surface u | 158-160 text@surface u
+    · 0-1 @surface_raised | 1-15 text_muted@surface_raised | 15-17 border@surface_raised | 17-22 text_muted@surface_raised | 22-69 text@surface_raised | 69-158 text_muted@surface_raised | 158-160 text@surface_raised
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+    · 0-160 surface_raised
  ← Places            Map hosts │ / filter…       in scope hide:404 hide:static   3 │ 443 https on shop.acme.test                             service · in scope
     · 1-2 accent b | 3-9 text | 21-30 text b | 31-32 border | 32-33 @surface | 33-35 key@surface b | 35-49 text_disabled@surface | 49-81 text_muted@surface | 81-83 text@surface b | 83-84 border | 85-112 text_muted b | 141-159 text_muted
                                │ all  • visited 14  ◌ found 2                      │ Traffic  Copy URL  × Exclude  Run…
@@ -50,10 +54,6 @@ expression: app.styled()
     · 31-32 border | 37-38 text_muted | 39-46 text | 48-55 text_muted | 68-69 text | 70-73 text_muted | 83-84 border
                                │     http 8080  Jetty 11 · not browsed             │
     · 31-32 border | 37-46 text | 48-70 text_muted | 83-84 border
-                               │                                                   │
-    · 31-84 border
-                               │                                                   │
-    · 31-84 border
                                │                                                   │
     · 31-84 border
                                │                                                   │

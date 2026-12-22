@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/apprentice/prompt_tests.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ◆               │ proxy ▾   / filter…            2xx 3xx 4xx 5xx  static scope │                                                                               
                  │                                                              │─ Request ─────────────────────────────────────────────────────────────────────
 ▸ Traffic      – │                                                              │                                                                               
@@ -19,17 +21,15 @@ expression: app.screen()
                  │                                                              │                                                                               
                  │                                                              │                                                                               
                  │                                                              │                                                                               
-                 │                                                              │                                                                               
                  │            ┏ Remote model endpoint ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                              
                  │            ┃                                                                                                  ┃                              
                  │            ┃  Your prompt and what it reads are sent to api.example.com:443.                                  ┃                              
                  │            ┃  The model reads this project through the Apprentice's tools. You are asked again next session   ┃                              
                  │     Get the┃  and after the endpoint changes.                                                                 ┃                              
-                 │            ┃                                     Esc keeps the prompt here                                    ┃──────────────────────────────
-                 │         Sel┃                                                                                                  ┃mote · api.example.com:443 ━┓ 
+                 │            ┃                                     Esc keeps the prompt here                                    ┃mote · api.example.com:443 ━┓─
+                 │         Sel┃                                                                                                  ┃                            ┃ 
                  │            ┃                                      [ Send ]   [ Cancel ]                                       ┃                            ┃ 
-                 │            ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                            ┃ 
-                 │                                                              │          ┃ Ready · qwen on api.example.com:443 · remote                     ┃ 
+                 │            ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ remote                     ┃ 
                  │                                                              │          ┃ Your questions and what it reads go to that server.              ┃ 
                  │                                                              │          ┃ Ask about what is on screen. It reads this project through       ┃ 
                  │                                                              │          ┃ read-only tools.                                                 ┃ 

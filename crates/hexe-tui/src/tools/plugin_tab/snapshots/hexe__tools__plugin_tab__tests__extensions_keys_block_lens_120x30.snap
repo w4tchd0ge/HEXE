@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/tools/plugin_tab/tests.rs
 expression: app.screen()
 ---
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  Extensions ▾                                                                                                           
 ━ ▸ Extensions (1) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Details ───────────────────────────────────────────────────────
 ▸ ● ENABLED  Host notes                               │Host notes                                                       
@@ -17,7 +18,6 @@ expression: app.screen()
                                                       │           taken · used by Open in external editor               
                                                       │                                                                 
                                                       │Notes per host                                                   
-                                                      │                                                                 
                                                       │                                                                 
                                                       │                                                                 
                                                       │                                                                 

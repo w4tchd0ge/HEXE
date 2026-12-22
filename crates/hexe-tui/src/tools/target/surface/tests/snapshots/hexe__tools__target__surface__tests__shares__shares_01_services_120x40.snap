@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/target/surface/tests/shares.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places     Map hosts │ /   in scope hide:404 hide:static  3 │ Finance$        share · fs01.corp.acme.test · in scope 
                         │ all  • visited 0  ◌ found 0          │  Browse Enter                                          
  3 hosts · 2 in scope   │   ▼ smb 445  Windows Serve…     HIGH │                                                        
@@ -16,8 +18,6 @@ expression: app.screen()
  ● shop.acme.test    23 │                                      │                                                        
 ▸● fs01.corp.acme.test  │                                      │ UNC         \\fs01.corp.acme.test\Finance$             
  × cdn.acme.test     12 │                                      │                                                        
-                        │                                      │                                                        
-                        │                                      │                                                        
                         │                                      │                                                        
                         │                                      │                                                        
                         │                                      │                                                        

@@ -2,8 +2,11 @@
 source: crates/hexe-tui/src/tools/recast/group_tests.rs
 expression: "app.styled_at(crate::theme::Depth::None)"
 ---
+
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
-    · 0-1 @surface | 1-120 border@surface u
+    · 0-1 @surface_raised | 1-120 border@surface_raised
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    · 0-120 border
  ← Places                           │ Recast ▾ http 127.0.0.1:9000
     · 1-2 border b | 3-37 border | 37-38 @surface r | 38-45 border@surface br | 45-120 border@surface
                                     │   ▶ Cast ^Space    [ Cast group ]  group login flow ▾  GET ▾  redirects off
@@ -20,8 +23,6 @@ expression: "app.styled_at(crate::theme::Depth::None)"
     · 0-1 border | 2-7 border b | 11-80 border
   4 GET    /api/v1/cart             │  4                                       │
     · 2-3 border | 4-7 border b | 11-80 border
-                                    │                                          │
-    · 36-80 border
                                     │                                          │
     · 36-80 border
                                     │                                          │
@@ -52,8 +53,6 @@ expression: "app.styled_at(crate::theme::Depth::None)"
     · 31-46 border_focus@surface | 46-64 danger@surface | 64-74 accent@surface br | 74-88 @surface | 88-89 border_focus@surface
                                ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
     · 31-89 border_focus@surface
-                                    │                                          │
-    · 36-80 border
                                     │                                          │
     · 36-80 border
                                     │                                          │

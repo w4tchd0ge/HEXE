@@ -755,7 +755,12 @@ fn from_182_cells_of_its_own_the_pane_is_a_third_column() {
         })
         .collect();
     assert!(eds.iter().all(|e| e.2 > 50), "full height: {eds:?}");
-    let rule = app.screen().lines().nth(3).unwrap_or_default().to_owned();
+    let rule = app
+        .screen()
+        .lines()
+        .nth(app.below_bar(3))
+        .unwrap_or_default()
+        .to_owned();
     assert!(rule.contains("─ Cast Settings "), "{rule}");
     assert_eq!(
         rule.matches('│').count(),
@@ -824,7 +829,12 @@ fn the_third_column_form_records_no_request_response_gutter() {
 /// Whether the Cast Settings rule is a third column: two `│` inside the
 /// Recast area, after the rail's own when the rail is drawn.
 fn third_column(app: &App, rail: bool) -> bool {
-    let rule = app.screen().lines().nth(3).unwrap_or_default().to_owned();
+    let rule = app
+        .screen()
+        .lines()
+        .nth(app.below_bar(3))
+        .unwrap_or_default()
+        .to_owned();
     rule.contains("─ Cast Settings ") && rule.matches('│').count() == 2 + usize::from(rail)
 }
 

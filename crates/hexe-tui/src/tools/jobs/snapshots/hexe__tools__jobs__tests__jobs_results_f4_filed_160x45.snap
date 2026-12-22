@@ -1,9 +1,10 @@
 ---
 source: crates/hexe-tui/src/tools/jobs/tests.rs
-assertion_line: 3782
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ◆               │ tools  scans                                                                                                                           1 job 
                  │━ ▸ Jobs ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ + Run a tool ━
   Traffic      – │   Status        #▼  Action                       Target                                                              UTC      Duration Exit  
@@ -23,14 +24,12 @@ expression: app.screen()
                  │                                                                                                                                              
                  │                                                                                                                                              
                  │                                                                                                                                              
-                 │                                                                                                                                              
                  │─ Results ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
                  │  Output   Results   #6 ffuf · done · 0 lines · https://app.example/FUZZ                                                                      
                  │ $ ffuf -sV -T4 --top-ports 1000 -oX - https://app.example/FUZZ                                                                               
                  │ In the Map · 3 URLs · 1 new host · 1 new service · 1 kept in this job only: evil.example:80 (1)                                              
                  │ [ Show in Map ]                                                                                                                              
                  │ No results                                                                                                                                   
-                 │                                                                                                                                              
                  │                                                                                                                                              
                  │                                                                                                                                              
                  │                                                                                                                                              

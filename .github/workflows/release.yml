@@ -39,12 +39,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # Linux builds on the oldest runner: the binary needs at least the glibc
+          # it was built with. ubuntu-latest gave 2.43, which Debian 13 lacks.
           - target: x86_64-unknown-linux-gnu
-            os: ubuntu-latest
+            os: ubuntu-22.04
           # aarch64 Linux is cross-compiled; the bundled SQLite (cc) needs a
           # cross C toolchain, installed below. TODO: validate on real hardware.
           - target: aarch64-unknown-linux-gnu
-            os: ubuntu-latest
+            os: ubuntu-22.04
             cross_cc: gcc-aarch64-linux-gnu
           - target: x86_64-apple-darwin
             os: macos-15-intel
@@ -83,7 +85,7 @@ jobs:
           staging="hexe-${{ github.ref_name }}-${{ matrix.target }}"
           mkdir -p "$staging"
           cp "target/${{ matrix.target }}/release/hexe" "$staging/"
-          cp README.md LICENSE docs/hexe.1 "$staging/"
+          cp README.md LICENSE THIRD_PARTY_NOTICES.md docs/hexe.1 "$staging/"
           tar czf "$staging.tar.gz" "$staging"
           shasum -a 256 "$staging.tar.gz" > "$staging.tar.gz.sha256"
           echo "ASSET=$staging.tar.gz" >> "$GITHUB_ENV"
@@ -95,7 +97,7 @@ jobs:
           $staging = "hexe-${{ github.ref_name }}-${{ matrix.target }}"
           New-Item -ItemType Directory -Force -Path $staging | Out-Null
           Copy-Item "target/${{ matrix.target }}/release/hexe.exe" $staging
-          Copy-Item README.md, LICENSE $staging
+          Copy-Item README.md, LICENSE, THIRD_PARTY_NOTICES.md $staging
           Compress-Archive -Path $staging -DestinationPath "$staging.zip"
           (Get-FileHash "$staging.zip" -Algorithm SHA256).Hash | Out-File "$staging.zip.sha256"
           "ASSET=$staging.zip" | Out-File -FilePath $env:GITHUB_ENV -Append

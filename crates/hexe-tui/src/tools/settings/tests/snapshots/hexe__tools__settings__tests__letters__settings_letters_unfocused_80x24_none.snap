@@ -2,8 +2,8 @@
 source: crates/hexe-tui/src/tools/settings/tests/letters.rs
 expression: app.styled_at(depth)
 ---
- intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0
-    · 0-1 @surface | 1-15 text_muted@surface u | 15-17 border@surface u | 17-22 text_muted@surface u | 22-35 text@surface u | 35-78 text_muted@surface u | 78-80 text@surface u
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0
+    · 0-1 @surface_raised | 1-15 text_muted@surface_raised u | 15-17 border@surface_raised u | 17-22 text_muted@surface_raised u | 22-35 text@surface_raised u | 35-78 text_muted@surface_raised u | 78-80 text@surface_raised u
  Settings ▾ / filter…
     · 0-1 @surface r | 1-10 accent@surface br | 10-12 text_muted@surface | 12-14 key@surface b | 14-80 text_disabled@surface
 ─ Sections ─────────│━ ▸ Proxy · [proxy] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/menu/tests.rs
 expression: none
 ---
- inte┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0
+ inte┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0
     · 1-5 default u | 5-46 default | 46-79 default u
  Reca┃  ↻   Cast request          Ctrl+Space █
     · 0-1 r | 1-5 default br | 5-46 default

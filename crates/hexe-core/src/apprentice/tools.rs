@@ -29,6 +29,7 @@ use serde_json::{json, Value};
 use super::handoff::{self, Asked, HandoffDraft, HandoffLog, Payload};
 use super::role::{MemoryMode, Offer, Role};
 use super::tier::Tier;
+use super::tier3::prompts::setup_tools;
 use crate::graph::NodeId;
 use crate::history::HistoryId;
 use crate::recipe::{self, share, Recipe, RecipeOp};
@@ -309,27 +310,25 @@ pub struct ScanArgs {
 }
 
 // ---------------------------------------------------------------------------
-// Tier-3 goal-decomposition tool arguments and receipts (roadmap §2.2, AT4)
+// Tier-3 setup tool arguments and receipts (AT4)
 // ---------------------------------------------------------------------------
 
-/// One goal the decomposer records: a verifiable deliverable, not an attack
-/// step or a recon action (roadmap §2.2).
+/// One goal of a run ([`setup_tools::SET_GOALS`] tells the model what counts).
 #[derive(Debug, Clone, Deserialize)]
 pub struct GoalInput {
-    /// The objective, in the operator's / decomposer's words.
+    /// What the run should reach.
     pub text: String,
-    /// `qualitative` (default) or `quantitative`. An absent or unrecognised
-    /// value reads as qualitative — the conservative kind, with no quantitative
-    /// target to meet.
+    /// `qualitative` or `quantitative`; anything else, or nothing, reads as
+    /// `qualitative`.
     #[serde(default)]
     pub kind: Option<String>,
-    /// For a quantitative goal, how many bound findings prove it (≥ 1, floored
-    /// by the store); ignored for a qualitative goal.
+    /// How many separate findings a quantitative goal needs (the store raises
+    /// 0 to 1). A qualitative goal does not use it.
     #[serde(default)]
     pub target_count: Option<u32>,
 }
 
-/// Arguments to `set_goals`: the run's verifiable goals.
+/// Arguments to `set_goals`.
 #[derive(Debug, Clone, Deserialize)]
 pub struct SetGoalsArgs {
     /// The goals to record (appended to the exploration store).
@@ -345,22 +344,20 @@ pub struct GoalsReceipt {
     pub ids: Vec<u64>,
 }
 
-/// One operation constraint the decomposer records (roadmap §2.2).
+/// One limit the operator set ([`setup_tools::SET_CONSTRAINTS`]).
 #[derive(Debug, Clone, Deserialize)]
 pub struct ConstraintInput {
-    /// `allow` or `deny`. Absent or unrecognised reads as `deny` — the
-    /// conservative choice (§2.2: "when unsure about the type, use deny").
+    /// `allow` or `deny`; anything else, or nothing, reads as `deny`.
     #[serde(default)]
     pub kind: Option<String>,
-    /// What the constraint names (a host, path, surface or operation).
+    /// The limit itself, in plain words.
     pub value: String,
 }
 
-/// Arguments to `set_constraints`: the run's operation constraints.
+/// Arguments to `set_constraints`.
 #[derive(Debug, Clone, Deserialize)]
 pub struct SetConstraintsArgs {
-    /// The constraints to record. Only constraints explicitly stated in the
-    /// goal should appear here — none is invented (§2.2).
+    /// The constraints to record (appended to the run's list).
     pub constraints: Vec<ConstraintInput>,
 }
 
@@ -375,13 +372,11 @@ pub struct ConstraintsReceipt {
     pub deny: usize,
 }
 
-/// Arguments to `add_test_scope`: the explicit, minimal test scope.
+/// Arguments to `add_test_scope`.
 #[derive(Debug, Clone, Deserialize)]
 pub struct AddTestScopeArgs {
-    /// The authorized test assets (hosts / targets), exactly as stated. Only
-    /// explicitly stated assets belong here; this **feeds** the scope cage and
-    /// never widens it (roadmap §2 non-negotiable 1; AT4 records, the cage
-    /// still authorizes every send).
+    /// The targets the operator named. A record only: the scope cage never
+    /// reads it, so it cannot permit a send (roadmap §2 item 1).
     pub scope: Vec<String>,
 }
 
@@ -398,9 +393,8 @@ pub struct TestScopeReceipt {
 // Tier-3 planner intent + worker write-back tool arguments and receipts (AT3)
 // ---------------------------------------------------------------------------
 
-/// Arguments to `record_intent` (the **planner**, roadmap §1.1): one concrete
-/// step for a worker to carry out. The name is fixed by the source design
-/// (§7.4); the planner is its only caller (gated by [`Role::Planner`]).
+/// Arguments to `record_intent`: one concrete step for a worker to carry out.
+/// Only the **planner** may call it (gated by [`Role::Planner`]).
 #[derive(Debug, Clone, Deserialize)]
 pub struct RecordIntentArgs {
     /// The goal this intent serves, if any (an id returned by `set_goals`).
@@ -419,7 +413,7 @@ pub struct IntentReceipt {
     pub status: String,
 }
 
-/// Arguments to `write_fact` (the **worker**, roadmap §3.1): an observed result
+/// Arguments to `write_fact` (the **worker**): an observed result
 /// with evidence referenced **by transaction id** (retrieval, not ingestion —
 /// never inline bytes). `provenance` is *not* an argument: the server attaches
 /// it against recorded activity, so the model cannot claim a result verified.
@@ -444,7 +438,7 @@ pub struct WriteFactArgs {
     pub evidence: Vec<i64>,
 }
 
-/// The `write_fact` receipt. `provenance` is **server-attached** (roadmap §3.3):
+/// The `write_fact` receipt. `provenance` is **server-attached**:
 /// `verified` only when every evidence transaction is in recorded activity.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct FactReceipt {
@@ -460,11 +454,9 @@ pub struct FactReceipt {
     pub evidence: usize,
 }
 
-/// Arguments to `report_finding` (the **worker**, roadmap §7.4 — spelled
-/// exactly, renaming changes model behaviour): a provisional finding. The
-/// worker's finding is quarantined/attributed until the operator accepts it;
-/// its `hxfi` identity (the "two identities") is bound by the engine, never by
-/// the model.
+/// Arguments to `report_finding` (the **worker**): a provisional finding,
+/// quarantined and attributed until the operator accepts it. Its `hxfi` identity is bound
+/// by the engine, never by the model.
 #[derive(Debug, Clone, Deserialize)]
 pub struct ReportFindingArgs {
     /// The intent that produced it, if any (defaults to the worker's current
@@ -1318,7 +1310,7 @@ pub trait ApprenticeTools: Send + Sync {
     }
 
     /// **Tier 3 (decompose/setup stage).** Records the run's verifiable goals
-    /// into the exploration store (roadmap §2.2). The default refuses — only the
+    /// into the exploration store. The default refuses — only the
     /// decompose stage facade ([`super::tier3::decompose`]) implements it; this
     /// stage touches no target and reads nothing.
     fn set_goals(
@@ -1349,7 +1341,7 @@ pub trait ApprenticeTools: Send + Sync {
     }
 
     /// **Tier 3 (planner).** Records one concrete intent into the exploration
-    /// store for a worker to execute (roadmap §1.1). The default refuses — only
+    /// store for a worker to execute. The default refuses — only
     /// the planner stage facade ([`super::tier3::planner`]) implements it; it
     /// touches no target.
     fn record_intent(
@@ -1360,7 +1352,7 @@ pub trait ApprenticeTools: Send + Sync {
     }
 
     /// **Tier 3 (worker).** Records an observed fact with evidence by
-    /// transaction id; the server attaches its provenance (roadmap §3.1/§3.3).
+    /// transaction id; the server attaches its provenance.
     /// The default refuses — only the worker stage facade
     /// ([`super::tier3::worker`]) implements it.
     fn write_fact(
@@ -1370,8 +1362,8 @@ pub trait ApprenticeTools: Send + Sync {
         async move { Err(ToolError::Unavailable(TIER3_DISABLED.into())) }
     }
 
-    /// **Tier 3 (worker).** Reports a provisional, quarantined finding (roadmap
-    /// §7.4). The default refuses — only the worker stage facade implements it;
+    /// **Tier 3 (worker).** Reports a provisional, quarantined finding.
+    /// The default refuses — only the worker stage facade implements it;
     /// the `hxfi` finding identity is bound by the engine, not the model.
     fn report_finding(
         &self,
@@ -1842,39 +1834,36 @@ pub static MAIN_TOOLS: &[ToolDef] = &[ToolDef {
     schema: schema_task_start,
 }];
 
-/// The Tier-3 **goal-decomposition** tools (roadmap §2.2, AT4): the only tools
+/// The Tier-3 **goal-decomposition** tools (AT4): the only tools
 /// the decompose/setup stage exposes. The stage records goals, operation
 /// constraints and the explicit test scope, and **cannot** read history, send,
-/// or touch the world. The names are fixed by the source design (§7.4 —
-/// `set_goals`/`set_constraints`/`add_test_scope`; renaming changes model
-/// behaviour); none touches the target. They are advertised to the model only
+/// or touch the world. None touches the target. They are advertised to the model only
 /// by the decompose stage runner ([`super::tier3::decompose`]) and dispatched
 /// through [`call_tool`] like every other tool; the planner role also carries
 /// them (they are in [`PLANNER_PLAN_TOOLS`]).
 pub static DECOMPOSE_TOOLS: &[ToolDef] = &[
     ToolDef {
         name: "set_goals",
-        description: "Record the run's verifiable goals — the final deliverables to prove. A goal is a deliverable, not an attack step or a recon action. Extract only goals stated in the operator's goal text.",
+        description: setup_tools::SET_GOALS,
         touches_target: false,
         schema: schema_set_goals,
     },
     ToolDef {
         name: "set_constraints",
-        description: "Record operation constraints (allow/deny) that bound what the run may touch. Register only constraints explicitly stated in the goal; do not invent any. When unsure of the type, use deny (more conservative).",
+        description: setup_tools::SET_CONSTRAINTS,
         touches_target: false,
         schema: schema_set_constraints,
     },
     ToolDef {
         name: "add_test_scope",
-        description: "Register the explicit, minimal test scope — only the assets the operator explicitly authorized. This feeds the scope cage and never widens it.",
+        description: setup_tools::ADD_TEST_SCOPE,
         touches_target: false,
         schema: schema_add_test_scope,
     },
 ];
 
 /// The Tier-3 planner **`record_intent`** and worker **`write_fact`** /
-/// **`report_finding`** write tools (AT3). The names are fixed by the source
-/// design (§7.4; `report_finding`, not `add_finding`). None touches the target.
+/// **`report_finding`** write tools (AT3). None touches the target.
 /// Which role is offered which is decided by [`offers`] (`record_intent` is in
 /// [`PLANNER_PLAN_TOOLS`]; the two write-backs are in [`WORKER_WRITEBACK_TOOLS`]),
 /// so listing them here only lets them be advertised and dispatched; the
@@ -1972,11 +1961,9 @@ pub const OBSERVER_READ_TOOLS: &[&str] = &["query_history", "get_entity", "list_
 /// the same bounded digests the MCP analyst gets (roadmap §2 item 4).
 pub const TIER3_READ_TOOLS: &[&str] = &["query_history", "get_entity", "list_insertion_points"];
 
-/// The **planner**'s planning/judgment tools (roadmap §1.1, §3.2): it emits
+/// The **planner**'s planning/judgment tools: it emits
 /// goals, operation constraints, test scope, intents and `prove_goal`
-/// verdicts. The names are fixed by the source design (§7.4: `set_goals`,
-/// `set_constraints`, `add_test_scope`, `record_intent`, `prove_goal` —
-/// renaming changes model behaviour). `set_goals`/`set_constraints`/
+/// verdicts. `set_goals`/`set_constraints`/
 /// `add_test_scope` (AT4) and `record_intent` (AT3, [`TIER3_TOOLS`]) are real
 /// ToolDefs now; `prove_goal` stays inert until its gate-backed facade lands
 /// (an undefined name is simply never listed). The planner is offered **no send
@@ -1989,14 +1976,13 @@ pub const PLANNER_PLAN_TOOLS: &[&str] = &[
     "prove_goal",
 ];
 
-/// The **worker**'s write-back tools (roadmap §1.2, §3.2): it records observed
-/// facts (`write_fact`) and reports findings (`report_finding`, spelled exactly
-/// per source §7.4) and new assets. `write_fact`/`report_finding` (AT3) are real
-/// ToolDefs now ([`TIER3_TOOLS`]); `record_asset` stays inert until it lands.
+/// The **worker**'s write-back tools: it records observed
+/// facts (`write_fact`) and reports findings (`report_finding`) and new assets.
+/// The first two are real ToolDefs ([`TIER3_TOOLS`]); `record_asset` stays inert until it lands.
 /// The worker never gets a planning tool, so it cannot re-plan.
 pub const WORKER_WRITEBACK_TOOLS: &[&str] = &["write_fact", "report_finding", "record_asset"];
 
-/// The **worker**'s confined external-tool shell (roadmap §3.2 D-T3.2, AT11):
+/// The **worker**'s confined external-tool shell (roadmap D-T3.2, AT11):
 /// nmap/ffuf/nxc via the S3/S4 job runner behind the L5 edit denylist and M9c
 /// orchestration, results fed back into assets/findings. Live at [`Tier::Send`]
 /// for [`Role::Worker`] **only** (operator decision 2026-11-22: worker gets the
@@ -2054,13 +2040,13 @@ fn offers(offer: Offer, t: &ToolDef) -> bool {
                 || (memory && offer.role == Role::Main && in_set(MEMORY_WRITE_TOOLS))
                 || (offer.role == Role::Main && offer.tasks && in_set(MAIN_TOOLS))
         }
-        // Tier 3 planner (roadmap §3.2): the sole planning authority. Read
+        // Tier 3 planner (roadmap §8 risk 8): the sole planning authority. Read
         // tools + planning/judgment tools only — never a send tool at either
         // tier (it decides; the worker acts), never memory, tasks or a card
         // tool. Memory mode is irrelevant: the planner uses the exploration
         // store, not the AP6 conversational memory.
         Role::Planner => TIER3_READ_TOOLS.contains(&t.name) || PLANNER_PLAN_TOOLS.contains(&t.name),
-        // Tier 3 worker (roadmap §3.2, §7.8): a one-shot confined executor.
+        // Tier 3 worker (roadmap §8 risk 8): a one-shot confined executor.
         // Read + scope-caged send (only at Tier 2) + write-back + the confined
         // external-tool shell. Never a planning tool, memory, tasks or a card
         // tool, or it would re-plan instead of executing its one intent.
@@ -2120,7 +2106,7 @@ fn in_tier2(name: &str) -> bool {
 }
 
 /// The tools neither Tier-3 role may ever be offered, whatever the tier or
-/// memory mode (roadmap §3.2, §7.8): the AP6 conversational-memory tools, the
+/// memory mode (roadmap §8 risk 8): the AP6 conversational-memory tools, the
 /// task tool and the operator-card tools. A planner or worker that could reach
 /// these would re-plan or write the wrong store.
 const TIER3_FORBIDDEN_TOOLS: &[&str] = &[
@@ -2135,7 +2121,7 @@ const TIER3_FORBIDDEN_TOOLS: &[&str] = &[
 ];
 
 /// True iff the Tier-3 roles stay inside their confinement at **every** tier
-/// and memory mode (roadmap §3.2, §7.8):
+/// and memory mode (roadmap §8 risk 8):
 ///
 /// - the **planner** is offered no target-touching tool (it never sends) and
 ///   none of [`TIER3_FORBIDDEN_TOOLS`];
@@ -2187,7 +2173,7 @@ pub fn tool_offered(name: &str, offer: Offer) -> Option<&'static ToolDef> {
 }
 
 /// Every tool HEXE has, in any tier or role.
-fn every_tool() -> impl Iterator<Item = &'static ToolDef> {
+pub(crate) fn every_tool() -> impl Iterator<Item = &'static ToolDef> {
     TOOLS
         .iter()
         .chain(TIER2_TOOLS.iter())
@@ -3011,13 +2997,13 @@ fn schema_set_goals() -> Value {
         "properties": {
             "goals": {
                 "type": "array",
-                "description": "the run's verifiable goals (deliverables, not attack steps)",
+                "description": setup_tools::SET_GOALS_GOALS,
                 "items": {
                     "type": "object",
                     "properties": {
-                        "text": { "type": "string", "description": "the objective" },
-                        "kind": { "type": "string", "enum": ["qualitative", "quantitative"], "description": "qualitative (default) or quantitative" },
-                        "target_count": { "type": "integer", "minimum": 1, "description": "for a quantitative goal, bound findings to prove it" },
+                        "text": { "type": "string", "description": setup_tools::SET_GOALS_TEXT },
+                        "kind": { "type": "string", "enum": ["qualitative", "quantitative"], "description": setup_tools::SET_GOALS_KIND },
+                        "target_count": { "type": "integer", "minimum": 1, "description": setup_tools::SET_GOALS_TARGET_COUNT },
                     },
                     "required": ["text"],
                 },
@@ -3034,12 +3020,12 @@ fn schema_set_constraints() -> Value {
         "properties": {
             "constraints": {
                 "type": "array",
-                "description": "operation constraints explicitly stated in the goal; invent none",
+                "description": setup_tools::SET_CONSTRAINTS_CONSTRAINTS,
                 "items": {
                     "type": "object",
                     "properties": {
-                        "kind": { "type": "string", "enum": ["allow", "deny"], "description": "allow or deny; when unsure, use deny" },
-                        "value": { "type": "string", "description": "the host, path, surface or operation the rule names" },
+                        "kind": { "type": "string", "enum": ["allow", "deny"], "description": setup_tools::SET_CONSTRAINTS_KIND },
+                        "value": { "type": "string", "description": setup_tools::SET_CONSTRAINTS_VALUE },
                     },
                     "required": ["value"],
                 },
@@ -3056,7 +3042,7 @@ fn schema_add_test_scope() -> Value {
         "properties": {
             "scope": {
                 "type": "array",
-                "description": "only the assets the operator explicitly authorized; this feeds the scope cage and never widens it",
+                "description": setup_tools::ADD_TEST_SCOPE_SCOPE,
                 "items": { "type": "string" },
             },
         },
@@ -3361,7 +3347,7 @@ mod tests {
         }
     }
 
-    /// AT3 (roadmap §3.2): the Tier-3 planner gets read + planning tools and
+    /// AT3 (roadmap §8 risk 8): the Tier-3 planner gets read + planning tools and
     /// **never** a send tool, at either tier; the worker gets read + caged send
     /// (Tier 2 only) + write-back/shell and **never** a planning, memory, task
     /// or card tool. Neither re-plans across the confinement.

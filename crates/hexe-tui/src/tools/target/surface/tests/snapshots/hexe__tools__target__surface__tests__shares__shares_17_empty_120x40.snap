@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/target/surface/tests/shares.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places     Map hosts │ / filter…                                                                           0 entries 
                         │ ← services  fs01.corp.acme.test  › Finance$  › Archive                                        
  3 hosts · 2 in scope   │                                                        Re-list  Find ^F  Download…  Copy path 
@@ -23,10 +25,8 @@ expression: app.screen()
                         │                                                                  │                            
                         │                                                                  │                            
                         │                                                                  │                            
-                        │                                                                  │                            
                         │                           Empty folder                           │                            
                         │              The last listing reported nothing in it             │                            
-                        │                                                                  │                            
                         │                                                                  │                            
                         │                                                                  │                            
                         │                                                                  │                            

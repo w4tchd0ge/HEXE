@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/recast/settings_tests.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places                           │ Recast ▾ http 127.0.0.1:9000                                                      
                                     │   ▶ Cast ^Space    GET ▾  redirects off  → Ritual    Group…  Cast Settings  + New 
  / search tabs                      │─ Request ────────────── brief  raw  hex ─│─ Response ─────────────────────────────
@@ -13,8 +15,7 @@ expression: app.screen()
                                     │  4 Accept: */*                           │                                        
                                     │  5 Cookie: sid=c0ffee1234                │                                        
                                     │  6                                       │                                        
-                                    │  7                                       │                                        
-                                    │                                          │             No response yet            
+                                    │  7                                       │             No response yet            
                                     │                                          │   Appears after you send the request   
                                     │                                          │                                        
                                     │     ┏ Edit decoded ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓      
@@ -38,7 +39,6 @@ expression: app.screen()
                                     │                                          │   Query 2     q = <script>             
                                     │                                          │               sort = price             
                                     │                                          │   Cookies 1   sid = c0ffee1234         
-                                    │                                          │   Headers 4   Host · User-Agent ·      
-  Apprentice                      0 │                                          │               Accept · Cookie          
-  ○ off                             │ 134 B │ / find                           │   Points 7    F9 reveals them          
+  Apprentice                      0 │                                          │   Headers 4   Host · User-Agent ·      
+  ○ off                             │ 134 B │ / find                           │               Accept · Cookie          
  Recast › Cast Settings │ Intercept off

@@ -165,7 +165,7 @@ fn path_gets_38_cells_clipped_and_40_whole_at_80_columns() {
     assert_eq!(
         screen
             .lines()
-            .nth(1)
+            .nth(app.below_bar(1))
             .map(|l| l.matches("127.0.0.1:9000").count()),
         Some(0)
     );
@@ -173,7 +173,12 @@ fn path_gets_38_cells_clipped_and_40_whole_at_80_columns() {
     app.resize(80, 60).settle();
     let screen = app.screen();
     assert_eq!(path_cells(&app), 40, "{screen}");
-    assert!(!screen.contains('▀'), "unclipped: no minimap\n{screen}");
+    // (The top bar's panel ends in a row of them.)
+    let view = screen.lines().skip(app.below_bar(1));
+    assert!(
+        !view.clone().any(|l| l.contains('▀')),
+        "unclipped: no minimap\n{screen}"
+    );
 }
 
 /// QA-1922: at 80×24 with the peek closed the chrome is 4 rows (stats
@@ -436,7 +441,11 @@ fn mouse_on_rows_headers_and_crumbs() {
     app.click(x, y).settle();
     assert!(app.screen().contains("Status▲"), "{}", app.screen());
     let (x, y) = app.find_text("127.0.0.1:9000");
-    assert_eq!(y, 1, "the crumb is on the context line, under the bar");
+    assert_eq!(
+        y,
+        app.below_bar(1),
+        "the crumb is on the context line, under the bar"
+    );
     app.click(x + 1, y).settle();
     let screen = app.screen();
     assert!(screen.contains("Show column Host"), "{screen}");
@@ -445,13 +454,16 @@ fn mouse_on_rows_headers_and_crumbs() {
     app.click(x, y).settle();
     let screen = app.screen();
     assert!(
-        screen.lines().nth(2).is_some_and(|l| l.contains("Host")),
+        screen
+            .lines()
+            .nth(app.below_bar(2))
+            .is_some_and(|l| l.contains("Host")),
         "{screen}"
     );
     assert!(
         !screen
             .lines()
-            .nth(1)
+            .nth(app.below_bar(1))
             .is_some_and(|l| l.contains("127.0.0.1:9000")),
         "{screen}"
     );
@@ -461,7 +473,7 @@ fn mouse_on_rows_headers_and_crumbs() {
     assert!(app
         .screen()
         .lines()
-        .nth(1)
+        .nth(app.below_bar(1))
         .is_some_and(|l| l.contains("127.0.0.1:9000")));
     // Copy value from the keyboard path.
     app.act(Action::History(HistoryAction::CopyFolded(
@@ -479,7 +491,7 @@ fn the_column_toggle_shows_extras() {
     assert!(!app
         .screen()
         .lines()
-        .nth(2)
+        .nth(app.below_bar(2))
         .is_some_and(|l| l.contains("UTC")));
     app.act(Action::History(HistoryAction::ToggleColumn(
         HistoryColumn::Time,
@@ -488,7 +500,7 @@ fn the_column_toggle_shows_extras() {
     assert!(
         app.screen()
             .lines()
-            .nth(2)
+            .nth(app.below_bar(2))
             .is_some_and(|l| l.contains("UTC")),
         "{}",
         app.screen()
@@ -564,7 +576,7 @@ fn the_80_column_line_keeps_static_scope() {
     let screen = app.screen();
     let first = screen
         .lines()
-        .nth(1)
+        .nth(app.below_bar(1))
         .unwrap_or_default()
         .trim_end()
         .to_owned();
@@ -583,7 +595,7 @@ fn the_80_column_line_keeps_static_scope() {
 fn the_62_cell_list_keeps_static_scope_and_flows() {
     let app = mock_app(160, 45);
     let screen = app.screen();
-    let first = screen.lines().nth(1).unwrap_or_default();
+    let first = screen.lines().nth(app.below_bar(1)).unwrap_or_default();
     let list: String = first.split('│').nth(1).unwrap_or_default().to_owned();
     assert_eq!(columns::cells(&list), 62, "{first}");
     assert!(list.contains("static scope"), "{list}");
@@ -601,7 +613,13 @@ fn the_62_cell_list_keeps_static_scope_and_flows() {
 fn only_set_filters_beyond_static_scope_are_chips() {
     // One column (U5): the line has the whole width for its chips.
     let mut app = mock_app(99, 45);
-    let first = |app: &App| app.screen().lines().nth(1).unwrap_or_default().to_owned();
+    let first = |app: &App| {
+        app.screen()
+            .lines()
+            .nth(app.below_bar(1))
+            .unwrap_or_default()
+            .to_owned()
+    };
     let line = first(&app);
     assert!(line.contains("5xx  static scope"), "{line}");
     assert!(
@@ -659,7 +677,7 @@ fn a_minimap_click_scrolls_and_keeps_the_selection() {
     assert!(
         screen
             .lines()
-            .nth(3)
+            .nth(app.below_bar(3))
             .is_some_and(|l| l.starts_with("    1 GET    /")),
         "scrolled to the top slice:\n{screen}"
     );
@@ -695,8 +713,8 @@ fn the_wheel_over_the_minimap_scrolls_the_list() {
         "the wheel over the minimap scrolled nothing"
     );
     assert_eq!(
-        screen.lines().nth(3),
-        beside.screen().lines().nth(3),
+        screen.lines().nth(over.below_bar(3)),
+        beside.screen().lines().nth(beside.below_bar(3)),
         "same scroll as over a row:\n{screen}"
     );
     assert!(
@@ -705,7 +723,10 @@ fn the_wheel_over_the_minimap_scrolls_the_list() {
     );
     // And back down.
     over.wheel(x, y, 1).settle();
-    assert_eq!(over.screen().lines().nth(3), before.lines().nth(3));
+    assert_eq!(
+        over.screen().lines().nth(over.below_bar(3)),
+        before.lines().nth(over.below_bar(3))
+    );
 }
 
 /// QA-1666: a new filter supersedes the facet pass in flight at once (the
@@ -780,7 +801,12 @@ fn glyphs_hot_reload_and_a_bad_value_warns() {
 fn every_sortable_header_sorts_on_a_click_including_type() {
     for w in [100u16, 160, 200] {
         let mut app = mock_app(w, 40);
-        let header = app.screen().lines().nth(2).unwrap_or_default().to_owned();
+        let header = app
+            .screen()
+            .lines()
+            .nth(app.below_bar(2))
+            .unwrap_or_default()
+            .to_owned();
         for label in ["Status", "Size", "Type", "Path"] {
             let Some(col) = header.find(label) else {
                 continue;
@@ -788,8 +814,13 @@ fn every_sortable_header_sorts_on_a_click_including_type() {
             let x = u16::try_from(header[..col].chars().count()).unwrap_or(0);
             for dx in 0..u16::try_from(label.len()).unwrap_or(0) {
                 let mut a = mock_app(w, 40);
-                a.click(x + dx, 2).settle();
-                let line = a.screen().lines().nth(2).unwrap_or_default().to_owned();
+                a.click(x + dx, a.below_bar(2)).settle();
+                let line = a
+                    .screen()
+                    .lines()
+                    .nth(a.below_bar(2))
+                    .unwrap_or_default()
+                    .to_owned();
                 assert!(
                     line.contains(&format!("{label}▲")),
                     "{w} cols, {label} cell {dx}: {line}"

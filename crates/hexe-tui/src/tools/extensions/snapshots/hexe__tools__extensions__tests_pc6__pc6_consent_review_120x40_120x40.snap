@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/extensions/tests_pc6.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  Extensions ▾                                                                                                           
 ─ Extensions (12) ────────────────────────────────────│─ Details ───────────────────────────────────────────────────────
   ○ UNLOADED Acme OAST                                │Acme OAST                                                        
@@ -13,12 +15,11 @@ expression: app.screen()
   ● ENABLED  Acme OAST                                │surfaces oracle, settings                                        
 ▸ ● ENABLED  Acme OAST                        partial │access   ✓ history.read          granted  [ Revoke ]             
   ● ENABLED  Acme OAST                        changed │         ✗ oracle.provider       refused  [ Grant… ]             
-  ✗ INVALID  bad-one                                  │           1 registration refused · needs oracle.provider        
-  ● ENABLED  Acme OAST  ┏ Allow more for g.refused? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ [ Revoke ]             
-  ● ENABLED  mine       ┃                                                                      ┃                        
-  ○ UNLOADED later      ┃  Acme OAST 0.3.0 · api 1.6 · plugins/acme-oast                       ┃                        
-                        ┃  Oracle provider for Acme's interaction server                       ┃rver                    
-                        ┃                                                                      ┃                        
+  ✗ INVALID  bad-one    ┏ Allow more for g.refused? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ oracle.provider        
+  ● ENABLED  Acme OAST  ┃                                                                      ┃ [ Revoke ]             
+  ● ENABLED  mine       ┃  Acme OAST 0.3.0 · api 1.6 · plugins/acme-oast                       ┃                        
+  ○ UNLOADED later      ┃  Oracle provider for Acme's interaction server                       ┃                        
+                        ┃                                                                      ┃rver                    
                         ┃  It asks to:                                                         ┃                        
                         ┃   • be your Oracle backend: it sees every payload and every          ┃                        
                         ┃     interaction                                                      ┃                        
@@ -29,7 +30,6 @@ expression: app.screen()
                         ┃      Tab, arrows move · Enter picks · Esc cancels                    ┃                        
                         ┃                                                                      ┃                        
                         ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                        
-                                                      │                                                                 
                                                       │                                                                 
                                                       │                                                                 
                                                       │                                                                 

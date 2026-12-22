@@ -24,6 +24,7 @@ pub mod detect;
 pub mod file;
 pub mod page;
 pub mod palette;
+pub mod sign;
 pub mod styles;
 
 #[cfg(test)]

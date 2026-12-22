@@ -93,7 +93,8 @@ fn every_chrome_click_is_a_node_action() {
         };
         let mut checked = 0;
         for (rect, target) in app.hits().regions() {
-            let chrome = rect.y == 0 || rect.y + 1 == h || rect.x + rect.width <= rail;
+            let chrome =
+                rect.y < app.state.context_row() || rect.y + 1 == h || rect.x + rect.width <= rail;
             let HitTarget::Button(action) = target else {
                 continue;
             };

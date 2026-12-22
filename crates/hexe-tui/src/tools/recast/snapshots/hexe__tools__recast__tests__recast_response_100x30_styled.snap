@@ -3,7 +3,9 @@ source: crates/hexe-tui/src/tools/recast/tests.rs
 expression: app.styled()
 ---
  intercept off │ held 0            0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                         findings 0
-    · 0-1 @surface | 1-15 text_muted@surface u | 15-17 border@surface u | 17-22 text_muted@surface u | 22-39 text@surface u | 39-98 text_muted@surface u | 98-100 text@surface u
+    · 0-1 @surface_raised | 1-15 text_muted@surface_raised | 15-17 border@surface_raised | 17-22 text_muted@surface_raised | 22-39 text@surface_raised | 39-98 text_muted@surface_raised | 98-100 text@surface_raised
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+    · 0-100 surface_raised
  ← Places                        │ Recast ▾ shop.test
     · 1-2 accent b | 3-9 text | 33-34 border | 34-35 @accent | 35-42 accent_fg@accent b | 42-44 text_muted@surface | 44-100 text@surface
                                  │   ▶ Cast ^Space    ‹   1 200   ›  POST ▾  redirects off
@@ -46,8 +48,6 @@ expression: app.styled()
     · 33-34 border | 36-37 text_muted
                                  │  5 {"ok":true,"user":"alice"}
     · 33-34 border | 36-37 text_muted | 38-39 json.punctuation | 39-43 json.key | 43-44 json.punctuation | 44-48 json.literal b | 48-49 json.punctuation | 49-55 json.key | 55-56 json.punctuation | 56-63 json.string | 63-64 json.punctuation
-                                 │
-    · 33-34 border
                                  │
     · 33-34 border
                                  │

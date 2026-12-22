@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/recast/settings_tests.rs
 expression: screen
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places                           │ Recast ▾ http 127.0.0.1:9000                                                      
                                     │   ▶ Cast ^Space    POST ▾  redirects off  → Ritual   Group…  Cast Settings  + New 
  / search tabs                      │─ Request ! ──────────── brief  raw  hex ─│─ Response ─────────────────────────────
@@ -10,7 +12,6 @@ expression: screen
 ▸ 1 POST   /f                       │  2 Host: a                               │                                        
                                     │  3                                       │                                        
                                     │  4 v=abc&w=1                             │                                        
-                                    │                                          │                                        
                                     │                                          │                                        
                                     │   ┏ Transmute selection ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓    
                                     │   ┃ base64-encode                                                            ┃    
@@ -38,7 +39,6 @@ expression: screen
                                     │                                          │               w = 1                    
                                     │                                          │   Headers 1   Host                     
                                     │                                          │   Points 4    F9 reveals them          
-                                    │                                          │                                        
-  Apprentice                      0 │                                          │               Edit decoded changes the 
-  ○ off                             │ 38 B │ / find                            │               request: HEXE encodes it 
+  Apprentice                      0 │                                          │                                        
+  ○ off                             │ 38 B │ / find                            │               Edit decoded changes the 
  Recast › Cast Settings │ Intercept off

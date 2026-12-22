@@ -2,8 +2,12 @@
 source: crates/hexe-tui/src/tools/extensions/tests.rs
 expression: app.styled()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+    · 0-120 surface_raised
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
-    · 0-1 @surface | 1-15 text_muted@surface u | 15-17 border@surface u | 17-22 text_muted@surface u | 22-49 text@surface u | 49-118 text_muted@surface u | 118-120 text@surface u
+    · 0-1 @surface_raised | 1-15 text_muted@surface_raised | 15-17 border@surface_raised | 17-22 text_muted@surface_raised | 22-49 text@surface_raised | 49-118 text_muted@surface_raised | 118-120 text@surface_raised
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+    · 0-120 surface_raised
  Extensions ▾
     · 0-1 @accent | 1-12 accent_fg@accent b | 12-120 text_muted@surface
 ─ Extensions (1) ─────────────────────────────────────│━ ▸ Details ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -66,10 +70,6 @@ expression: app.styled()
     · 54-55 border
                                                       │Acme sample
     · 54-55 border | 55-66 text_muted
-                                                      │
-    · 54-55 border
-                                                      │
-    · 54-55 border
                                                       │
     · 54-55 border
                                                       │

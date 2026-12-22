@@ -1,4 +1,6 @@
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ◆               │ proxy ▾   /  2xx 3xx 4xx 5xx scope ● assets   19 of 20 flows │ #11 · proxy · 13:41:17 UTC                                                                      coupon applied twice?
                  │   #▼ Method Path                           Status  Size      │─ Request ─────────────────────────────────────────────────────────────────────────────────────────── brief  raw  hex ─
 ▸ Traffic     20 │   20 GET    /search?q=shoes&sort=name&page=2  200  2844 ███  │  1 POST /api/v1/cart HTTP/1.1
@@ -18,9 +20,8 @@
                  │    6 GET    /search?q=hexe&sort=name&page=1   200  2844 ███  │
                  │    5 GET    /account                          200   441 ▌    │
                  │    4 POST   /login                            302   217 ▎    │
-                 │    2 GET    /static/app.js                    200  3784 ████ │
-                 │    1 GET    /                                 200   ┏ Mode ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-                 │                                                     ┃                                                        ┃
+                 │    2 GET    /static/app.js                    200  3┏ Mode ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+                 │    1 GET    /                                 200   ┃                                                        ┃
                  │                                                     ┃▸ Insertion points   show where a payload can go     F9 ┃
                  │                                                     ┃  Mark rows          pick several, act on all           ┃
                  │                                                     ┃  Resize panes       arrows move the split              ┃
@@ -36,7 +37,6 @@
                  │                                                              │  5 Content-Length: 24
                  │                                                              │  6
                  │                                                              │  7 {"ok": true, "items": 3}
-                 │                                                              │
                  │                                                              │
                  │                                                              │
                  │                                                              │

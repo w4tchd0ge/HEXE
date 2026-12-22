@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/recast/settings_tests.rs
 expression: mask(screen)
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places                           │ Recast ▾ http 127.0.0.1:PORT_                                                     
                                     │   ▶ Cast ^Space    [ Follow redirect ]  ‹   1 302   ›  GET ▾  redirects off       
  / search tabs                      │━ ▸ Request ━━━━━━━━━━━━ brief  raw  hex ━│─ Response ────── raw  decoded  render ─
@@ -22,7 +24,6 @@ expression: mask(screen)
                                     │                                          │                                        
                                     │                                          │                                        
                                     │                                          │                                        
-                                    │                                          │                                        
                                     │                                          │ 112 B · N ms │ / find                  
                                     │                                          │─ Cast Settings ─ sel  req  resp  opts ─
                                     │                                          │   Status      302 Found                
@@ -32,7 +33,6 @@ expression: mask(screen)
                                     │                                          │               http://169.254.169.254/la
                                     │                                          │               test/meta-data/          
                                     │                                          │   Headers 3                            
-                                    │                                          │                                        
                                     │                                          │                                        
                                     │                                          │                                        
                                     │                                          │                                        

@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/target/surface/tests/shares/sources.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places     Map hosts │ / filter…                                                                           0 entries 
                         │ ← services  nas.corp.acme.test  › /                    Re-list  Find ^F  Download…  Copy path 
  4 hosts · 3 in scope   │                                                                                               
@@ -14,10 +16,9 @@ expression: app.screen()
  [x] other            4 │                                                                  │ ftp://192.0.2.30/          
                         │                                                                  │                            
  ● shop.acme.test    23 │                                                                  │                            
- ● fs01.corp.acme.test  │                                                                  │                            
-▸● nas.corp.acme.test   │      ┏ Browse / on nas.corp.acme.test? ━━━━━━━━━━━━━━━━━━━━━━━┓  │                            
- × cdn.acme.test     12 │      ┃                                                        ┃  │                            
-                        │      ┃  As svc_ftp · in scope                                 ┃  │                            
+ ● fs01.corp.acme.test  │      ┏ Browse / on nas.corp.acme.test? ━━━━━━━━━━━━━━━━━━━━━━━┓  │                            
+▸● nas.corp.acme.test   │      ┃                                                        ┃  │                            
+ × cdn.acme.test     12 │      ┃  As svc_ftp · in scope                                 ┃  │                            
                         │      ┃  Lists one folder per press. No file is read.          ┃  │                            
                         │      ┃  Asked once for this FTP root, until you leave the     ┃  │                            
                         │      ┃  host.                                                 ┃  │                            
@@ -29,7 +30,6 @@ expression: app.screen()
                         │      ┃                                                        ┃  │                            
                         │      ┃         [ Browse ]   [ Account… ]   [ Cancel ]         ┃  │                            
                         │      ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  │                            
-                        │                                                                  │                            
                         │                                                                  │                            
                         │                                                                  │                            
                         │                                                                  │                            

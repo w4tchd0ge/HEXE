@@ -1,4 +1,6 @@
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  Traffic ▾ proxy ▾    2xx 3xx 4xx 5xx ● assets  19 of 20 │ #11 · proxy · 13:41:17 UTC             coupon applied twice?
    #▼ Method Path                           Status  Size │─ Request ────────────────────────────────── brief  raw  hex ─
    20 GET    /search?q=shoes&sort=name&page=2  200  2844 │  1 POST /api/v1/cart HTTP/1.1
@@ -16,24 +18,22 @@
   ┃─────────────────────────────────────┃      403   219 │
   ┃  ↦ Send to Recast            Ctrl+R ┃      200   266 │
   ┃  ↦ Send to Ritual             Alt+I ┃e=1   200  2844 │
-  ┃  ↦ Send to Transmuter   Alt+Shift+D ┃      200   441 │
-  ┃  ↦ Send to Scry (request)           ┃      302   217 │ 245 B │ / find
-  ┃  ↦ Send to Scry (response)          ┃      200  3784 │─ Response ─────────────────────── raw  decoded  hex  render ─
-  ┃    Create finding from this   Alt+F ┃      200   481 │  1 HTTP/1.1 201 Created
-  ┃    Add as evidence to…              ┃                │  2 Server: shopd/2.4
-  ┃─────────────────────────────────────┃                │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
-  ┃  □ Copy URL                         ┃                │  4 Content-Type: application/json
-  ┃  □ Copy as curl command             ┃                │  5 Content-Length: 24
-  ┃  □ Copy as HTTP request             ┃                │  6
-  ┃─────────────────────────────────────┃                │  7 {"ok": true, "items": 3}
+  ┃  ↦ Send to Transmuter   Alt+Shift+D ┃      200   441 │ 245 B │ / find
+  ┃  ↦ Send to Scry (request)           ┃      302   217 │─ Response ─────────────────────── raw  decoded  hex  render ─
+  ┃  ↦ Send to Scry (response)          ┃      200  3784 │  1 HTTP/1.1 201 Created
+  ┃    Create finding from this   Alt+F ┃      200   481 │  2 Server: shopd/2.4
+  ┃    Add as evidence to…              ┃                │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
+  ┃─────────────────────────────────────┃                │  4 Content-Type: application/json
+  ┃  □ Copy URL                         ┃                │  5 Content-Length: 24
+  ┃  □ Copy as curl command             ┃                │  6
+  ┃  □ Copy as HTTP request             ┃                │  7 {"ok": true, "items": 3}
+  ┃─────────────────────────────────────┃                │
   ┃    Highlight                      ▸ ┃                │
   ┃    Comment…                       c ┃                │
   ┃  − Delete…                      Del ┃                │
   ┃─────────────────────────────────────┃                │
   ┃    Columns and sort…       Shift+F6 ┃                │
   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                │
-                                                         │
-                                                         │
                                                          │
                                                          │
  assets hides 1: images, media, CSS, fonts, source maps  │ 156 B · 56 ms │ / find

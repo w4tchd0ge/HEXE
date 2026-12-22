@@ -508,7 +508,7 @@ impl AppState {
 
     /// The furthest the open request detail scrolls at the last drawn size.
     fn apprentice_tier3_detail_max(&self, panel: &crate::apprentice::Tier3Panel) -> u16 {
-        self.screen
+        self.overlay_screen()
             .and_then(crate::apprentice::tier3::placement)
             .map_or(0, |place| {
                 crate::apprentice::tier3::detail_scroll_max(
@@ -1478,7 +1478,7 @@ impl AppState {
         // A click on the prompt rows focuses it and places the caret.
         if let Action::Click(at) = action {
             if at.target == Some(HitTarget::Overlay) && enabled {
-                if let Some(geo) = self.screen.and_then(apprentice::prompt_geometry) {
+                if let Some(geo) = self.overlay_screen().and_then(apprentice::prompt_geometry) {
                     let inside = at.column >= geo.line.x
                         && at.column < geo.line.x + geo.line.width
                         && at.row >= geo.line.y
@@ -2161,13 +2161,16 @@ impl AppState {
             .checked(attach == apprentice::Attach::Nothing);
         let mut menu = Menu::new(vec![Entry::Item(sel), Entry::Item(req), Entry::Item(none)]);
         menu.chain = vec![crate::keymap::Context::Apprentice];
-        menu.anchor = self.screen.and_then(apprentice::prompt_geometry).map(|g| {
-            let top = self
-                .screen
-                .and_then(crate::apprentice::about_anchor)
-                .unwrap_or(g.line.y);
-            ratatui::layout::Position::new(g.line.x, top)
-        });
+        menu.anchor = self
+            .overlay_screen()
+            .and_then(apprentice::prompt_geometry)
+            .map(|g| {
+                let top = self
+                    .overlay_screen()
+                    .and_then(crate::apprentice::about_anchor)
+                    .unwrap_or(g.line.y);
+                ratatui::layout::Position::new(g.line.x, top)
+            });
         menu.select_first();
         self.apprentice_stack();
         self.overlay = Some(Overlay::Menu(menu));

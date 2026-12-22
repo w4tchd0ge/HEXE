@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/proxy/levels_tests.rs
 expression: screen
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                     findings 0 │ ◆ temporary 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx scope   20 flows │ #11 · proxy · 13:46:10 UTC                                   
    #▲ Method Path                           Status  Size │─ Request ────────────────────────────────── brief  raw  hex ─
     1 GET    /                                 200   481 │  1 POST /api/v1/cart HTTP/1.1                                
@@ -20,18 +22,16 @@ expression: screen
    13 GET    /admin                            401   216 │                                                              
    14 GET    /search?q=%3Cscript%3E&sort=price 200  2852 │                                                              
    15 PUT    /api/v1/users/42                  200   266 │                                                              
-   16 DELETE /api/v1/users/42                  200   266 │                                                              
-   17 GET    /favicon.ico                      404   182 │ 275 B │ / find                                               
-   18 GET    /api/v1/orders                    200  2299 │─ Response ─────────────────────── raw  decoded  hex  render ─
-   19 GET    /account                          200   441 │  1 HTTP/1.1 201 Created                                      
-   20 GET    /search?q=shoes&sort=name&page=2  200  2844 │  2 Server: BaseHTTP/0.6 Python/3.13.18                       
-                                                         │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT                       
+   16 DELETE /api/v1/users/42                  200   266 │ 275 B │ / find                                               
+   17 GET    /favicon.ico                      404   182 │─ Response ─────────────────────── raw  decoded  hex  render ─
+   18 GET    /api/v1/orders                    200  2299 │  1 HTTP/1.1 201 Created                                      
+   19 GET    /account                          200   441 │  2 Server: BaseHTTP/0.6 Python/3.13.18                       
+   20 GET    /search?q=shoes&sort=name&page=2  200  2844 │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT                       
                                                          │  4 Content-Type: application/json                            
                                                          │  5 Content-Length: 24                                        
                                                          │  6 Server: shopd/2.4                                         
                                                          │  7                                                           
                                                          │  8 {"ok": true, "items": 3}                                  
-                                                         │                                                              
                                                          │                                                              
                                                          │                                                              
                                                          │                                                              

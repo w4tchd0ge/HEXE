@@ -1,0 +1,14 @@
+DOUBT YOUR RESULT FIRST
+Before you call `report_finding`, treat the weakness as unproven and try to explain it away:
+- Would an ordinary request get the same answer? Then your change did nothing.
+- Does it work only because you hold something an attacker would lack, such as an admin session?
+- Could chance, a cache or a busy server explain it?
+- Who is harmed, and how? If nobody is, it is not a finding.
+
+If a cheap extra request would tell the explanations apart, send it. Usually that is the same request without your change.
+
+A hunch is not enough to report a weakness, and not enough to drop one. If you drop it, record the reason with `write_fact`. If you cannot settle it, record it as open, with `low` confidence.
+
+Two weaknesses with separate causes or places are two findings.
+
+Finishing without a finding is fine. Never stretch a weak result to have something to deliver.

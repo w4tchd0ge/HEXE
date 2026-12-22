@@ -1,8 +1,10 @@
 ---
 source: crates/hexe-tui/src/tools/ritual/qc3_tests.rs
-expression: out
+expression: "out.trim_end_matches('\\n')"
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                           findings 0 │ 14:00 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  Ritual ▾ 1 Quick Cast: Byte range …  +                                                                     256 results 
  Positions  Payloads  Options  Results 256                                                 256/256 finished  ▶ Start F4 
 ━ ▸ Results · 2 marked ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -21,7 +23,6 @@ expression: out
  ▸▌ 68 %43                                              200         338     30     5 ≠   r    3ms                      │
  ▌  69 %44                                              200         310     26     4 =      450ms                      │
     70 %45                                              200         310     26     4 =        3ms                      │
-    71 %46                                              200         310     26     4 =        3ms                      │
  Δ: = same · ~ close · ≠ differs · ? no baseline                                                                        
 ─ Request ──────────────────────────────── brief  raw  hex ─│─ Response · Δ ≠ differs 89% · 30 W · 5 L · reflected · … ─
   1 GET /?q=%43 HTTP/1.1                                    │  1 HTTP/1.1 200 OK                                        
@@ -38,7 +39,6 @@ expression: out
                                                             │  9 <p>You searched for %43</p>                            
                                                             │ 10 </body></html>                                         
                                                             │ 11                                                        
-                                                            │                                                           
                                                             │                                                           
  41 B │ / find                                              │ 338 B · # ms │ / find                                     
  Ritual │ Intercept off          ^F12 compare · m mark/unmark · s sort · ^R recast · ^G go to · ^P palette · Space menu

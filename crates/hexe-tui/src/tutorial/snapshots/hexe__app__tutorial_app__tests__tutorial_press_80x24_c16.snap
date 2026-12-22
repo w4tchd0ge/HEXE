@@ -3,7 +3,7 @@ source: crates/hexe-tui/src/tutorial/app_tests.rs
 expression: styled
 ---
  intercept off │ held 0      0.0 Mb/s      findings 7 · 7 new │ ◆ example :9000
-    · 0-1 @surface | 1-80 border@surface
+    · 0-1 @surface_raised | 1-80 border@surface_raised u
  Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx  static scope ● assets   19 of 20 flows
     · 0-1 @surface | 1-80 border@surface
    #▼ Method Path                                  Status  Size      Type  Time

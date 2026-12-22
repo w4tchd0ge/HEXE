@@ -2,8 +2,11 @@
 source: crates/hexe-tui/src/tools/target/surface/tests.rs
 expression: "a.styled_at(Depth::None)"
 ---
+
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
-    · 0-1 @surface | 1-15 text_muted@surface u | 15-17 border@surface u | 17-22 text_muted@surface u | 22-49 text@surface u | 49-118 text_muted@surface u | 118-120 text@surface u
+    · 0-1 @surface_raised | 1-15 text_muted@surface_raised | 15-17 border@surface_raised | 17-22 text_muted@surface_raised | 22-49 text@surface_raised | 49-118 text_muted@surface_raised | 118-120 text@surface_raised
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    · 0-120 border
  ← Places     Map hosts │ /   in scope hide:404 hide:static  3 │ POST /api/v1/cart                  endpoint · in scope
     · 1-2 accent b | 3-9 text | 14-23 text b | 24-25 border | 25-26 @surface | 26-30 key@surface b | 30-61 text_muted@surface | 61-63 text@surface b | 63-64 border | 65-82 text b | 100-119 text_muted
                         │ all  • visited 14  ◌ found 2         │  → Recast ^R   → Ritual  Traffic  Copy URL  × Exclude
@@ -40,20 +43,16 @@ expression: "a.styled_at(Depth::None)"
     · 24-25 border | 34-35 text_muted | 36-40 text | 42-45 text_muted | 56-57 text | 63-64 border
                         │     ◌ /backup  found by ffuf 200     │
     · 24-25 border | 30-31 text_muted | 32-58 text_disabled | 63-64 border
-                        │     • /favicon.ico  GET       1      │
-    · 24-25 border | 30-31 text_muted | 32-44 text | 46-49 text_muted | 56-57 text | 63-64 border
-                        │     • /login  POST            1      │                        Loading…
-    · 24-25 border | 30-31 text_muted | 32-38 text | 40-44 text_muted | 56-57 text | 63-64 border | 88-96 text b
+                        │     • /favicon.ico  GET       1      │                        Loading…
+    · 24-25 border | 30-31 text_muted | 32-44 text | 46-49 text_muted | 56-57 text | 63-64 border | 88-96 text b
+                        │     • /login  POST            1      │
+    · 24-25 border | 30-31 text_muted | 32-38 text | 40-44 text_muted | 56-57 text | 63-64 border
                         │     • /search  GET  ?page …   3      │
     · 24-25 border | 30-31 text_muted | 32-39 text | 41-53 text_muted | 56-57 text | 63-64 border
                         │     ▶ /static  2 files        2      │
     · 24-25 border | 30-31 text_muted | 32-39 text | 41-48 text_muted | 56-57 text | 63-64 border
                         │     http 8080  Jetty 11 · not brows… │
     · 24-25 border | 30-39 text | 41-62 text_muted | 63-64 border
-                        │                                      │
-    · 24-64 border
-                        │                                      │
-    · 24-64 border
                         │                                      │
     · 24-64 border
                         │                                      │

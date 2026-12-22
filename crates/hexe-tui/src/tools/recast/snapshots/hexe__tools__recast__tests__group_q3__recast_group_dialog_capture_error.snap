@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/recast/group_tests.rs
 expression: screen
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places                           │ Recast ▾ http 127.0.0.1:9000                                                      
                                     │   ▶ Cast ^Space    [ Cast group ]  group login flow ▾  GET ▾  redirects off       
  / search tabs                      │━ ▸ Request ━━━━━━━━━━━━ brief  raw  hex ━│─ Response ─────────────────────────────
@@ -11,7 +13,6 @@ expression: screen
   2 GET    /account                 │  2 Host: 127.0.0.1:9000                  │                                        
 ▸ 3 GET    /search?q=%3Cscript…     │  3                                       │                                        
   4 GET    /api/v1/cart             │  4                                       │                                        
-                                    │                                          │                                        
                                     │        ┏ Group ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓         
                                     │        ┃  Name        login flow                                        ┃         
                                     │        ┃  Mode        sequence, one connection ▾    Cookies shared  on  ┃         
@@ -31,7 +32,6 @@ expression: screen
                                     │        ┃  [ Done ]  [ Cancel ]                                          ┃         
                                     │        ┃  [ Remove this item ]  [ Delete group ]                        ┃         
                                     │        ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛         
-                                    │                                          │                                        
                                     │                                          │                                        
                                     │                                          │                                        
                                     │                                          │                                        

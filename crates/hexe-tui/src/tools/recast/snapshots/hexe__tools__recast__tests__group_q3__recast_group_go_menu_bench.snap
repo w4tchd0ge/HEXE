@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/recast/group_tests.rs
 expression: menu
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ◆               │ Recast ▾ 1 GET /login  2 GET /account  3 GET /search  4 GET /api/v1/cart  http 127.0.0.1:9000                                                
                  │   ▶ Cast ^Space       [ Cast group ]  group login flow · 3 of 3 ▾  GET ▾  redirects off  → Ritual     Group…  Cast Settings  + New  Tab list 
   Traffic      – │─ Request ─────────────────────────────────────────── brief  raw  hex ─│─ Response ───────────────────────────────────────────────────────────
@@ -24,13 +26,11 @@ expression: menu
                  │                                  ┃                             Extensions              ┃                                                     
                  │                                  ┃  Learn                                              ┃                                                     
                  │                                  ┃  k Start the tutorial       Bench                   ┃                                                     
-                 │                                  ┃  b Practice tasks           1 Recast               4┃                                                     
-                 │                                  ┃  w Open example project     2 Ritual               0┃           No response yet                           
-                 │                                  ┃                             3 Scanner              0┃ Appears after you send the request                  
+                 │                                  ┃  b Practice tasks           1 Recast               4┃           No response yet                           
+                 │                                  ┃  w Open example project     2 Ritual               0┃ Appears after you send the request                  
+                 │                                  ┃                             3 Scanner              0┃                                                     
                  │                                  ┃                                                     ┃                                                     
                  │                                  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                                     
-                 │                                                                       │                                                                      
-                 │                                                                       │                                                                      
                  │                                                                       │                                                                      
                  │                                                                       │                                                                      
                  │                                                                       │                                                                      

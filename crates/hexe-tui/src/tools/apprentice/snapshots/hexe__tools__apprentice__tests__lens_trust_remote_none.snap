@@ -3,7 +3,7 @@ source: crates/hexe-tui/src/tools/apprentice/tests.rs
 expression: app.styled_at(depth)
 ---
  intercept off │ held 0             0.0 Mb/s           findings 0 │ ◆ temporary
-    · 0-1 @surface | 1-15 text_muted@surface u | 15-17 border@surface u | 17-22 text_muted@surface u | 22-40 text@surface u | 40-64 text_muted@surface u | 64-66 text@surface u | 66-68 border@surface u | 68-70 text_muted@surface u | 70-80 text@surface u
+    · 0-1 @surface_raised | 1-15 text_muted@surface_raised u | 15-17 border@surface_raised u | 17-22 text_muted@surface_raised u | 22-40 text@surface_raised u | 40-64 text_muted@surface_raised u | 64-66 text@surface_raised u | 66-68 border@surface_raised u | 68-70 text_muted@surface_raised u | 70-80 text@surface_raised u
  Apprentice ▾ inbox  thread  activity  cage  memory
     · 0-1 @surface r | 1-12 accent@surface br | 12-14 text_muted@surface | 14-21 text@surface bu | 21-80 text_muted@surface
  prompts and tool results go to api.example.com:443

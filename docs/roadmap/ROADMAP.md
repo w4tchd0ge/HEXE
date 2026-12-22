@@ -11,7 +11,7 @@ every `needs → before` dependency the risk file records. No new scope is
 invented — items only split, merge, or sequence work the analysis already found.
 
 **As-of note.** This roadmap reflects the codebase at commit `5a5d2f82` (branch
-`roadmap-gen`). The Apprentice Tier-3 **"no-model foundations"** — AT1 verbatim
+`roadmap-gen`). The Apprentice Tier-3 **"no-model foundations"** — AT1
 role prompts, AT2 DB-backed exploration-store persistence, AT4 goal
 decomposition, and the AT6 envelope — were integrated on a **newer** line
 (`feat/at-foundations` @ `f8fd7de6`) **after** this snapshot. Any Tier-3 item
@@ -68,10 +68,10 @@ rebuild.
 *Evidence:* `crates/hexe-core/src/apprentice/tier3/store.rs:12`,
 `crates/hexe-core/src/apprentice/tier3/store.rs:281`.
 
-### N4 · Define Tier-3 planning tools: verbatim role prompts (AT1) + goal decomposition (AT4)
+### N4 · Define Tier-3 planning tools: role prompts (AT1) + goal decomposition (AT4)
 The Planner/Worker roles and the `tier3_roles_are_confined` invariant are built,
 but the planning, write-back, and shell tool names they gate are **inert
-placeholders** — never defined as `ToolDef`s. Define them (AT1 verbatim prompts,
+placeholders** — never defined as `ToolDef`s. Define them (AT1 prompts,
 AT4 goal→intents decomposition) so the roles can actually plan. This unblocks the
 AT3 driver-run half (X1). **Foundations landed post-snapshot** (AT1/AT4 on
 `feat/at-foundations`).

@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/target/surface/tests/methods.rs
 expression: a.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places            Map hosts │ / filter…       in scope hide:404 hide:static   3 │ PUT /api/v1/users/42              endpoint · shop.acme.test:443 · in scope 
                                │ all  • visited 14  ◌ found 2                      │  → Recast ^R   → Ritual  Traffic  Copy URL  × Exclude  Points              
  3 hosts · 2 in scope          │     ssh 22  OpenSSH 9.7p1                         │                                                                            
@@ -24,13 +26,11 @@ expression: a.screen()
                                │           • DELETE                 1 2xx          │                                                                            
                                │         • 9001  GET                1 4xx          │                                                                            
                                │     ◌ /backup  found by ffuf 200                  │                                                                            
-                               │     • /favicon.ico  GET            1 4xx          │                                                                            
-                               │     • /login  POST                 1 3xx          │                                  Loading…                                  
+                               │     • /favicon.ico  GET            1 4xx          │                                  Loading…                                  
+                               │     • /login  POST                 1 3xx          │                                                                            
                                │     • /search  GET  ?page ?q ?s…   3 2xx          │                                                                            
                                │     ▶ /static  2 files             2 2xx          │                                                                            
                                │     http 8080  Jetty 11 · not browsed             │                                                                            
-                               │                                                   │                                                                            
-                               │                                                   │                                                                            
                                │                                                   │                                                                            
                                │                                                   │                                                                            
                                │                                                   │                                                                            

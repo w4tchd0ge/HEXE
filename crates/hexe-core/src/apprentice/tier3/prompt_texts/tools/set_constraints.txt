@@ -1,0 +1,1 @@
+Store what the operator permits or forbids in this run. Record nothing the operator did not say. If it is unclear whether something is permitted, use `deny`.

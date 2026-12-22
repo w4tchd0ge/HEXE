@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/recast/settings_tests.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places                           │ Recast ▾ http 127.0.0.1:9000                                                      
                                     │   ▶ Cast ^Space    GET ▾  redirects off  → Ritual    Group…  Cast Settings  + New 
  / search tabs                      │─ Request ────────────── brief  raw  hex ─│─ Response ─────────────────────────────
@@ -13,8 +15,7 @@ expression: app.screen()
                                     │  4 Accept: */*                           │                                        
                                     │  5 Cookie: sid=c0ffee1234                │                                        
                                     │  6                                       │                                        
-                                    │  7                                       │                                        
-                                    │                                          │             No response yet            
+                                    │  7                                       │             No response yet            
                                     │                                          │   Appears after you send the request   
                                     │                                          │                                        
                                     │     ┏ Edit decoded ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓      
@@ -31,7 +32,6 @@ expression: app.screen()
                                     │                                          │   Headers 4   Host · User-Agent ·      
                                     │                                          │               Accept · Cookie          
                                     │                                          │   Points 7    F9 reveals them          
-                                    │                                          │                                        
                                     │                                          │                                        
                                     │                                          │                                        
                                     │                                          │                                        

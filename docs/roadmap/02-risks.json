@@ -61,7 +61,7 @@
   ],
   "dependencies": [
     {
-      "needs": "AT1 verbatim role prompts + AT4 goal decomposition (planning tools defined as ToolDefs)",
+      "needs": "AT1 role prompts + AT4 goal decomposition (planning tools defined as ToolDefs)",
       "before": "AT3 driver-run half of the confined Planner/Worker roles",
       "why": "The planner/worker planning, write-back and shell tool names are inert placeholders until AT4/AT11; the roles cannot plan or act until those tools exist.",
       "evidence": ["crates/hexe-core/src/apprentice/tools.rs:1049", "PROJECT_CHECKLIST.md:719"]

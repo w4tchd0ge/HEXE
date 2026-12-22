@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/proxy/intercept_tests.rs
 expression: screen
 ---
- int┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓▁▁▁▁▁               findings 0 
+ int┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓⠤⠤⠤⠤⠤               findings 0 
  Hel┃      Forward                   Ctrl+Space █                     1 pending 
  [ F┃  −   Drop                          Ctrl+D █cept is on ] [ Responses off ] 
 ─ In┃      Forward all                          █───────────────────────────────

@@ -388,6 +388,10 @@ pub struct Look {
     pub sep: String,
     /// Its style.
     pub sep_style: Style,
+    /// The rows (top, height) an entry answers on in a row bar drawn as a
+    /// panel: its press and its node reach over the air above and below
+    /// the entries' row. `None`: the drawn row only.
+    pub reach: Option<(u16, u16)>,
 }
 
 /// Packs and draws `slots` into `area`: each entry's chosen form, a row
@@ -425,12 +429,16 @@ pub fn render(
             if rect.is_empty() {
                 continue;
             }
-            hits.place(rect, item.id, super::Part::Body);
+            let live = match look.reach {
+                Some((y, height)) => Rect { y, height, ..rect },
+                None => rect,
+            };
+            hits.place(live, item.id, super::Part::Body);
             match &form.paint {
                 ItemPaint::Line { spans, press } => {
                     buf.set_line(rect.x, rect.y, &Line::from(spans.clone()), rect.width);
                     if let Some(a) = press {
-                        hits.push(rect, HitTarget::Button(Box::new(a.clone())));
+                        hits.push(live, HitTarget::Button(Box::new(a.clone())));
                     }
                 }
                 ItemPaint::Draw(f) => f(rect, buf, hits),

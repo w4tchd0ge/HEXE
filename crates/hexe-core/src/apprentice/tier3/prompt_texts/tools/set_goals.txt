@@ -1,0 +1,1 @@
+Store the results this run should reach. A goal is an outcome somebody can check at the end, not an activity on the way there. Record only what the operator asked for.

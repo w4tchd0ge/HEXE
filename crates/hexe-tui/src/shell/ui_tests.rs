@@ -172,7 +172,8 @@ fn logger_lens_snapshots() {
             crate::tools::logger::actions::LoggerCmd::Clear,
         )))
     });
-    assert_eq!((pause.1, clear.1), (1, 1), "both on the context line");
+    let row = app.state.context_row();
+    assert_eq!((pause.1, clear.1), (row, row), "both on the context line");
     app.resize(200, 60);
     app.settle();
     insta::assert_snapshot!("lens_logger_200x60", app.screen());

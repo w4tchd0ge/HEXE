@@ -2,8 +2,8 @@
 source: crates/hexe-tui/src/tools/transmuter/recipe/tests.rs
 expression: text
 ---
- intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0
-    · 0-1 @surface | 1-15 text_muted@surface u | 15-17 border@surface u | 17-22 text_muted@surface u | 22-35 text@surface u | 35-78 text_muted@surface u | 78-80 text@surface u
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0
+    · 0-1 @surface_raised | 1-15 text_muted@surface_raised u | 15-17 border@surface_raised u | 17-22 text_muted@surface_raised u | 22-35 text@surface_raised u | 35-78 text_muted@surface_raised u | 78-80 text@surface_raised u
  Transmuter ▾ │ panels  recipe      1 to fill in  payload-safe  open save share
     · 0-1 @surface r | 1-12 accent@surface br | 12-14 text_muted@surface | 14-16 border@surface | 16-24 text_muted@surface | 24-36 text@surface bu | 36-50 warn@surface b | 50-64 text_muted@surface | 64-80 key@surface b
 ━ ▸ Recipe · 3 steps ━━━━━━━━━━━━━━━━━━━│─ Input · 2 B ─────────────────────────

@@ -2,8 +2,11 @@
 source: crates/hexe-tui/src/tools/recast/settings_tests.rs
 expression: "app.styled_at(crate::theme::Depth::C16)"
 ---
+
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
-    · 0-1 @surface | 1-15 text_muted@surface u | 15-17 border@surface u | 17-22 text_muted@surface u | 22-49 text@surface u | 49-118 text_muted@surface u | 118-120 text@surface u
+    · 0-1 @surface_raised | 1-15 text_muted@surface_raised | 15-17 border@surface_raised | 17-22 text_muted@surface_raised | 22-49 text@surface_raised | 49-118 text_muted@surface_raised | 118-120 text@surface_raised
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    · 0-120 border
  ← Places                           │ Recast ▾ http 127.0.0.1:9000
     · 1-2 accent b | 3-9 text | 36-37 border | 37-38 @surface r | 38-45 accent@surface br | 45-47 text_muted@surface | 47-120 text@surface
                                     │   ▶ Cast ^Space    GET ▾  redirects off  → Ritual    Group…  Cast Settings  + New
@@ -24,10 +27,8 @@ expression: "app.styled_at(crate::theme::Depth::C16)"
     · 36-37 border | 39-40 text_muted | 41-47 http.header_name | 47-48 http.header_separator | 49-52 http.cookie_name | 52-53 http.header_value | 53-63 http.cookie_value | 79-80 border
                                     │  6                                       │
     · 36-37 border | 39-40 text_muted | 79-80 border
-                                    │  7                                       │
-    · 36-37 border | 39-40 text_muted | 79-80 border
-                                    │                                          │             No response yet
-    · 36-80 border | 93-108 text b
+                                    │  7                                       │             No response yet
+    · 36-37 border | 39-40 text_muted | 79-80 border | 93-108 text b
                                     │                                          │   Appears after you send the request
     · 36-80 border | 83-117 text_muted
                                     │                                          │
@@ -74,11 +75,9 @@ expression: "app.styled_at(crate::theme::Depth::C16)"
     · 36-80 border | 95-99 http.query_name | 100-101 text_muted | 102-107 http.query_value
                                     │                                          │   Cookies 1   sid = c0ffee1234
     · 36-80 border | 83-92 text_muted | 95-98 http.query_name | 99-100 text_muted | 101-111 http.query_value
-                                    │                                          │   Headers 4   Host · User-Agent ·
-    · 36-80 border | 83-92 text_muted | 95-114 http.query_name
-  Apprentice                      0 │                                          │               Accept · Cookie
-    · 2-12 text | 34-35 text_disabled | 36-80 border | 95-110 http.query_name
-  ○ off                             │ 134 B │ / find                           │   Points 7    F9 reveals them
-    · 2-7 text_muted | 36-37 border | 38-43 text_muted | 44-45 border | 46-52 text_muted | 79-80 border | 83-110 text_muted
+  Apprentice                      0 │                                          │   Headers 4   Host · User-Agent ·
+    · 2-12 text | 34-35 text_disabled | 36-80 border | 83-92 text_muted | 95-114 http.query_name
+  ○ off                             │ 134 B │ / find                           │               Accept · Cookie
+    · 2-7 text_muted | 36-37 border | 38-43 text_muted | 44-45 border | 46-52 text_muted | 79-80 border | 95-110 http.query_name
  Recast │ Intercept off        Enter run · e edit decoded · t transmute · Esc back · ^G go to · ^P palette · Space menu
     · 0-1 @surface | 1-8 accent@surface b | 8-31 text_muted@surface | 31-37 key@surface b | 37-41 text@surface | 41-43 border@surface | 43-45 key@surface b | 45-58 text@surface | 58-60 border@surface | 60-62 key@surface b | 62-72 text@surface | 72-74 border@surface | 74-78 key@surface b | 78-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-115 key@surface b | 115-120 text@surface

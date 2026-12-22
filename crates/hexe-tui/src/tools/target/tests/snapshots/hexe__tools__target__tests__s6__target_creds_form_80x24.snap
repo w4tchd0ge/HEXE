@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/target/tests/s6.rs
 expression: app.screen()
 ---
- intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
  Map ▾ surface  scope  creds                                      3 credentials 
 ─ Credentials · 3 ──────────────────────────────────────────────────────────────
  Keychain: Secret Service · the project stores no secrets                       

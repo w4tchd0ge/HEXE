@@ -3,7 +3,7 @@ source: crates/hexe-tui/src/tutorial/app_tests.rs
 expression: styled
 ---
  intercept off │ held 0      0.0 Mb/s      findings 7 · 7 new │ ◆ example :9000
-    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-33 text@surface | 33-43 text_muted@surface | 43-62 accent@surface | 62-64 border@surface | 64-66 text_muted@surface | 66-80 text@surface
+    · 0-1 @surface_raised | 1-15 text_muted@surface_raised u | 15-17 border@surface_raised u | 17-22 text_muted@surface_raised u | 22-33 text@surface_raised u | 33-43 text_muted@surface_raised u | 43-62 accent@surface_raised u | 62-64 border@surface_raised u | 64-66 text_muted@surface_raised u | 66-80 text@surface_raised u
  Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx  static scope ● assets   19 of 20 flows
     · 0-1 @surface | 1-9 accent@surface | 9-11 text_muted@surface | 11-17 text@surface | 17-21 text_muted@surface | 21-24 key@surface | 24-54 text_muted@surface | 54-65 key@surface | 65-74 text@surface | 74-80 text_muted@surface
    #▼ Method Path                                  Status  Size      Type  Time

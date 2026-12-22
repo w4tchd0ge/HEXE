@@ -1,8 +1,10 @@
 ---
 source: crates/hexe-tui/src/tools/ritual/qc3_tests.rs
-expression: out
+expression: "out.trim_end_matches('\\n')"
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                           findings 0 │ 14:00 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  Ritual ▾ 1 Quick Cast: Byte range …  +                                                                     256 results 
  Positions  Payloads  Options  Results 256                                                 256/256 finished  ▶ Start F4 
 ━ ▸ Results ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -21,7 +23,6 @@ expression: out
      6 %05                                              200         310     26     4 =        3ms                      │
      7 %06                                              200         310     26     4 =        3ms                      │
      8 %07                                              200         310     26     4 =        3ms                      │
-     9 %08                                              200         310     26     4 =        3ms                      │
  Δ: = same · ~ close · ≠ differs · ? no baseline                                                                        
 ─ Request ──────────────────────────────── brief  raw  hex ─│─ Response · 26 W · 4 L ─────────────── raw  decoded  hex ─
   1 GET /?q=x HTTP/1.1                                      │  1 HTTP/1.1 200 OK                                        
@@ -37,7 +38,6 @@ expression: out
                                                             │    d's doing.</p>                                         
                                                             │  9 </body></html>                                         
                                                             │ 10                                                        
-                                                            │                                                           
                                                             │                                                           
                                                             │                                                           
  39 B │ / find                                              │ 310 B · # ms │ / find                                     

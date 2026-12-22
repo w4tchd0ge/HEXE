@@ -2,17 +2,17 @@
 source: crates/hexe-tui/src/menu/tests.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places                           │ Recast ▾ a.test                                                                   
                                     │   ▶ Cast ^Space    GET ▾  redirects off  → Ritual    Group…  Cast Settings  + New 
  / search tabs                      │─ Request ────────────── brief  raw  hex ─│─ Response ─────────────────────────────
  1 tab · a.test                     │  1 GET /a?q=1 HTTP/1.1                   │                                        
 ▸ 1 GET    /a?q=1                   │  2 Host: a.test                          │                                        
                                     │  3 Cookie: sid=abc                       │                                        
-                                    │  4                                       │                                        
-                                    │  5                                       │                                        
-                                    │                                         ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-                                    │                                         ┃  ↦   Send to Recast             Ctrl+R ┃
+                                    │  4                                      ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+                                    │  5                                      ┃  ↦   Send to Recast             Ctrl+R ┃
                                     │                                         ┃  ↦   Send to Ritual              Alt+I ┃
                                     │                                         ┃  ↦   Send to Transmuter          empty ┃
                                     │                                         ┃      Selection                       ▸ ┃

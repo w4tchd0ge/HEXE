@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/transmuter/recipe/tests.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  Transmuter ▾ │ panels  recipe · Untitled                                                               open save share 
 ━ ▸ Operations · 14 of 147 ━━━━━━━━━━━━━━━━│─ Input · 5 B ──────────────────────────────────────────────────────────────
  › rot                                     │ Hello                                                                      
@@ -18,7 +20,6 @@ expression: app.screen()
  Enter add · Esc back                      │                                                                            
 ─ Recipe · 0 steps ────────────────────────│                                                                            
                                            │                                                                            
-                                           │                                                                            
                                            │─ Output · no steps · 5 B ────────────────────────────────────── text  hex ─
                                            │ Hello                                                                      
                                            │                                                                            
@@ -33,7 +34,6 @@ expression: app.screen()
                  saved one                 │                                                                            
  Ctrl+P › Suggest recipe (Magic)… guesses  │                                                                            
             the Input's layers             │                                                                            
-                                           │                                                                            
                                            │                                                                            
                                            │                                                                            
                                            │                                                                            

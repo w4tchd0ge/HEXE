@@ -1,4 +1,6 @@
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  Traffic ▾ proxy ▾    2xx 3xx 4xx 5xx ● assets  19 of 20 │ #11 · proxy · 13:41:17 UTC             coupon applied twice?
    #▼ Method Path                           Status  Size │─ Request ────────────────────────────────── brief  raw  hex ─
    20 GET    /se┏ Command palette ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
@@ -17,16 +19,14 @@
     7 GET    /ap┃  Traffic · Traffic layout: Traffic layout: next                                      │
     6 GET    /se┃  Traffic · Traffic layout: Traffic layout: auto (by width)                           │
     5 GET    /ac┃  Traffic · Traffic layout: Traffic layout: side by side                              │
-    4 POST   /lo┃  Traffic · Traffic layout: Traffic layout: pair at the bottom                        │
-    2 GET    /st┃  Traffic · History: Pivot (next actions)                                           . │d  hex  render ─
+    4 POST   /lo┃  Traffic · Traffic layout: Traffic layout: pair at the bottom                        │d  hex  render ─
+    2 GET    /st┃  Traffic · History: Pivot (next actions)                                           . │
     1 GET    /  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter run · Esc close ┛
-                                                         │  2 Server: shopd/2.4
                                                          │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
                                                          │  4 Content-Type: application/json
                                                          │  5 Content-Length: 24
                                                          │  6
                                                          │  7 {"ok": true, "items": 3}
-                                                         │
                                                          │
                                                          │
                                                          │

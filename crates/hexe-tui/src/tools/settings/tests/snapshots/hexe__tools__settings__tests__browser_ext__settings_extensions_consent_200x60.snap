@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/settings/tests/browser_ext.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ◆               │ Settings ▾ / filter…                                                                                                                                                                 
                  │─ Sections ───────────────│─ Browser · [browser] ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
   Traffic      – │   Proxy                  │   Binary                unset · searches PATH                               Empty searches PATH · extra flags: config.toml only                           
@@ -25,11 +27,10 @@ expression: app.screen()
                  │   Keymap                 │                                                                                                                                                           
                  │ ── read-only ──          │                                                                                                                                                           
                  │   Editors                │                                                                                                                                                           
-                 │     Tools                │                                                                                                                                                           
-                 │     Actions              │     ┏ Allow this project's browser extensions? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                  
-                 │     Project              │     ┃                                                                                                  ┃                                                  
-                 │   Files                  │     ┃  This project turns on 1 browser extension that is not allowed on this machine (files changed    ┃                                                  
-                 │                          │     ┃  since you allowed them, or a received project). Extensions run inside HEXE's browser and can    ┃                                                  
+                 │     Tools                │     ┏ Allow this project's browser extensions? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                  
+                 │     Actions              │     ┃                                                                                                  ┃                                                  
+                 │     Project              │     ┃  This project turns on 1 browser extension that is not allowed on this machine (files changed    ┃                                                  
+                 │   Files                  │     ┃  since you allowed them, or a received project). Extensions run inside HEXE's browser and can    ┃                                                  
                  │                          │     ┃  read every page it opens:                                                                       ┃                                                  
                  │                          │     ┃  · cookie-editor · ! changed · allow again · 1.4.2 · cookies, storage · #3f9a1c0b ·              ┃                                                  
                  │                          │     ┃  /home/u/extensions/cookie-editor                                                                ┃                                                  
@@ -38,7 +39,6 @@ expression: app.screen()
                  │                          │     ┃                                                                                                  ┃                                                  
                  │                          │     ┃                                     [ Allow ]   [ Not now ]                                      ┃                                                  
                  │                          │     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                                  
-                 │                          │                                                                                                                                                           
                  │                          │                                                                                                                                                           
                  │                          │                                                                                                                                                           
                  │                          │                                                                                                                                                           

@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/shell/quick_tests.rs
 expression: screen
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx scope   20 flows │ #19 · proxy · 11-14 22:13 UTC                                
    #▼ Method Host             Path          Status  Size │─ Request ────────────────────────────────── brief  raw  hex ─
    20 GET    www.example.com  /                200  1740 │  1 GET /search?q=hexe HTTP/1.1                               
@@ -13,23 +15,21 @@ expression: screen
    15 GET    api.example.com  /                200  1555 │  6                                                           
    14 GET    www.example.com  /search?q=hexe   200  1518 │                                                              
    13 POST   www.example.com  /static/app.js   500  1481 │                                                              
-   12 GET    api.example.com  /api/v1/users/42 404  1444 │                                                              
-   11 GET    www.example.com  /┏ Mode ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                               
-   10 GET    www.example.com  /┃                                                        ┃                               
-    9 POST   api.example.com  /┃▸ Insertion points   show where a payload can go     F9 ┃                               
-    8 GET    www.example.com  /┃  Mark rows          pick several, act on all           ┃                               
-    7 GET    www.example.com  /┃  Resize panes       arrows move the split              ┃                               
-    6 GET    api.example.com  /┃  Intercept          hold requests · now off         ^T ┃                               
-    5 POST   www.example.com  /┃                                                        ┃                               
- *  4 GET    www.example.com  /┃  Esc leaves any mode                                   ┃                               
- ●  3 GET    api.example.com  /┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛─── raw  decoded  hex  render ─
-    2 GET    www.example.com  /api/v1/users/42 404  1074 │  1 HTTP/1.1 200 OK                                           
-    1 POST   www.example.com  /login?next=/ac… 302  1037 │  2 Content-Type: text/html                                   
-                                                         │  3 Content-Length: 38                                        
+   12 GET    api.example.com  /┏ Mode ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                               
+   11 GET    www.example.com  /┃                                                        ┃                               
+   10 GET    www.example.com  /┃▸ Insertion points   show where a payload can go     F9 ┃                               
+    9 POST   api.example.com  /┃  Mark rows          pick several, act on all           ┃                               
+    8 GET    www.example.com  /┃  Resize panes       arrows move the split              ┃                               
+    7 GET    www.example.com  /┃  Intercept          hold requests · now off         ^T ┃                               
+    6 GET    api.example.com  /┃                                                        ┃                               
+    5 POST   www.example.com  /┃  Esc leaves any mode                                   ┃                               
+ *  4 GET    www.example.com  /┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛─── raw  decoded  hex  render ─
+ ●  3 GET    api.example.com  /static/app.js   500  1111 │  1 HTTP/1.1 200 OK                                           
+    2 GET    www.example.com  /api/v1/users/42 404  1074 │  2 Content-Type: text/html                                   
+    1 POST   www.example.com  /login?next=/ac… 302  1037 │  3 Content-Length: 38                                        
                                                          │  4                                                           
                                                          │  5 <html><title>Hello</title>hi</html>                       
                                                          │  6                                                           
-                                                         │                                                              
                                                          │                                                              
                                                          │                                                              
                                                          │                                                              

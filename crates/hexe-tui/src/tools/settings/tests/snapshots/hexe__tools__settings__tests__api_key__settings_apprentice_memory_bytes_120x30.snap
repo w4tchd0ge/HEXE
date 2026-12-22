@@ -3,8 +3,9 @@ source: crates/hexe-tui/src/tools/settings/tests/api_key.rs
 expression: app.screen()
 ---
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  Settings ▾ / filter…                                                                                                   
-─ Sections ───────────────│━ ▸ Apprentice · [apprentice] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ↓ 9 more ━
+─ Sections ───────────────│━ ▸ Apprentice · [apprentice] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ↓ 10 more ━
    Proxy                  │   Confirm sends       [mutations]  all  none                                         1 of 3█
    Scope                  │   Confirm checks      [x] on                                                               █
    Browser                │   Send timeout        30 s                                                            1–600█
@@ -20,15 +21,14 @@ expression: app.screen()
    Target                 │   API key           • set                                                          keychain█
    Wordlists              │   Answer time         120 s                                                         10–1800█
    Startup                │   Idle timeout        30 s                                                            5–600█
-     Tutorial             │   Rounds per answer   8                                                                1–32█
-   Logging                │   Answer size         16384 B                                                   4096–262144█
+     Tutorial             │   Rounds per answer   8                                                                1–32│
+   Logging                │   Answer size         16384 B                                                   4096–262144│
    Keymap                 │   Tool result size    8192 B                                                    2048–262144│
  ── read-only ──          │   Earlier exchanges   6                                                                0–64│
    Editors                │   Context size        32768 B                                                  8192–2097152│
      Tools                │   Project memory      [on]  review  off                                              1 of 3│
      Actions              │ ▸ Memory per prompt   8192 B                                                       0–262144│
-     Project              │   Open tasks          2                                                                 0–8│
-   Files                  │ [apprentice] memory_context_bytes ──────────────────────────────────────────────────────────
-                          │ MEMORY.md bytes sent with each prompt                                                       
+     Project              │ [apprentice] memory_context_bytes ──────────────────────────────────────────────────────────
+   Files                  │ MEMORY.md bytes sent with each prompt                                                       
                           │ Default 8192 · not in config.toml · applies now                                             
  Settings │ Intercept off          Right more · Left less · Enter edit · Del reset · ^G go to · ^P palette · M-; menu

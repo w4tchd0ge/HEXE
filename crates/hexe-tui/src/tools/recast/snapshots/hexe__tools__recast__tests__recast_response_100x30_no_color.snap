@@ -3,7 +3,9 @@ source: crates/hexe-tui/src/tools/recast/tests.rs
 expression: "app.styled_with(Theme::builtin(Variant::Light, Depth::None))"
 ---
  intercept off │ held 0            0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                         findings 0
-    · 1-99 default u
+    · 1-99 default
+────────────────────────────────────────────────────────────────────────────────────────────────────
+    · 0-100 default
  ← Places                        │ Recast ▾ shop.test
     · 1-2 default b | 3-34 default | 34-35 r | 35-42 default br | 42-53 default
                                  │   ▶ Cast ^Space    ‹   1 200   ›  POST ▾  redirects off
@@ -46,8 +48,6 @@ expression: "app.styled_with(Theme::builtin(Variant::Light, Depth::None))"
     · 33-37 default
                                  │  5 {"ok":true,"user":"alice"}
     · 33-44 default | 44-48 default b | 48-64 default
-                                 │
-    · 33-34 default
                                  │
     · 33-34 default
                                  │

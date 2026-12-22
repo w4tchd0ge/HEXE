@@ -40,13 +40,13 @@ pub enum Role {
     /// planning authority. It reads a bounded situation and emits goals,
     /// scope, intents and `prove_goal` judgments. It is offered **no send
     /// tool** at either tier (it decides; the worker acts), and none of the
-    /// AP6 memory, task or operator-card tools (roadmap §3.2, §7.8).
+    /// AP6 memory, task or operator-card tools (roadmap §8 risk 8).
     Planner,
     /// Tier 3: the **worker** — a one-shot, confined executor. It claims
     /// exactly one intent, reads, sends (scope-caged, Tier 2), runs the
     /// confined external-tool shell, writes results back, and stops. It is
     /// offered **no planning tool, no memory, no tasks and no card tool**, so
-    /// it cannot re-plan (roadmap §3.2, §7.8).
+    /// it cannot re-plan (roadmap §8 risk 8).
     Worker,
 }
 

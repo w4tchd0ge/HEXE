@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/plugin_tab/tests_pc3.rs
 expression: app.screen()
 ---
- intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
 ━ Space ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   Go                  Act · nothing sel…  Find                App               
 ▸ Traffic             recast              / filter            modes…            

@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/scan_params_tests.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ◆               │ proxy ▾   / filter…            2xx 3xx 4xx 5xx  static scope │                                                                               
                  │                                                              │─ Request ─────────────────────────────────────────────────────────────────────
 ▸ Traffic      – │                                                              │                                                                               
@@ -18,7 +20,6 @@ expression: app.screen()
   Scanner      0 │                                                              │                         Ctrl+R Recast · Alt+I Ritual                          
                  │                                                              │                                                                               
                  │                                                              │                                                                               
-                 │                                                              │                                                                               
                  │                               ┏ stored-probe · parameters ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                 
                  │                               ┃ Reads the marker back from a second page.                  ┃                                                 
                  │                               ┃                                                            ┃                                                 
@@ -30,7 +31,6 @@ expression: app.screen()
                  │                               ┃ Target http://shop.test:80 · in scope                      ┃                                                 
                  │                               ┃ [ Scan ]   [ Defaults ]   [ Cancel ]                       ┃                                                 
                  │                               ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                                 
-                 │                                                              │                                                                               
                  │                                                              │                                                                               
                  │                                                              │                                                                               
                  │                                                              │                                                                               

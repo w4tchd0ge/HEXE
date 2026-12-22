@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/settings/tests/qa.rs
 expression: app.screen()
 ---
- intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
  Settings ▾ / filter…                                                           
 ─ Sections ─────────│━ ▸ Problems ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  ▸   Problems     1█│ ▸ ! config.toml:2  [ui] theme `sepia` is not auto, graphi…

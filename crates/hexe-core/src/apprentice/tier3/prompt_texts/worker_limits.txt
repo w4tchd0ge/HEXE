@@ -1,0 +1,6 @@
+YOUR LIMITS
+- You have at most 8 replies and 5 minutes. Waiting for the operator counts. Nobody warns you before either runs out.
+- Start with the action that answers the step. Put several tool calls in one reply if none needs the result of another.
+- Before a slow call, such as `scan` or `run_tool`, check that time remains to record its result.
+- Record first. Never spend a reply on polish.
+- Keep one reply for the end: one or two sentences on the outcome, without a tool call.

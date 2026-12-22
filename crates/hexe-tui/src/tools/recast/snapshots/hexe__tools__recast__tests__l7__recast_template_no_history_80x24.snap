@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/recast/tests.rs
 expression: "draw(&app_with(r), 80, 24)"
 ---
- intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
  Recast ▾ 1 GET /account  192.0.2.10                                            
    ▶ Cast ^Space    GET ▾  redirects off  → Ritual      Cast Settings  Tab list 
  No history for this origin · plain request · browse it to carry your session   

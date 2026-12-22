@@ -69,7 +69,7 @@ zeroize = "1.8"
 # Config hot reload (A5): inotify/FSEvents/ReadDirectoryChanges file watching.
 notify = "8.2"
 ratatui = "0.30"
-# Eye candy (`[ui] eyecandy`, off by default): effects over the drawn
+# Eye candy (`[ui] eyecandy`): effects over the drawn
 # buffer. No `dsl` feature (no `anpa`); decision log "Eye candy".
 tachyonfx = { version = "=0.25.3", default-features = false, features = ["std"] }
 # Render view pictures (R3): scaling and PNG encoding for the builtin

@@ -2,8 +2,11 @@
 source: crates/hexe-tui/src/tutorial/live_tests.rs
 expression: app.styled_at(depth)
 ---
+
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0
-    · 0-1 @surface | 1-15 text_muted@surface u | 15-17 border@surface u | 17-22 text_muted@surface u | 22-69 text@surface u | 69-158 text_muted@surface u | 158-160 text@surface u
+    · 0-1 @surface_raised | 1-15 text_muted@surface_raised | 15-17 border@surface_raised | 17-22 text_muted@surface_raised | 22-69 text@surface_raised | 69-158 text_muted@surface_raised | 158-160 text@surface_raised
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    · 0-160 border
  ◆               │ Transmuter ▾ │ panels  recipe
     · 0-1 @surface | 1-17 text_muted@surface | 17-18 border | 18-19 @surface r | 19-30 accent@surface br | 30-32 text_muted@surface b | 32-34 border@surface b | 34-42 text@surface bu | 42-160 text_muted@surface b
                  │━ ▸ Input ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┏ Tour · Transmuter ━━━━━━━━━━━━▲━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -44,16 +47,12 @@ expression: app.styled_at(depth)
     · 17-18 border
                  │
     · 17-18 border
-                 │
-    · 17-18 border
                  │                                                             Nothing to decode yet
     · 17-18 border | 79-100 text b
                  │                                                            Type or paste text here
     · 17-18 border | 78-101 text_muted
                  │                                                Alt+Shift+D sends a selection from any message
     · 17-18 border | 66-77 key b | 78-112 text_muted
-                 │
-    · 17-18 border
                  │
     · 17-18 border
                  │

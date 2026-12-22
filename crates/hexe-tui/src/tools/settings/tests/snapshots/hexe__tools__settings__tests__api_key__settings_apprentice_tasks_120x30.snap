@@ -3,32 +3,32 @@ source: crates/hexe-tui/src/tools/settings/tests/api_key.rs
 expression: app.screen()
 ---
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  Settings ▾ / filter…                                                                                                   
-─ Sections ───────────────│━ ▸ Apprentice · [apprentice] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ↓ 9 more ━
-   Proxy                  │   Confirm sends       [mutations]  all  none                                         1 of 3█
-   Scope                  │   Confirm checks      [x] on                                                               █
-   Browser                │   Send timeout        30 s                                                            1–600█
-   Display                │                                                                                            █
-   Mouse                  │   Built-in model ────────────────────────────────────────                                  █
-   Clipboard              │   Model endpoint    • http://127.0.0.1:11434/v1                   http://127.0.0.1:11434/v1█
-   Render                 │   Model             • qwen                                                         model id█
-   Oracle                 │   [ Test connection ]                                                                      █
- ▸ Apprentice          •3 │   Allow remote        [ ] off                                                          asks█
-   Scanner                │   Allow plain http    [ ] off                                                          asks█
-   Jobs                   │   CA file             unset · none                                                 path.pem█
-   Findings               │   Use API key       • [x] on                                                               █
-   Target                 │   API key           • set                                                          keychain█
-   Wordlists              │   Answer time         120 s                                                         10–1800█
-   Startup                │   Idle timeout        30 s                                                            5–600█
-     Tutorial             │   Rounds per answer   8                                                                1–32█
-   Logging                │   Answer size         16384 B                                                   4096–262144█
-   Keymap                 │   Tool result size    8192 B                                                    2048–262144│
- ── read-only ──          │   Earlier exchanges   6                                                                0–64│
-   Editors                │   Context size        32768 B                                                  8192–2097152│
-     Tools                │   Project memory      [on]  review  off                                              1 of 3│
-     Actions              │   Memory per prompt   8192 B                                                       0–262144│
-     Project              │ ▸ Open tasks          2                                                                 0–8│
-   Files                  │ [apprentice] max_tasks ─────────────────────────────────────────────────────────────────────
-                          │ Task threads open at once; 0 turns tasks off                                                
+─ Sections ───────────────│━ ▸ Apprentice · [apprentice] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ↑ 1 above · ↓ 9 more ━
+   Proxy                  │   Confirm checks      [x] on                                                               │
+   Scope                  │   Send timeout        30 s                                                            1–600█
+   Browser                │                                                                                            █
+   Display                │   Built-in model ────────────────────────────────────────                                  █
+   Mouse                  │   Model endpoint    • http://127.0.0.1:11434/v1                   http://127.0.0.1:11434/v1█
+   Clipboard              │   Model             • qwen                                                         model id█
+   Render                 │   [ Test connection ]                                                                      █
+   Oracle                 │   Allow remote        [ ] off                                                          asks█
+ ▸ Apprentice          •3 │   Allow plain http    [ ] off                                                          asks█
+   Scanner                │   CA file             unset · none                                                 path.pem█
+   Jobs                   │   Use API key       • [x] on                                                               █
+   Findings               │   API key           • set                                                          keychain█
+   Target                 │   Answer time         120 s                                                         10–1800█
+   Wordlists              │   Idle timeout        30 s                                                            5–600█
+   Startup                │   Rounds per answer   8                                                                1–32█
+     Tutorial             │   Answer size         16384 B                                                   4096–262144█
+   Logging                │   Tool result size    8192 B                                                    2048–262144│
+   Keymap                 │   Earlier exchanges   6                                                                0–64│
+ ── read-only ──          │   Context size        32768 B                                                  8192–2097152│
+   Editors                │   Project memory      [on]  review  off                                              1 of 3│
+     Tools                │   Memory per prompt   8192 B                                                       0–262144│
+     Actions              │ ▸ Open tasks          2                                                                 0–8│
+     Project              │ [apprentice] max_tasks ─────────────────────────────────────────────────────────────────────
+   Files                  │ Task threads open at once; 0 turns tasks off                                                
                           │ Default 2 · not in config.toml · applies now                                                
  Settings │ Intercept off          Right more · Left less · Enter edit · Del reset · ^G go to · ^P palette · M-; menu

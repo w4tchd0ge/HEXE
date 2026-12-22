@@ -1,0 +1,1 @@
+The targets the operator named, one per entry. Never widen a host to a whole domain.

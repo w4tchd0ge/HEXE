@@ -1,0 +1,34 @@
+---
+source: crates/hexe-tui/src/startup/tests.rs
+expression: "draw(&still, 100, 30).0"
+---
+                                                                                                    
+                                                                                                    
+                              ▗▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▖                               
+                              ▐                                     ▌                               
+                              ▐    ██░ ██ ▓█████ ▒██   ██▒▓█████    ▌                               
+                              ▐   ▓██░ ██▒▓█   ▀ ▒▒ █ █ ▒░▓█   ▀    ▌                               
+                              ▐   ▒██▀▀██░▒███   ░░  █   ░▒███      ▌                               
+                              ▐   ░▓█ ░██ ▒▓█  ▄  ░ █ █ ▒ ▒▓█  ▄    ▌                               
+                              ▐   ░▓█▒░██▓░▒████▒▒██▒ ▒██▒░▒████▒   ▌                               
+                              ▐    ▒ ░░▒░▒░░ ▒░ ░▒▒ ░ ░▓ ░░░ ▒░ ░   ▌                               
+                              ▐    ▒ ░▒░ ░ ░ ░  ░░░   ░▒ ░ ░ ░  ░   ▌                               
+                              ▐    ░  ░░ ░   ░    ░    ░     ░      ▌                               
+                              ▐    ░  ░  ░   ░  ░ ░    ░     ░  ░   ▌                               
+                              ▝▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘                               
+      ┏ Open a project ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓      
+      ┃› Type to filter, a new name, or a path                                               ┃      
+      ┃▸ Temporary project  deleted on quit unless saved                                     ┃      
+      ┃  engagement  /work/engagement                                                        ┃      
+      ┃  acme  /d/projects/acme                                                              ┃      
+      ┃  Create project 2026-11-18  Enter creates it · or type a name, or a path             ┃      
+      ┗ hexe ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter open · Esc quit ┛      
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                         Only test systems you own or are authorised to test

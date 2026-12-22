@@ -1,0 +1,1 @@
+`qualitative` (default), or `quantitative` if the operator named an amount.

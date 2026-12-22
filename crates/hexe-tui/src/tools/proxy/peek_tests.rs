@@ -76,7 +76,7 @@ fn list_rows(app: &App) -> usize {
 }
 
 fn path_cells(app: &App) -> usize {
-    let header = line(app, 2);
+    let header = line(app, app.below_bar(2));
     let chars: Vec<char> = header.chars().collect();
     let find = |w: &str| {
         let w: Vec<char> = w.chars().collect();
@@ -111,7 +111,7 @@ fn acceptance_at_80x24() {
     assert_eq!(list_rows(&app), 9, "{screen}");
     assert_eq!(path_cells(&app), 38, "{screen}");
     // The peek rule (L18): the exchange header, size and time, the switch.
-    let rule = line(&app, 12);
+    let rule = line(&app, app.below_bar(12));
     assert!(rule.starts_with("─ #11 · proxy · 13:46:10 UTC ─"), "{rule}");
     assert!(rule.ends_with("─ 193 B · 0 ms   brief  raw ─"), "{rule}");
     assert!(!rule.contains("201"), "line 1 is on screen: {rule}");
@@ -229,7 +229,11 @@ fn the_selection_stays_visible_over_a_short_peek() {
 fn keyboard_toggle_navigate_enter_esc() {
     let mut app = app_at(80, 24);
     app.keys("v").settle();
-    assert!(line(&app, 12).starts_with("─ #11"), "{}", app.screen());
+    assert!(
+        line(&app, app.below_bar(12)).starts_with("─ #11"),
+        "{}",
+        app.screen()
+    );
     // QA-2757 (ST0 ruling): below 100 `^G go to` gives way first, so the
     // kept `v close peek` shows at 80 beside `^P palette · Space menu`.
     let bar = app.screen().lines().last().unwrap_or_default().to_owned();
@@ -249,7 +253,7 @@ fn keyboard_toggle_navigate_enter_esc() {
     );
     assert!(screen.contains("▸  12"), "{screen}");
     assert!(
-        line(&app, 12).starts_with("─ #11"),
+        line(&app, app.below_bar(12)).starts_with("─ #11"),
         "old picture kept:\n{screen}"
     );
     app.keys("k").settle();
@@ -272,7 +276,10 @@ fn keyboard_toggle_navigate_enter_esc() {
     // Esc: back to the list with the peek, same row.
     app.keys("esc").settle();
     let screen = app.screen();
-    assert!(line(&app, 12).starts_with("─ #11"), "{screen}");
+    assert!(
+        line(&app, app.below_bar(12)).starts_with("─ #11"),
+        "{screen}"
+    );
     assert!(screen.contains("▸  11"), "{screen}");
     app.keys("esc").settle();
     assert_eq!(list_rows(&app), 20, "{}", app.screen());
@@ -371,24 +378,32 @@ fn the_comment_rides_the_peek_rule() {
     let mut app = App::with_state(state_with(p), 80, 24);
     app.lens();
     app.keys("v").settle();
-    let rule = line(&app, 12);
+    let rule = line(&app, app.below_bar(12));
     assert!(rule.contains(" csrf missing "), "{rule}");
     assert!(rule.ends_with("193 B · 0 ms   brief  raw ─"), "{rule}");
     // U5: from 100 cells (and in an opened exchange) the comment is on the
     // exchange header, right-aligned.
     app.resize(120, 40).settle();
     assert!(
-        line(&app, 1).trim_end().ends_with("csrf missing"),
+        line(&app, app.below_bar(1))
+            .trim_end()
+            .ends_with("csrf missing"),
         "{}",
         app.screen()
     );
     app.keys("enter").settle();
     assert!(
-        line(&app, 1).trim_end().ends_with("csrf missing"),
+        line(&app, app.below_bar(1))
+            .trim_end()
+            .ends_with("csrf missing"),
         "{}",
         app.screen()
     );
-    assert!(!line(&app, 2).contains("csrf"), "{}", app.screen());
+    assert!(
+        !line(&app, app.below_bar(2)).contains("csrf"),
+        "{}",
+        app.screen()
+    );
 }
 
 /// Too short: below the room for three content rows the peek says so and
@@ -437,7 +452,7 @@ fn mouse_on_the_peek() {
     app.keys("v").settle();
     let (x, y) = app.find_text("HTTP/1.1 201 Created");
     app.wheel(x, y, 1).settle();
-    let rule = line(&app, 12);
+    let rule = line(&app, app.below_bar(12));
     assert!(rule.contains("201 Created · 193 B · 0 ms"), "{rule}");
     assert!(
         !app.screen().contains("HTTP/1.1 201 Created"),
@@ -446,7 +461,11 @@ fn mouse_on_the_peek() {
     );
     assert!(app.screen().contains("▸  11"), "the list keeps focus");
     app.wheel(x, y, -1).settle();
-    assert!(!line(&app, 12).contains("201"), "{}", line(&app, 12));
+    assert!(
+        !line(&app, app.below_bar(12)).contains("201"),
+        "{}",
+        line(&app, app.below_bar(12))
+    );
     // A click in the peek: the list stays focused.
     let (x, y) = app.find_text("Cookie: sid");
     app.click(x, y).settle();
@@ -505,14 +524,14 @@ fn message_rules_show_the_status_only_off_screen() {
     app.lens();
     app.keys("enter").settle();
     let screen = app.screen();
-    let rule = line(&app, 2);
+    let rule = line(&app, app.below_bar(2));
     assert!(rule.contains("Response "), "{screen}");
     assert!(!rule.contains("201"), "line 1 on screen: {rule}");
     insta::assert_snapshot!("exchange_raw_top_80x24", screen);
     // Scrolled past line 1: the status joins the rule.
     let (x, y) = app.find_text("HTTP/1.1 201 Created");
     app.wheel(x, y, 3).settle();
-    let rule = line(&app, 2);
+    let rule = line(&app, app.below_bar(2));
     assert!(rule.contains("Response · 201"), "{rule}\n{}", app.screen());
     insta::assert_snapshot!("exchange_raw_scrolled_80x24", app.screen());
     // The request's brief view: read-only, folded, Copy = the shown bytes.

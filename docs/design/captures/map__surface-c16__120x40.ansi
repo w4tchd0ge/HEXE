@@ -1,4 +1,6 @@
-[4m [0m[4;90mintercept off │ held [0m[4m0                      0.0[0m[4;90m Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁[0m[4m                                   [0m[4;90mfindings [0m[4m0 [0m
+                                                                                                                        [0m
+ [0m[90mintercept off │ held [0m0                      0.0[0m[90m Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁[0m                                   [0m[90mfindings [0m0 [0m
+[90m────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[0m
 [1;96m ← [0mPlaces     [0m[1mMap hosts [0m[90m│[0m [0m[1m/[0m   [0m[90min scope[0m [0m[90mhide:404[0m [0m[90mhide:static[0m  [0m[1m3[0m [0m[90m│[0m [0m[1mshop.acme.test[0m                        [0m[90m host · in scope [0m
                         [0m[90m│[0m [0m[1;4mall[0m  • visited 14  ◌ found 2         [0m[90m│[0m Traffic  × Exclude  Run…                               [0m
  [0m[90m3 hosts · 2 in scope[0m   [0m[90m│[0m[1;96m [0m[90m [0m [0m[90m [0m ssh 22  [0m[90mOpenSSH 9.7p1[0m            [0m[90m│[0m                                                        [0m
@@ -17,13 +19,11 @@
                         [0m[90m│[0m[1;96m [0m[90m [0m       [0m[90m▶[0m 42  [0m[90mGET PUT DELE…[0m   3      [0m[90m│[0m                                                        [0m
                         [0m[90m│[0m[1;96m [0m[90m [0m       [0m[90m•[0m 9001  [0m[90mGET[0m           1      [0m[90m│[0m                                                        [0m
                         [0m[90m│[0m[1;96m [0m[90m [0m   [0m[90m◌[0m [0m[90m/backup[0m  [0m[90mfound by ffuf 200[0m     [0m[90m│[0m                                                        [0m
-                        [0m[90m│[0m[1;96m [0m[90m [0m   [0m[90m•[0m /favicon.ico  [0m[90mGET[0m       1      [0m[90m│[0m                                                        [0m
-                        [0m[90m│[0m[1;96m [0m[90m [0m   [0m[90m•[0m /login  [0m[90mPOST[0m            1      [0m[90m│[0m                        [0m[1mLoading…[0m                        [0m
+                        [0m[90m│[0m[1;96m [0m[90m [0m   [0m[90m•[0m /favicon.ico  [0m[90mGET[0m       1      [0m[90m│[0m                        [0m[1mLoading…[0m                        [0m
+                        [0m[90m│[0m[1;96m [0m[90m [0m   [0m[90m•[0m /login  [0m[90mPOST[0m            1      [0m[90m│[0m                                                        [0m
                         [0m[90m│[0m[1;96m [0m[90m [0m   [0m[90m•[0m /search  [0m[90mGET  ?page …[0m   3      [0m[90m│[0m                                                        [0m
                         [0m[90m│[0m[1;96m [0m[90m [0m   [0m[90m▶[0m /static  [0m[90m2 files[0m        2      [0m[90m│[0m                                                        [0m
                         [0m[90m│[0m[1;96m [0m[90m [0m [0m[90m [0m http 8080  [0m[90mJetty 11 · not brows…[0m [0m[90m│[0m                                                        [0m
-                        [0m[90m│[0m                                      [0m[90m│[0m                                                        [0m
-                        [0m[90m│[0m                                      [0m[90m│[0m                                                        [0m
                         [0m[90m│[0m                                      [0m[90m│[0m                                                        [0m
                         [0m[90m│[0m                                      [0m[90m│[0m                                                        [0m
                         [0m[90m│[0m                                      [0m[90m│[0m                                                        [0m

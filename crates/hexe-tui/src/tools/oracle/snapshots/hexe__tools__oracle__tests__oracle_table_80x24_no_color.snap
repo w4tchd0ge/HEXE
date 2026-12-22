@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/oracle/tests.rs
 expression: none
 ---
- intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0
     · 1-79 default u
  Signals ▾ oracle ▾  │ Interactions 4 ▾ · oast.fun ✓ 22:23:32 UTC [ Poll now ]
     · 0-1 r | 1-9 default br | 9-10 default | 11-17 default bu | 18-22 default | 23-37 default bu | 38-78 default

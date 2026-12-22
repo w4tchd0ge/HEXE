@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/proxy/peek_tests.rs
 expression: screen
 ---
- intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
  Traffic ▾ proxy ▾   / filter…         2xx 3xx 4xx 5xx  static scope   20 flows 
    #▲ Method Path                                  Status  Size      Type  Time 
     1 GET    /                                        200   481 ▌    html  2 ms 

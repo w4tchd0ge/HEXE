@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/plugin_tab/tests.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                             findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ◇ Host notes    host-notes                                                                                                                 
 ━ ▸ Details ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Log ───────────────────────────────────────────────────────────────
  key 0   value 0                                                     █│ log line 0 with some words                                         █
@@ -24,9 +26,9 @@ expression: app.screen()
  key 16  value 16                                                    █│ log line 16 with some words                                        █
  key 17  value 17                                                    █│ log line 17 with some words                                        █
  key 18  value 18                                                    █│ log line 18 with some words                                        █
- key 19  value 19                                                    █│ log line 19 with some words                                        █
- key 20  value 20                                                    █│ log line 20 with some words                                        █
- key 21  value 21                                                    █│ log line 21 with some words                                        █
+ key 19  value 19                                                    █│ log line 19 with some words                                        │
+ key 20  value 20                                                    █│ log line 20 with some words                                        │
+ key 21  value 21                                                    █│ log line 21 with some words                                        │
  key 22  value 22                                                    █│ log line 22 with some words                                        │
  key 23  value 23                                                    █│ log line 23 with some words                                        │
  key 24  value 24                                                    █│ log line 24 with some words                                        │
@@ -34,11 +36,9 @@ expression: app.screen()
  key 26  value 26                                                    █│ log line 26 with some words                                        │
  key 27  value 27                                                    █│ log line 27 with some words                                        │
  key 28  value 28                                                    █│ log line 28 with some words                                        │
- key 29  value 29                                                    █│ log line 29 with some words                                        │
- key 30  value 30                                                    █│ log line 30 with some words                                        │
- key 31  value 31                                                    █│ log line 31 with some words                                        │
+ key 29  value 29                                                    ││ log line 29 with some words                                        │
+ key 30  value 30                                                    ││ log line 30 with some words                                        │
+ key 31  value 31                                                    ││ log line 31 with some words                                        │
  key 32  value 32                                                    ││ log line 32 with some words                                        │
  key 33  value 33                                                    ││ log line 33 with some words                                        │
- key 34  value 34                                                    ││ log line 34 with some words                                        │
- key 35  value 35                                                    ││ log line 35 with some words                                        │
  ◇ host-notes: Host notes › Details │ Intercept off                                  F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

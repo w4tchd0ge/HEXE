@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/target/surface/tests/shares/sources.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places     Map hosts │ /   in scope hide:404 hide:static  4 │ /             FTP root · nas.corp.acme.test · in scope 
                         │ all  • visited 0  ◌ found 0          │  Browse Enter                                          
  4 hosts · 3 in scope   │   ▼ ftp 21  vsftpd 3.0.5 · 1 FTP ro… │                                                        
@@ -17,8 +19,6 @@ expression: app.screen()
  ● fs01.corp.acme.test  │                                      │                                                        
 ▸● nas.corp.acme.test   │                                      │                                                        
  × cdn.acme.test     12 │                                      │                                                        
-                        │                                      │                                                        
-                        │                                      │                                                        
                         │                                      │                                                        
                         │                                      │                                                        
                         │                                      │                                                        

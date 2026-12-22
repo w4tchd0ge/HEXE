@@ -2,14 +2,16 @@
 source: crates/hexe-tui/src/apprentice/ap6_window_tests.rs
 expression: app.styled_at(depth)
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+    · 0-120 surface_raised
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
-    · 0-1 @surface | 1-15 text_muted@surface u | 15-17 border@surface u | 17-22 text_muted@surface u | 22-49 text@surface u | 49-118 text_muted@surface u | 118-120 text@surface u
+    · 0-1 @surface_raised | 1-15 text_muted@surface_raised | 15-17 border@surface_raised | 17-22 text_muted@surface_raised | 22-49 text@surface_raised | 49-118 text_muted@surface_raised | 118-120 text@surface_raised
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+    · 0-120 surface_raised
  Traffic ▾ proxy ▾   /     2xx 3xx 4xx 5xx  static scope │
     · 0-1 @accent | 1-9 accent_fg@accent b | 9-10 text_muted@surface | 10-11 @selection | 11-17 selection_fg@selection b | 17-21 text_muted@surface | 21-27 key@surface b | 27-57 text_muted@surface | 57-58 border
                                                          │─ Request ────────────────────────────────────────────────────
     · 57-59 border | 60-67 text_muted | 68-120 border
-                                                         │
-    · 57-58 border
                                                          │
     · 57-58 border
                                                          │
@@ -38,18 +40,16 @@ expression: app.styled_at(depth)
     · 57-58 border
                                                          │
     · 57-58 border
-                     No traffic yet                      │
-    · 21-35 text b | 57-58 border
-          Point your browser at 127.0.0.1:8080     ┏ Apprentice · task #2 ━[ Halt ]━━━━━━━━ Tier 1 read-only · local ━┓
-    · 10-46 text_muted | 51-53 border_focus@surface | 53-74 accent@surface b | 74-75 border_focus@surface | 75-83 danger@surface b | 83-92 border_focus@surface | 92-109 info@surface b | 109-117 text_muted@surface | 117-119 border_focus@surface
-  Get the CA certificate at http://127.0.0.1:8080/c┃ about  no selection attached                                     ┃─
-    · 2-51 text_muted | 51-53 border_focus@surface | 53-118 text_disabled@surface | 118-119 border_focus@surface | 119-120 border
-                Ctrl+T toggles intercept           ┃ main   #1 cart API ↻   #2 jwt audit •   #3 upload fuzz ✗   +2    ┃
-    · 16-22 key b | 23-40 text_muted | 51-53 border_focus@surface | 53-76 text@surface | 76-93 accent@surface bu | 93-112 text@surface | 112-118 text_muted@surface | 118-119 border_focus@surface
-      Select a row · . pivots to every next action ┃                                                                  ┃
-    · 6-20 text_muted | 21-22 key b | 23-50 text_muted | 51-119 border_focus@surface
-                                                   ┃ Ready · qwen on 127.0.0.1:11434                                  ┃
-    · 51-53 border_focus@surface | 53-118 text@surface b | 118-119 border_focus@surface
+                     No traffic yet                ┏ Apprentice · task #2 ━[ Halt ]━━━━━━━━ Tier 1 read-only · local ━┓
+    · 21-35 text b | 51-53 border_focus@surface | 53-74 accent@surface b | 74-75 border_focus@surface | 75-83 danger@surface b | 83-92 border_focus@surface | 92-109 info@surface b | 109-117 text_muted@surface | 117-119 border_focus@surface
+          Point your browser at 127.0.0.1:8080     ┃ about  no selection attached                                     ┃
+    · 10-46 text_muted | 51-53 border_focus@surface | 53-118 text_disabled@surface | 118-119 border_focus@surface
+  Get the CA certificate at http://127.0.0.1:8080/c┃ main   #1 cart API ↻   #2 jwt audit •   #3 upload fuzz ✗   +2    ┃─
+    · 2-51 text_muted | 51-53 border_focus@surface | 53-76 text@surface | 76-93 accent@surface bu | 93-112 text@surface | 112-118 text_muted@surface | 118-119 border_focus@surface | 119-120 border
+                Ctrl+T toggles intercept           ┃                                                                  ┃
+    · 16-22 key b | 23-40 text_muted | 51-119 border_focus@surface
+      Select a row · . pivots to every next action ┃ Ready · qwen on 127.0.0.1:11434                                  ┃
+    · 6-20 text_muted | 21-22 key b | 23-50 text_muted | 51-53 border_focus@surface | 53-118 text@surface b | 118-119 border_focus@surface
                                                    ┃ Ask about what is on screen. It reads this project through       ┃
     · 51-53 border_focus@surface | 53-118 text_muted@surface | 118-119 border_focus@surface
                                                    ┃ read-only tools.                                                 ┃

@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/menu/tests.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places                           │ Recast ▾ a.test                                                                   
                                     │   ▶ Cast ^Space    GET ▾  redirects off  → Ritual    Group…  Cast Settings  + New 
  / search tabs                      │─ Request ────────────── brief  raw  hex ─│─ Response ─────────────────────────────
@@ -21,9 +23,9 @@ expression: app.screen()
                                     │    ┃───────────────────────────────────────────┃                                  
                                     │    ┃  −   Cut                 nothing selected ┃                                  
                                     │    ┃  □   Copy                nothing selected ┃                                  
-                                    │    ┃  ▣   Paste                         Ctrl+V ┃                                  
-                                    │    ┃      Select all                    Ctrl+A ┃       No response yet            
-                                    │    ┃      Expand selection        Ctrl+Shift+↑ ┃ears after you send the request   
+                                    │    ┃  ▣   Paste                         Ctrl+V ┃       No response yet            
+                                    │    ┃      Select all                    Ctrl+A ┃ears after you send the request   
+                                    │    ┃      Expand selection        Ctrl+Shift+↑ ┃                                  
                                     │    ┃  −   Delete line                          ┃                                  
                                     │    ┃      Convert selection   nothing selected ┃                                  
                                     │    ┃      Insert Oracle payload              ▸ ┃                                  
@@ -37,8 +39,6 @@ expression: app.screen()
                                     │    ┃    ✓ Line wrap                      Alt+Z ┃                                  
                                     │    ┃    ✓ Line numbers                   Alt+L ┃                                  
                                     │    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                  
-                                    │                                          │                                        
-                                    │                                          │                                        
   Apprentice                      0 │                                          │                                        
   ○ off                             │ 54 B │ / find                            │                                        
  Recast │ Intercept off                                                      ✓ Sent to Recast #1 · Alt+Shift+R shows it

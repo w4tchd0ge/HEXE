@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/recast/settings_tests.rs
 expression: screen
 ---
- intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
  Recast ▾ 1 GET /search  http 127.0.0.1:9000                                    
    ▶ Cast ^Space    GET ▾  redirects off  → Ritual      Cast Settings  Tab list 
 ━ ▸ Request ━━━━━━━━━━ brief  raw  hex ━│─ Response ────────────────────────────

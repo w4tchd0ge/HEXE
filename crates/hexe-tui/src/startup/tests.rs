@@ -41,7 +41,9 @@ fn draw(prompt: &Prompt, w: u16, h: u16) -> (String, HitMap) {
         Err(e) => panic!("{e}"),
     };
     let mut hits = HitMap::new();
-    if let Err(e) = term.draw(|f| hits = crate::ui::render_startup(&prompt.state, f)) {
+    if let Err(e) =
+        term.draw(|f| hits = crate::ui::render_startup(&prompt.state, prompt.sign.as_ref(), f))
+    {
         panic!("{e}");
     }
     let buf = term.backend().buffer();
@@ -286,4 +288,306 @@ fn enter_or_a_click_on_the_empty_new_project_row_creates_the_date_named_project(
     let (screen, _) = draw(&p, 80, 24);
     assert!(screen.contains("▸ Type a project name"), "{screen}");
     assert_eq!(p.handle(&Action::Confirm), Step::Stay);
+}
+
+/// A prompt with the moving sign on a `w`×`h` screen.
+fn moving(w: u16, h: u16, under: sign::Under, seed: u64) -> Prompt {
+    let mut p = Prompt::new(&config(), info());
+    p.animate(Rect::new(0, 0, w, h), under, seed);
+    assert!(p.sign.is_some(), "{w}x{h} has room for the sign");
+    p
+}
+
+fn advance(p: &mut Prompt, ms: u64) {
+    if let Some(s) = &mut p.sign {
+        s.advance(std::time::Duration::from_millis(ms));
+    }
+}
+
+fn click_at(hits: &HitMap, x: u16, y: u16) -> Action {
+    Action::Click(crate::action::MouseAt {
+        column: x,
+        row: y,
+        target: hits.hit(x, y).cloned(),
+        mods: Mods::NONE,
+    })
+}
+
+/// With `HEXE_SIGN_FRAMES=<dir>`: writes the start, each easter egg and
+/// the picker in use as frame dumps for `scripts/eyecandy-gif.py`, at
+/// 173x53 and 80x24.
+#[test]
+#[ignore = "writes frame dumps for GIFs; set HEXE_SIGN_FRAMES"]
+fn record_start_sign_frames() {
+    use crate::testkit::recorder::{Recorder, FRAME_MS};
+    use ratatui::backend::TestBackend;
+    let Some(dir) = std::env::var_os("HEXE_SIGN_FRAMES").map(std::path::PathBuf::from) else {
+        return;
+    };
+    let only = std::env::var("HEXE_SIGN_ONLY").ok();
+    std::fs::create_dir_all(&dir).unwrap();
+    let shoot = |p: &mut Prompt, term: &mut Terminal<TestBackend>, rec: &mut Recorder, ms: u64| {
+        let mut hits = HitMap::new();
+        for _ in 0..ms.div_ceil(FRAME_MS) {
+            advance(p, FRAME_MS);
+            let size = term.size().unwrap();
+            p.fit(Rect::new(0, 0, size.width, size.height));
+            term.draw(|f| hits = crate::ui::render_startup(&p.state, p.sign.as_ref(), f))
+                .unwrap();
+            rec.frame_of(term.backend().buffer());
+        }
+        hits
+    };
+    for (w, h) in [(173u16, 53u16), (80, 24)] {
+        let write = |name: &str, rec: &Recorder| {
+            let file = dir.join(format!("{name}-{w}x{h}.json"));
+            std::fs::write(&file, rec.json(name, "start sign").to_string()).unwrap();
+        };
+        let wanted = |name: &str| only.as_deref().is_none_or(|o| name.contains(o));
+        // The start, then the picker in use: typing, moving, a click.
+        for (i, under) in sign::Under::ALL.into_iter().enumerate() {
+            let name = format!("intro-{}", under.name().to_lowercase());
+            if !wanted(&name) {
+                continue;
+            }
+            let mut p = moving(w, h, under, 40 + i as u64);
+            let mut term = Terminal::new(TestBackend::new(w, h)).unwrap();
+            let mut rec = Recorder::themed(&p.state.theme, Rect::new(0, 0, w, h));
+            shoot(&mut p, &mut term, &mut rec, 9000);
+            if i == 0 {
+                for c in "acme".chars() {
+                    p.handle(&key(c));
+                    shoot(&mut p, &mut term, &mut rec, 200);
+                }
+                shoot(&mut p, &mut term, &mut rec, 800);
+                p.handle(&Action::Cancel);
+                shoot(&mut p, &mut term, &mut rec, 300);
+                for _ in 0..3 {
+                    p.handle(&Action::ScrollDown);
+                    shoot(&mut p, &mut term, &mut rec, 250);
+                }
+                shoot(&mut p, &mut term, &mut rec, 1200);
+            }
+            write(&name, &rec);
+        }
+        // A skip in the middle of the storm.
+        if wanted("skip") {
+            let mut p = moving(w, h, sign::Under::Horizon, 3);
+            let mut term = Terminal::new(TestBackend::new(w, h)).unwrap();
+            let mut rec = Recorder::themed(&p.state.theme, Rect::new(0, 0, w, h));
+            shoot(&mut p, &mut term, &mut rec, 1000);
+            p.handle(&Action::Confirm);
+            shoot(&mut p, &mut term, &mut rec, 2500);
+            write("skip", &rec);
+        }
+        // Each egg: five clicks on the sign, the egg, and home again.
+        let mut p = moving(w, h, sign::Under::Circuit, 5);
+        let mut term = Terminal::new(TestBackend::new(w, h)).unwrap();
+        let mut rec = Recorder::themed(&p.state.theme, Rect::new(0, 0, w, h));
+        p.handle(&Action::Confirm);
+        let mut hits = shoot(&mut p, &mut term, &mut rec, 1500);
+        for _ in 0..sign::EggKind::ALL.len() {
+            let mut rec = Recorder::themed(&p.state.theme, Rect::new(0, 0, w, h));
+            shoot(&mut p, &mut term, &mut rec, 500);
+            for _ in 0..sign::EGG_CLICKS {
+                let on = p.sign.as_ref().map(Sign::rect).expect("a sign");
+                p.handle(&click_at(&hits, on.x + on.width / 2, on.y + 4));
+                hits = shoot(&mut p, &mut term, &mut rec, 130);
+            }
+            let kind = p.sign.as_ref().and_then(Sign::egg).expect("an egg");
+            hits = shoot(&mut p, &mut term, &mut rec, 11_000);
+            if wanted(kind.name()) {
+                write(&format!("egg-{}", kind.name()), &rec);
+            }
+        }
+    }
+}
+
+fn run_sign(p: &mut Prompt, ms: u64) {
+    for _ in 0..ms / 10 {
+        advance(p, 10);
+    }
+}
+
+fn state_of(p: &Prompt) -> sign::State {
+    p.sign.as_ref().map(Sign::state).expect("a sign")
+}
+
+/// During the start Esc, Enter, Space and a left click only skip: no
+/// project opens and hexe does not quit; other keys do nothing.
+#[test]
+fn the_four_skip_inputs_only_skip_the_start() {
+    let space = key(' ');
+    for (name, action) in [
+        ("enter", Action::Confirm),
+        ("esc", Action::Cancel),
+        ("space", space),
+        ("click", click_at(&HitMap::new(), 40, 12)),
+    ] {
+        let mut p = moving(100, 30, sign::Under::Mirror, 1);
+        run_sign(&mut p, 700);
+        assert_eq!(state_of(&p), sign::State::Storm);
+        // Another key does nothing, and is not typed ahead.
+        assert_eq!(p.handle(&key('x')), Step::Stay, "{name}");
+        assert_eq!(state_of(&p), sign::State::Storm);
+        assert_eq!(p.handle(&action), Step::Stay, "{name} only skips");
+        assert_eq!(state_of(&p), sign::State::Idle, "{name}");
+        // The key repeating while the skip arrives is not a pick either.
+        assert_eq!(p.handle(&action), Step::Stay, "{name} again");
+        assert!(p.pending.is_none(), "{name}");
+        run_sign(&mut p, 300);
+        let s = p.sign.as_ref().unwrap();
+        assert!(s.picker_out() && !s.arriving(), "{name}: there in 250 ms");
+        let (screen, _) = draw(&p, 100, 30);
+        assert!(screen.contains("Open a project"), "{name}\n{screen}");
+        assert!(!screen.contains("› x"), "{name}: nothing was typed ahead");
+    }
+    // Leaving always works.
+    let mut p = moving(100, 30, sign::Under::Mirror, 1);
+    assert_eq!(p.handle(&Action::Quit), Step::Quit);
+}
+
+/// The picker takes keys as soon as it shows, and Enter opens once the
+/// start is over.
+#[test]
+fn the_picker_takes_input_as_soon_as_it_shows() {
+    let mut p = moving(100, 30, sign::Under::Scope, 2);
+    run_sign(&mut p, 5600);
+    assert_eq!(state_of(&p), sign::State::Rise);
+    assert!(p.sign.as_ref().unwrap().picker_visible());
+    assert_eq!(p.handle(&key('a')), Step::Stay);
+    assert_eq!(p.picker().unwrap().query.text(), "a");
+    run_sign(&mut p, 2500);
+    assert_eq!(state_of(&p), sign::State::Idle);
+    assert!(matches!(p.handle(&Action::Confirm), Step::Open(_)));
+    assert_eq!(state_of(&p), sign::State::Leave, "a pick calms the sign");
+    p.refused(ProjectRefusal::Other {
+        path: PathBuf::from("/x"),
+        reason: "no".into(),
+    });
+    assert_eq!(state_of(&p), sign::State::Return);
+}
+
+/// Five clicks on the sign start an egg; the list stays usable.
+#[test]
+fn five_clicks_on_the_sign_start_an_egg_and_the_list_still_works() {
+    let mut p = moving(100, 30, sign::Under::Tesla, 3);
+    p.handle(&Action::Confirm);
+    run_sign(&mut p, 600);
+    let (_, hits) = draw(&p, 100, 30);
+    assert_eq!(
+        hits.hit(50, 5),
+        Some(&HitTarget::Node(sign_node())),
+        "the sign is its node"
+    );
+    for _ in 0..sign::EGG_CLICKS {
+        assert_eq!(p.handle(&click_at(&hits, 50, 5)), Step::Stay);
+        run_sign(&mut p, 100);
+    }
+    assert!(matches!(state_of(&p), sign::State::Egg(_)));
+    let before = p.picker().unwrap().selected;
+    p.handle(&Action::ScrollDown);
+    assert_eq!(p.picker().unwrap().selected, before + 1);
+    let (screen, hits) = draw(&p, 100, 30);
+    assert!(screen.contains("Temporary project"), "{screen}");
+    assert!(
+        (0..30).any(|y| matches!(hits.hit(10, y), Some(HitTarget::PaletteRow(_)))),
+        "the rows take the mouse during an egg"
+    );
+    // A click beside the sign is no egg click and no pick.
+    assert_eq!(p.handle(&click_at(&hits, 2, 3)), Step::Stay);
+}
+
+/// Rule 10: the sign is one node with HEXE's own label and no action,
+/// and nothing the animation does changes the tree.
+#[test]
+fn the_tree_is_the_same_whatever_the_sign_shows() {
+    let plain = crate::tree::snapshot::snapshot(&tree());
+    insta::assert_snapshot!("startup_tree", plain);
+    let t = tree();
+    let node = t.get(sign_node()).expect("the sign's node");
+    assert_eq!(node.label.text, "HEXE");
+    assert!(node.actions.is_empty() && node.value.is_none());
+    let mut p = moving(100, 30, sign::Under::Glitch, 4);
+    for _ in 0..40 {
+        run_sign(&mut p, 250);
+        let (_, hits) = draw(&p, 100, 30);
+        p.handle(&click_at(&hits, 50, 5));
+        assert_eq!(crate::tree::snapshot::snapshot(&tree()), plain);
+    }
+}
+
+/// Reduced motion, a terminal without colour and a small screen get the
+/// still sign and the picker at once.
+#[test]
+fn no_motion_draws_the_still_sign_and_the_picker_at_once() {
+    let cfg = |text: &str| {
+        let sources = crate::config::Sources {
+            config: Some(text.to_owned()),
+            ..crate::config::Sources::default()
+        };
+        crate::config::from_sources(Path::new(""), &sources).unwrap()
+    };
+    let plain = cfg("");
+    assert!(motion(&plain, &Prompt::new(&plain, info()).state));
+    let reduced = cfg("[ui]\nreduced_motion = true\n");
+    assert!(!motion(&reduced, &Prompt::new(&reduced, info()).state));
+    let mono = cfg("[ui]\ncolor = \"none\"\n");
+    assert!(!motion(&mono, &Prompt::new(&mono, info()).state));
+    // The sign does not depend on eye candy.
+    let off = cfg("[ui]\neyecandy = false\n");
+    assert!(motion(&off, &Prompt::new(&off, info()).state));
+    // Too small for the sign and the list: nothing moves.
+    let mut p = Prompt::new(&plain, info());
+    p.animate(Rect::new(0, 0, 59, 30), sign::Under::Mirror, 1);
+    assert!(p.sign.is_none());
+    p.animate(Rect::new(0, 0, 80, 21), sign::Under::Mirror, 1);
+    assert!(p.sign.is_none());
+    // A resize below the minimum ends the animation for good.
+    let mut p = moving(80, 24, sign::Under::Mirror, 1);
+    p.fit(Rect::new(0, 0, 80, 20));
+    assert!(p.sign.is_none());
+    // Without a sign Enter opens at once, as ever.
+    let mut p = Prompt::new(&mono, info());
+    let (screen, _) = draw(&p, 80, 24);
+    assert!(
+        screen.contains("██░ ██") && screen.contains("Open a project"),
+        "{screen}"
+    );
+    assert!(matches!(p.handle(&Action::Confirm), Step::Open(_)));
+}
+
+/// The layouts: the moving sign at rest equals the still one, cell for
+/// cell of the letters; 100x30 and the compact 60x16.
+#[test]
+fn the_layouts_hold() {
+    let mut p = moving(80, 24, sign::Under::Mirror, 1);
+    p.handle(&Action::Confirm);
+    run_sign(&mut p, 1000);
+    let (moving_screen, _) = draw(&p, 80, 24);
+    let still = Prompt::new(&config(), info());
+    let (still_screen, _) = draw(&still, 80, 24);
+    let rows = |s: &str| {
+        s.lines()
+            .skip(2)
+            .take(5)
+            .map(str::to_owned)
+            .collect::<Vec<_>>()
+    };
+    for (a, b) in rows(&moving_screen).iter().zip(rows(&still_screen)) {
+        // Where the art has a character the moving sign shows the same
+        // one (between the letters lives the effect).
+        for (m, s) in a.chars().zip(b.chars()).skip(24).take(31) {
+            assert!(s == ' ' || m == s, "{a}\n{b}");
+        }
+    }
+    insta::assert_snapshot!("startup_prompt_100x30", draw(&still, 100, 30).0);
+    // 80x24: the picker's box ends above the authorised-use line.
+    let last = still_screen.lines().nth(23).unwrap();
+    assert!(last.contains("Only test systems you own"), "{still_screen}");
+    assert!(still_screen
+        .lines()
+        .nth(12)
+        .unwrap()
+        .contains("Open a project"));
 }

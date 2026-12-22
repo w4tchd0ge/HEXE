@@ -52,10 +52,14 @@ Findings, Tools, Oracle, Canary, Extensions, Settings).
 ## L2. Screen grid
 
 ```
-row 0        context line: one per column, on `surface`
-rows 1..h-2  body: columns separated by a single `│` in `border`
+rows 0..p-1  the top bar's panel, full width, on `surface_raised` (p = 1 to 3)
+row p        context line: one per column, on `surface`
+rows p+1..   body: columns separated by a single `│` in `border`
 row h-1      status line, full width, on `surface`
 ```
+
+(Rows written elsewhere in this document as "row 0" of a column mean row `p`:
+the first row below the panel.)
 
 - No tool tab bar, no sub-tab strip, no pane frames. A column is a context
   line plus panes; a pane is a header rule plus content (L5).
@@ -830,10 +834,37 @@ border**; frameless panes have none. Decision:
   extension chips; `mid` traffic and RAM, centred (sliding into the free gap
   when centring would crowd a side); `right` findings (F12), the project, the
   clock, flush right. Entries in a slot are joined by ` │ ` in `border`; the
-  slots by blank cells. F4: the bar row is underlined across its whole width
-  in `border` (`underline_color`; in 16 colours and `none` a plain underline),
-  so the bar has a clear edge over the context line and the rail's project
-  row, at every width and without taking a row.
+  slots by blank cells. Its rows and edges are the panel's (next item).
+- **The top bar panel [TOPBAR, F11, F15].** The bar is a band of its own, so it
+  does not float over the view (`shell/top_panel.rs`; it replaced F4's
+  underlined row). Its rows follow the terminal's height only:
+
+  | Terminal height | Rows | What they are |
+  |---|---|---|
+  | 40 and up | 3 | `▄` (half a row of air, half a row of band) · the entries · `▀` (band, air) |
+  | 30 to 39 | 2 | the entries · `▀` |
+  | under 30 | 1 | the entries, underlined across the whole row |
+
+  - The band is `surface_raised`, the air `bg`. In 16 colours and `none`
+    (no band there) the last row of a two- or three-row panel is a `─` rule in
+    `border` and the first is blank. In plain glyphs with colours the edge rows
+    are whole rows of band.
+  - One row: band plus an unbroken underline in `text_disabled` (a plain
+    underline in 16 colours and `none`), so the edge needs neither a row nor a
+    colour.
+  - The graphs never touch what is above or below: three rows draw `▁`…`█`
+    (half a row of band on both sides), two rows stop at `▇` (the window's edge
+    is above), one row draws dots, `⠤⠶⠿`, which leave the bottom of the cell
+    and the underline free.
+  - Everything of the bar goes with it: an entry answers the pointer on every
+    row of the panel and lights over all of them (`selection`: the band is
+    already as light as `hover`; 16 colours and `none`: underline, bold on one
+    row); the findings menu opens right below the panel; every overlay box is
+    placed as if the panel's last row were the screen's first
+    (`top_panel::overlay_area`); a backdrop dims the entries, never the band;
+    the tutorial lights and points at an entry over the whole panel.
+  - The tree does not know any of this: same nodes, ids, slots and focus.
+  - A new finding sends a glint along the lower edge (`theme.md` §11).
 
 **As built [U5]** (`shell/levels.rs`, `shell/rail.rs`, `shell/app_rail.rs`,
 `shell/exchange_line.rs`; Traffic's `proxy` and `all` views in
@@ -1215,6 +1246,8 @@ Every lens snapshot and the qa pass use these four, plus the minimum:
 | `▀` | the minimap cell, two list slices (upper = fg, lower = bg) | minimap not drawn |
 | `▏▎▍▌▋▊▉█` | size-bar steps (8 per cell, 4 cells = 32 steps) | `#`, one per started eighth-run of a cell (bar of 4 cells = up to `####`) |
 | `▄` | the Map's status bar, one cell per status class (reserved for U8) | the worst class in text (`4xx`) |
+| `▄` `▀` full width | the top bar panel's upper and lower edge [TOPBAR] | a row of band; in 16 colours and `none` blank and `─` |
+| `⠤` `⠶` `⠿` | sparkline steps of a one-row top bar [TOPBAR] | sparkline not drawn |
 | `▎` | change mark (later merge), `warn` | `*` |
 | `│` `█` (`─` lying) | scroll bar track and thumb (playtest A3, `scroll-bar.md`) | `\|` `#` (`-`) |
 | `□` `▣` `↦` `↓` `−` `≡` `↗` | menu icons: copy, paste, send, save, delete, filter, open (playtest K6, `interaction.md` §8.1; scope and run reuse `●` `×` `↻`) | `=` `"` `>` `v` `-` `%` `^` |
@@ -2441,3 +2474,7 @@ Covers the lens shell (L1–L17), quick menus and modes (L18–L25). Keys are ac
   wherever its slot puts it) · first visit none · live tip none · practice none · last
   card/help none (`[ui.bars]` is a config key, `docs/CONFIG.md`) · the tutorial test stays
   green
+- The top bar panel (TOPBAR, 2026-12-22): main tutorial none (no step names the bar;
+  anchors on its entries resolve to the panel's rows, `context(…)` and the callout to the
+  row below it) · first visit none · live tip none · practice none · last card/help none ·
+  the tutorial test stays green

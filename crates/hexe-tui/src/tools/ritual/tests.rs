@@ -1305,8 +1305,11 @@ fn the_scope_dialog_shows_a_long_host_in_full() {
     app.state.dirty = true;
     app.settle();
     let screen = app.screen();
+    // The box's own text: what shows beside it is not the dialog's.
     let joined: String = screen
-        .chars()
+        .lines()
+        .filter_map(|l| l.split('┃').nth(1))
+        .flat_map(str::chars)
         .filter(|c| !c.is_whitespace() && !matches!(c, '│' | '┃'))
         .collect();
     assert!(

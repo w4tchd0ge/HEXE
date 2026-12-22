@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/insertion/structural_tests.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places                           │ Recast ▾ a.test                                                                                                           
                                     │   ▶ Cast ^Space       POST ▾  redirects off  → Ritual                                        Group…  Cast Settings  + New 
  / search tabs                      │━ ▸ Request · INSERTION · 6 + 13 points ━━━━ brief  raw  hex ━│─ Response ─────────────────────────────────────────────────
@@ -24,10 +26,8 @@ expression: app.screen()
                                     │                                                              │                                                            
                                     │                                                              │                                                            
                                     │                                                              │                                                            
-                                    │                                                              │                                                            
                                     │                                                              │                       No response yet                      
                                     │                                                              │             Appears after you send the request             
-                                    │                                                              │                                                            
                                     │                                                              │                                                            
                                     │                                                              │                                                            
                                     │                                                              │                                                            

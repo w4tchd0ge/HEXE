@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/transmuter/recipe/tests.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  Transmuter ▾ │ panels  recipe · Untitled •                                               payload-safe  open save share 
 ─ Operations · 146 ────────────────────────│─ Input · 3 B ──────────────────────────────────────────────────────────────
  ›                                         │ a                                                                          
@@ -18,11 +20,9 @@ expression: app.screen()
  Enter add · Esc back                      │                                                                            
 ━ ▸ Recipe · 3 steps ━━━━━━━━━━━━━━━━━━━━━━│                                                                            
  ≡ 1 [x] ✓ Fork \n → \n              3 B   │                                                                            
-▸≡ 2 [x] ✓ │ Upper case          ×2  2 B ✕ │                                                                            
- ≡ 3 [x]   └ Merge                         │─ Output · after step 2 of 3 · 3 B ───────── ‹  all 2  ›  final  text  hex ─
-                                           │ A                                                                          
+▸≡ 2 [x] ✓ │ Upper case          ×2  2 B ✕ │─ Output · after step 2 of 3 · 3 B ───────── ‹  all 2  ›  final  text  hex ─
+ ≡ 3 [x]   └ Merge                         │ A                                                                          
                                            │ B                                                                          
-                                           │                                                                            
                                            │                                                                            
                                            │                                                                            
                                            │                                                                            

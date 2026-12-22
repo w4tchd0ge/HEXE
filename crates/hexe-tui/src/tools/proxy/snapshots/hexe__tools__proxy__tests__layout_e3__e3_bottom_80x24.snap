@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/proxy/layout_tests.rs
 expression: screen
 ---
- intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
  Traffic ▾ proxy ▾   / filter…         2xx 3xx 4xx 5xx  static scope   20 flows 
    #▲ Method Path                                Status  Size      Type  Time   
 ▸  11 POST   /api/v1/cart                           201   193 ▎    json  0 ms  ▀

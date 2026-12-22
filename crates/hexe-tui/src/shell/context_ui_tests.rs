@@ -381,7 +381,7 @@ fn the_count_is_not_a_hit_target_yet() {
     let mut a = app(lens(history_state()), 99, 40);
     let first = context_line(&a);
     let (cx, cy) = a.find_text("20 flows");
-    assert_eq!(cy, 1, "{first}");
+    assert_eq!(cy, a.below_bar(1), "{first}");
     for x in cx..cx + 8 {
         assert!(a.hits().hit(x, cy).is_none(), "{x}: the count is a target");
     }
@@ -528,7 +528,7 @@ async fn every_context_line_element_runs_a_palette_action() {
             a.act(Action::SelectTab(id.tab()));
             a.settle();
             for (r, t) in a.hits().regions() {
-                if r.y != 0 {
+                if r.y != a.state.context_row() {
                     continue;
                 }
                 let action = match t {

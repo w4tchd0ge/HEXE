@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/settings/tests/plugin.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  Settings ▾ / filter…                                                                                                   
 ─ Sections ───────────────│━ ▸ ◇ Acme OAST · [plugins.acme-oast] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
    Proxy                  │ ◇ acme.oast · a plugin's settings, checked by HEXE                                          
@@ -16,24 +18,22 @@ expression: app.screen()
    Apprentice             │   Verbose log     [ ] off                                                                   
    Scanner                │   Ratio           0.35                                                            0.00–1.00 
    Jobs                   │                                                                                             
-   Findings               │                                                                                             
-   Target                 │               ┏ ◇ Allowed hosts · 3 of 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                
-   Wordlists              │               ┃ [plugins.acme-oast] hosts                                  ┃                
-   Startup                │               ┃                                                            ┃                
-     Tutorial             │               ┃ ▸ 1    a.example.test                                ↑ ↓ ✕ ┃                
-   Logging                │               ┃   2    b.example.test                                      ┃                
-   Keymap                 │               ┃   3    c.example.test                                      ┃                
- ── read-only ──          │               ┃   + add item                                               ┃                
-   Editors                │               ┃                                                            ┃                
-     Tools                │               ┃ Enter edit · Del remove · Esc close                        ┃                
-     Actions              │               ┃ [ Close ]                                                  ┃                
-     Project              │               ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                
+   Findings               │               ┏ ◇ Allowed hosts · 3 of 4 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                
+   Target                 │               ┃ [plugins.acme-oast] hosts                                  ┃                
+   Wordlists              │               ┃                                                            ┃                
+   Startup                │               ┃ ▸ 1    a.example.test                                ↑ ↓ ✕ ┃                
+     Tutorial             │               ┃   2    b.example.test                                      ┃                
+   Logging                │               ┃   3    c.example.test                                      ┃                
+   Keymap                 │               ┃   + add item                                               ┃                
+ ── read-only ──          │               ┃                                                            ┃                
+   Editors                │               ┃ Enter edit · Del remove · Esc close                        ┃                
+     Tools                │               ┃ [ Close ]                                                  ┃                
+     Actions              │               ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                
+     Project              │                                                                                             
    Files                  │                                                                                             
  ── Plugins ──            │                                                                                             
  ▸ ◇ Acme OAST         •4 │                                                                                             
    ◇ Host notes           │                                                                                             
-                          │                                                                                             
-                          │                                                                                             
                           │                                                                                             
                           │                                                                                             
                           │                                                                                             

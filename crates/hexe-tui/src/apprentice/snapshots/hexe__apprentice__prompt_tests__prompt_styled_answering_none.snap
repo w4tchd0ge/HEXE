@@ -2,14 +2,15 @@
 source: crates/hexe-tui/src/apprentice/prompt_tests.rs
 expression: app.styled_at(depth)
 ---
+
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
-    · 0-1 @surface | 1-15 text_muted@surface u | 15-17 border@surface u | 17-22 text_muted@surface u | 22-49 text@surface u | 49-118 text_muted@surface u | 118-120 text@surface u
+    · 0-1 @surface_raised | 1-15 text_muted@surface_raised | 15-17 border@surface_raised | 17-22 text_muted@surface_raised | 22-49 text@surface_raised | 49-118 text_muted@surface_raised | 118-120 text@surface_raised
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    · 0-120 border
  Traffic ▾ proxy ▾   /     2xx 3xx 4xx 5xx  static scope │
     · 0-1 @surface r | 1-9 accent@surface br | 9-11 text_muted@surface | 11-17 text@surface bu | 17-21 text_muted@surface | 21-27 key@surface b | 27-57 text_muted@surface | 57-58 border
                                                          │─ Request ────────────────────────────────────────────────────
     · 57-59 border | 60-67 text | 68-120 border
-                                                         │
-    · 57-58 border
                                                          │
     · 57-58 border
                                                          │
@@ -38,18 +39,16 @@ expression: app.styled_at(depth)
     · 57-58 border
                                                          │
     · 57-58 border
-                     No traffic yet                      │
-    · 21-35 text b | 57-58 border
-          Point your browser at 127.0.0.1:8080     ┏ Apprentice · main ━[ Halt ]━━━━━━━━━━━ Tier 1 read-only · local ━┓
-    · 10-46 text_muted | 51-53 border_focus@surface | 53-71 accent@surface b | 71-72 border_focus@surface | 72-80 danger@surface b | 80-92 border_focus@surface | 92-109 info@surface b | 109-117 text_muted@surface | 117-119 border_focus@surface
-  Get the CA certificate at http://127.0.0.1:8080/c┃ about  #23                                                       ┃─
-    · 2-51 text_muted | 51-53 border_focus@surface | 53-60 text_disabled@surface | 60-118 text_muted@surface | 118-119 border_focus@surface | 119-120 border
-                Ctrl+T toggles intercept           ┃                                                                  ┃
-    · 16-22 key b | 23-40 text_muted | 51-119 border_focus@surface
-      Select a row · . pivots to every next action ┃ > cook a recipe for url encoding the payload twice and then      ┃
-    · 6-20 text_muted | 21-22 key b | 23-50 text_muted | 51-53 border_focus@surface | 53-55 accent@surface | 55-118 text@surface | 118-119 border_focus@surface
-                                                   ┃   base32 encoding it                                             ┃
-    · 51-55 border_focus@surface | 55-118 text@surface | 118-119 border_focus@surface
+                     No traffic yet                ┏ Apprentice · main ━[ Halt ]━━━━━━━━━━━ Tier 1 read-only · local ━┓
+    · 21-35 text b | 51-53 border_focus@surface | 53-71 accent@surface b | 71-72 border_focus@surface | 72-80 danger@surface b | 80-92 border_focus@surface | 92-109 info@surface b | 109-117 text_muted@surface | 117-119 border_focus@surface
+          Point your browser at 127.0.0.1:8080     ┃ about  #23                                                       ┃
+    · 10-46 text_muted | 51-53 border_focus@surface | 53-60 text_disabled@surface | 60-118 text_muted@surface | 118-119 border_focus@surface
+  Get the CA certificate at http://127.0.0.1:8080/c┃                                                                  ┃─
+    · 2-51 text_muted | 51-119 border_focus@surface | 119-120 border
+                Ctrl+T toggles intercept           ┃ > cook a recipe for url encoding the payload twice and then      ┃
+    · 16-22 key b | 23-40 text_muted | 51-53 border_focus@surface | 53-55 accent@surface | 55-118 text@surface | 118-119 border_focus@surface
+      Select a row · . pivots to every next action ┃   base32 encoding it                                             ┃
+    · 6-20 text_muted | 21-22 key b | 23-50 text_muted | 51-55 border_focus@surface | 55-118 text@surface | 118-119 border_focus@surface
                                                    ┃                                                                  ┃
     · 51-119 border_focus@surface
                                                    ┃ query_history · ok                                               ┃

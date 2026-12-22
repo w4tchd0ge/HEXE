@@ -2,8 +2,8 @@
 source: crates/hexe-tui/src/tutorial/live_tests.rs
 expression: "app.styled_at(Depth::None)"
 ---
- intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0
-    · 0-1 @surface | 1-80 border@surface u
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0
+    · 0-1 @surface_raised | 1-80 border@surface_raised u
  Traffic ▾ proxy ▾   / filter…           2xx 3xx 4xx 5xx  static scope ● assets
     · 0-1 @surface r | 1-9 border@surface br | 9-11 border@surface | 11-17 border@surface bu | 17-21 border@surface | 21-23 border@surface b | 23-71 border@surface | 71-79 border@surface br | 79-80 @surface
 

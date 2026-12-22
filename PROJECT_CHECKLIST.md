@@ -358,7 +358,9 @@ A new shell over **today's tools**: no tool tab bar, no sub-tab strips, no pane 
 - [x] **MAP-E2** — *(done 2026-12-21: `cc0a3dee9`; Glamour round, the user's pick of prototype E2; spec `docs/ux/map.md` §31; pictures `/home/user/hexe-builds/screenshots/map-final/`)* 🖱 Map layout E2: the hosts on the left bar as the Map's page (`← Places`, service-kind checklist with counts, hosts with scope marks, Scope rules and Credentials at the bottom); one column of the shown host's services and paths (`https 443`, non-web services with a facts line); visited `•` against found-only `◌` as the `visited` node state, a mark that reads without colour and the chips `all · • visited N · ◌ found N`; an action row over the card (`→ Recast`, `→ Ritual`, `Traffic`, `Copy URL`, Include/Exclude, `Run…`, `Points`, `Tag…`, `Note…`) from the Toolbar role, the message over the sections; the Next rows the action row repeats, empty Tags/Note rows and per-row "not installed" lines are gone (`install nxc for N more actions here`); the card under the rows below 118 columns. Follow-ups: "found" beyond imports (remote file trees, nxc `--dir`, link extraction) is the Map-sources lane; default chords for the `map.*` actions are the user's call (`keybindings.md` §3.11).
 - [x] **MAP-SRC** — *(done 2026-12-21: `4852f0cc3`; Glamour round, the user's pick of variant D, "Build d for real", feedback F8–F13; specs `docs/arch/remote-tree.md`, `docs/ux/map.md` §32; pictures `/home/user/hexe-builds/screenshots/map-sources-final/`)* 🖱 Map sources: one remote-tree store of what tools listed (assets migration v12), `nxc --shares` filed as shares, on-demand `nxc --dir` listings merged per folder with change marks, one-file downloads into the project's `evidence/` folder with SHA-256, a browse gate (scope, confirm once per host, share and account, a download asks per file) over `EngineHandle`; shares as rows under their service and a file browser in the rows' and the card's place (path row, chips `all · changed · interesting · not opened · find`, parent column, listing from the Table role, wrapping details), find over every listed share from the store. No `spider_plus`. With it the MAP-E2 follow-ups (one marker column, rows column grows with the width, no Next row repeating the action row, page hints). **Follow-ups:** QA-3090 (no nxc on the build box: the line formats are checked against fixtures, not a live run), QA-3091 (small things from the real-app run); default chords for `shares.*` are the user's call (`keybindings.md` §3.11); a tutorial step needs an SMB service in the example project.
 - [x] **MAP-SRC2** — *(done 2026-12-22: `d0d49ceba`; pictures `/home/user/hexe-builds/screenshots/map-src2-final/`)* 🖱 Map sources 2 (the user F14, F15; specs `docs/arch/remote-tree.md` §9, `docs/ux/map.md` §33): one `TreeSource` seam (SMB, NFS, FTP) under the unchanged browse gate; NFS exports (`nfs.nxc.shares`, `--share=… --ls=`, `--get-file`) and the FTP root (`ftp.nxc.anon` / `.login.password`, `--ls=`, `--get=`) as rows under their services in the same browser; the confirm says what nxc also does on an NFS call and that a stored FTP login crosses the wire in cleartext, in the dialog and in the tree; grants keyed by root kind; FTP downloads in their own directory; proptests for the three parsers; a fake source through gate and view. Never `--enum-shares`, `--put*`, `--chmod`, the root escape. **Follow-ups:** QA-3092 (nothing checked against a live nxc), QA-3093 (small things from the real-app run); uid/mode of NFS entries are not stored; no tutorial step (no file service in the example project). Small follow-ups from the coordinator's look at the pictures (2026-12-22): **(a)** the browser's `Modified` column is empty for exports and FTP roots (nxc's `nfs --ls` prints uid, perms, size and path, no time; FTP's LIST time is not read): hide the column, or say `—`, when the root's kind has no time; **(b)** `rtree::interest::of` looks at the last extension only, so compressed dumps (`.sql.gz`, `.bak.gz`, `.dump.gz`, also `.bz2`/`.xz`/`.zst`/`.zip`/`.7z`) get no mark: classify the name without its compression suffix and add `dump`.
-- [ ] **F13 follow-up (F4)** — top bar border is a subtle underline (bar slots, `feat/bar-slots`); the user may want a stronger edge (a full rule row costs one row). Not a blocker.
+- [x] **F13 follow-up (F4)** — *(done 2026-12-22 by TOPBAR: the top bar has its own panel instead of the underline)* top bar border.
+- [x] **TOPBAR** — *(done 2026-12-22: `f83f32c30`; the user's pick of variant b, feedback F11/F15 of 2026-12-22; specs `docs/ux/shell.md` L10 "The top bar panel", `docs/ux/theme.md` §11 "The glint"; pictures `/home/user/hexe-builds/screenshots/topbar-final/`)* 🖱 Top bar panel: a `surface_raised` band of three rows (from 40), two (from 30) or one underlined row; graphs with air at every height; entries answer and light over all its rows; menus, dialogs and the tutorial stay below it; a short glint along its lower edge when a finding comes in (eye candy, at most one every 2 s).
+- [ ] **TOPBAR follow-up** — the docs-site screenshots (`docs/site/assets/shots/`) still show the one-row top bar; regenerate them with the release's `hexe docs-shots` run.
 
 *Later, only on the user's go (not items yet):* **the merge** (Traffic over the one store, recast in place with attempts and change marks, Ritual and scan results as filtered Traffic, the bench as the store's work list) and **extras** (terminal profiles and launcher, sub-cell graphs elsewhere, the kitty text-size experiment, a pixel timeline).
 
@@ -902,23 +904,19 @@ production caller reaches it.
     are unchanged. New tests: file round-trip/resume, 0600, idempotent reopen,
     foreign-file refusal, shared-with-history open, corrupt-row skip, cap
     eviction (24 tier3 tests total). No new dependency (rusqlite already in tree).
-- [x] **AT1** (`410c2f99c`, merge `d9a903dda`) — planner/worker/decompose/gate prompt text as static data + the
-  byte-match test (roadmap §6; the verbatim-prompt milestone). Wired: the
-  planner/worker system prompt reads it (`driver/prompt.rs:117,135`).
-  *Gap:* the decompose prompt is still the `// AT1 prompt` placeholder (see AT4).
-  `tier3/prompts.rs` holds the §2.3 planner
-  decision-flow, the §2.4 worker write-back + five-axis adversarial gate +
-  quality bar + operator-handoff + budget rules, the §2.5 `prove_goal` refusals
-  and the two §3.5 code-owned untrusted-content tails + the `DATA` marker keyword
-  as `&'static str` constants, each pinned against a recorded fixture under
-  `tier3/prompt_fixtures/` by `verbatim_constants_match_recorded_fixtures`. The
-  AP6 placeholder planner/worker role sentences in `driver/prompt.rs` are
-  replaced: the tier-3 system prompt now carries the verbatim body + the §3.5
-  untrusted tail last. Pure data + pure fns; no model, no orchestrator/send
-  logic (AT3/AT5+).
+- [x] **AT1** (`410c2f99c`, merge `d9a903dda`; texts replaced by AT-CLEAN) — the
+  planner, worker, setup and closing safety texts as static data
+  (`tier3/prompts.rs` + `tier3/prompt_texts/`), read by the planner/worker system
+  prompt (`driver/prompt.rs`) and the setup stage. Pure data + pure fns.
+- [x] **AT-CLEAN** — Tier-3 texts and frame format replaced clean-room, because the
+  earlier ones matched ARTEX (AGPL-3.0); how and why in `docs/design/decisions.md`.
+  Tests now check that a text names only what its reader has, that stated limits
+  are the enforced ones, that the safety rules come last and that no marker
+  survives inside a frame. *Not part of it:* calling the frame (QA-3078) and the
+  setup stage (QA-3079) in a real run.
 - [ ] **AT (harness hunt-prompt library)** — `hexe_core::apprentice::tier3::hunt_prompts`:
   the staged per-attack-class hunt methodology (`_core-discipline.md` + 10 class
-  files, a verbatim MIT port of Cloudflare's `security-audit-skill`, carried with
+  files, adapted from Cloudflare's MIT-licensed `security-audit-skill`, carried with
   `prompts/LICENSE-MIT`) bundled as built-ins with `include_str!` and layered
   built-in → `<config>/prompts/*.md` → `<project>/prompts/*.md` with id shadowing,
   exactly like the scanner's checks. `HuntPrompt`/`HuntPromptLibrary` model the text,
@@ -960,22 +958,19 @@ production caller reaches it.
   `run_decompose`) — goal in the user message, the three tools **only** advertised,
   `DECOMPOSE_MAX_ROUNDS = 8` turn bound, conservative extraction (nothing invented,
   unstated constraint kind → `deny`), no send tool, recorded scope **feeds** the cage
-  (never bypasses). Driven by a scripted `ModelTransport` (no real model). Decompose
-  system prompt is a placeholder with an `// AT1 prompt` seam. *Follow-ups:* persist
+  (never bypasses). Driven by a scripted `ModelTransport` (no real model). The
+  system prompt is HEXE's own text (AT-CLEAN). *Follow-ups:* persist
   constraints/test-scope to the engagement DB + wire scope into the cage (AT5
-  orchestrator); consume AT1's verbatim decompose prompt.
+  orchestrator).
 - [ ] **AT6 (envelope mechanism)** — _impl 3764a6f (merge `8930ace89`)._ *Partial
-  (2026-12-21):* the two code-owned prompt tails reach the planner/worker system
+  (2026-12-21):* the two closing safety rules reach the planner/worker system
   prompts (`driver/prompt.rs:135`), but `frame`/`frame_tool_output`/`neutralise`
   have **no production caller**: tool results from the target reach the model
-  unframed (QA-3078). The untrusted-data envelope `apprentice::tier3::envelope`: per-message
-  nonce-framed `[[DATA … ]]`/`[[END_DATA …]]` wrapping, the marker neutraliser
-  (`DATA`→`DAT_A`, verbatim), the two code-owned prompt tails + `append_tail`
-  rendering seam, the on-by-default tool-output boundary and §7.3 caps — all
-  verbatim markers/keywords/tails/caps pinned by byte-match tests plus
-  adversarial tests (forge-close, nested-open, non-UTF-8, oversized, hostile
-  field). Pure/model-free, nothing calls it by default. The orchestrator that
-  renders role messages through it is AT5/AT9.
+  unframed (QA-3078). `apprentice::tier3::envelope` (format redone in AT-CLEAN) puts outside text
+  between two marker lines with a new random id, breaks up the marker word inside
+  the content in any letter case, cleans the label and cuts at 8 KiB; tests cover
+  forged markers, invalid UTF-8, the cut, labels and a failing random source,
+  plus a property test.
 - [x] **AT5** (`b7294607f`) — orchestrator run loop + engine run slot
   (`tier3/orchestrator.rs`, 12 tests; `engine/apprentice_tier3.rs`): debounced
   planner wake, bounded worker pool, heartbeat/TTL claim sweep, budgets, terminal
@@ -986,7 +981,7 @@ production caller reaches it.
   mutations, per-run Allow always, out-of-scope dropped without a prompt,
   fail-closed. Engine tests `tier3_mutating_worker_send_confirms_exactly_once`,
   `tier3_mutation_is_not_sent_without_a_confirm`.
-- [x] **AT8** (`445b33e6a`) — §4 command/event surface over the run slot
+- [x] **AT8** (`445b33e6a`) — command/event surface over the run slot
   (`ApprenticeApi::start_tier3`/`tier3_stop`/`tier3_approve`/…,
   `engine/apprentice.rs:4672`). Gap: `tier3_wake` (wake on new in-scope traffic)
   has no caller (QA-3079).
@@ -1101,6 +1096,7 @@ _(none)_
 
 Specs written on `docs/post-st-ui-specs`. Each UI item is built as a tree builder plus role renderers (rule 10), lens shell only (rule 11), keys as `{action.id}` placeholders (suggestions: `docs/ux/keybindings.md` §3.11 "Post-ST UI specs").
 
+- [x] **START-SIGN** — 🖱 The start sign (user go 2026-12-22, feedback F1–F12): the startup prompt opens with thunder, the HEXE sign and the picker sliding out from under it, as a state machine over grains (`Storm → Ignite → Alive → Rise → Idle`, `Egg → Return`, `Leave`), seven generated effects in the sign, six easter eggs after five clicks, skip in 250 ms, a 360 ms fade into the shell, motion off for reduced motion / no colour / small screens; `[ui] eyecandy` on by default with the flood rule and the slow-terminal rest. Acceptance: the continuity test (per-step grain limits; state changes below the effects' own change; seeded skips and random events), 50 seeds × 60 s per effect, the flash limit, the tree unchanged by the animation, idle CPU under 3 % of a core at 100×30. Spec: `docs/ux/projects.md` §12, `docs/ux/theme.md` §11. Follow-ups: the picker's own tree nodes (with the pickers' port); a setting for the effect (the choice sits behind `sign::choose`); type-ahead before the picker shows is dropped.
 - [ ] **AP7.0** — Apprentice event model, engine only (no UI; may build before ST5): every activity record, handoff `Did` line and persisted thread tool line carries an `id` and `refs` (the stable `node_ref` strings of `docs/ux/entity-graph.md` §3, ≤ 16 per call, set by HEXE from typed arguments and results, never from prose); older lines read `refs: []`; no new file or notice. Spec: `docs/ux/apprentice.md` §17.14.
 - [ ] **AP7** — 🖱 The Apprentice view: the lens becomes the one surface with `conversation` (thread row, transcript, cards, `about`, prompt), `inbox`, `activity` (call list + detail: arguments, result, touched entities, cage verdict), `context` (the canonical entity graph's Map tree filtered to what the conversation touched, the Map card beside it, the next question's attachments), `cage`, `memory`, `run` (the AT9 panel); window and sheet retired (open point 1); `apprentice.toggle` opens the lens and goes back, with the `about` capture from the tree; cage, tiers, approvals, redaction and fail-closed denial unchanged. Spec: `docs/ux/apprentice.md` §17 (tree schema §17.11, tutorial §17.12, open points §17.13). `depends: ST5, AP7.0`
 - [ ] **UA7** — 🖱 Dropdown-menu shortcuts coloured like the Go to menu: the mnemonic letter that runs a row in `quick_menu::letter_style` (accent, bold, underline), chords in `key_label()`, keys in menu footers and the findings dropdown's key line set off from their verbs; contrast cases per built-in palette and a user accent. One renderer (`ui/menu.rs` → the menu role renderer) plus `ui/findings_menu.rs`. Spec: `docs/ux/interaction.md` §8.2, inventory `docs/ux/menu-layout.md` §11. `depends: ST5`

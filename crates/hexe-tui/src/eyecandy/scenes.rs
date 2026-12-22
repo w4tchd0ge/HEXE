@@ -149,6 +149,26 @@ fn held_trigger(app: &mut App, rec: &mut Recorder) {
     app.notice(notices::intercept(true, 2));
 }
 
+/// A finding comes in, and 200 ms later two more at once (no second light:
+/// [`super::GLINT_GAP`]).
+fn finding_trigger(app: &mut App, rec: &mut Recorder) {
+    finding(app, 1);
+    rec.frame(app);
+    rec.run_ms(app, 200);
+    finding(app, 2);
+}
+
+/// `n` more findings are booked, all unseen.
+fn finding(app: &mut App, n: usize) {
+    let (all, new, seq) = {
+        let s = &app.state.stats.shown;
+        (s.findings + n, s.unseen + n, s.newest_seq + n as u64)
+    };
+    app.state.stats.set_findings(all, new, seq);
+    app.state.dirty = true;
+    app.settle();
+}
+
 /// The side-by-side sequence: a new row, a toast, a focus change and a
 /// lens switch.
 fn sequence_trigger(app: &mut App, rec: &mut Recorder) {
@@ -174,7 +194,7 @@ const fn top(w: u16, rows: u16) -> Option<Rect> {
 }
 
 /// Every scene, in GIF order.
-pub const SCENES: [Scene; 7] = [
+pub const SCENES: [Scene; 8] = [
     Scene {
         name: "02-new-row",
         about: "New Traffic row: fades from the accent to its normal colours (400 ms), twice",
@@ -245,6 +265,16 @@ pub const SCENES: [Scene; 7] = [
         setup: traffic_but_newest,
         trigger: sequence_trigger,
         after_ms: 900,
+    },
+    Scene {
+        name: "09-glint",
+        about: "New finding: a light runs along the top bar's lower edge to the count (400 ms)",
+        kind: Some(Kind::Glint),
+        size: (160, 40),
+        crop: top(160, 8),
+        setup: traffic,
+        trigger: finding_trigger,
+        after_ms: 1_200,
     },
 ];
 
@@ -351,6 +381,29 @@ fn a_flood_of_rows_is_coalesced() {
     assert!(fades * 2 < rows + 1, "{fades} fades for {rows} rows");
 }
 
+/// F15: findings that pour in light the bar once per [`super::GLINT_GAP`],
+/// and a book that was only loaded (nothing unseen) not at all.
+#[test]
+fn findings_glint_at_most_once_in_two_seconds() {
+    let mut app = app(&SCENES[0], true);
+    app.state.stats.set_findings(12, 0, 12);
+    app.state.dirty = true;
+    app.settle();
+    assert_eq!(app.state.eyecandy.live(), [], "a loaded book is no news");
+    let mut starts = Vec::new();
+    for _ in 0..500 {
+        finding(&mut app, 3);
+        for l in app.state.eyecandy.live() {
+            if l.kind == Kind::Glint && starts.last() != Some(&l.start) {
+                starts.push(l.start);
+            }
+        }
+        app.tick(10);
+    }
+    assert_eq!(starts.len(), 3, "at 0, 2 and 4 seconds");
+    assert!(starts.windows(2).all(|w| w[1] - w[0] >= super::GLINT_GAP));
+}
+
 /// Writes every scene's frames (off and on) as JSON under
 /// `HEXE_EYECANDY_FRAMES` (`scripts/eyecandy-gif.py` renders them).
 #[test]
@@ -385,4 +438,78 @@ fn record_eyecandy_frames() {
     if let Err(e) = std::fs::write(dir.join("scenes.tsv"), index.join("\n")) {
         panic!("{e}");
     }
+}
+
+/// Rows arriving every 10 ms for as long as the fake session lasts, with
+/// eye candy `on`: the app after it, and the fades that started.
+fn flood(on: bool) -> (App, usize) {
+    let mut app = app(&SCENES[0], on);
+    let all = fake::shop_rows();
+    let mut fades = 0;
+    for round in 0..6 {
+        for n in 5..all.len() {
+            let mut rows = all.clone();
+            rows.truncate(n);
+            let h = History::new(rows);
+            app.state.proxy.history = Some(h.len() + (round * all.len()) as u64);
+            app.install(Box::new(cap::selected(&h, 0)));
+            fades += app
+                .state
+                .eyecandy
+                .live()
+                .iter()
+                .filter(|l| l.kind == Kind::NewRow && l.start == app.now())
+                .count();
+            app.tick(10);
+        }
+    }
+    (app, fades)
+}
+
+/// Eye candy is on by default, so a flood of proxied traffic must cost
+/// what it costs without it: after the first few rows nothing fades, the
+/// loop is not woken for frames, and the app draws as often as with eye
+/// candy off (plus the frames of those first fades).
+#[test]
+fn a_lasting_flood_fades_nothing_and_draws_as_often_as_without_effects() {
+    let (off, none) = flood(false);
+    let (on, fades) = flood(true);
+    assert_eq!(none, 0);
+    assert!(
+        (1..=usize::from(super::FLOOD_ROWS)).contains(&fades),
+        "{fades} fades in a flood"
+    );
+    assert_eq!(on.state.eyecandy.live(), [], "nothing fades at its end");
+    assert_eq!(on.state.eyecandy.deadline(), None);
+    // 400 ms at 30 fps for each of the first fades, and no frame more. Either
+    // run may draw once more than the other: a few timers use the real clock.
+    let extra = on.draws().saturating_sub(off.draws());
+    let cap = usize::from(super::FLOOD_ROWS) * 14;
+    eprintln!(
+        "flood: {} draws with eye candy, {} without ({fades} fades)",
+        on.draws(),
+        off.draws()
+    );
+    assert!(extra <= cap, "{extra} more frames drawn in a flood");
+    assert_eq!(off.buffer(), on.buffer(), "the plain frame");
+}
+
+/// After a pause the next row fades again.
+#[test]
+fn a_pause_ends_the_flood() {
+    let (mut app, _) = flood(true);
+    app.tick(1200);
+    let all = fake::shop_rows();
+    let h = History::new(all.clone());
+    app.state.proxy.history = Some(h.len() + 7 * all.len() as u64);
+    app.state.eyecandy.newest_row = None;
+    app.install(Box::new(cap::selected(&h, 0)));
+    assert!(
+        app.state
+            .eyecandy
+            .live()
+            .iter()
+            .any(|l| l.kind == Kind::NewRow),
+        "the row after the pause fades"
+    );
 }

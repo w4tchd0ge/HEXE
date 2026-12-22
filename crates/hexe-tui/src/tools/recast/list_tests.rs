@@ -357,7 +357,7 @@ async fn the_page_takes_the_left_bar_from_100_cells_and_the_wheel_steps_tabs() {
     assert!(app.state.rail_shown());
     assert!(recast(&app).list.on_rail);
     assert!(!screen.contains("  Traffic"), "{screen}");
-    let first = screen.lines().nth(1).unwrap_or_default();
+    let first = screen.lines().nth(app.below_bar(1)).unwrap_or_default();
     assert!(!first.contains("/api/cart"), "{first}");
     // Click the row of tab 3.
     let (x, y) = app.find_text("/api/orders");
@@ -656,7 +656,7 @@ async fn with_the_left_bar_hidden_the_switcher_and_tab_list_stand_in() {
     let screen = app.screen();
     assert!(!screen.contains("← Places"), "{screen}");
     assert!(!app.state.rail_shown());
-    let line = screen.lines().nth(1).unwrap_or_default();
+    let line = screen.lines().nth(app.below_bar(1)).unwrap_or_default();
     assert!(
         line.contains("5 DELETE /api/session"),
         "the switcher: {line}"

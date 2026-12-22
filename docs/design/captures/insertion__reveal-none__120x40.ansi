@@ -1,4 +1,6 @@
-[4m intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 [0m
+                                                                                                                        [0m
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 [0m
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[0m
 [1m ← [0mPlaces                           │[0m[1;7m Recast [0m▾ http 127.0.0.1:9000                                                      [0m
                                     │ [0m[1;7m  ▶ Cast ^Space  [0m  POST ▾  redirects off  → Ritual   Group…  Cast Settings  + New [0m
  / search tabs                      │━[0m[1m ▸ Request [0m━━━━━━━━━━━━ brief [0m[1;4m raw [0m hex ━│─ Response ─────────────────────────────[0m
@@ -17,10 +19,8 @@
                                     │                                          │                                        [0m
                                     │                                          │                                        [0m
                                     │                                          │                                        [0m
-                                    │                                          │                                        [0m
                                     │                                          │             [0m[1mNo response yet[0m            [0m
                                     │                                          │   Appears after you send the request   [0m
-                                    │                                          │                                        [0m
                                     │                                          │                                        [0m
                                     │                                          │                                        [0m
                                     │                                          │                                        [0m

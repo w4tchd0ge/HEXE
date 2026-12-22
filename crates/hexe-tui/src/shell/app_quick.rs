@@ -523,7 +523,7 @@ impl AppState {
                 .iter()
                 .filter(|(c, _, _)| *c == 3)
                 .count();
-        let room = match self.screen {
+        let room = match self.overlay_screen() {
             // Edge and column titles take two of the menu's rows.
             Some(s) => usize::from(s.height.saturating_sub(2))
                 .saturating_sub(2)

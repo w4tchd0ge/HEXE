@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/target/surface/tests/groups.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places            Map hosts │ / filter…       in scope hide:404 hide:static   5 │                                                                            
                                │ all  • visited 0  ◌ found 0                       │                                                                            
  5 hosts · 4 in scope          │   a group of hosts · select a host                │                                                                            
@@ -23,10 +25,8 @@ expression: app.screen()
                                │                                                   │                                                                            
                                │                                                   │                                                                            
                                │                                                   │                                                                            
-                               │                                                   │                                                                            
                                │                                                   │                              Nothing selected                              
                                │                                                   │                       Select a host, service or path                       
-                               │                                                   │                                                                            
                                │                                                   │                                                                            
                                │                                                   │                                                                            
                                │                                                   │                                                                            

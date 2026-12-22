@@ -2,10 +2,11 @@
 source: crates/hexe-tui/src/apprentice/prompt_tests.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  Traffic ▾ proxy ▾   /     2xx 3xx 4xx 5xx  static scope │                                                              
                                                          │─ Request ────────────────────────────────────────────────────
-                                                         │                                                              
                                                          │                                                              
                                                          │                                                              
                                                          │                                                              
@@ -20,13 +21,12 @@ expression: app.screen()
           ┏ Remote model endpoint ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓          
           ┃                                                                                                  ┃          
           ┃  Your prompt and what it reads are sent to api.example.com:443.                                  ┃          
-          ┃  The model reads this project through the Apprentice's tools. You are asked again next session   ┃          
-          ┃  and after the endpoint changes.                                                                 ┃om:443 ━┓ 
+          ┃  The model reads this project through the Apprentice's tools. You are asked again next session   ┃om:443 ━┓ 
+          ┃  and after the endpoint changes.                                                                 ┃        ┃ 
   Get the ┃                                     Esc keeps the prompt here                                    ┃        ┃─
           ┃                                                                                                  ┃        ┃ 
       Sele┃                                      [ Send ]   [ Cancel ]                                       ┃        ┃ 
-          ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛        ┃ 
-                                                   ┃ Ask about what is on screen. It reads this project through       ┃ 
+          ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛h       ┃ 
                                                    ┃ read-only tools.                                                 ┃ 
                                                    ┃ Anything it hands over shows up here. Nothing is sent to a       ┃ 
                                                    ┃ target.                                                          ┃ 

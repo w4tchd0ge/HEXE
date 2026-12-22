@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/tools/target/run.rs
 expression: app.screen()
 ---
  intercept off │ held 0            0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                         findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  Traffic ▾ proxy ▾   ┏ Run qa: retargeting ffuf? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                     
                      ┃                                                        ┃─────────────────────
                      ┃  Active action on 192.0.2.10:8443/tcp.                 ┃                     
@@ -15,17 +16,16 @@ expression: app.screen()
                      ┃    http://127.0.0.1:8080 -H 'Host: evil.test'          ┃                     
                      ┃                                                        ┃                     
                      ┃  [ ] Record hits live through a private recorder · L   ┃                     
-                     ┃ Tab, then Enter runs anyway · E edits · L records live ┃                     
-          Point your ┃                                                        ┃                     
-  Get the CA certific┃    [ Run anyway ]   [ Edit command… ]   [ Cancel ]     ┃─────────────────────
-                Ctrl+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                     
-      Select a row · . pivots to every next action      │                                           
+          Point your ┃ Tab, then Enter runs anyway · E edits · L records live ┃                     
+  Get the CA certific┃                                                        ┃                     
+                Ctrl+┃    [ Run anyway ]   [ Edit command… ]   [ Cancel ]     ┃─────────────────────
+      Select a row · ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                     
+                                                        │                                           
                                                         │                                           
                                                         │                                           
                                                         │                                           
                                                         │           No response selected            
                                                         │           Select one in Traffic           
-                                                        │                                           
                                                         │                                           
                                                         │                                           
                                                         │                                           

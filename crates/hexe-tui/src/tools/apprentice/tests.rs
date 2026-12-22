@@ -306,10 +306,11 @@ fn mock_c_cell_by_cell() {
     let app = lens_app(160, 45, mock_c());
     let mock = mock_c_rows();
     let got: Vec<String> = app.screen().lines().map(str::to_owned).collect();
-    // The stats bar takes row 0: what the mock draws from its row 0 down is
-    // one row lower here (`top`); the rail's bottom block and the status
+    // The top bar's panel takes the first rows: what the mock draws from its
+    // row 0 down is that much lower here (`top`); the rail's bottom block and the status
     // line keep their rows.
-    let top: Vec<&String> = got.iter().skip(1).collect();
+    let first = usize::from(app.state.context_row());
+    let top: Vec<&String> = got.iter().skip(first).collect();
     // The rail (columns 0..17): identical but for the counts this state has
     // and the bar slots (F11: the block on the rail's last two rows; F3:
     // the mock's proxy block under it is gone).
@@ -324,7 +325,7 @@ fn mock_c_cell_by_cell() {
         assert_eq!(cells(&got[y], 0, 17).trim(), "", "rail row {y}");
     }
     // The separators.
-    for (y, line) in got.iter().enumerate().take(44).skip(1) {
+    for (y, line) in got.iter().enumerate().take(44).skip(first) {
         assert_eq!(line.chars().nth(17), Some('│'), "rail │ row {y}");
         assert_eq!(
             line.chars().nth(80),
@@ -1702,7 +1703,7 @@ fn remote_state(clients: usize) -> ApprenticeSnapshot {
 /// The trust line (row 1 of the list column) as drawn, left of any
 /// separator.
 fn trust(app: &App) -> String {
-    row(app, 2)
+    row(app, app.below_bar(2))
         .split('│')
         .next()
         .unwrap_or_default()
@@ -1750,7 +1751,7 @@ fn the_trust_line_stays_true_for_the_session() {
     );
     let app = lens_app(120, 40, remote_state(1));
     let both = |app: &App| {
-        let second = row(app, 3)
+        let second = row(app, app.below_bar(3))
             .split('│')
             .next()
             .unwrap_or_default()
@@ -1766,7 +1767,11 @@ fn the_trust_line_stays_true_for_the_session() {
     );
     // Narrow: wrapped over two rows, never cut (both destinations named).
     let app = lens_app(60, 16, remote_state(1));
-    let two = format!("{} {}", row(&app, 2).trim(), row(&app, 3).trim());
+    let two = format!(
+        "{} {}",
+        row(&app, app.below_bar(2)).trim(),
+        row(&app, app.below_bar(3)).trim()
+    );
     assert!(two.contains("api.example.com:443"), "{two}");
     assert!(two.contains("your MCP client"), "{two}");
 }
@@ -1967,7 +1972,7 @@ fn the_lens_says_why_the_observer_does_not_run() {
     snap.observer.phase = ObserverPhase::Off(ObserverOff::MemoryOff);
     let mut app = lens_app(160, 45, snap.clone());
     assert!(
-        row(&app, 1).contains("observer off · memory off"),
+        row(&app, app.below_bar(1)).contains("observer off · memory off"),
         "{}",
         app.screen()
     );
@@ -1984,7 +1989,7 @@ fn the_lens_says_why_the_observer_does_not_run() {
     );
     app.act(Action::Apprentice(Cmd::View(LensTab::Activity)));
     assert!(
-        row(&app, 1).contains("observer off · example project"),
+        row(&app, app.below_bar(1)).contains("observer off · example project"),
         "{}",
         app.screen()
     );
@@ -2006,7 +2011,11 @@ fn the_lens_says_why_the_observer_does_not_run() {
     ] {
         snap.observer.phase = phase;
         let app = lens_app(160, 45, snap.clone());
-        assert!(row(&app, 1).contains(words), "{}", app.screen());
+        assert!(
+            row(&app, app.below_bar(1)).contains(words),
+            "{}",
+            app.screen()
+        );
     }
 }
 

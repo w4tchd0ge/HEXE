@@ -3,7 +3,9 @@ source: crates/hexe-tui/src/tools/proxy/tests.rs
 expression: none
 ---
  intercept off │ held 0            0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                         findings 0
-    · 1-99 default u
+    · 1-99 default
+────────────────────────────────────────────────────────────────────────────────────────────────────
+    · 0-100 default
  Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx scope  20 flows │ #2 · proxy · 11-14 22:13 UTC
     · 0-1 r | 1-9 default br | 9-10 default | 11-16 default bu | 17-18 default | 21-22 default b | 24-45 default | 47-49 default b | 50-57 default | 58-60 default b | 61-86 default
    #▲ Method Host             Path         Status  Size │─ Request ─────────────── brief  raw  hex ─
@@ -48,8 +50,6 @@ expression: none
     · 3-5 default | 6-9 default b | 13-44 default | 46-49 default b | 51-60 default
    20 GET    www.example.com  /               200  1740 │
     · 3-5 default | 6-9 default b | 13-31 default | 46-49 default b | 51-57 default
-                                                        │
-    · 56-57 default
                                                         │
     · 56-57 default
                                                         │

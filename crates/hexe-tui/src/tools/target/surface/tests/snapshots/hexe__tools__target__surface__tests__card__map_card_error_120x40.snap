@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/target/surface/tests/card.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places     Map hosts │ /   in scope hide:404 hide:static  3 │ POST /api/v1/cart                  endpoint · in scope 
                         │ all  • visited 14  ◌ found 2         │  → Recast ^R   → Ritual  Traffic  Copy URL  × Exclude  
  3 hosts · 2 in scope   │     ssh 22  OpenSSH 9.7p1            │─ #23 · recast · 11:07:03 UTC ───── 194 B   brief  raw ─
@@ -32,11 +34,9 @@ expression: app.screen()
                         │                                      │                                                        
                         │                                      │                                                        
                         │                                      │                                                        
-                        │                                      │                                                        
                         │                                      │               This card could not be read              
                         │                                      │               Enter or click to try again              
-                        │                                      │ database is locked·[31mxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… 
-  Scope rules       3 › │                                      │                                                        
+  Scope rules       3 › │                                      │ database is locked·[31mxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… 
   Credentials         › │                                      │                                                        
                         │                                      │                                                        
   Apprentice          0 │                                      │                                                        

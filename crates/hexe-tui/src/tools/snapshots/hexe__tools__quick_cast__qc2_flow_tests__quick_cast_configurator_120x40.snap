@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/quick_cast_qc2_tests.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places                           │ Recast ▾ a.test                                                                   
                                     │   ▶ Cast ^Space    GET ▾  redirects off  → Ritual    Group…  Cast Settings  + New 
  / search tabs                      │─ Request ────────────── brief  raw  hex ─│─ Response ─────────────────────────────
@@ -10,7 +12,6 @@ expression: app.screen()
 ▸ 1 GET    /?q=abc                  │  2 Host: a.test                          │                                        
                                     │  3                                       │                                        
                                     │  4                                       │                                        
-                                    │                                          │                                        
                                     │                                          │                                        
                                     │                                          │                                        
                                     │                                          │                                        
@@ -30,7 +31,6 @@ expression: app.screen()
                       ┃ Enter next field · Shift+Tab back · Esc cancels                          ┃                      
                       ┃                           [ Run ]   [ Cancel ]                           ┃                      
                       ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                      
-                                    │                                          │                                        
                                     │                                          │                                        
                                     │                                          │                                        
                                     │                                          │                                        

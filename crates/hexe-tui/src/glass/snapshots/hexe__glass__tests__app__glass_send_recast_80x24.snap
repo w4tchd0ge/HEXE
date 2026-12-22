@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/glass/tests.rs
 expression: app.screen()
 ---
- intercept off │ held 0    0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁     findings 0 │ 14:00 
+ intercept off │ held 0    0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤     findings 0 │ 14:00 
  Recast ▾ 1 GET /cart  shop.example                                             
    ▶ Cast ^Space    GET ▾  redirects off  → Ritual      Cast Settings  Tab list 
  From the browser · page #12 · GET https://shop.e…?item=7 · wire bytes, not sent

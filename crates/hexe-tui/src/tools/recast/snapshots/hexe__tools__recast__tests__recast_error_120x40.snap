@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/recast/tests.rs
 expression: "draw(&s, 120, 40)"
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places                           │ Recast ▾ shop.test                                                                
                                     │   ▶ Cast ^Space    ‹   1 ✗   ›  POST ▾  redirects off  → Ritual     Cast Settings 
  / search tabs                      │━ ▸ Request ━━━━━━━━━━━━ brief  raw  hex ━│─ Response ────────── ✗ Failed · 12 ms ─
@@ -21,12 +23,10 @@ expression: "draw(&s, 120, 40)"
                                     │                                          │                                        
                                     │                                          │                                        
                                     │                                          │                                        
-                                    │                                          │                                        
                                     │                                          │             Request failed             
                                     │                                          │   could not connect to shop.test:443:  
                                     │                                          │           Connection refused           
                                     │                                          │     Check the target and send again    
-                                    │                                          │                                        
                                     │                                          │                                        
                                     │                                          │                                        
                                     │                                          │                                        

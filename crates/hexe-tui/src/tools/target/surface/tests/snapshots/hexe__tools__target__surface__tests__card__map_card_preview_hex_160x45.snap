@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/target/surface/tests/card.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places            Map hosts │ / filter…       in scope hide:404 hide:static   3 │ POST /api/v1/cart                 endpoint · shop.acme.test:443 · in scope 
                                │ all  • visited 14  ◌ found 2                      │  → Recast ^R   → Ritual  Traffic  Copy URL  × Exclude  Points              
  3 hosts · 2 in scope          │     ssh 22  OpenSSH 9.7p1                         │━ ▸ #23 · recast · 11:07:03 UTC ━━ 194 B · 4 ms   brief  raw  decoded  hex ━
@@ -17,17 +19,15 @@ expression: app.screen()
  ● fs01.corp.acme.test         │       • export  GET  ?fmt ?from    1 5xx     MED  │ 00000080  7b 22 73 6b 75 22 3a 22  41 2d 31 30 30 31 22 2c |{"sku":"A-10›  
  × cdn.acme.test            12 │       • orders  GET                2 2xx          │ 00000090  22 71 74 79 22 3a 2d 33  2c 22 63 6f 75 70 6f 6e |"qty":-3,"co›  
                                │       ▼ users                      5 2·4          │ 000000a0  22 3a 22 57 45 4c 43 4f  4d 45 31 30 22 7d       |":"WELCOME10›  
-                               │         • 1  GET                   1 4xx          │                                                                            
-                               │         ▶ 42  GET PUT DELETE       3 2xx          │  174 B │ / find                                                            
-                               │         • 9001  GET                1 4xx          │ ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄ 
-                               │     ◌ /backup  found by ffuf 200                  │ 00000000  48 54 54 50 2f 31 2e 31  20 32 30 31 20 43 72 65 |HTTP/1.1 201 › 
-                               │     • /favicon.ico  GET            1 4xx          │ 00000010  61 74 65 64 0d 0a 43 6f  6e 74 65 6e 74 2d 54 79 |ated..Content› 
-                               │     • /login  POST                 1 3xx          │ 00000020  70 65 3a 20 61 70 70 6c  69 63 61 74 69 6f 6e 2f |pe: applicati› 
-                               │     • /search  GET  ?page ?q ?s…   3 2xx          │ 00000030  6a 73 6f 6e 0d 0a 43 6f  6e 74 65 6e 74 2d 4c 65 |json..Content› 
-                               │     ▶ /static  2 files             2 2xx          │ 00000040  6e 67 74 68 3a 20 32 35  0d 0a 0d 0a 7b 22 6f 6b |ngth: 25....{› 
-                               │     http 8080  Jetty 11 · not browsed             │ 00000050  22 3a 20 74 72 75 65 2c  20 22 69 74 65 6d 73 22 |": true, "ite› 
-                               │                                                   │ 00000060  3a 20 2d 33 7d                                   |: -3}|         
-                               │                                                   │                                                                            
+                               │         • 1  GET                   1 4xx          │  174 B │ / find                                                            
+                               │         ▶ 42  GET PUT DELETE       3 2xx          │ ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄ 
+                               │         • 9001  GET                1 4xx          │ 00000000  48 54 54 50 2f 31 2e 31  20 32 30 31 20 43 72 65 |HTTP/1.1 201 › 
+                               │     ◌ /backup  found by ffuf 200                  │ 00000010  61 74 65 64 0d 0a 43 6f  6e 74 65 6e 74 2d 54 79 |ated..Content› 
+                               │     • /favicon.ico  GET            1 4xx          │ 00000020  70 65 3a 20 61 70 70 6c  69 63 61 74 69 6f 6e 2f |pe: applicati› 
+                               │     • /login  POST                 1 3xx          │ 00000030  6a 73 6f 6e 0d 0a 43 6f  6e 74 65 6e 74 2d 4c 65 |json..Content› 
+                               │     • /search  GET  ?page ?q ?s…   3 2xx          │ 00000040  6e 67 74 68 3a 20 32 35  0d 0a 0d 0a 7b 22 6f 6b |ngth: 25....{› 
+                               │     ▶ /static  2 files             2 2xx          │ 00000050  22 3a 20 74 72 75 65 2c  20 22 69 74 65 6d 73 22 |": true, "ite› 
+                               │     http 8080  Jetty 11 · not browsed             │ 00000060  3a 20 2d 33 7d                                   |: -3}|         
                                │                                                   │                                                                            
                                │                                                   │                                                                            
                                │                                                   │                                                                            

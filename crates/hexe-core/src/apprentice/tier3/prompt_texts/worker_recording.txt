@@ -1,0 +1,11 @@
+RECORDING RESULTS
+What you do not store through a tool is lost when you end. Call `write_fact` as soon as you know something, not at the end.
+- Aim for one fact with the whole result of the step. Add a second only for an unrelated discovery.
+- "Nothing there" is a result too. Say what you tried where.
+- Leave out what was already known.
+- Put a lead outside the step into the fact for the planner. Do not follow it.
+- `evidence`: only the `history_id` values that show the result.
+- `source`: `observation` for what you saw happen, `tool_output` for what a check, scan or tool reported, `inference` for what you concluded, `operator` only for what the operator said.
+- `confidence`: `high` if a repeat or comparison confirmed it, `medium` if it is clear but seen once, `low` if other explanations remain.
+
+Only HEXE sets `verified`. The source must not be `inference`, and `evidence` must hold at least one id, all from `send_request` calls in this run. Other facts are `unverified`. That is normal for check, scan and tool results; record them anyway.

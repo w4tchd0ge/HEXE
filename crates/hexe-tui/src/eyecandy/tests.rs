@@ -26,8 +26,10 @@ fn frame(theme: &Theme, w: u16, h: u16) -> Buffer {
         buf.set_string(0, y, &text, base);
     }
     let bar = Style::default().fg(theme.text).bg(theme.surface);
-    buf.set_string(0, 0, " ".repeat(usize::from(w)), bar);
-    buf.set_string(1, 0, "Held 1", bar);
+    let mut spare = HitMap::new();
+    top_panel::paint(Rect::new(0, 0, w, 1), &mut buf, &mut spare, theme);
+    buf.set_string(1, 0, "Held 1", Style::default());
+    buf.set_string(w - 12, 0, "findings 1", Style::default());
     buf.set_string(0, h - 1, " ".repeat(usize::from(w)), bar);
     buf.set_string(w - 20, h - 1, "✓ Saved the project", bar);
     buf.set_string(
@@ -39,9 +41,18 @@ fn frame(theme: &Theme, w: u16, h: u16) -> Buffer {
     buf
 }
 
+/// The findings entry of [`hits`].
+const FINDINGS: NodeId = NodeId(41);
+
 /// The rects the targets of every kind resolve to in [`frame`].
 fn hits() -> HitMap {
     let mut hits = HitMap::new();
+    hits.note(
+        crate::ui::SCREEN_NOTE,
+        top_panel::PANEL_SLOT,
+        LayoutNote::Area(Rect::new(0, 0, 80, 1)),
+    );
+    hits.place(Rect::new(68, 0, 10, 1), FINDINGS, Part::Body);
     hits.place(Rect::new(0, 5, 80, 1), NodeId(5), Part::Body);
     hits.place(Rect::new(0, 3, 80, 1), NodeId(9), Part::Header);
     hits.place(Rect::new(0, 4, 80, 10), NodeId(9), Part::Body);
@@ -66,9 +77,10 @@ fn targets(kind: Kind) -> Vec<Target> {
         Kind::NewRow | Kind::Signal | Kind::TabShift => vec![Target::Node(NodeId(5))],
         Kind::Held => vec![Target::Button {
             action: Action::Intercept(crate::action::InterceptCmd::ShowIntercept),
-            row: Some(0),
+            bar: true,
         }],
         Kind::ToastIn | Kind::ToastOut => vec![Target::Toast],
+        Kind::Glint => vec![Target::BarEdge(FINDINGS)],
         Kind::Focus => vec![Target::PaneTop(vec![NodeId(77), NodeId(9)])],
     }
 }
@@ -331,4 +343,207 @@ fn post_pass_budget_at_200_by_60() {
     };
     eprintln!("eyecandy post-pass at 200x60: {per:?} a frame");
     assert!(per < cap, "{per:?} a frame");
+}
+
+fn config(text: &str) -> crate::config::Config {
+    let sources = crate::config::Sources {
+        config: Some(text.to_owned()),
+        ..crate::config::Sources::default()
+    };
+    match crate::config::from_sources(std::path::Path::new(""), &sources) {
+        Ok(c) => c,
+        Err(e) => panic!("{e}"),
+    }
+}
+
+/// `[ui] eyecandy` is on by default; `false` in a user's file, reduced
+/// motion (the key or a variable) and a terminal without colour each
+/// turn the effects off.
+#[test]
+fn on_by_default_and_everything_that_turns_it_off_still_does() {
+    use crate::app::AppState;
+    assert!(config("").settings.ui.eyecandy, "the default");
+    with_config_effects(|| {
+        let state = AppState::from_config(&config(""));
+        assert!(state.eyecandy.configured() && state.eyecandy.effective());
+        let state = AppState::from_config(&config("[ui]\neyecandy = false\n"));
+        assert!(!state.eyecandy.configured() && !state.eyecandy.effective());
+        let state = AppState::from_config(&config("[ui]\nreduced_motion = true\n"));
+        assert!(!state.eyecandy.effective());
+        let mut state = AppState::from_config(&config(""));
+        state.eyecandy.set_env_reduced(true);
+        assert!(!state.eyecandy.effective());
+        // Without colour nothing starts.
+        let mut state = AppState::from_config(&config("[ui]\ncolor = \"none\"\n"));
+        assert_eq!(state.theme.depth(), Depth::None);
+        state.eyecandy_before_draw();
+        state.toast("hello", crate::toast::ToastLevel::Info);
+        state.eyecandy_before_draw();
+        assert!(state.eyecandy.live().is_empty());
+        assert_eq!(state.eyecandy.deadline(), None);
+    });
+}
+
+/// Tests and captures draw plain frames: the default does not reach a
+/// test that did not ask for effects.
+#[test]
+fn tests_get_plain_frames_unless_they_ask() {
+    let state = crate::app::AppState::from_config(&config(""));
+    assert!(!state.eyecandy.effective());
+}
+
+/// A terminal that is slow to take frames gets no effects: two slow
+/// frames with an effect in them drop it, and nothing starts for a while.
+#[test]
+fn a_slow_terminal_gets_no_effects() {
+    let t0 = Instant::now();
+    let mut fx = on();
+    fx.start(Kind::Focus, targets(Kind::Focus), t0);
+    fx.stamp(t0);
+    // A slow frame without an effect in it says nothing.
+    fx.drew(SLOW_FRAME * 2, t0 + Duration::from_secs(5));
+    fx.drew(SLOW_FRAME * 2, t0 + Duration::from_secs(5));
+    assert!(!fx.resting(t0));
+    fx.drew(SLOW_FRAME * 2, t0);
+    assert_eq!(fx.live().len(), 1, "one slow frame is not a slow terminal");
+    fx.drew(SLOW_FRAME / 2, t0 + Duration::from_millis(33));
+    fx.drew(SLOW_FRAME * 2, t0 + Duration::from_millis(66));
+    assert_eq!(fx.live().len(), 1, "not in a row");
+    fx.drew(SLOW_FRAME * 2, t0 + Duration::from_millis(99));
+    assert!(fx.live().is_empty(), "dropped");
+    assert_eq!(fx.deadline(), None);
+    let later = t0 + Duration::from_secs(1);
+    fx.start(Kind::Focus, targets(Kind::Focus), later);
+    assert!(fx.live().is_empty(), "resting");
+    let after = t0 + SLOW_REST + Duration::from_secs(1);
+    fx.start(Kind::Focus, targets(Kind::Focus), after);
+    assert_eq!(fx.live().len(), 1, "and back");
+}
+
+/// The startup screen fades into the shell: the first frame is the old
+/// screen, the last the plain new one, within 400 ms, whatever
+/// `[ui] eyecandy` says; not with reduced motion.
+#[test]
+fn the_startup_screen_fades_out_within_400_ms() {
+    let theme = truecolor();
+    let t0 = Instant::now();
+    let new = frame(&theme, 80, 24);
+    let mut old = new.clone();
+    for at in old.area.positions() {
+        old[at].set_char('#').set_fg(Color::Rgb(255, 140, 66));
+    }
+    let mut fx = EyeCandy::default();
+    fx.set_outro(old.clone());
+    assert!(fx.leaving());
+    let at = |fx: &mut EyeCandy, ms: u64| {
+        fx.stamp(t0 + Duration::from_millis(ms));
+        let mut buf = new.clone();
+        fx.post_pass(&theme, &hits(), &mut buf);
+        buf
+    };
+    let first = at(&mut fx, 0);
+    assert_eq!(first[(3, 3)].symbol(), "#", "it starts as the old screen");
+    assert_eq!(first[(3, 3)].fg, Color::Rgb(255, 140, 66));
+    assert!(fx.deadline().is_some() && fx.tick(t0));
+    let mid = at(&mut fx, 250);
+    assert_eq!(mid[(3, 3)].symbol(), new[(3, 3)].symbol());
+    assert_ne!(mid, new, "still rising");
+    assert!(outro::OUTRO <= Duration::from_millis(400));
+    assert_eq!(at(&mut fx, 400), new, "the plain frame");
+    assert!(!fx.leaving());
+    assert_eq!(fx.deadline(), None);
+    // Reduced motion: no fade.
+    let mut fx = EyeCandy::default();
+    fx.configure(true, true);
+    fx.set_outro(old.clone());
+    assert!(!fx.leaving());
+    let mut fx = EyeCandy::default();
+    fx.set_outro(old);
+    fx.set_env_reduced(true);
+    assert!(!fx.leaving());
+}
+
+/// A panel `rows` rows high on an 80 cell screen, the glint `at` into its
+/// run to an entry at `entry` (left edge, width): the plain and the lit
+/// frame.
+fn glint_at(theme: &Theme, rows: u16, entry: (u16, u16), at: Duration) -> (Buffer, Buffer) {
+    let mut plain = Buffer::empty(Rect::new(0, 0, 80, 24));
+    let mut hits = HitMap::new();
+    let panel = Rect::new(0, 0, 80, rows);
+    top_panel::paint(panel, &mut plain, &mut hits, theme);
+    hits.place(Rect::new(entry.0, 0, entry.1, rows), FINDINGS, Part::Body);
+    let t0 = Instant::now();
+    let mut fx = on();
+    fx.start(Kind::Glint, targets(Kind::Glint), t0);
+    fx.stamp(t0 + at);
+    let mut buf = plain.clone();
+    fx.post_pass(theme, &hits, &mut buf);
+    (plain, buf)
+}
+
+/// The changed cells of a frame, as `(row, first, last)`.
+fn lit(plain: &Buffer, buf: &Buffer) -> Option<(u16, u16, u16)> {
+    let cells: Vec<_> = plain
+        .area
+        .positions()
+        .filter(|p| plain[*p] != buf[*p])
+        .collect();
+    let row = cells.first()?.y;
+    assert!(cells.iter().all(|p| p.y == row), "one row only");
+    let xs = || cells.iter().map(|p| p.x);
+    Some((row, xs().min()?, xs().max()?))
+}
+
+/// F15: the glint runs on the panel's lower edge at every height, from the
+/// far side to the findings entry, and stops there.
+#[test]
+fn the_glint_runs_along_the_lower_edge_to_the_findings() {
+    let theme = truecolor();
+    let ms = Duration::from_millis;
+    for rows in 1..=3 {
+        // The entry at the right, as by default.
+        let at = |t| {
+            let (plain, buf) = glint_at(&theme, rows, (60, 10), ms(t));
+            for p in plain.area.positions() {
+                assert_eq!(plain[p].symbol(), buf[p].symbol(), "no text changes");
+            }
+            lit(&plain, &buf)
+        };
+        let (row, first, _) = at(20).expect("it starts");
+        assert_eq!((row, first), (rows - 1, 0), "at the far side");
+        let (_, early, _) = at(150).expect("running");
+        let (_, late, last) = at(330).expect("arriving");
+        assert!(early < late, "{rows}: it moves on");
+        assert!(
+            late >= 56 && (60..70).contains(&last),
+            "{rows}: it rests at the entry: {late}..{last}"
+        );
+        assert_eq!(at(400), None, "{rows}: and is gone");
+        // `[ui.bars]` moved the entry to the left: it comes from the right.
+        let (plain, buf) = glint_at(&theme, rows, (1, 10), ms(20));
+        assert_eq!(lit(&plain, &buf).map(|l| l.2), Some(79));
+        let (plain, buf) = glint_at(&theme, rows, (1, 10), ms(330));
+        assert!(lit(&plain, &buf).is_some_and(|l| l.1 >= 1 && l.2 < 16));
+    }
+}
+
+/// The glint in few or no colours is one still step at the entry; with the
+/// entry hidden there is none.
+#[test]
+fn the_glint_degrades_and_needs_its_entry() {
+    for depth in [Depth::C16, Depth::None] {
+        let theme = Theme::builtin(crate::theme::palette::PaletteId::Graphite, depth);
+        for rows in 1..=3 {
+            let d = Kind::Glint.duration();
+            let (plain, start) = glint_at(&theme, rows, (60, 10), Duration::ZERO);
+            let (_, later) = glint_at(&theme, rows, (60, 10), d / 4);
+            let (_, half) = glint_at(&theme, rows, (60, 10), d / 2);
+            assert_eq!(lit(&plain, &start), Some((rows - 1, 58, 69)), "{depth:?}");
+            assert_eq!(start, later, "{depth:?}: it does not move");
+            assert_eq!(plain, half, "{depth:?}");
+        }
+    }
+    let theme = truecolor();
+    let (plain, buf) = glint_at(&theme, 3, (60, 0), Duration::from_millis(100));
+    assert_eq!(plain, buf);
 }

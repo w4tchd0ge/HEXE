@@ -2,8 +2,12 @@
 source: crates/hexe-tui/src/tutorial/app_tests.rs
 expression: styled
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+    · 0-160 surface_raised
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                     findings 7 · 7 new │ ◆ example :9000 │ 14:00
-    · 0-1 @surface | 1-160 border@surface
+    · 0-1 @surface_raised | 1-160 border@surface_raised
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+    · 0-160 surface_raised
  ◆ example :9000 │ proxy ▾   /  2xx 3xx 4xx 5xx scope ● assets   19 of 20 flows │ #20 · proxy · MM-DD HH:MM UTC
     · 0-1 @surface | 1-17 border@surface | 17-18 border | 18-19 @selection | 19-25 border@selection | 25-29 border@surface | 29-32 key@surface b | 32-44 border@surface | 44-48 text_muted@surface | 48-80 border@surface | 80-81 border | 81-82 @surface | 82-160 border@surface
                  │   #▼ Method Path                           Status  Size      │─ Request ─────────────────────────────────────────────────── brief  raw  hex ─
@@ -44,9 +48,7 @@ expression: styled
     · 17-81 border
                  │    2 GET    /static/app.js                    200  2031 ████ │
     · 17-81 border
-                 │    1 GET    /                                 200   914 █▊   │
-    · 17-81 border
-                 │                                                              │ 288 B │ / find
+                 │    1 GET    /                                 200   914 █▊   │ 288 B │ / find
     · 17-96 border
                  │                                                              │─ Response ──────────────────────────────────────── raw  decoded  hex  render ─
     · 17-132 border | 132-133 @selection | 133-137 border@selection | 138-160 border
@@ -70,7 +72,7 @@ expression: styled
     · 17-160 border
                  │                                                              │  9 <!doctype html>                                                           █
     · 17-84 border | 85-100 border i | 159-160 border
-                 │                                                              │ 10 <html lang="en">                                                          █
+                 │                                                              │ 10 <html lang="en">                                                          │
     · 17-160 border
                  │                                                              │ 11 <head>                                                                    │
     · 17-160 border
@@ -84,9 +86,7 @@ expression: styled
     · 17-160 border
                  │                                                              │ 16 <body>                                                                    │
     · 17-160 border
-                 │                                                              │ 17 <header><h1>Acme demo shop</h1><nav><a href="/">Home</a> <a href="/account│
-    · 17-160 border
-  Apprentice   0 │                                                              │    ">Account</a></nav></header>                                              │
+  Apprentice   0 │                                                              │ 17 <header><h1>Acme demo shop</h1><nav><a href="/">Home</a> <a href="/account│
     · 2-160 border
   ○ off          │ assets hides 1: images, media, CSS, fonts, source maps       │ 891 B · 0 ms │ / find
     · 2-103 border

@@ -1,4 +1,4 @@
- intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0
  ◇ Limits: a view title th…    script.limits     [ Twelve effects ] [ ⋯ ] 5000+
 ━ ▸ Rows over the cap, under · 5000+ rows ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1/5000+
 ▸ s0s1s2s3s4s5s6s7s8s9s10s11s12s13s14s15s16s17s18s19s20s21s22s23s24s25s26s27s2…█

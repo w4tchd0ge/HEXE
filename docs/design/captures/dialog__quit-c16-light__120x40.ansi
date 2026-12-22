@@ -1,4 +1,6 @@
-[4;90m intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 [0m
+[90m                                                                                                                        [0m
+[90m intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 [0m
+[90m────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[0m
 [1;7;90m Traffic [0m[90m▾[0m[1;4;90m proxy [0m[90m▾    2xx 3xx 4xx 5xx [0m[1;7;90m● assets[0m[90m  [0m[1;90m19 of 20[0m[90m │ [0m[1;90m#11[0m[90m · proxy · 13:41:17 UTC             coupon applied twice? [0m
 [1;90m   #▼ Method Path                           Status  Size [0m[90m│─ Request ────────────────────────────────── brief [0m[1;4;90m raw [0m[90m hex ─[0m
 [90m   20 [0m[1;90mGET   [0m[90m /search?q=shoes&sort=name&page=2  [0m[1;90m200[0m[90m  2844 │  1 [0m[1;90mPOST[0m[90m /api/v1/cart HTTP/1.1                                [0m
@@ -13,20 +15,18 @@
 [90m▸● 11 [0m[1;90mPOST  [0m[90m /api/v1/cart                      [0m[1;90m201[0m[90m   193 │                                                              [0m
 [90m   10 [0m[1;90mGET   [0m[90m /api/v1/orders                    [0m[1;90m200[0m[90m  2299 │                                                              [0m
 [90m    9 [0m[1;90mGET   [0m[90m /api/v1/users/9001                [0m[1;90m404[0m[90m   196 │                                                              [0m
-[90m    8 [0m[1;90mGET   [0m[90m /api/v1/users/1                   [0m[1;90m403[0m[90m   219 │                                                              [0m
-[90m    7 [0m[1;90mGET   [0m[90m /api/v1/users/42  [0m[35m┏[0m[1;35m Quit hexe? [0m[35m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓[0m[90m                               [0m
-[90m    6 [0m[1;90mGET   [0m[90m /search?q=hexe&sor[0m[35m┃[0m                                                        [0m[35m┃[0m[90m                               [0m
-[90m    5 [0m[1;90mGET   [0m[90m /account          [0m[35m┃[0m          The proxy on 127.0.0.1:8080 will stop         [0m[35m┃[0m[90m                               [0m
-[90m    4 [0m[1;90mPOST  [0m[90m /login            [0m[35m┃[0m            [0m[90mEnter or Ctrl+Q quits · Esc stays[0m           [0m[35m┃[0m[90m                               [0m
-[90m    2 [0m[1;90mGET   [0m[90m /static/app.js    [0m[35m┃[0m                                                        [0m[35m┃[0m[90m───[0m[1;4;90m raw [0m[90m decoded  hex  render ─[0m
-[90m    1 [0m[1;90mGET   [0m[90m /                 [0m[35m┃[0m                 [0m[1;7;35m[ Quit ][0m   [0m[35m[ Cancel ][0m                  [0m[35m┃[0m[90m                               [0m
-[90m                               [0m[35m┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛[0m[90m                               [0m
+[90m    8 [0m[1;90mGET   [0m[90m /api/v1/users/1   [0m[35m┏[0m[1;35m Quit hexe? [0m[35m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓[0m[90m                               [0m
+[90m    7 [0m[1;90mGET   [0m[90m /api/v1/users/42  [0m[35m┃[0m                                                        [0m[35m┃[0m[90m                               [0m
+[90m    6 [0m[1;90mGET   [0m[90m /search?q=hexe&sor[0m[35m┃[0m          The proxy on 127.0.0.1:8080 will stop         [0m[35m┃[0m[90m                               [0m
+[90m    5 [0m[1;90mGET   [0m[90m /account          [0m[35m┃[0m            [0m[90mEnter or Ctrl+Q quits · Esc stays[0m           [0m[35m┃[0m[90m                               [0m
+[90m    4 [0m[1;90mPOST  [0m[90m /login            [0m[35m┃[0m                                                        [0m[35m┃[0m[90m───[0m[1;4;90m raw [0m[90m decoded  hex  render ─[0m
+[90m    2 [0m[1;90mGET   [0m[90m /static/app.js    [0m[35m┃[0m                 [0m[1;7;35m[ Quit ][0m   [0m[35m[ Cancel ][0m                  [0m[35m┃[0m[90m                               [0m
+[90m    1 [0m[1;90mGET   [0m[90m /                 [0m[35m┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛[0m[90m                               [0m
 [90m                                                         │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT                       [0m
 [90m                                                         │  4 Content-Type: application/json                            [0m
 [90m                                                         │  5 Content-Length: 24                                        [0m
 [90m                                                         │  6                                                           [0m
 [90m                                                         │  7 {"ok": [0m[1;90mtrue[0m[90m, "items": 3}                                  [0m
-[90m                                                         │                                                              [0m
 [90m                                                         │                                                              [0m
 [90m                                                         │                                                              [0m
 [90m                                                         │                                                              [0m

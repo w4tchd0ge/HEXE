@@ -2,10 +2,11 @@
 source: crates/hexe-tui/src/apprentice/tests.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  Traffic ▾ proxy ▾   /     2xx 3xx 4xx 5xx  static scope │                                                              
                                                          │─ Request ────────────────────────────────────────────────────
-                                                         │                                                              
                                                          │                                                              
                                                          │                                                              
                                                          │                                                              
@@ -20,12 +21,11 @@ expression: app.screen()
                                                          │                                                              
                                                          │                                                              
                                                          │                                                              
-                     No traffic yet                      │                                                              
-          Point your browser at 127.0.0.1:8080     ┏ Apprentice ━[ Halt ]━━━━━━━━━━━━━━━━━━ Tier 1 read-only · local ━┓ 
-  Get the CA certificate at http://127.0.0.1:8080/c┃ about  no selection attached                                     ┃─
-                Ctrl+T toggles intercept           ┃                                                                  ┃ 
-      Select a row · . pivots to every next action ┃ cook_recipe · refused                                            ┃ 
-                                                   ┃ ▸ Refused  cook_recipe                                   refused ┃ 
+                     No traffic yet                ┏ Apprentice ━[ Halt ]━━━━━━━━━━━━━━━━━━ Tier 1 read-only · local ━┓ 
+          Point your browser at 127.0.0.1:8080     ┃ about  no selection attached                                     ┃ 
+  Get the CA certificate at http://127.0.0.1:8080/c┃                                                                  ┃─
+                Ctrl+T toggles intercept           ┃ cook_recipe · refused                                            ┃ 
+      Select a row · . pivots to every next action ┃ ▸ Refused  cook_recipe                                   refused ┃ 
                                                    ┃   No operation named rot13-encode                                ┃ 
                                                    ┃   step 3                                                         ┃ 
                                                    ┃   HEXE has base64-encode, base32-encode, base58-encode,          ┃ 

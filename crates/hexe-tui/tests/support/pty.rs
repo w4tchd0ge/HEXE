@@ -152,6 +152,9 @@ impl Spawn {
         let mut cmd = CommandBuilder::new(env!("CARGO_BIN_EXE_hexe"));
         cmd.cwd(&root);
         cmd.env("TERM", "dumb");
+        // The start sign and the effects stay still, so a test sees the
+        // same frames every run; a test of them removes the variable.
+        cmd.env("NO_MOTION", "1");
         cmd.env_remove("HEXE_LOG");
         cmd.env_remove("RUST_BACKTRACE");
         // S6: a PTY test never touches the user's real keychain (a test

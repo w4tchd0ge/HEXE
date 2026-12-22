@@ -1,40 +1,40 @@
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places                           │ Recast ▾ http 127.0.0.1:9000
                                     │   ▶ Cast ^Space    POST ▾  redirects off  → Ritual   Group…  Cast Settings  + New
  / search tabs                      │─ Request ────────────── brief  raw  hex ─│─ Response ─────────────────────────────
- 1 tab · http 127.0.0.1:9000        │  1 POST /api/v1/cart HTTP/1.1            │
-▸ 1 POST   /api/v1/cart             │  2 ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-                                    │  3 ┃▸ ↻   Cast request                 Ctrl+Space ┃
-                                    │    ┃      Fix Content-Length now   length matches ┃
-                                    │  4 ┃    ✓ Auto length                          on ┃
-                                    │  5 ┃      Change method                   POST  ▸ ┃
-                                    │  6 ┃──────────────────────────────────────────────┃
-                                    │  7 ┃  ↦   Send to Recast                   Ctrl+R ┃
-                                    │  8 ┃  ↦   Send to Ritual                    Alt+I ┃
-                                    │  9 ┃  ↦   Send to Transmuter          Alt+Shift+D ┃
-                                    │    ┃      Quick Cast…                             ┃
-                                    │    ┃      Selection                             ▸ ┃
-                                    │    ┃  ↦   Send to Scry                            ┃
-                                    │    ┃      Create finding from this          Alt+F ┃
-                                    │    ┃      Add as evidence to…                     ┃
-                                    │    ┃──────────────────────────────────────────────┃
-                                    │    ┃  −   Cut                    nothing selected ┃    No response yet
-                                    │    ┃  □   Copy                   nothing selected ┃s after you send the request
-                                    │    ┃  ▣   Paste                            Ctrl+V ┃
-                                    │    ┃      Select all                       Ctrl+A ┃
-                                    │    ┃      Expand selection           Ctrl+Shift+↑ ┃
-                                    │    ┃  −   Delete line                             ┃
-                                    │    ┃      Convert selection      nothing selected ┃
-                                    │    ┃      Insert Oracle payload                 ▸ ┃
-                                    │    ┃──────────────────────────────────────────────┃
-                                    │    ┃  □   Copy URL                                ┃
-                                    │    ┃  □   Copy as curl command                    ┃
-                                    │    ┃  □   Copy as HTTP request                    ┃
-                                    │    ┃──────────────────────────────────────────────┃
-                                    │    ┃  ↓   Save to file                          ▸ ┃
-                                    │    ┃──────────────────────────────────────────────┃
-                                    │    ┃    ✓ Line wrap                         Alt+Z ┃
-                                    │    ┃    ✓ Line numbers                      Alt+L ┃
-  Apprentice                      0 │    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-  ○ off                             │ 245 B │ / find                           │
+ 1 tab · http 127.0.0.1:9000        │  1 P┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+▸ 1 POST   /api/v1/cart             │  2 H┃▸ ↻   Cast request                 Ctrl+Space ┃
+                                    │  3 U┃      Fix Content-Length now   length matches ┃
+                                    │    6┃    ✓ Auto length                          on ┃
+                                    │  4 A┃      Change method                   POST  ▸ ┃
+                                    │  5 C┃──────────────────────────────────────────────┃
+                                    │  6 C┃  ↦   Send to Recast                   Ctrl+R ┃
+                                    │  7 C┃  ↦   Send to Ritual                    Alt+I ┃
+                                    │  8  ┃  ↦   Send to Transmuter          Alt+Shift+D ┃
+                                    │  9 {┃      Quick Cast…                             ┃
+                                    │    O┃      Selection                             ▸ ┃
+                                    │     ┃  ↦   Send to Scry                            ┃
+                                    │     ┃      Create finding from this          Alt+F ┃
+                                    │     ┃      Add as evidence to…                     ┃
+                                    │     ┃──────────────────────────────────────────────┃
+                                    │     ┃  −   Cut                    nothing selected ┃   No response yet
+                                    │     ┃  □   Copy                   nothing selected ┃ after you send the request
+                                    │     ┃  ▣   Paste                            Ctrl+V ┃
+                                    │     ┃      Select all                       Ctrl+A ┃
+                                    │     ┃      Expand selection           Ctrl+Shift+↑ ┃
+                                    │     ┃  −   Delete line                             ┃
+                                    │     ┃      Convert selection      nothing selected ┃
+                                    │     ┃      Insert Oracle payload                 ▸ ┃
+                                    │     ┃──────────────────────────────────────────────┃
+                                    │     ┃  □   Copy URL                                ┃
+                                    │     ┃  □   Copy as curl command                    ┃
+                                    │     ┃  □   Copy as HTTP request                    ┃
+                                    │     ┃──────────────────────────────────────────────┃
+                                    │     ┃  ↓   Save to file                          ▸ ┃
+                                    │     ┃──────────────────────────────────────────────┃
+                                    │     ┃    ✓ Line wrap                         Alt+Z ┃
+  Apprentice                      0 │     ┃    ✓ Line numbers                      Alt+L ┃
+  ○ off                             │ 245 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
  Recast › Menu │ Intercept off                                                       Enter run · Esc close · ^P palette

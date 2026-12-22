@@ -2,8 +2,8 @@
 source: crates/hexe-tui/src/shell/quick_tests.rs
 expression: a.styled()
 ---
- intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0
-    · 0-1 @surface | 1-80 border@surface u
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0
+    · 0-1 @surface_raised | 1-80 border@surface_raised u
  Traffic ▾ all  proxy  sockets   / filter…   2xx 3xx 4xx 5xx  static scope   20
     · 0-1 @accent | 1-9 border@accent b | 9-15 border@surface | 15-16 @selection | 16-22 border@selection b | 22-23 @surface | 23-33 border@surface | 33-35 border@surface b | 35-77 border@surface | 77-80 border@surface b
    #▼ Method┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓s  Size

@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/settings/tests.rs
 expression: app.screen()
 ---
- intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
  Settings ▾ / filter…                                                           
 ─ Sections ─────────│━ ▸ Display · [ui] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ↓ 2 more ━
  !   Problems     1█│ ▸ Key labels            [physical]  produced       1 of 2█
@@ -19,7 +19,7 @@ expression: app.screen()
    Jobs            █│   Traffic layout        [auto]  side  bottom       1 of 3█
    Findings        █│   Recast layout         [auto]  side  stacked      1 of 3█
    Target          █│   Window title          [x] on                           █
-   Wordlists       █│   Eye candy             [ ] off                          █
+   Wordlists       █│   Eye candy             [x] on                           █
    Startup         █│   Reduced motion        [ ] off                          │
      Tutorial       │   Dim unfocused panes   [x] on                           │
    Logging          │ [ui] key_labels ──────────────────────────────────────────

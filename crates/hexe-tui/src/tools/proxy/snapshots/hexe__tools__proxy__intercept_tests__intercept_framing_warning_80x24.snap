@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/proxy/intercept_tests.rs
 expression: screen
 ---
- intercept on │ held 1   0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁               findings 0 
+ intercept on │ held 1   0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤               findings 0 
  Held ▾ proxy 127.0.0.1:8080                                          1 pending 
  [ Forward ] [ Drop ] [ Forward all ]     [ Intercept is on ] [ Responses off ] 
 ━ ▸ Intercept · request 1 of 1 · edited ━ ! Content-Length 12 ≠ body 16 · M-K… ━

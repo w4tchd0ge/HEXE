@@ -1483,11 +1483,17 @@ fn the_lens_log_folds_constant_columns() {
     // UX-02-04: the folded crumb gives way to the chips on a full line;
     // the fold itself (no Host or Tool column) is what holds.
     assert!(
-        !screen.lines().nth(1).is_some_and(|t| t.contains("Host")),
+        !screen
+            .lines()
+            .nth(app.below_bar(1))
+            .is_some_and(|t| t.contains("Host")),
         "{screen}"
     );
     assert!(
-        !screen.lines().nth(1).is_some_and(|t| t.contains("Tool")),
+        !screen
+            .lines()
+            .nth(app.below_bar(1))
+            .is_some_and(|t| t.contains("Tool")),
         "{screen}"
     );
 }
@@ -1503,11 +1509,17 @@ fn the_lens_log_has_the_exchange_column_from_100() {
     let screen = app.screen();
     let sep = |app: &App| {
         (0..120u16)
-            .filter(|&x| (2..39).all(|y| app.buffer()[(x, y)].symbol() == "│"))
+            .filter(|&x| {
+                (app.state.context_row()..39).all(|y| app.buffer()[(x, y)].symbol() == "│")
+            })
             .collect::<Vec<_>>()
     };
     assert_eq!(sep(&app), [57], "{screen}");
-    let first = screen.lines().nth(1).unwrap_or_default().to_owned();
+    let first = screen
+        .lines()
+        .nth(app.below_bar(1))
+        .unwrap_or_default()
+        .to_owned();
     assert!(first.contains("│ #23 · ritual ·"), "{first}");
     assert!(screen.contains("─ Request ─"), "{screen}");
     assert!(screen.contains("─ Response ─"), "{screen}");
@@ -1544,7 +1556,9 @@ fn the_lens_log_split_resizes_by_drag_and_key_and_persists() {
     app.lens();
     let sep = |app: &App| {
         (0..120u16)
-            .filter(|&x| (1..39).all(|y| app.buffer()[(x, y)].symbol() == "│"))
+            .filter(|&x| {
+                (app.state.context_row()..39).all(|y| app.buffer()[(x, y)].symbol() == "│")
+            })
             .collect::<Vec<_>>()
     };
     let list = |app: &App| -> Option<u16> {

@@ -1,6 +1,6 @@
 //! Apprentice **Tier 3** — the planner stage (one driver round) and the shared
 //! stage substrate the planner and the [`worker`](super::worker) build on
-//! (`docs/design/apprentice-tier3.md` §1.1/§5, roadmap AT3).
+//! (`docs/design/apprentice-tier3.md` §1/§5, roadmap AT3).
 //!
 //! The planner is the run's **sole planning authority** (roadmap §1 item 1): on
 //! each debounced change the orchestrator wakes it with a pre-fetched
@@ -16,7 +16,7 @@
 //! other half of the asymmetry — see [`worker`](super::worker)). Pinned by a
 //! test on the assembled messages.
 //!
-//! Confinement (roadmap §3.2, §7.8): the planner runs under [`Role::Planner`],
+//! Confinement (roadmap §8 risk 8): the planner runs under [`Role::Planner`],
 //! which is offered the read tools plus the planning tools
 //! (`set_goals`/`set_constraints`/`add_test_scope`/`record_intent`) and **no
 //! send tool at either tier** — it decides; the worker acts. The offer is built
@@ -58,8 +58,8 @@ use super::policy::ProbeDescriptor;
 use super::store::{ActivityKind, Confidence, ExplorationStore, FactSource, Intent};
 
 // ---------------------------------------------------------------------------
-// Stage caps (roadmap §7.3/§7.5: the Tier-3 caps are the source's, kept
-// separate from the AP6 conversational caps, not merged with them)
+// Stage caps (Tier 3's own, separate from the AP6 conversational caps,
+// roadmap §8 risk 5)
 // ---------------------------------------------------------------------------
 
 /// Stream bytes read for one round before the stage gives up.
@@ -92,7 +92,7 @@ pub const MAX_SITUATION: usize = 32 * 1024;
 ///
 /// One struct serves both roles; which tools a role may actually name is decided
 /// by the shared [`tools::call_tool`] offer gate from [`Self::role`], exactly as
-/// the MCP server gates a client (roadmap §3.2). A planner-role facade never
+/// the MCP server gates a client. A planner-role facade never
 /// dispatches `write_fact`; a worker-role facade never dispatches `record_intent`.
 ///
 /// **Provenance is server-attached, not claimed.** [`Self::write_fact`] computes
@@ -403,7 +403,7 @@ impl<R: ApprenticeTools> ApprenticeTools for Tier3Facade<R> {
             return Err(ToolError::BadArgs("a finding needs a title".into()));
         }
         // A finding carries a High-confidence observation fact; the `hxfi`
-        // finding identity (the "two identities", roadmap §2.0) is bound by the
+        // finding identity is bound by the
         // engine later, never by the model, so `finding_ref` stays unset here.
         let text = match args
             .detail
@@ -500,7 +500,7 @@ pub struct PlannerRound {
     pub stop: Option<StageStop>,
 }
 
-/// Runs **one** planner round (roadmap §1.1, AT3): the static planner system
+/// Runs **one** planner round (AT3): the static planner system
 /// prompt, the situation in the **user** message (§8 risk 2), the planner's
 /// read + planning tools from its [`Role::Planner`] offer, and exactly one model
 /// request. The model's tool calls are dispatched through the shared
@@ -1135,9 +1135,10 @@ mod tests {
             .as_str()
             .unwrap();
         assert!(user.contains("find an IDOR on /api/users"), "user: {user}");
-        assert!(
-            !system.contains("IDOR on /api/users"),
-            "situation must not be in the system prompt: {system}"
+        assert_eq!(
+            system,
+            driver::prompt::system_prompt(planner_offer(Tier::ReadOnly)),
+            "the system message is HEXE's fixed text and nothing else"
         );
     }
 

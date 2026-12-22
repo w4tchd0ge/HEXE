@@ -12,8 +12,8 @@ A shell is the screen chrome around the tools: the stats bar and the context lin
 | Part | What it is |
 |---|---|
 | Panes | Frameless: one header rule per pane (`─`, `━` when focused), panes side by side split by a single `│` |
-| Top row | The stats bar: intercept, held, throughput, memory, findings, project, clock |
-| Second row | The [context line](/docs/guides/workspace/navigation): lens chip, views, filter, chips, count |
+| Top band | The stats bar: intercept, held, throughput, memory, findings, project, clock. One to three rows, by the terminal's height |
+| The row below it | The [context line](/docs/guides/workspace/navigation): lens chip, views, filter, chips, count |
 | Bottom row | The status line: the pane's quick actions, the listener, intercept state and counts |
 | Getting around | Lenses, the rail, the [bench](/docs/guides/workspace/bench), the navigation menu, the Space menu, the palette |
 

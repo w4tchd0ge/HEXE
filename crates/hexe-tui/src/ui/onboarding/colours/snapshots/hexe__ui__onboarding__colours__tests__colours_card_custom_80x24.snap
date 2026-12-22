@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/ui/onboarding/colours/tests.rs
 expression: app.screen()
 ---
- intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
  Traffic ▾ proxy ▾   / filter…           2xx 3xx 4xx 5xx  static scope ● assets 
 ┏ Your colours ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ Pick a palette and an accent; the screen behind shows each choice. Nothing   ┃

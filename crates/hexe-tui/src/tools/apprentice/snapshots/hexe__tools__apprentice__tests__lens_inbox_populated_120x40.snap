@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/apprentice/tests.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                     findings 0 │ ◆ temporary 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  Apprentice ▾ inbox ▾                              2 new │ Recipe "url2-base32"                           new · 1 m ago 
  tool results went to your MCP client                    │─ Asked ──────────────────────────────────────────────────────
  temporary project · handoffs are not kept               │  > cook a recipe for url encoding the payload twice and      
@@ -23,8 +25,6 @@ expression: app.screen()
                                                          │                                                              
                                                          │  The Apprentice cannot import or apply a recipe. Import      
                                                          │  writes recipes/url2-base32.toml into your recipe library.   
-                                                         │                                                              
-                                                         │                                                              
                                                          │                                                              
                                                          │                                                              
                                                          │                                                              

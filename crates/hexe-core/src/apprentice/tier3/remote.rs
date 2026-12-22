@@ -325,7 +325,7 @@ mod tests {
     fn disclosure_lists_every_upload_category() {
         let d = UploadDisclosure::for_run(&EndpointPosture::remote("m:1"));
         assert_eq!(d.items().len(), 6);
-        // The §9 categories, each with a non-empty label.
+        // The disclosure's categories, each with a non-empty label.
         assert_eq!(UploadItem::ALL[0], UploadItem::SystemPrompts);
         assert_eq!(UploadItem::ALL[5], UploadItem::GoalsAndConstraints);
         for item in d.items() {

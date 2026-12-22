@@ -2,17 +2,17 @@
 source: crates/hexe-tui/src/menu/tests.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places                           │ Recast ▾ a.test                                                                   
-                                    │   ▶ Cast ^Space    GET ▾  redirects off  → Ritual    Group…  Cast Settings  + New 
- / search tabs                      │─ Request ────────────── brief  raw  hex ─│─ Response ─────────────────────────────
- 1 tab · a.test                     │  1 G┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                     
-▸ 1 GET    /a?q=1                   │  2 H┃  ↻   Cast request          Ctrl+Space ┃                                     
-                                    │  3 C┃      Change method             GET  ▸ ┃                                     
-                                    │  4  ┃───────────────────────────────────────┃                                     
-                                    │  5  ┃  ↦   Send to Recast            Ctrl+R ┃                                     
-                                    │     ┃  ↦   Send to Ritual             Alt+I ┃                                     
-                                    │     ┃  ↦   Send to Transmuter   Alt+Shift+D ┃                                     
+                                    │   ▶ ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓tual    Group…  Cast Settings  + New 
+ / search tabs                      │─ Req┃  ↻   Cast request          Ctrl+Space ┃esponse ─────────────────────────────
+ 1 tab · a.test                     │  1 G┃      Change method             GET  ▸ ┃                                     
+▸ 1 GET    /a?q=1                   │  2 H┃───────────────────────────────────────┃                                     
+                                    │  3 C┃  ↦   Send to Recast            Ctrl+R ┃                                     
+                                    │  4  ┃  ↦   Send to Ritual             Alt+I ┃                                     
+                                    │  5  ┃  ↦   Send to Transmuter   Alt+Shift+D ┃                                     
                                     │     ┃      Quick Cast…                      ┃                                     
                                     │     ┃      Selection                      ▸ ┃                                     
                                     │     ┃  ↦   Send to Scry                     ┃                                     
@@ -22,9 +22,9 @@ expression: app.screen()
                                     │     ┃  −   Cut                       Ctrl+X ┃                                     
                                     │     ┃  □   Copy                      Ctrl+C ┃                                     
                                     │     ┃  ▣   Paste                     Ctrl+V ┃                                     
-                                    │     ┃      Select all                Ctrl+A ┃          No response yet            
-                                    │     ┃      Expand selection    Ctrl+Shift+↑ ┃Appears after you send the request   
-                                    │     ┃  −   Delete line                      ┃┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓       
+                                    │     ┃      Select all                Ctrl+A ┃                                     
+                                    │     ┃      Expand selection    Ctrl+Shift+↑ ┃          No response yet            
+                                    │     ┃  −   Delete line                      ┃┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓uest   
                                     │     ┃▸     Convert selection              ▸ ┃┃▸ URL-decode                ┃       
                                     │     ┃      Insert Oracle payload          ▸ ┃┃  URL-encode key characters ┃       
                                     │     ┃───────────────────────────────────────┃┃  Base64-decode             ┃       

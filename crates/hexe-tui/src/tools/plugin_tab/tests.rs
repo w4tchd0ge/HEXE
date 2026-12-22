@@ -162,7 +162,11 @@ fn list_and_detail_lens_80x24_stacks() {
     let (app, _) = shown(80, 24, notes_spec(), notes_model(1));
     let screen = app.screen();
     // The context line: the chip, the plugin id, the status, the count.
-    let first = screen.lines().nth(1).unwrap_or_default().to_owned();
+    let first = screen
+        .lines()
+        .nth(app.below_bar(1))
+        .unwrap_or_default()
+        .to_owned();
     assert!(first.contains("◇ Host notes"), "{first}");
     assert!(first.contains("host-notes · 5 hosts, 2 flagged"), "{first}");
     // A bare count: the pane rule below has the noun.
@@ -682,7 +686,7 @@ fn a_clamped_pane_ends_in_a_fixed_notice() {
     // The position and (under the lens) the count say rows were
     // dropped: `1/5000+`, a bare `5000+`.
     assert!(screen.contains(" 1/5000+ "), "the position cue: {screen}");
-    let first = screen.lines().nth(1).unwrap_or_default();
+    let first = screen.lines().nth(app.below_bar(1)).unwrap_or_default();
     assert!(first.trim_end().ends_with(" 5000+"), "{first}");
     assert!(!first.contains("rows"), "{first}");
     assert_screen!(app, "plugin_truncated_lens");
@@ -1007,12 +1011,17 @@ fn a_lens_hint_lists_the_view_in_that_lens_and_an_unknown_one_is_said() {
         // The Findings lens: its switcher ends in the hinted view, and
         // only that one (the unknown hint is in no switcher).
         app.act(Action::SelectTab(ToolId::Findings.tab())).settle();
-        let top: String = app.screen().lines().nth(1).unwrap_or_default().to_owned();
+        let top: String = app
+            .screen()
+            .lines()
+            .nth(app.below_bar(1))
+            .unwrap_or_default()
+            .to_owned();
         assert!(top.contains("◇ Host notes"), "{w}x{h}: {top}");
         assert!(!top.contains("Audit"), "{top}");
         // A click on it goes to the tab: the one `Go to <Title>` route.
         let (x, y) = app.find_text("◇ Host notes");
-        assert_eq!(y, 1, "the context line, under the stats bar");
+        assert_eq!(y, app.below_bar(1), "the context line, under the stats bar");
         app.click(x + 2, y).settle();
         assert_eq!(app.active_tab(), id, "{}", app.screen());
         // The tab counts as that lens: the lens menu checks Findings.
@@ -1026,7 +1035,12 @@ fn a_lens_hint_lists_the_view_in_that_lens_and_an_unknown_one_is_said() {
         app.keys("esc").settle();
         // No other lens lists it.
         app.act(Action::SelectTab(ToolId::Proxy.tab())).settle();
-        let top: String = app.screen().lines().nth(1).unwrap_or_default().to_owned();
+        let top: String = app
+            .screen()
+            .lines()
+            .nth(app.below_bar(1))
+            .unwrap_or_default()
+            .to_owned();
         assert!(!top.contains('◇'), "{top}");
         // The place with the unknown hint is no lens's.
         app.act(Action::SelectTab(other)).settle();
@@ -1043,7 +1057,12 @@ fn a_lens_hint_lists_the_view_in_that_lens_and_an_unknown_one_is_said() {
         // When the plugin goes, the switcher loses the item.
         app.notice(views(Vec::new()));
         app.act(Action::SelectTab(ToolId::Findings.tab())).settle();
-        let top: String = app.screen().lines().nth(1).unwrap_or_default().to_owned();
+        let top: String = app
+            .screen()
+            .lines()
+            .nth(app.below_bar(1))
+            .unwrap_or_default()
+            .to_owned();
         assert!(!top.contains('◇'), "{top}");
     }
     // Under the wide lens shell the rail marks the lens of a hinted tab.
@@ -2231,7 +2250,12 @@ fn plugin_row() -> crate::engine::plugins::PluginRow {
 fn the_strip_shows_the_actions_as_buttons() {
     for (w, h) in [(80, 24), (160, 40)] {
         let (app, id) = shown(w, h, notes_spec(), actions_model(1));
-        let first = app.screen().lines().nth(1).unwrap_or_default().to_owned();
+        let first = app
+            .screen()
+            .lines()
+            .nth(app.below_bar(1))
+            .unwrap_or_default()
+            .to_owned();
         assert!(first.contains("[ Refresh ]"), "{w}x{h}: {first}");
         assert!(first.contains("[ Add note ]"), "{first}");
         assert!(first.contains("[ Export ]"), "{first}");
@@ -2255,7 +2279,12 @@ fn buttons_give_way_from_the_right_and_the_more_button_stays() {
         .map(|n| ActionDecl::new(format!("a{n}"), format!("Action {n}")))
         .collect();
     let (app, id) = shown(80, 24, notes_spec(), m.clone());
-    let row = app.screen().lines().nth(1).unwrap_or_default().to_owned();
+    let row = app
+        .screen()
+        .lines()
+        .nth(app.below_bar(1))
+        .unwrap_or_default()
+        .to_owned();
     assert!(row.contains("[ Action 0 ]"), "{row}");
     assert!(!row.contains("[ Action 11 ]"), "{row}");
     assert!(row.contains("[ ⋯ ]"), "{row}");
@@ -2271,7 +2300,12 @@ fn buttons_give_way_from_the_right_and_the_more_button_stays() {
     assert!(rows.iter().any(|(a, _)| *a == run(id, "a11")), "{rows:?}");
     // 60x16: the marker and `[ ⋯ ]` at least.
     let (app, _) = shown(60, 16, notes_spec(), m.clone());
-    let row = app.screen().lines().nth(1).unwrap_or_default().to_owned();
+    let row = app
+        .screen()
+        .lines()
+        .nth(app.below_bar(1))
+        .unwrap_or_default()
+        .to_owned();
     assert!(row.contains('◇') && row.contains("[ ⋯ ]"), "{row}");
     // A view with no action has no button at all.
     let (app, _) = shown(80, 24, notes_spec(), notes_model(1));
@@ -3284,7 +3318,12 @@ fn hostile_action_labels_reasons_and_keys_are_cleaned() {
     // An empty label reads as the id.
     assert_eq!(actions[2].label, "three");
     assert_eq!(actions[2].blocked.as_deref(), Some("no·pe OK"));
-    let row = app.screen().lines().nth(1).unwrap_or_default().to_owned();
+    let row = app
+        .screen()
+        .lines()
+        .nth(app.below_bar(1))
+        .unwrap_or_default()
+        .to_owned();
     assert!(row.contains("[ Save Quit hexe ]"), "{row}");
     // A long label is cut inside its button.
     assert!(row.contains("…"), "{row}");
@@ -3796,7 +3835,12 @@ fn hinted_spec() -> ViewSpec {
 fn a_hinted_tab_names_its_lens_and_a_click_on_the_crumb_goes_there() {
     for (w, h) in [(80, 24), (160, 40)] {
         let (mut app, id) = shown(w, h, hinted_spec(), notes_model(1));
-        let top: String = app.screen().lines().nth(1).unwrap_or_default().to_owned();
+        let top: String = app
+            .screen()
+            .lines()
+            .nth(app.below_bar(1))
+            .unwrap_or_default()
+            .to_owned();
         assert!(
             top.contains("◇ Host notes  in Findings"),
             "{w}x{h}: {top:?}"
@@ -3806,7 +3850,7 @@ fn a_hinted_tab_names_its_lens_and_a_click_on_the_crumb_goes_there() {
         assert_screen!(app, "plugin_hinted_crumb_lens");
         // By mouse: the crumb is a button running `Go to Findings`.
         let (x, y) = app.find_text("in Findings");
-        assert_eq!(y, 1, "the context line, under the stats bar");
+        assert_eq!(y, app.below_bar(1), "the context line, under the stats bar");
         let target = app.hits().hit(x + 4, y).cloned();
         assert_eq!(
             target,
@@ -3899,12 +3943,22 @@ fn the_lens_crumb_gives_way_before_the_title_and_never_the_count() {
     // At every width the app draws (60 and up) the crumb is there.
     for w in [60, 80, 100] {
         let (app, _) = shown(w, 24, hinted_spec(), actions_model(1));
-        let top: String = app.screen().lines().nth(1).unwrap_or_default().to_owned();
+        let top: String = app
+            .screen()
+            .lines()
+            .nth(app.below_bar(1))
+            .unwrap_or_default()
+            .to_owned();
         assert!(top.contains("in Findings"), "{w}: {top:?}");
     }
     // At 80 it stands between the chip and the plugin id.
     let (app, _) = shown(80, 24, hinted_spec(), notes_model(1));
-    let top: String = app.screen().lines().nth(1).unwrap_or_default().to_owned();
+    let top: String = app
+        .screen()
+        .lines()
+        .nth(app.below_bar(1))
+        .unwrap_or_default()
+        .to_owned();
     assert!(top.contains("in Findings   host-notes"), "{top:?}");
 }
 

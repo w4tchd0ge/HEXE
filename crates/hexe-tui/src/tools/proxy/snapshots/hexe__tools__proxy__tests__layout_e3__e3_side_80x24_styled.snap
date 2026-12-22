@@ -2,8 +2,8 @@
 source: crates/hexe-tui/src/tools/proxy/layout_tests.rs
 expression: app.styled()
 ---
- intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0
-    · 0-1 @surface | 1-15 text_muted@surface u | 15-17 border@surface u | 17-22 text_muted@surface u | 22-35 text@surface u | 35-78 text_muted@surface u | 78-80 text@surface u
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0
+    · 0-1 @surface_raised | 1-15 text_muted@surface_raised u | 15-17 border@surface_raised u | 17-22 text_muted@surface_raised u | 22-35 text@surface_raised u | 35-78 text_muted@surface_raised u | 78-80 text@surface_raised u
  Traffic ▾ proxy ▾            20 flows │ #11 · proxy · 13:46:10 UTC
     · 0-1 @accent | 1-9 accent_fg@accent b | 9-10 text_muted@surface | 10-11 @selection | 11-17 selection_fg@selection b | 17-30 text_muted@surface | 30-33 text@surface b | 33-39 text_muted@surface | 39-40 border | 40-41 @surface | 41-45 text@surface b | 45-47 border@surface | 47-53 text_muted@surface | 53-55 border@surface | 55-80 text_muted@surface
    #▲ Method Path         Status  Size │─ Request ──────────── brief  raw  hex ─

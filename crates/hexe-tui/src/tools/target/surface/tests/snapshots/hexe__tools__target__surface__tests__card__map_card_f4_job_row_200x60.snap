@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/target/surface/tests/card.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places            Map hosts │ / filter…                 in scope hide:404 hide:static   3 hosts │ 445 smb on fs01.corp.acme.test                                                  service · in scope 
                                │ all  • visited 0  ◌ found 0                 ● in scope · ○ partly │ Traffic  × Exclude  Run…                                                                           
  3 hosts · 2 in scope          │▸    smb 445  Windows Server 2016                             HIGH │─ Facts ────────────────────────────────────────────────────────────────────────────────────────────
@@ -18,8 +20,6 @@ expression: app.screen()
  × cdn.acme.test            12 │                                                                   │─ Next ───────────────────────────────────────────────────────────────────────────────── · r run ▸ ─
                                │                                                                   │  nxc: list shares · on 445                                                                         
                                │                                                                   │  nxc: spray · on 445  ! intrusive                                                                  
-                               │                                                                   │                                                                                                    
-                               │                                                                   │                                                                                                    
                                │                                                                   │                                                                                                    
                                │                                                                   │                                                                                                    
                                │                                                                   │                                                                                                    

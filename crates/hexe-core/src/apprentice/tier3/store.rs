@@ -1,5 +1,5 @@
 //! The Tier-3 **exploration store** — goals, intents, facts, coverage and an
-//! append-only activity log (roadmap §1 item 3, §3.1).
+//! append-only activity log (roadmap §1 item 3).
 //!
 //! This is genuinely new durable **planning** memory, distinct from the AP6
 //! conversational memory ([`super::super::memory`]): it is not derivable from
@@ -7,7 +7,7 @@
 //! activity reference the transaction store **by id**
 //! ([`crate::matcher::TransactionId`]) — never inline bytes (retrieval, not
 //! ingestion). A finding keeps its identity in `hxfi`; an exploration
-//! finding-reference points at the finding id (the source's "two identities").
+//! finding-reference only points at the finding id.
 //!
 //! # Persistence (roadmap D-T3.5, the F5 pattern)
 //!
@@ -217,7 +217,7 @@ impl FactSource {
 
     /// Whether a fact from this source can, on its own, carry *verifiable*
     /// provenance. An inference references no single transaction of its own, so
-    /// it never verifies by itself (roadmap §3.3).
+    /// it never verifies by itself.
     pub const fn can_verify(self) -> bool {
         matches!(self, Self::Observation | Self::ToolOutput | Self::Operator)
     }
@@ -256,7 +256,7 @@ impl Confidence {
 }
 
 /// Whether a fact's evidence matches recorded activity (server-attached by
-/// [`super::gates::check_provenance`], roadmap §3.3). A model cannot set this.
+/// [`super::gates::check_provenance`]). A model cannot set this.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Provenance {
@@ -346,7 +346,7 @@ impl GoalStatus {
     }
 }
 
-/// A verifiable objective for the run (roadmap §2.2 decomposition output).
+/// A verifiable objective for the run.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Goal {
     /// Stable id within the run.
@@ -421,7 +421,7 @@ pub struct Intent {
     pub result: Option<String>,
 }
 
-/// An observed, provenance-checked result (roadmap §3.1). Evidence references
+/// An observed, provenance-checked result. Evidence references
 /// the transaction store by id; a `finding_ref` links to a `hxfi` finding.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Fact {
@@ -957,7 +957,7 @@ impl ExplorationStore {
         .unwrap_or(false)
     }
 
-    /// Links a fact to its `hxfi` finding id (the "two identities"). Returns
+    /// Links a fact to its `hxfi` finding id. Returns
     /// whether the fact existed.
     pub fn set_fact_finding(&self, id: u64, finding_ref: i64) -> bool {
         let conn = self.lock();

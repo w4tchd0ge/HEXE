@@ -1,4 +1,6 @@
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  Traffic ▾ proxy ▾    2xx 3xx 4xx 5xx ● assets  19 of 20 │ #6 · proxy · 13:40:42 UTC
    #▼ Method Path                           Status  Size │─ Request ────────────────────────────────── brief  raw  hex ─
    20 GET    /search?q=shoes&sort=name&page=2  200  2844 │  1 GET /search?q=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA█
@@ -9,18 +11,17 @@
    15 PUT    /api/v1/users/42                  200   266 │    AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA█
    14 GET    /search?q=%3Cscript%3E&sort=price 200  2852 │    AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA█
    13 GET    /admin                            401   216 │    AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA█
- ● 12 GET    /api/v1/export?fmt=csv&from=2026… 500   264 │    AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA█
+ ● 12 GET    /api/v1/export?fmt=csv&from=2026… 500   264 │    AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA│
  ● 11 POST   /api/v1/cart                      201   193 │    AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA│
    10 GET    /api/v1/orders                    200  2299 │    AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA&sort=name&re│
     9 GET    /api/v1/users/9001                404   196 │    direct=https%3A%2F%2Fevil.example%2F%E2%80%AE%E2%80%AE%E2│
     8 GET    /api/v1/users/1                   403   219 │    %80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80│
     7 GET    /api/v1/users/42                  200   266 │    %AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE│
 ▸   6 GET    /search?q=AAAAAAAAAAAAAAAAAAAAAA… 200  2844 │    %E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2│
-    5 GET    /account                          200   441 │    %80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80%AE%E2%80│
-    4 POST   /login                            302   217 │ 1,154 B │ / find
-    2 GET    /static/app.js                    200  3784 │─ Response ─────────────────────── raw  decoded  hex  render ─
-    1 GET    /                                 200   481 │  1 HTTP/1.1 200 OK
-                                                         │  2 Server: shopd/2.4
+    5 GET    /account                          200   441 │ 1,154 B │ / find
+    4 POST   /login                            302   217 │─ Response ─────────────────────── raw  decoded  hex  render ─
+    2 GET    /static/app.js                    200  3784 │  1 HTTP/1.1 200 OK
+    1 GET    /                                 200   481 │  2 Server: shopd/2.4
                                                          │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
                                                          │  4 Content-Type: text/html; charset=utf-8
                                                          │  5 Content-Length: 126
@@ -30,7 +31,6 @@
                                                          │  9 <body><h1>Demo shop</h1><p>Welcome back, alice.</p></body>
                                                          │    </html>
                                                          │ 10
-                                                         │
                                                          │
                                                          │
                                                          │

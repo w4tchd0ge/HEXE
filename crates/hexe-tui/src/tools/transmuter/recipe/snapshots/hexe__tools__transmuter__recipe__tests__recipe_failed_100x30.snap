@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/tools/transmuter/recipe/tests.rs
 expression: app.screen()
 ---
  intercept off │ held 0            0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                         findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  Transmuter ▾ │ panels  recipe · Untitled •                           payload-safe  open save share 
 ─ Operations · 146 ───────────────────│─ Input · 2 B ───────────────────────────────────────────────
  ›                                    │ hi                                                          
@@ -14,11 +15,10 @@ expression: app.screen()
  Find & replace · Replace text or reg…│                                                             
  find · replace · regex off · match c…│                                                             
 ━ ▸ Recipe · 3 steps ━━━━━━━━━━━━━━━━━│                                                             
- ≡ 1 [x] ✓ Base64 encode        4 B   │                                                             
- ≡ 2 [x] ✗ Hex decode         error   │─ Output · stopped at step 2 · 4 B in ─────────── text  hex ─
-           ✗ invalid hex digit 0x47 a…│ ✗ Step 2 · Hex decode: invalid hex digit 0x47 at byte 1     
-▸≡ 3 [x] · MD5              not run ✕ │ aGk=                                                        
-                                      │                                                             
+ ≡ 1 [x] ✓ Base64 encode        4 B   │─ Output · stopped at step 2 · 4 B in ─────────── text  hex ─
+ ≡ 2 [x] ✗ Hex decode         error   │ ✗ Step 2 · Hex decode: invalid hex digit 0x47 at byte 1     
+           ✗ invalid hex digit 0x47 a…│ aGk=                                                        
+▸≡ 3 [x] · MD5              not run ✕ │                                                             
                                       │                                                             
                                       │                                                             
                                       │                                                             

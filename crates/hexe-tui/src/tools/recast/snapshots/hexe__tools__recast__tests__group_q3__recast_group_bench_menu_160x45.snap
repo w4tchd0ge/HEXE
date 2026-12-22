@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/recast/group_tests.rs
 expression: menu
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places                           │ Recast ▾ http 127.0.0.1:9000                                                                                              
                                     │   ▶ Cast ^Space       [ Cast group ]  group login flow ▾  GET ▾  redirects off  → Ritual     Group…  Cast Settings  + New 
  / search tabs                      │─ Request ────────────────────────────────── brief  raw  hex ─│─ Response ─────────────────────────────────────────────────
@@ -24,10 +26,8 @@ expression: menu
     ┃    Delete group…                                       ┃                                     │                                                            
     ┃  item GET /login                                       ┃                                     │                                                            
     ┃    Remove from group                                   ┃                                     │                                                            
-    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                     │                                                            
-                                    │                                                              │                       No response yet                      
+    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                     │                       No response yet                      
                                     │                                                              │             Appears after you send the request             
-                                    │                                                              │                                                            
                                     │                                                              │                                                            
                                     │                                                              │                                                            
                                     │                                                              │                                                            

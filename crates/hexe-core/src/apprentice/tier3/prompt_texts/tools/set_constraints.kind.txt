@@ -1,0 +1,1 @@
+`allow` or `deny`. If it is missing or unknown, HEXE stores `deny`.

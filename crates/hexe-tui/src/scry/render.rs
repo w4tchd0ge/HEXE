@@ -652,7 +652,13 @@ pub fn render(
         .buffer_mut()
         .set_style(area, Style::default().fg(theme.border));
     hits.push(area, HitTarget::Backdrop);
-    let rect = overlay_rect(area);
+    crate::shell::top_panel::repaint_edges(hits, frame.buffer_mut(), theme);
+    // Below the top bar's panel, unless it takes the whole screen.
+    let rect = if area.width < WIDE {
+        overlay_rect(area)
+    } else {
+        overlay_rect(crate::shell::top_panel::overlay_area(area))
+    };
     hits.note(SCRY_NOTE, usize::MAX, LayoutNote::Area(rect));
     frame.render_widget(Clear, rect);
     let t = title(s, rect.width.saturating_sub(4));

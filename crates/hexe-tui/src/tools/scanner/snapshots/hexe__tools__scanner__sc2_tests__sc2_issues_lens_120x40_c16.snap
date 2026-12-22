@@ -2,8 +2,11 @@
 source: crates/hexe-tui/src/tools/scanner/sc2_tests.rs
 expression: "app.styled_at(crate::theme::Depth::C16)"
 ---
+
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
-    · 0-1 @surface | 1-15 text_muted@surface u | 15-17 border@surface u | 17-22 text_muted@surface u | 22-49 text@surface u | 49-118 text_muted@surface u | 118-120 text@surface u
+    · 0-1 @surface_raised | 1-15 text_muted@surface_raised | 15-17 border@surface_raised | 17-22 text_muted@surface_raised | 22-49 text@surface_raised | 49-118 text_muted@surface_raised | 118-120 text@surface_raised
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    · 0-120 border
  Jobs ▾ tools  scans · 2 tasks                                                                              source: all
     · 0-1 @surface r | 1-6 accent@surface br | 6-15 text_muted@surface | 15-21 text@surface bu | 21-23 border@surface | 23-108 text@surface | 108-120 text_muted@surface
 ─ Scan tasks ───────────────────────────────────────────────│━ ▸ Issues (2) · Reflected input ━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -14,8 +17,6 @@ expression: "app.styled_at(crate::theme::Depth::C16)"
     · 0-46 text | 52-57 text b | 60-61 border | 61-62 r | 62-64 text_muted r | 64-71 severity.medium br | 71-78 text r | 78-80 text_muted r | 80-120 text r
     2 ✓ Reflected input param.value q     6/40      1 MED   │ ▸ low   100 P   · HSTS missing
     · 4-46 text | 52-57 text b | 60-61 border | 62-92 text
-                                                            │
-    · 60-61 border
                                                             │
     · 60-61 border
                                                             │
@@ -70,7 +71,6 @@ Shared cookies on
     · 0-14 text_muted | 15-17 text
 Target         http://127.0.0.1:9000
     · 0-6 text_muted | 15-36 text
-
 
 
 

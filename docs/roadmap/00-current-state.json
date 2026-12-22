@@ -212,7 +212,7 @@
       "name": "Apprentice — Tier 3 confined roles (AT3 roles half)",
       "status": "partial",
       "files": ["crates/hexe-core/src/apprentice/role.rs:1", "crates/hexe-core/src/apprentice/tier3/gates.rs:1"],
-      "notes": "Role::Planner/Worker with toolset gating in tools::offers() and the tier3_roles_are_confined invariant are built (AT3 roles half). Driver-run half (AT3), verbatim prompts (AT1), goal decomposition (AT4), orchestrator/envelope/policy/surface (AT5–AT11) are NOT built — PROJECT_CHECKLIST.md Phase AT. Planning/write-back/shell tool names are inert placeholders until AT4/AT11."
+      "notes": "Role::Planner/Worker with toolset gating in tools::offers() and the tier3_roles_are_confined invariant are built (AT3 roles half). Driver-run half (AT3), prompts (AT1), goal decomposition (AT4), orchestrator/envelope/policy/surface (AT5–AT11) are NOT built — PROJECT_CHECKLIST.md Phase AT. Planning/write-back/shell tool names are inert placeholders until AT4/AT11."
     },
     {
       "name": "Demo target server (practice shop)",

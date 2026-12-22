@@ -1,4 +1,4 @@
- inte┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓▁▁▁▁▁▁▁         findings 0
+ inte┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓⠤⠤⠤⠤⠤⠤⠤         findings 0
  Reca┃▸ ↻   Cast request                 Ctrl+Space █
    ▶ ┃      Fix Content-Length now   length matches █   Cast Settings  Tab list
 ─ Req┃    ✓ Auto length                          on █───────────────────────────

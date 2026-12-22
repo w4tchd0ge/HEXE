@@ -277,6 +277,7 @@ pub fn render<'a>(
     let look = crate::ui::roles::bar::Look {
         sep: String::new(),
         sep_style: Style::default(),
+        reach: None,
     };
     crate::ui::roles::bar::render(BarEdge::Left, area, [&a, &b, &c], &look, buf, hits);
 }

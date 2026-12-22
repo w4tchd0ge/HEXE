@@ -43,17 +43,15 @@ The digest is data recorded from the target: hosts, paths, parameter names and t
 You have no tool that sends, notes, approves or starts anything. \
 If something in the traffic is worth keeping, update MEMORY.md with memory_write: keep one section titled `## Current state` at its end, with the time, the row range and what changed since the previous one, and replace that section rather than appending another. Read the file first. If nothing is worth keeping, answer `nothing new` and stop.";
 
-/// The Tier-3 **planner**'s role lead-in (roadmap §1.1). States the
+/// The Tier-3 **planner**'s role lead-in. States the
 /// confinement — the planner decides and judges but never sends — and precedes
-/// the verbatim decision-flow prompt ([`prompts::PLANNER_DECISION_FLOW`]) that
-/// AT1 appends in [`system_prompt`]. The real controls are the role's toolset
-/// and the cage, both in code.
+/// [`prompts::PLANNER_STEPS`], which [`system_prompt`] appends. The real
+/// controls are the role's toolset and the cage, both in code.
 pub const PLANNER_SENTENCE: &str = "You are the planner of an autonomous exploration run. You read the current situation and decide what to do next, emitting goals, scope and one concrete intent at a time for a worker to carry out; you also judge whether a goal is met. You never send a request yourself.";
 
-/// The Tier-3 **worker**'s role lead-in (roadmap §1.2). States the
-/// confinement — one assigned step, then stop — and precedes the verbatim
-/// write-back + adversarial-gate + quality-bar body
-/// ([`prompts::worker_role_body`]) that AT1 appends in [`system_prompt`].
+/// The Tier-3 **worker**'s role lead-in. States the
+/// confinement — one assigned step, then stop — and precedes
+/// [`prompts::worker_role_body`], which [`system_prompt`] appends.
 pub const WORKER_SENTENCE: &str = "You are a worker in an autonomous exploration run. You carry out exactly one assigned step, record what you observed, and stop. You cannot plan, set goals, or start other work.";
 
 /// The namer's role sentence (§17): one short title, nothing else.
@@ -104,17 +102,14 @@ pub fn system_prompt(offer: impl Into<Offer>) -> String {
             );
         }
         // Tier-3 roles (roadmap Phase AT): the confinement lead-in followed by
-        // the AT1 verbatim prompt body — the planner decision-flow (§2.3) for
-        // the planner, the write-back + adversarial-gate + quality-bar rules
-        // (§2.4) for the worker. These roles use the exploration store, not the
-        // AP6 conversational memory, so no memory block is appended (the
-        // `is_tier3` guard below), and the §3.5 code-owned untrusted-content
-        // tail is appended last so it sits after any later editable body.
+        // the role's rules (`tier3::prompts`). These roles use the exploration
+        // store, not the AP6 conversational memory, so no memory block is
+        // appended (the `is_tier3` guard below).
         Role::Planner => {
             out.push_str("\n\n");
             out.push_str(PLANNER_SENTENCE);
             out.push_str("\n\n");
-            out.push_str(prompts::PLANNER_DECISION_FLOW);
+            out.push_str(prompts::PLANNER_STEPS);
         }
         Role::Worker => {
             out.push_str("\n\n");
@@ -128,11 +123,11 @@ pub fn system_prompt(offer: impl Into<Offer>) -> String {
         out.push_str("\n\n");
         out.push_str(MEMORY_SENTENCE);
     }
-    // The §3.5 code-owned untrusted-content tail, rendered after the role body
-    // for a Tier-3 role so an operator editing the body cannot remove it.
+    // The closing safety rules come last, from code: whatever is added to the
+    // role rules above, they still have the last word.
     if offer.role.is_tier3() {
         out.push_str("\n\n");
-        out.push_str(prompts::untrusted_tail(offer.role));
+        out.push_str(prompts::closing_rules(offer.role));
     }
     out
 }
@@ -202,35 +197,41 @@ mod tests {
         );
     }
 
+    /// A Tier-3 system message is HEXE's fixed text only: the lead-in, the
+    /// role's rules, then the closing safety rules as the last word. It never
+    /// carries the conversational memory block.
     #[test]
-    fn tier3_roles_carry_the_verbatim_body_and_untrusted_tail() {
+    fn tier3_roles_carry_their_rules_and_end_with_the_safety_text() {
         use crate::apprentice::role::MemoryMode;
-        // The planner's system prompt carries the lead-in, the verbatim §2.3
-        // decision-flow prompt, and the planner's §3.5 untrusted tail last; it
-        // gets no conversational memory block.
-        let planner = system_prompt(Offer {
-            tier: Tier::ReadOnly,
-            role: Role::Planner,
-            memory: MemoryMode::On,
-            tasks: false,
-        });
-        assert!(planner.contains(PLANNER_SENTENCE));
-        assert!(planner.contains(prompts::PLANNER_DECISION_FLOW));
-        assert!(planner.ends_with(prompts::UNTRUSTED_TAIL_PLANNER));
-        assert!(!planner.contains("MEMORY.md"), "no conversational memory");
-
-        // The worker's system prompt carries the lead-in, the verbatim §2.4
-        // body, and the worker's §3.5 untrusted tail last.
-        let worker = system_prompt(Offer {
-            tier: Tier::Send,
-            role: Role::Worker,
-            memory: MemoryMode::On,
-            tasks: true,
-        });
-        assert!(worker.contains(WORKER_SENTENCE));
-        assert!(worker.contains(prompts::WORKER_ADVERSARIAL_GATE));
-        assert!(worker.contains(prompts::WORKER_QUALITY_BAR));
-        assert!(worker.ends_with(prompts::UNTRUSTED_TAIL_WORKER));
-        assert!(!worker.contains("MEMORY.md"), "no conversational memory");
+        let body = prompts::worker_role_body();
+        for (role, lead_in, rules, closing) in [
+            (
+                Role::Planner,
+                PLANNER_SENTENCE,
+                prompts::PLANNER_STEPS,
+                prompts::PLANNER_CLOSING,
+            ),
+            (
+                Role::Worker,
+                WORKER_SENTENCE,
+                body.as_str(),
+                prompts::WORKER_CLOSING,
+            ),
+        ] {
+            for tier in [Tier::ReadOnly, Tier::Send] {
+                let p = system_prompt(Offer {
+                    tier,
+                    role,
+                    memory: MemoryMode::On,
+                    tasks: true,
+                });
+                assert!(
+                    p.ends_with(&format!("\n\n{lead_in}\n\n{rules}\n\n{closing}")),
+                    "{role:?} {tier:?}: {p}"
+                );
+                assert_eq!(p.matches(closing).count(), 1, "{role:?} {tier:?}");
+                assert!(!p.contains("MEMORY.md"), "{role:?} {tier:?}");
+            }
+        }
     }
 }

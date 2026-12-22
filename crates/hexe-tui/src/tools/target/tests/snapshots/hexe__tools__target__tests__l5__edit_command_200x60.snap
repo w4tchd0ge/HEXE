@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/target/tests/l5.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places            Map hosts │ / filter…                          hide:404 hide:static   3 hosts │ 443 https on www.example                                                                   service 
                                │ all  • visited 0  ◌ found 0               No rules · all in scope │ Traffic  Copy URL  ● Include  Run…                                                                 
  3 hosts                       │     ssh 22  OpenSSH 9.7p1                                         │                                                                                                    
@@ -17,7 +19,6 @@ expression: app.screen()
    192.0.2.20                  │                                                                   │                                                                                                    
  ▼ No Open Ports Identified  1 │                                                                   │                                                                                                    
    internal.example            │                                                                   │                                                                                                    
-                               │                                                                   │                                                                                                    
                                │                                                                   │                                                                                                    
                                │                                                                   │                                                                                                    
                                │                                                                   │                                                                                                    
@@ -41,7 +42,6 @@ expression: app.screen()
                                │                        ┃ 100 -of json -o /tmp/hexe-job-XXXXXX/output -noninteractive                                                          ┃                        
                                │                        ┃                                [ Reset ]  [ Save for project ]  [ Once ]  [ Cancel ]                                 ┃                        
                                │                        ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                        
-                               │                                                                   │                                                                                                    
                                │                                                                   │                                                                                                    
                                │                                                                   │                                                                                                    
                                │                                                                   │                                                                                                    

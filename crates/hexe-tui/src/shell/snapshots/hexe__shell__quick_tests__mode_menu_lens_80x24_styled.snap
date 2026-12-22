@@ -2,8 +2,8 @@
 source: crates/hexe-tui/src/shell/quick_tests.rs
 expression: a.styled()
 ---
- intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0
-    · 0-1 @surface | 1-80 border@surface u
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0
+    · 0-1 @surface_raised | 1-80 border@surface_raised u
  Recast ▾ 1 POST /api/login  shop.test
     · 0-1 @accent | 1-8 border@accent b | 8-9 border@surface | 9-10 @selection | 10-28 border@selection b | 28-29 @surface | 29-80 border@surface
    ▶ Cast ^Space    ‹   1 200   ›  POST ▾  redirects off  → Ritual     Tab list

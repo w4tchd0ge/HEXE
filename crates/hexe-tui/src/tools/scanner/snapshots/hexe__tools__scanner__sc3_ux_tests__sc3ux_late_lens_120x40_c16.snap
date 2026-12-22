@@ -2,8 +2,11 @@
 source: crates/hexe-tui/src/tools/scanner/sc3_ux_tests.rs
 expression: "app.styled_at(crate::theme::Depth::C16)"
 ---
+
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
-    · 0-1 @surface | 1-15 text_muted@surface u | 15-17 border@surface u | 17-22 text_muted@surface u | 22-49 text@surface u | 49-118 text_muted@surface u | 118-120 text@surface u
+    · 0-1 @surface_raised | 1-15 text_muted@surface_raised | 15-17 border@surface_raised | 17-22 text_muted@surface_raised | 22-49 text@surface_raised | 49-118 text_muted@surface_raised | 118-120 text@surface_raised
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    · 0-120 border
  Jobs ▾ tools  scans · 1 task                                                                               source: all
     · 0-1 @surface r | 1-6 accent@surface br | 6-15 text_muted@surface | 15-21 text@surface bu | 21-23 border@surface | 23-108 text@surface | 108-120 text_muted@surface
 ━ ▸ Scan tasks · 1 late ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Issues (1) ──────────────────────────────────────────────
@@ -12,8 +15,6 @@ expression: "app.styled_at(crate::theme::Depth::C16)"
     · 2-58 text_muted | 60-61 border | 64-85 text_muted
 ▸   1 ! External servi… param.value q     2/10      1 MED   │ ▸ med    95 A   · ! late · External service interaction (…
     · 0-4 text r | 4-6 text_muted r | 6-8 warn r | 8-52 text r | 52-60 severity.medium br | 60-61 border | 62-63 text | 64-67 text b | 71-120 text
-                                                            │
-    · 60-61 border
                                                             │
     · 60-61 border
                                                             │
@@ -76,7 +77,6 @@ Shared cookies on
     · 0-14 text_muted | 15-17 text
 Target         http://127.0.0.1:9000
     · 0-6 text_muted | 15-36 text
-
 
  1/1 │ Intercept off                       x clear · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu
     · 0-1 @surface | 1-5 text@surface | 5-43 text_muted@surface | 43-45 key@surface b | 45-51 text@surface | 51-53 border@surface | 53-57 key@surface b | 57-63 text@surface | 63-65 border@surface | 65-68 key@surface b | 68-73 text@surface | 73-75 border@surface | 75-78 key@surface b | 78-83 text@surface | 83-85 border@surface | 85-88 key@surface b | 88-94 text@surface | 94-96 border@surface | 96-99 key@surface b | 99-107 text@surface | 107-109 border@surface | 109-115 key@surface b | 115-120 text@surface

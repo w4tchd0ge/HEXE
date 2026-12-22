@@ -155,7 +155,7 @@ async fn any_edit_in_brief_is_refused_by_the_editor_and_switches_to_raw() {
         assert!(
             app.screen()
                 .lines()
-                .nth(2)
+                .nth(app.below_bar(2))
                 .is_some_and(|l| !l.contains("+2 Host")),
             "{}",
             app.screen()

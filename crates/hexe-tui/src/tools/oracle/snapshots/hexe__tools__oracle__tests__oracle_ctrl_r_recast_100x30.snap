@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/tools/oracle/tests.rs
 expression: app.screen()
 ---
  intercept off │ held 0            0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                         findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places                        │ Recast ▾ http oast.fun                                           
                                  │   ▶ Cast ^Space    GET ▾  redirects off  → Ritual  Cast Settings 
  / search tabs                   │━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━
@@ -19,7 +20,6 @@ expression: app.screen()
                                  │                                                                  
                                  │ 112 B │ / find                                                   
                                  │─ Response ───────────────────────────────────────────────────────
-                                 │                                                                  
                                  │                                                                  
                                  │                                                                  
                                  │                                                                  

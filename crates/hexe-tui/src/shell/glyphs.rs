@@ -9,6 +9,8 @@
 //! | `▄` | the Map's status bar (reserved, U8) | the worst class in text |
 //! | `▎` | change mark (later merge) | `*` |
 //! | `▁▂▃▄▅▆▇█` | sparkline steps (the stats bar) | sparkline not drawn |
+//! | `⠤⠶⠿` | sparkline steps of a one-row stats bar (air below) | sparkline not drawn |
+//! | `▄` `▀` | the top bar panel's upper and lower edge (half a row) | not drawn |
 //!
 //! WP-01 (REDESIGN §2.5, A-539): [`Glyph`] names **every** glyph of the
 //! redesign with its plain pair, and [`Glyphs::glyph`] is the one way to
@@ -29,6 +31,14 @@ pub const BAR_EIGHTHS: [char; 7] = ['▏', '▎', '▍', '▌', '▋', '▊', '�
 pub const BAR_PLAIN: char = '#';
 /// Sparkline steps, lowest first (the stats bar's traffic and RAM).
 pub const SPARK: [char; 8] = ['▁', '▂', '▃', '▄', '▅', '▆', '▇', '█'];
+/// Sparkline steps for a bar one row high, lowest first: braille dots that
+/// leave the cell's lowest quarter empty, so the graph stands clear of the
+/// row below and of the bar's underline.
+pub const SPARK_LOW: [char; 3] = ['⠤', '⠶', '⠿'];
+/// The top edge of the top bar panel: the band fills the lower half.
+pub const PANEL_TOP: &str = "▄";
+/// The lower edge of the top bar panel: the band fills the upper half.
+pub const PANEL_BOTTOM: &str = "▀";
 /// A minimap cell: two list slices (upper = fg, lower = bg).
 pub const MINIMAP: &str = "▀";
 /// The dashed rule between a stacked request and response (U4).
@@ -286,6 +296,23 @@ impl Glyphs {
         }
     }
 
+    /// [`Self::spark`] in [`SPARK_LOW`]'s three steps (a one-row bar).
+    pub fn spark_low(self, levels: &[u8]) -> Option<String> {
+        match self {
+            Self::Unicode => Some(
+                levels
+                    .iter()
+                    .map(|&l| match l {
+                        0..=2 => SPARK_LOW[0],
+                        3..=5 => SPARK_LOW[1],
+                        _ => SPARK_LOW[2],
+                    })
+                    .collect(),
+            ),
+            Self::Plain => None,
+        }
+    }
+
     /// A bar of `steps` eighths, padded with spaces to `cells` cells (at
     /// most `cells * 8` steps are drawn).
     pub fn bar(self, steps: u32, cells: u16) -> String {
@@ -366,6 +393,11 @@ mod tests {
             Some("▁▂▄██")
         );
         assert_eq!(Glyphs::Plain.spark(&[0, 7]), None);
+        assert_eq!(
+            Glyphs::Unicode.spark_low(&[0, 2, 3, 6, 9]).as_deref(),
+            Some("⠤⠤⠶⠿⠿")
+        );
+        assert_eq!(Glyphs::Plain.spark_low(&[0, 7]), None);
     }
 
     #[test]

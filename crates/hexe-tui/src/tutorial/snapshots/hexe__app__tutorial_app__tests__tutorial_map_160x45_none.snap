@@ -2,8 +2,11 @@
 source: crates/hexe-tui/src/tutorial/app_tests.rs
 expression: styled
 ---
+
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                     findings 7 · 7 new │ ◆ example :9000 │ 14:00
-    · 0-1 @surface | 1-115 border@surface u | 115-134 border@surface bu | 134-160 border@surface u
+    · 0-1 @surface_raised | 1-115 border@surface_raised | 115-134 border@surface_raised b | 134-160 border@surface_raised
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    · 0-160 border
  ◆ example :9000 │ proxy ▾   /  2xx 3xx 4xx 5xx scope ● assets   19 of 20 flows │ #20 · proxy · MM-DD HH:MM UTC
     · 0-1 @surface | 1-17 border@surface | 17-18 border | 18-19 @surface | 19-25 border@surface bu | 25-29 border@surface | 29-32 border@surface b | 32-54 border@surface | 54-62 border@surface br | 62-65 @surface | 65-74 border@surface b | 74-80 border@surface | 80-81 border | 81-82 @surface | 82-86 border@surface b | 86-160 border@surface
                  │   #▼ Method Path                           Status  Size      │─ Request ─────────────────────────────────────────────────── brief  raw  hex ─
@@ -30,24 +33,22 @@ expression: styled
     · 2-23 border | 24-28 border b | 31-43 border | 65-68 border b | 71-81 border
   Scanner      0 │   10 GET    /api/v1/orders                    200   936 █▉   │
     · 2-23 border | 24-27 border b | 31-45 border | 65-68 border b | 71-81 border
-                 │    9 GET    /api/v1/users/9001                404   342 ▋    │
-    · 17-23 border | 24-27 border b | 31-49 border | 65-68 border b | 71-81 border
-                 │    8 GET    /api/v1/users/┏ Tutorial ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ leads found 1 of 3 ━┓
+                 │    9 GET    /api/v1/users/┏ Tutorial ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ leads found 1 of 3 ━┓
     · 17-23 border | 24-27 border b | 31-45 border | 45-47 border_focus@surface | 47-56 accent@surface b | 56-94 border_focus@surface | 94-113 text_muted@surface | 113-115 border_focus@surface
-                 │    7 GET    /api/v1/users/┃                                                                    ┃
+                 │    8 GET    /api/v1/users/┃                                                                    ┃
     · 17-23 border | 24-27 border b | 31-45 border | 45-115 border_focus@surface
-                 │    6 GET    /search?q=hexe┃✓ 1 Look around        1 min   top line, bottom line, help          ┃
+                 │    7 GET    /api/v1/users/┃✓ 1 Look around        1 min   top line, bottom line, help          ┃
     · 17-23 border | 24-27 border b | 31-45 border | 45-46 border_focus@surface | 46-48 ok@surface | 48-114 text@surface | 114-115 border_focus@surface
-                 │    5 GET    /account      ┃▸ 2 Traffic            2 min   filter, peek, open, back             ┃
-    · 17-23 border | 24-27 border b | 31-39 border | 45-46 border_focus@surface | 46-101 text@surface r | 101-114 @surface | 114-115 border_focus@surface
-                 │    4 POST   /login        ┃  3 Getting around     1 min   navigation menu, Space, palette      ┃
+                 │    6 GET    /search?q=hexe┃▸ 2 Traffic            2 min   filter, peek, open, back             ┃
+    · 17-23 border | 24-27 border b | 31-45 border | 45-46 border_focus@surface | 46-101 text@surface r | 101-114 @surface | 114-115 border_focus@surface
+                 │    5 GET    /account      ┃  3 Getting around     1 min   navigation menu, Space, palette      ┃
+    · 17-23 border | 24-27 border b | 31-39 border | 45-48 border_focus@surface | 48-114 text@surface | 114-115 border_focus@surface
+                 │    4 POST   /login        ┃  4 Map                1 min   the tree and the card                ┃
     · 17-23 border | 24-28 border b | 31-37 border | 45-48 border_focus@surface | 48-114 text@surface | 114-115 border_focus@surface
-                 │    2 GET    /static/app.js┃  4 Map                1 min   the tree and the card                ┃
+                 │    2 GET    /static/app.js┃  5 Recast             3 min   change a request and send it         ┃
     · 17-23 border | 24-27 border b | 31-45 border | 45-48 border_focus@surface | 48-114 text@surface | 114-115 border_focus@surface
-                 │    1 GET    /             ┃  5 Recast             3 min   change a request and send it         ┃
+                 │    1 GET    /             ┃  6 Insertion points   1 min   where a test value can go            ┃
     · 17-23 border | 24-27 border b | 31-32 border | 45-48 border_focus@surface | 48-114 text@surface | 114-115 border_focus@surface
-                 │                           ┃  6 Insertion points   1 min   where a test value can go            ┃
-    · 17-18 border | 45-48 border_focus@surface | 48-114 text@surface | 114-115 border_focus@surface
                  │                           ┃  7 Scan               2 min   run a check, read the evidence       ┃───────────────── raw  decoded  hex  render ─
     · 17-18 border | 45-48 border_focus@surface | 48-114 text@surface | 114-115 border_focus@surface | 115-132 border | 133-136 border bu | 138-160 border
                  │                           ┃  8 Settings           1 min   make it yours                        ┃                                            █
@@ -70,8 +71,8 @@ expression: styled
     · 17-84 border | 159-160 border b
                  │                                                              │  9 <!doctype html>                                                           █
     · 17-84 border | 85-100 border i | 159-160 border b
-                 │                                                              │ 10 <html lang="en">                                                          █
-    · 17-101 border | 159-160 border b
+                 │                                                              │ 10 <html lang="en">                                                          │
+    · 17-160 border
                  │                                                              │ 11 <head>                                                                    │
     · 17-160 border
                  │                                                              │ 12 <meta charset="utf-8">                                                    │
@@ -84,9 +85,7 @@ expression: styled
     · 17-160 border
                  │                                                              │ 16 <body>                                                                    │
     · 17-160 border
-                 │                                                              │ 17 <header><h1>Acme demo shop</h1><nav><a href="/">Home</a> <a href="/account│
-    · 17-160 border
-  Apprentice   0 │                                                              │    ">Account</a></nav></header>                                              │
+  Apprentice   0 │                                                              │ 17 <header><h1>Acme demo shop</h1><nav><a href="/">Home</a> <a href="/account│
     · 2-160 border
   ○ off          │ assets hides 1: images, media, CSS, fonts, source maps       │ 891 B · 0 ms │ / find
     · 2-103 border

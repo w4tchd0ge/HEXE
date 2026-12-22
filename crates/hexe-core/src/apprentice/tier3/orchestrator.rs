@@ -36,10 +36,9 @@
 //! time is enforced by the engine's run slot.
 //!
 //! **Caps are tuned Tier-3 constants, not the AP6 conversational caps** (roadmap
-//! §8 risk 5): they live here and are pinned by [`tests::caps_are_pinned`]. The
-//! roadmap marks the source's numbers as load-bearing but does not record them in
-//! the public design doc, so these are **conservative defaults**, each documented
-//! with its rationale; a later pass may tighten them to the source values.
+//! §8 risk 5): they live here and are pinned by [`tests::caps_are_pinned`]. They
+//! are **conservative defaults**, chosen for HEXE and each documented with its
+//! rationale.
 //!
 //! **The orchestrator never widens the cage or the worker's toolset** (roadmap
 //! §8 risk 8): it only *schedules* [`run_planner_round`] and [`run_worker`];
@@ -87,7 +86,7 @@ pub const MAX_PLANNER_ROUNDS: u32 = 32;
 /// target.
 pub const MAX_WORKERS: usize = 2;
 /// Whole-run wall-clock deadline. Thirty minutes bounds an unattended run so it
-/// cannot run for hours (the §9 remote-upload concern), while leaving room for a
+/// cannot run for hours (what it uploads to a remote model adds up, D-T3.4), while leaving room for a
 /// real exploration.
 pub const WALL_CLOCK: Duration = Duration::from_secs(30 * 60);
 /// How long one worker may run before it is treated as stalled, cancelled and
@@ -227,7 +226,7 @@ pub struct RunReport {
 }
 
 // ---------------------------------------------------------------------------
-// Run control (the AT8 §4 command surface's in-run state)
+// Run control (the AT8 command surface's in-run state)
 // ---------------------------------------------------------------------------
 
 /// A coalescing "the run progressed" callback the engine sets so one
@@ -238,7 +237,7 @@ pub struct RunReport {
 pub type RunSignalFn = Arc<dyn Fn() + Send + Sync>;
 
 /// The live control surface of one autonomous run, shared (`Arc`) between the
-/// engine's run slot and the orchestrator loop (AT8 §4). It carries the
+/// engine's run slot and the orchestrator loop (AT8). It carries the
 /// operator's mid-run commands — pause/resume, per-work-item cancel, an injected
 /// operator message — as **data the loop drains each iteration**, so no command
 /// ever reaches around the policy/cage onto a send path: a cancelled work item
@@ -525,7 +524,7 @@ where
 
     /// Drives the run to a terminal state, building the planner's situation
     /// digest with `situation_fn` each wake and honouring the operator's mid-run
-    /// commands through `control` (AT8 §4): pause/resume gate scheduling and the
+    /// commands through `control` (AT8): pause/resume gate scheduling and the
     /// planner wake; a queued work-item cancel stops a pending intent or cancels
     /// one in-flight worker (never the run); a queued operator message is folded
     /// into the next planner situation by `situation_fn`. Never panics on model

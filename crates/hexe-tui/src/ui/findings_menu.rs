@@ -41,12 +41,13 @@ const DETAIL_CAP: usize = 64 * 1024;
 /// Inner width from which the host column is drawn (it drops first).
 const HOST_FROM: u16 = 66;
 
-/// The panel's rect on `screen`: under `anchor` (the findings segment;
-/// else the top-left), `min(96, screen − 2)` wide, at most [`MAX_H`] tall
+/// The menu's rect on `screen` (which starts at the top bar's last row,
+/// `shell::top_panel::overlay_area`): right below the bar, its left edge at
+/// `anchor` (the findings segment; else the left), `min(96, screen − 2)` wide, at most [`MAX_H`] tall
 /// and never over the status line.
 pub fn panel(screen: Rect, anchor: Option<Rect>) -> Rect {
     let w = MAX_W.min(screen.width.saturating_sub(2)).max(1);
-    let top = anchor.map_or(screen.y.saturating_add(1), |a| a.y.saturating_add(1));
+    let top = screen.y.saturating_add(1);
     // Rows between the top and the status line.
     let room = screen.bottom().saturating_sub(1).saturating_sub(top);
     let h = MAX_H.min(room).max(1);

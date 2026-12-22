@@ -2,8 +2,12 @@
 source: crates/hexe-tui/src/tutorial/live_tests.rs
 expression: app.styled_at(depth)
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+    · 0-160 surface_raised
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0
-    · 0-1 @surface | 1-160 border@surface u
+    · 0-1 @surface_raised | 1-160 border@surface_raised
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+    · 0-160 surface_raised
  ◆               │ proxy ▾   / filter…   2xx 3xx 4xx 5xx  static scope ● assets │
     · 0-1 @surface | 1-17 border@surface | 17-18 border | 18-19 @selection | 19-25 border@selection b | 25-29 border@surface | 29-31 border@surface b | 31-71 border@surface | 71-79 border@surface br | 79-80 @surface | 80-81 border
                  │                                                              │─ Request ─────────────────────────────────────────────────────────────────────
@@ -26,12 +30,10 @@ expression: app.styled_at(depth)
     · 2-81 border
   Recast       0 │                                                              │                              No request selected
     · 2-81 border | 111-130 border b
-  Ritual       0 │                                                              │                             Select one in Traffic
-    · 2-131 border
-  Scanner      0 │                           ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1 of 10 done ━┓cast · Alt+I Ritual
-    · 2-18 border | 45-47 border_focus@surface | 47-56 accent@surface b | 56-100 border_focus@surface | 100-113 text_muted@surface | 113-115 border_focus@surface | 115-121 border | 122-127 border b | 128-134 border
-                 │                           ┃ Tasks for you in the demo shop. Each ticks itself off.             ┃
-    · 17-18 border | 45-47 border_focus@surface | 47-114 text@surface | 114-115 border_focus@surface
+  Ritual       0 │                           ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1 of 10 done ━┓t one in Traffic
+    · 2-18 border | 45-47 border_focus@surface | 47-56 accent@surface b | 56-100 border_focus@surface | 100-113 text_muted@surface | 113-115 border_focus@surface | 115-131 border
+  Scanner      0 │                           ┃ Tasks for you in the demo shop. Each ticks itself off.             ┃cast · Alt+I Ritual
+    · 2-18 border | 45-47 border_focus@surface | 47-114 text@surface | 114-115 border_focus@surface | 115-121 border | 122-127 border b | 128-134 border
                  │                           ┃                                                                    ┃
     · 17-18 border | 45-115 border_focus@surface
                  │                           ┃  [x] Find the request that redirects                     [ Hint ]  ┃
@@ -64,8 +66,6 @@ expression: app.styled_at(depth)
     · 17-18 border | 45-115 border_focus@surface
                  │                           ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
     · 17-18 border | 45-115 border_focus@surface
-                 │                                                              │
-    · 17-81 border
                  │                                                              │
     · 17-81 border
                  │                                                              │                             No response selected

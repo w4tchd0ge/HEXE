@@ -1316,7 +1316,8 @@ fn rows_hidden_by_the_list_bring_the_assets_tip() {
     assert_eq!(tip_id(&app), None, "installing is no action");
     app.act(LensView::Proxy.action());
     app.settle();
-    let line = app.screen().lines().nth(1).unwrap_or_default().to_owned();
+    let row = usize::from(app.state.context_row());
+    let line = app.screen().lines().nth(row).unwrap_or_default().to_owned();
     assert!(
         line.contains("● assets") && line.contains("19 of 20"),
         "{line}"

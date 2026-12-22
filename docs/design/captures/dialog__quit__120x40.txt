@@ -1,4 +1,6 @@
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  Traffic ▾ proxy ▾    2xx 3xx 4xx 5xx ● assets  19 of 20 │ #11 · proxy · 13:41:17 UTC             coupon applied twice?
    #▼ Method Path                           Status  Size │─ Request ────────────────────────────────── brief  raw  hex ─
    20 GET    /search?q=shoes&sort=name&page=2  200  2844 │  1 POST /api/v1/cart HTTP/1.1
@@ -13,20 +15,18 @@
 ▸● 11 POST   /api/v1/cart                      201   193 │
    10 GET    /api/v1/orders                    200  2299 │
     9 GET    /api/v1/users/9001                404   196 │
-    8 GET    /api/v1/users/1                   403   219 │
-    7 GET    /api/v1/users/42  ┏ Quit hexe? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-    6 GET    /search?q=hexe&sor┃                                                        ┃
-    5 GET    /account          ┃          The proxy on 127.0.0.1:8080 will stop         ┃
-    4 POST   /login            ┃            Enter or Ctrl+Q quits · Esc stays           ┃
-    2 GET    /static/app.js    ┃                                                        ┃─── raw  decoded  hex  render ─
-    1 GET    /                 ┃                 [ Quit ]   [ Cancel ]                  ┃
-                               ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+    8 GET    /api/v1/users/1   ┏ Quit hexe? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+    7 GET    /api/v1/users/42  ┃                                                        ┃
+    6 GET    /search?q=hexe&sor┃          The proxy on 127.0.0.1:8080 will stop         ┃
+    5 GET    /account          ┃            Enter or Ctrl+Q quits · Esc stays           ┃
+    4 POST   /login            ┃                                                        ┃─── raw  decoded  hex  render ─
+    2 GET    /static/app.js    ┃                 [ Quit ]   [ Cancel ]                  ┃
+    1 GET    /                 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
                                                          │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
                                                          │  4 Content-Type: application/json
                                                          │  5 Content-Length: 24
                                                          │  6
                                                          │  7 {"ok": true, "items": 3}
-                                                         │
                                                          │
                                                          │
                                                          │

@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/ui/tests.rs
 expression: screen
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  Traffic ▾ proxy ▾   /     2xx 3xx 4xx 5xx  static scope │                                                              
                                                          │─ Request ────────────────────────────────────────────────────
                 ┏ Command palette ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                
@@ -20,12 +22,10 @@ expression: screen
                 ┃  Recast: Reopen closed tab                                     Alt+Shift+T in Recast │                
                 ┃  Recast: Tab menu…                                                Shift+F4 in Recast │                
                 ┃  Recast: Rename Recast tab                                              F2 in Recast │                
-                ┃  Recast: Edit target                                                Ctrl+L in Recast │                
-          Point ┃  Recast: Change request template                                     Alt+T in Recast │                
-  Get the CA cer┃  Recast: Cast Settings: selection view                            1 in Cast Settings │────────────────
-                ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter run · Esc close ┛                
-      Select a row · . pivots to every next action       │                                                              
-                                                         │                                                              
+          Point ┃  Recast: Edit target                                                Ctrl+L in Recast │                
+  Get the CA cer┃  Recast: Change request template                                     Alt+T in Recast │────────────────
+                ┃  Recast: Cast Settings: selection view                            1 in Cast Settings │                
+      Select a r┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter run · Esc close ┛                
                                                          │                                                              
                                                          │                                                              
                                                          │                                                              

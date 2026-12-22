@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/tools/target/surface/tests/shares.rs
 expression: app.screen()
 ---
  intercept off │ held 0            0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                         findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places     Map hosts │ / filter…                                                       2 entries 
                         │ ← services  fs01.corp.acme.test  › Finance$  › Invoices                   
  3 hosts · 2 in scope   │                                    Re-list  Find ^F  Download…  Copy path 
@@ -25,8 +26,7 @@ expression: app.screen()
                         │                                                    │                      
                         │                                                    │ \\192.0.2.20\        
                         │                                                    │ Finance$\Invoices\   
-                        │                                                    │ RE-2026-12433.pdf    
-  Scope rules       3 › │                                                    │                      
+  Scope rules       3 › │                                                    │ RE-2026-12433.pdf    
   Credentials         › │                                                    │                      
                         │                                                    │                      
   Apprentice          0 │                                                    │                      

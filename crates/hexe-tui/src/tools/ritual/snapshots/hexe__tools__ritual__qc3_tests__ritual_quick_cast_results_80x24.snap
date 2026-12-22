@@ -1,20 +1,20 @@
 ---
 source: crates/hexe-tui/src/tools/ritual/qc3_tests.rs
-expression: out
+expression: "out.trim_end_matches('\\n')"
 ---
- intercept off │ held 0    0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁     findings 0 │ 14:00 
+ intercept off │ held 0    0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤     findings 0 │ 14:00 
  Ritual ▾ 1 Quick Cast: Byte range …  +                             256 results 
  Positions  Payloads  Options  Results 256         256/256 finished  ▶ Start F4 
 ━ ▸ Results ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   256/256 · finished · 5 outliers          differs refl outliers 2xx 3xx 4xx 5xx
     #▲ Payload          Status   Length      W     L Δ  ◆    Time Error         
-    33 %20              200         310     26     4 =        3ms              │
-    34 %21              200         310     26     4 =        3ms              █
-    35 %22              200         310     26     4 =        3ms              │
+    34 %21              200         310     26     4 =        3ms              │
+    35 %22              200         310     26     4 =        3ms              █
     36 %23              200         310     26     4 =        3ms              │
     37 %24              200         310     26     4 =        3ms              │
     38 %25              200         310     26     4 =        3ms              │
     39 %26              200         310     26     4 =        3ms              │
+    40 %27              200         310     26     4 =        3ms              │
 ─ Request ──────────── brief  raw  hex ─│─ Response · Δ ≠ differs 90% · 28 W … ─
   1 GET /?q=x HTTP/1.1                  │  1 HTTP/1.1 200 OK                   █
   2 Host: shop.test                     │  2 Content-Type: text/html           █

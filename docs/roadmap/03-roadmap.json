@@ -35,8 +35,8 @@
         },
         {
           "id": "N4",
-          "title": "Define Tier-3 planning tools: verbatim role prompts (AT1) + goal decomposition (AT4)",
-          "summary": "Planner/Worker roles gate planning/write-back/shell tool names that are inert placeholders. Define them (AT1 verbatim prompts, AT4 goal->intents) so the roles can plan; unblocks the AT3 driver-run half. Foundations landed post-snapshot (feat/at-foundations).",
+          "title": "Define Tier-3 planning tools: role prompts (AT1) + goal decomposition (AT4)",
+          "summary": "Planner/Worker roles gate planning/write-back/shell tool names that are inert placeholders. Define them (AT1 prompts, AT4 goal->intents) so the roles can plan; unblocks the AT3 driver-run half. Foundations landed post-snapshot (feat/at-foundations).",
           "gap": "Apprentice Tier 3 — autonomous goal-driven exploration (beyond spec §11; Phase AT)",
           "after": [],
           "evidence": ["crates/hexe-core/src/apprentice/tools.rs:1049", "crates/hexe-core/src/apprentice/role.rs:1", "PROJECT_CHECKLIST.md:719"]

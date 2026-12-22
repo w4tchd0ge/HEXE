@@ -19,15 +19,22 @@ use crate::hit::HitTarget;
 use crate::shell::findings_menu::{FindingsMenu, View, LIST_LIMIT};
 use crate::shell::quick_menu::ShellCmd;
 use crate::shell::stats_bar::{self, Bar, Raw, SAMPLE_EVERY};
+use crate::shell::top_panel;
 use crate::toast::ToastLevel;
 use crate::tools::evidence::SendTo;
 use crate::tools::ToolCx;
 
 impl AppState {
-    /// The screen row of the context line: 1 under the lens shell (the
-    /// stats bar takes row 0), else 0.
+    /// The screen row of the context line: the first below the top bar's
+    /// panel ([`top_panel::rows`]) on the screen last drawn.
     pub(crate) fn context_row(&self) -> u16 {
-        u16::from(true)
+        top_panel::rows(self.screen.map_or(0, |r| r.height))
+    }
+
+    /// Where an overlay is placed on the screen last drawn
+    /// ([`top_panel::overlay_area`]), as the renderer places it.
+    pub(crate) fn overlay_screen(&self) -> Option<ratatui::layout::Rect> {
+        self.screen.map(top_panel::overlay_area)
     }
 
     /// Starts the bar's sampler: one sample now, the next a second later.
@@ -288,7 +295,7 @@ impl AppState {
     /// The panel's rect on the last frame's screen.
     fn findings_panel(&self, m: &FindingsMenu) -> ratatui::layout::Rect {
         let screen = self
-            .screen
+            .overlay_screen()
             .unwrap_or_else(|| ratatui::layout::Rect::new(0, 0, 80, 24));
         crate::ui::findings_menu::panel(screen, m.anchor)
     }

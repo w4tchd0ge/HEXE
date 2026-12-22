@@ -1,4 +1,6 @@
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places                           │ Recast ▾ http 127.0.0.1:9000
                                     │   ▶ Cast ^Space       POST ▾  redirects off  → Ritual                                                                                Group…  Cast Settings  + New
  / search tabs                      │─ Request ────────────────────────────────────────────────────── brief  raw  hex ─│─ Response ─────────────────────────────────────────────────────────────────────
@@ -27,17 +29,15 @@
                                     │    ┃      Convert selection      nothing selected ┃                              │
                                     │    ┃      Insert Oracle payload                 ▸ ┃                              │
                                     │    ┃──────────────────────────────────────────────┃                              │
-                                    │    ┃  □   Copy URL                                ┃                              │
-                                    │    ┃  □   Copy as curl command                    ┃                              │                                 No response yet
-                                    │    ┃  □   Copy as HTTP request                    ┃                              │                       Appears after you send the request
+                                    │    ┃  □   Copy URL                                ┃                              │                                 No response yet
+                                    │    ┃  □   Copy as curl command                    ┃                              │                       Appears after you send the request
+                                    │    ┃  □   Copy as HTTP request                    ┃                              │
                                     │    ┃──────────────────────────────────────────────┃                              │
                                     │    ┃  ↓   Save to file                          ▸ ┃                              │
                                     │    ┃──────────────────────────────────────────────┃                              │
                                     │    ┃    ✓ Line wrap                         Alt+Z ┃                              │
                                     │    ┃    ✓ Line numbers                      Alt+L ┃                              │
                                     │    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                              │
-                                    │                                                                                  │
-                                    │                                                                                  │
                                     │                                                                                  │
                                     │                                                                                  │
                                     │                                                                                  │

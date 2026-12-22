@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/shell/ui_tests.rs
 expression: app.screen()
 ---
- intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
  Findings ▾                                                          5 findings 
 ─ Findings · 5 ─────────────────────────│─ Detail · F-3 · v1 ─────── ↑ 2 above ─
  / filter                               │ Severity    follows CVSS (Critical)  │

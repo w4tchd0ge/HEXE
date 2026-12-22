@@ -662,12 +662,12 @@ fn side_item<'a>(&'a self, id: &str, node: &'a Node) -> Option<BarItem<'a>> { No
 `[ui.bars]` keys (`"plugin:<id>:<key>" = "right"`), default to `mid`, and every action they
 cause is `never` for agents (§12).
 
-**F4 (the top bar's edge).** The top bar's row is underlined across its whole width in
-`border` (`underline_color`; where a terminal cannot colour an underline, and in 16 colours
-and `none`, a plain underline), so it no longer runs into the context line and the rail's
-project row. Built this way instead of a rule row: a rule row would move every row of the
-body down one (every pinned position), and the underline reads as the bar's lower edge at
-every width and in every colour depth.
+**The top bar's rows (TOPBAR, 2026-12-22; replaces F4's underline).** The shell gives the
+top bar a panel of one to three rows by the screen's height (`docs/ux/shell.md` L10, "The
+top bar panel"). That is layout only: the `Bar`, its `BarSlot`s, ids, order, focus and
+`[ui.bars]` are the same at every height, and `pack` still packs one row. The bar role
+takes the panel's rows as the *reach* of its entries (`Look::reach`): an entry's node rect
+and its press cover every row of the panel.
 
 ## 9. Mouse
 

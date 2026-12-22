@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tutorial/live_tests.rs
 expression: app.screen()
 ---
+                                                                                                                                                                
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
  ◆               │ proxy ▾   / filter…   2xx 3xx 4xx 5xx  static scope ● assets │                                                                               
                  │                                                              │─ Request ─────────────────────────────────────────────────────────────────────
 ▸ Traffic      – │                                                              │                                                                               
@@ -14,9 +16,8 @@ expression: app.screen()
                  │                                                              │                                                                               
   Bench          │                                                              │                                                                               
   Recast       0 │                                                              │                              No request selected                              
-  Ritual       0 │                                                              │                             Select one in Traffic                             
-  Scanner      0 │                           ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1 of 10 done ━┓cast · Alt+I Ritual                          
-                 │                           ┃ Tasks for you in the demo shop. Each ticks itself off.             ┃                                             
+  Ritual       0 │                           ┏ Practice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1 of 10 done ━┓t one in Traffic                             
+  Scanner      0 │                           ┃ Tasks for you in the demo shop. Each ticks itself off.             ┃cast · Alt+I Ritual                          
                  │                           ┃                                                                    ┃                                             
                  │                           ┃  [x] Find the request that redirects                     [ Hint ]  ┃                                             
                  │                           ┃▸ [ ] Read an account you should not                      [ Hint ]  ┃                                             
@@ -33,7 +34,6 @@ expression: app.screen()
                  │                           ┃  [ Close ]                                                         ┃                                             
                  │                           ┃                                                                    ┃                                             
                  │                           ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                             
-                 │                                                              │                                                                               
                  │                                                              │                                                                               
                  │                                                              │                             No response selected                              
                  │                                                              │                             Select one in Traffic                             

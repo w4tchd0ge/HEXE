@@ -1155,6 +1155,9 @@ pub struct SessionStart {
     /// tutorial's progress): the data directory, so `--data-dir` moves it
     /// with the rest (QA-2563). `None`: kept in memory.
     pub state_dir: Option<PathBuf>,
+    /// The startup prompt's last frame, when its sign was moving: the
+    /// first frames fade out of it ([`crate::eyecandy::outro`]).
+    pub outro: Option<ratatui::buffer::Buffer>,
 }
 
 /// How the example project was entered (Q7).
@@ -1646,7 +1649,7 @@ impl AppState {
         self.bars =
             crate::shell::bars::BarLayout::from_config(&config.settings.ui.bars, &mut Vec::new());
         self.eyecandy.configure(
-            config.settings.ui.eyecandy,
+            config.settings.ui.eyecandy && crate::eyecandy::from_config(),
             config.settings.ui.reduced_motion,
         );
         self.theme_inputs.overrides = config.theme.clone();
@@ -3413,9 +3416,11 @@ impl AppState {
                 // (fails closed). An unknown size (nothing drawn yet) counts
                 // as too small.
                 let view = if d.review {
-                    self.screen.map_or(dialog::ReviewView::TooSmall, |area| {
-                        crate::ui::overlay::review_view(d, area, &self.theme)
-                    })
+                    self.screen
+                        .map(crate::shell::top_panel::overlay_area)
+                        .map_or(dialog::ReviewView::TooSmall, |area| {
+                            crate::ui::overlay::review_view(d, area, &self.theme)
+                        })
                 } else {
                     dialog::ReviewView::Full
                 };
@@ -3424,7 +3429,7 @@ impl AppState {
                 // A group of flags shown or hidden (`x`, a click on its
                 // token) keeps its row in view.
                 if group_was != d.group_expanded() {
-                    if let Some(area) = self.screen {
+                    if let Some(area) = self.screen.map(crate::shell::top_panel::overlay_area) {
                         if let dialog::ReviewView::Scroll { max, .. } =
                             crate::ui::overlay::review_view(d, area, &self.theme)
                         {
@@ -9667,6 +9672,9 @@ pub(crate) fn start_state(config: &Config, start: &SessionStart, enhanced: bool)
         let _ = state.apply_config(config);
     }
     state.start_project(start.info.clone(), start.switched);
+    if let Some(from) = &start.outro {
+        state.eyecandy.set_outro(from.clone());
+    }
     if let Some(ex) = &start.example {
         state.start_example(ex.previous.clone(), ex.tutorial);
     }
@@ -10653,7 +10661,11 @@ async fn event_loop(
             state.dirty = true;
         }
         if state.dirty {
+            let began = Instant::now();
             hits = draw_settled(state, &mut |s| draw_frame(term, s))?;
+            // A slow terminal gets no effects: input goes first.
+            let now = state.now();
+            state.eyecandy.drew(began.elapsed(), now);
         }
         // Between frames, never inside one: the terminal sets its
         // clipboard from the queued OSC 52 sequence. Not while the A6

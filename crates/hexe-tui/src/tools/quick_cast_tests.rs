@@ -205,7 +205,7 @@ fn a_caret_casts_insert_at_the_caret() {
 async fn the_byte_cast_runs_256_requests_through_ritual() {
     let mut rig = RealEngine::start().await;
     let origin = echo_origin().await;
-    let mut app = App::sized(120, 40);
+    let mut app = App::sized(120, 42);
     app.attach(&rig);
     recast_with_selection(
         &mut app,

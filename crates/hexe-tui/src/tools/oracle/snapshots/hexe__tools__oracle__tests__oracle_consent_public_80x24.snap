@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/oracle/tests.rs
 expression: app.screen()
 ---
- intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
  Signals ▾ oracle  canary  │ Interactions 0  Payloads 0 · oast.fun … connecting 
 ─ Interactions ─────────────────────────────────────────────────────────────────
 dns http smtp  payload:all                                                      

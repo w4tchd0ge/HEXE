@@ -1,12 +1,12 @@
-//! AT8 engine glue — the **§4 command/event surface** over the Tier-3 run slot
-//! (`docs/design/apprentice-tier3.md` §4/§7, roadmap AT8, building on AT5/AT7).
+//! AT8 engine glue — the **command/event surface** over the Tier-3 run slot
+//! (`docs/design/apprentice-tier3.md` §7, item AT8, building on AT5/AT7).
 //!
 //! The orchestration logic lives in `hexe-core`
 //! ([`hexe_core::apprentice::tier3::Orchestrator`]); this file is the thin engine
 //! side the TUI reaches through [`EngineHandle::apprentice`](crate::engine::EngineHandle):
 //! it spawns the orchestrator as a tokio task (never on the UI thread — the TUI
 //! only ever sends a command and renders a snapshot), keeps **one run at a time**
-//! in a run slot, and exposes the typed §4 command surface — start / pause /
+//! in a run slot, and exposes the typed command surface — start / pause /
 //! resume / stop, per-work-item control, an injected goal, an operator message —
 //! plus the AT7 approval operations, routed to the run's [`AutonomyPolicy`].
 //!

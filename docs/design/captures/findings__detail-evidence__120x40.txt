@@ -1,4 +1,6 @@
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  Findings ▾                                                                                                  5 findings
 ─ Findings · 5 ─────────────────────────────────────────────│─ Detail · F-3 · v1 ───────────────────────────────────────
  / filter                                                   │ Title       SQL injection in login
@@ -19,14 +21,12 @@
                                                             │
                                                             │
                                                             │
-                                                            │
                                                             │━ ▸ Evidence 1 · Request │ Response ━━━━━ brief  raw  hex ━
                                                             │ POST /login HTTP/1.1
                                                             │ Host: api.shop.test
                                                             │ Content-Type: application/x-www-form-urlencoded
                                                             │
                                                             │ user=admin'--&pass=x
-                                                            │
                                                             │
                                                             │
                                                             │

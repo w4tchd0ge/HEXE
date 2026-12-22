@@ -2,4 +2,4 @@
 source: crates/hexe-tui/src/shell/stats_bar_tests.rs
 expression: row.trim_end()
 ---
- intercept on │ held 3                                              1.2 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂█ │ ram 182 MB ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁███                                    findings 4 │ ◆ acme-shop │ 14:00
+ intercept on │ held 3                                              1.2 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠿ │ ram 182 MB ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠿⠿⠿                                    findings 4 │ ◆ acme-shop │ 14:00

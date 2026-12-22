@@ -1,5 +1,5 @@
 //! Apprentice **Tier 3** — the worker stage (one one-shot driver run)
-//! (`docs/design/apprentice-tier3.md` §1.2/§3.2, roadmap AT3).
+//! (`docs/design/apprentice-tier3.md` §1/§3 D-T3.2, roadmap AT3).
 //!
 //! A worker is a **one-shot, confined executor** (roadmap §1 item 2): it claims
 //! exactly one intent the planner emitted, carries it out over a strictly
@@ -7,7 +7,7 @@
 //! / `run_check`, Tier 2 only) and the write-back tools (`write_fact` /
 //! `report_finding`) — writes what it observed back to the exploration store,
 //! and stops. It is offered **no planning tool, no memory, no tasks and no card
-//! tool** ([`Role::Worker`], roadmap §3.2/§7.8), so it cannot re-plan: the
+//! tool** ([`Role::Worker`], roadmap §8 risk 8), so it cannot re-plan: the
 //! offer gate refuses `record_intent`, `set_goals`, `memory_*`, `task_start`,
 //! `prove_goal` and the AP6 card tools before any dispatch.
 //!
@@ -38,8 +38,7 @@ use super::planner::{
 };
 use super::store::Intent;
 
-/// Round bound for a worker's one-shot run (roadmap §1.2: "execute exactly one
-/// intent … and stop"). Generous enough to read, send and write back, bounded so
+/// Round bound for a worker's one-shot run. Generous enough to read, send and write back, bounded so
 /// a looping model cannot run forever. Each round is one model request.
 pub const WORKER_MAX_ROUNDS: u32 = 8;
 /// Longest intent text placed in the worker's system message.

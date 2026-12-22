@@ -1,4 +1,6 @@
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  Traffic ▾ proxy ▾    2xx 3xx 4xx 5xx ● assets  19 of 20 │ #11 · proxy · 13:41:17 UTC             coupon applied twice?
    #▼ Method Path                           Status  Size │─ Request ────────────────────────────────── brief  raw  hex ─
    20 GET    /search?q=shoes&sort=name&page=2  200  2844 │  1 POST /api/v1/cart HTTP/1.1
@@ -15,13 +17,11 @@
     9 GET    /api/v1/users/9001                404   196 │
     8 GET    /api/v1/users/1                   403   219 │
     7 GET    /api/v1/users/42                  200   266 │
-    6 GET    /search?q=hexe&sort=name&page=1   200  2844 │
-    5 GET    /account                          200   441 │
-    4 POST   /login                            302 ┏ Apprentice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ off · local ━┓
-    2 GET    /static/app.js                    200 ┃ about  no selection attached                                     ┃─
-    1 GET    /                                 200 ┃                                                                  ┃
-                                                   ┃ Apprentice is off.                                               ┃
-                                                   ┃ It lets an MCP client, or a local model, read this project and   ┃
+    6 GET    /search?q=hexe&sort=name&page=1   200 ┏ Apprentice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ off · local ━┓
+    5 GET    /account                          200 ┃ about  no selection attached                                     ┃
+    4 POST   /login                            302 ┃                                                                  ┃─
+    2 GET    /static/app.js                    200 ┃ Apprentice is off.                                               ┃
+    1 GET    /                                 200 ┃ It lets an MCP client, or a local model, read this project and   ┃
                                                    ┃ hand work back to you.                                           ┃
                                                    ┃ Read-only and local by default. Nothing is sent to any target.   ┃
                                                    ┃ [ Start ]  starts it at Tier 1 · ^P › Start the Apprentice       ┃

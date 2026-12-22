@@ -833,7 +833,7 @@ fn a_canary_row_reads_its_label_from_the_canary_tab() {
         .push(("cnry_7f3a".into(), "search probe".into()));
     let mut t = mock_target();
     select(&mut t, "/search");
-    let mut a = lens_app(t, 160, 45);
+    let mut a = lens_app(t, 160, 47);
     let t = target_mut(&mut a);
     t.card_sync(Some(&api));
     let (id, _) = t.card.pending.clone().expect("the card asked");

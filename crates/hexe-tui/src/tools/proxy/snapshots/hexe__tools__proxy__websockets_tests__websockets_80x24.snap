@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/proxy/websockets_tests.rs
 expression: app.screen()
 ---
- intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
  Traffic ▾ all  proxy  sockets   / filter…  both ways all types edited hex   12 
     #▲ Conn Dir      Type    Length UTC      Flags URL                          
     #4   #3 ← client text      24 B 22:13:24 Z     wss://chat.example.com/sock…│

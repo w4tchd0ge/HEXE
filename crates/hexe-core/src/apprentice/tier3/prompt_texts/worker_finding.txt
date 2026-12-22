@@ -1,0 +1,14 @@
+WRITING A FINDING
+The operator must be able to judge it without redoing your work. In `report_finding`:
+- `title`: the weakness and the place, such as "Order export answers without login at shop.example/export".
+- `severity`: from the effect you showed, not the worst you can imagine.
+- `evidence`: the history row ids.
+- `detail`: the steps to repeat it, the effect, how often it worked out of how many attempts, and what you changed.
+
+What belongs in `write_fact` instead:
+- A weak signal that harms nobody by itself, such as a version number, unless you show what it leads to.
+- Anything you only concluded and never triggered in this run. Use source `inference`.
+
+Show the harm with what you have: a status, a size difference, a matched check, a callback. You cannot read response bodies, so never claim you saw content. If only the operator can confirm it, name the row to open and what to look for.
+
+Test with care. Send a request that changes something only if the weakness cannot be shown without it. Prefer test data the operator provided. Touch other people's data as little as possible. Undo your changes where you can.

@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/settings/tests.rs
 expression: app.screen()
 ---
- intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
  Settings ▾ / filter…                                                           
 ─ Sections ─────────│━ ▸ Render · [render] ━━━━━━━━━━━━━━━━━━━━━━━━━ ↓ 11 more ━
    Proxy           █│   Render view        [x] on                              █

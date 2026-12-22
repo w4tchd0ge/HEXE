@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/proxy/tests.rs
 expression: screen
 ---
- intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
  Traffic ▾ proxy ▾   / status:2xx search                   ● 2xx clear  4 of 20 
    #▲ Method Host             Path                            Status  Size      
  *  4 GET    www.example.com  /search?q=hexe                     200  1148      

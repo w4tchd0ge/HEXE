@@ -2,8 +2,8 @@
 source: crates/hexe-tui/src/menu/tests.rs
 expression: c16
 ---
- inte┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0
-    · 0-1 @surface | 1-5 text_muted@surface u | 5-46 border_focus@surface | 46-78 text_muted@surface u | 78-80 text@surface u
+ inte┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0
+    · 0-1 @surface_raised | 1-5 text_muted@surface_raised u | 5-46 border_focus@surface | 46-78 text_muted@surface_raised u | 78-80 text@surface_raised u
  Reca┃  ↻   Cast request          Ctrl+Space █
     · 0-1 @surface r | 1-5 accent@surface br | 5-8 border_focus@surface | 8-12 text_muted@surface | 12-34 text@surface | 34-45 key@surface | 45-80 text@surface
    ▶ ┃      Change method             GET  ▸ █tual      Cast Settings  Tab list

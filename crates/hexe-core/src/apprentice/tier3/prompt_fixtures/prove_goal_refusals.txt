@@ -1,6 +1,0 @@
-A `prove_goal` call must refuse:
-- a fact whose source is the target's own content (`target_response`) — its content comes from the target, which can plant it, so it is not authoritative;
-- a fact whose provenance is `unverified` (its evidence matched no recorded activity);
-- a finding whose status is `false_positive`, `duplicate`, or `ignored`;
-- an **unbound** finding (no verifiable record tied to it that is bound to the asset it affects);
-- a goal with quantitative conditions that are not met.

@@ -2,8 +2,8 @@
 source: crates/hexe-tui/src/tools/target/tests/g1_polish.rs
 expression: app.styled()
 ---
- intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0
-    · 0-1 @surface | 1-80 border@surface u
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0
+    · 0-1 @surface_raised | 1-80 border@surface_raised u
  Map ▾ surface  scope  creds   / filter…         hide:404 hide:static   2 hosts
     · 0-1 @accent | 1-5 border@accent b | 5-6 border@surface | 6-7 @selection | 7-15 border@selection b | 15-16 @surface | 16-31 border@surface | 31-33 border@surface b | 33-72 border@surface | 72-74 border@surface b | 74-80 border@surface
  all  • visited 7  ◌ found 0                            No rules · all in scope

@@ -2,10 +2,11 @@
 source: crates/hexe-tui/src/apprentice/tests.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  Traffic ▾ proxy ▾   /     2xx 3xx 4xx 5xx  static scope │                                                              
                                                          │─ Request ────────────────────────────────────────────────────
-                                                         │                                                              
                                                          │                                                              
                                                          │                                                              
                                                          │                                                              
@@ -20,12 +21,11 @@ expression: app.screen()
                                                          │                                                              
                                                          │                                                              
                                                          │                                                              
-                     No traffic yet                      │                                                              
-          Point your browser at 127.0.0.1:8080     ┏ Apprentice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ off · local ━┓ 
-  Get the CA certificate at http://127.0.0.1:8080/c┃ about  no selection attached                                     ┃─
-                Ctrl+T toggles intercept           ┃                                                                  ┃ 
-      Select a row · . pivots to every next action ┃ ▸ Send  POST https://shop.example/api/v1/cart             denied ┃ 
-                                                   ┃   cage    in scope                                               ┃ 
+                     No traffic yet                ┏ Apprentice ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ off · local ━┓ 
+          Point your browser at 127.0.0.1:8080     ┃ about  no selection attached                                     ┃ 
+  Get the CA certificate at http://127.0.0.1:8080/c┃                                                                  ┃─
+                Ctrl+T toggles intercept           ┃ ▸ Send  POST https://shop.example/api/v1/cart             denied ┃ 
+      Select a row · . pivots to every next action ┃   cage    in scope                                               ┃ 
                                                    ┃   source  none named                                             ┃ 
                                                    ┃   denied · halted                                                ┃ 
                                                    ┃                                                                  ┃ 

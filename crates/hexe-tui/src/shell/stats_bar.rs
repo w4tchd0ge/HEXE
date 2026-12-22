@@ -1,5 +1,6 @@
 //! The lens shell's top stats bar (`docs/design/lens-shell-bench-statsbar.md`
-//! Part 2): one row above the rail and the body, left to right
+//! Part 2): the entries of the panel above the rail and the body
+//! ([`super::top_panel`] says how many rows it has), left to right
 //!
 //! ```text
 //!  intercept on │ held 3 │ 1.2 Mb/s ▁▁▂▃▅▇▅▃▂▁… │ ram 182 MB ▂▂▃… │ findings 4 · 2 new │ ◆ acme-shop │ 14:07
@@ -373,9 +374,26 @@ pub struct Bar {
     pub glyphs: Glyphs,
 }
 
+/// The sparkline of `levels` in a panel `rows` rows high, clear of what is
+/// above and below it: three rows have air on both sides of the full
+/// blocks; two have none above, so the graph stops an eighth short of the
+/// cell's top; one has none at all and draws dots that leave the bottom of
+/// the cell free. `None` in plain glyphs.
+fn spark(glyphs: Glyphs, levels: &[u8], rows: u16) -> Option<String> {
+    match rows {
+        0 | 1 => glyphs.spark_low(levels),
+        2 => {
+            let levels: Vec<u8> = levels.iter().map(|l| (l.min(&7) * 6 + 3) / 7).collect();
+            glyphs.spark(&levels)
+        }
+        _ => glyphs.spark(levels),
+    }
+}
+
 /// The entries of `bar` that have something to show now, with their
-/// forms (widest first), in [`super::bars::ENTRIES`] order.
-fn entries(bar: &Bar, theme: &Theme) -> Vec<(&'static str, Vec<Form<'static>>)> {
+/// forms (widest first), in [`super::bars::ENTRIES`] order, for a panel
+/// `rows` rows high.
+fn entries(bar: &Bar, rows: u16, theme: &Theme) -> Vec<(&'static str, Vec<Form<'static>>)> {
     use crate::ui::roles::bar::Form as F;
     let muted = theme.muted();
     let text = Style::default().fg(theme.text);
@@ -443,7 +461,7 @@ fn entries(bar: &Bar, theme: &Theme) -> Vec<(&'static str, Vec<Form<'static>>)> 
         Span::styled(" Mb/s", muted),
     ];
     let mut traffic = Vec::new();
-    if let Some(line) = bar.glyphs.spark(&s.traffic) {
+    if let Some(line) = spark(bar.glyphs, &s.traffic, rows) {
         let mut full = number.clone();
         full.push(Span::styled(format!(" {line}"), muted));
         traffic.push(F::line(full, None, 0));
@@ -457,7 +475,7 @@ fn entries(bar: &Bar, theme: &Theme) -> Vec<(&'static str, Vec<Form<'static>>)> 
             Span::styled(" MB", muted),
         ];
         let mut ram = Vec::new();
-        if let Some(line) = bar.glyphs.spark(&s.ram) {
+        if let Some(line) = spark(bar.glyphs, &s.ram, rows) {
             let mut full = number.clone();
             full.push(Span::styled(format!(" {line}"), muted));
             ram.push(F::line(full, None, 0));
@@ -531,8 +549,8 @@ type Slot = (Vec<&'static str>, Vec<BarItem<'static>>);
 
 /// The entries of `bar` placed by `layout` into the three slots, as the
 /// bar role packs them (hidden entries left out).
-fn slots(bar: &Bar, layout: &BarLayout, theme: &Theme) -> [Slot; 3] {
-    let items = entries(bar, theme)
+fn slots(bar: &Bar, layout: &BarLayout, rows: u16, theme: &Theme) -> [Slot; 3] {
+    let items = entries(bar, rows, theme)
         .into_iter()
         .filter_map(|(id, forms)| {
             let def = super::bars::entry(BarEdge::Top, id)?;
@@ -551,7 +569,7 @@ fn slots(bar: &Bar, layout: &BarLayout, theme: &Theme) -> [Slot; 3] {
 /// (tests, the fitting rule).
 #[cfg(test)]
 pub fn dropped_at(bar: &Bar, width: u16, theme: &Theme) -> Vec<Part> {
-    let slots = slots(bar, &BarLayout::default(), theme);
+    let slots = slots(bar, &BarLayout::default(), 1, theme);
     let packed = crate::ui::roles::bar::pack(
         BarEdge::Top,
         Rect::new(0, 0, width, 1),
@@ -575,28 +593,29 @@ pub fn dropped_at(bar: &Bar, width: u16, theme: &Theme) -> Vec<Part> {
         .collect()
 }
 
-/// Draws `bar` into the one-row `area`, its entries placed by `layout`
-/// and packed by the bar role, and records the findings entry's cells
-/// ([`FINDINGS_SLOT`]; the findings menu opens under them). F4: the row is
-/// underlined in `border` across its width, so the bar has an edge in
-/// every colour depth (in `none` the underline alone). Pure.
+/// Draws `bar` into `panel` ([`super::top_panel::rows`] rows), its entries
+/// placed by `layout` and packed by the bar role on the panel's entry row.
+/// An entry answers the pointer on every row of the panel. Records the
+/// findings entry's cells ([`FINDINGS_SLOT`]; the findings menu opens under
+/// them). Pure.
 pub fn render(
     bar: &Bar,
     layout: &BarLayout,
-    area: Rect,
+    panel: Rect,
     buf: &mut Buffer,
     hits: &mut HitMap,
     theme: &Theme,
 ) {
-    if area.height == 0 || area.width == 0 {
+    if panel.height == 0 || panel.width == 0 {
         return;
     }
-    let row = Rect { height: 1, ..area };
-    buf.set_style(row, edge_style(theme));
-    let slots = slots(bar, layout, theme);
+    super::top_panel::paint(panel, buf, hits, theme);
+    let row = super::top_panel::entry_row(panel);
+    let slots = slots(bar, layout, panel.height, theme);
     let look = crate::ui::roles::bar::Look {
         sep: format!(" {} ", bar.glyphs.glyph(Glyph::Separator)),
         sep_style: Style::default().fg(theme.border),
+        reach: Some((panel.y, panel.height)),
     };
     let packed = crate::ui::roles::bar::render(
         BarEdge::Top,
@@ -624,22 +643,6 @@ pub fn render(
                 );
             }
         }
-    }
-}
-
-/// The bar row's style (F4): `surface` under `text`, underlined so the
-/// bar has a clear lower edge: in `border` in 256 colours and truecolor;
-/// a plain underline in 16 colours and `none` (an underline colour is
-/// not a classic SGR code there).
-pub fn edge_style(theme: &Theme) -> Style {
-    let style = Style::default()
-        .bg(theme.surface)
-        .fg(theme.text)
-        .add_modifier(ratatui::style::Modifier::UNDERLINED);
-    if theme.reverse_states() {
-        style
-    } else {
-        style.underline_color(theme.border)
     }
 }
 

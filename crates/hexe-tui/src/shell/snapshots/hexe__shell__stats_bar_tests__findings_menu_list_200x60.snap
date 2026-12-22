@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/shell/stats_bar_tests.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                   findings 4 │ 14:00 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ◆               │ proxy ▾   / filter…            2xx 3xx 4xx 5xx  static scope │                      ┏ Findings ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ all  active  passive ┓ 
                  │                                                              │─ Request ────────────┃▸•HIGH  active   Reflected XSS in q                                           shop.test/search┃─
 ▸ Traffic      – │                                                              │                      ┃ •HIGH  passive  Session cookie without Secure                                       shop.test┃ 
@@ -19,7 +21,6 @@ expression: app.screen()
                  │                                                              │                      ┃                                                                                              ┃ 
                  │                                                              │                      ┃                                                                                              ┃ 
                  │                                                              │                      ┗ Enter open · f filter · ^R to Recast · Esc close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
-                 │                                                              │                                             Ctrl+R Recast · Alt+I Ritual                                              
                  │                                                              │                                                                                                                       
                  │                                                              │                                                                                                                       
                  │                                                              │                                                                                                                       
@@ -35,7 +36,6 @@ expression: app.screen()
                  │     Get the CA certificate at http://127.0.0.1:8080/cert     │─ Response ────────────────────────────────────────────────────────────────────────────────────────────────────────────
                  │                   Ctrl+T toggles intercept                   │                                                                                                                       
                  │         Select a row · . pivots to every next action         │                                                                                                                       
-                 │                                                              │                                                                                                                       
                  │                                                              │                                                                                                                       
                  │                                                              │                                                                                                                       
                  │                                                              │                                                                                                                       

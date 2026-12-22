@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/target/surface/tests/cert_names.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places            Map hosts │ / filter…       in scope hide:404 hide:static   3 │ 443 https on shop.acme.test                             service · in scope 
                                │ all  • visited 14  ◌ found 2                      │ Traffic  Copy URL  × Exclude  Run…                                         
  3 hosts · 2 in scope          │     ssh 22  OpenSSH 9.7p1                         │─ Facts ────────────────────────────────────────────────────────────────────
@@ -26,8 +28,6 @@ expression: app.screen()
                                │     • /search  GET  ?page ?q ?s…   3 2xx          │  +10 more                                                                  
                                │     ▶ /static  2 files             2 2xx          │                                                                            
                                │     http 8080  Jetty 11 · not browsed             │                                                                            
-                               │                                                   │                                                                            
-                               │                                                   │                                                                            
                                │                                                   │                                                                            
                                │                                                   │                                                                            
                                │                                                   │                                                                            

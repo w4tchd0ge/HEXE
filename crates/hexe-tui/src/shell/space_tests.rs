@@ -953,7 +953,7 @@ fn search_bodies_opens_the_filter_with_body_search_on() {
     assert!(
         a.screen()
             .lines()
-            .nth(1)
+            .nth(a.below_bar(1))
             .unwrap_or_default()
             .contains("bodies:"),
         "{}",

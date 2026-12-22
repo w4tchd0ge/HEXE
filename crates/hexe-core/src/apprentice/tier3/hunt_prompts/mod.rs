@@ -7,9 +7,9 @@
 //! scanner's compiled checks are the automated floor; these prompts are the
 //! human-style hunt a reasoning agent runs on top of them, and each class names
 //! the HEXE checks it leans on (via the Tier-2 `run_check` tool). The content is
-//! a verbatim port of Cloudflare's `security-audit-skill` attack-class files,
-//! reframed for HEXE's black-box DAST model (see [`ATTRIBUTION`] and the bundled
-//! `prompts/LICENSE-MIT`).
+//! adapted from Cloudflare's MIT-licensed `security-audit-skill` and reframed for
+//! HEXE's black-box DAST model (see [`ATTRIBUTION`], the bundled
+//! `prompts/LICENSE-MIT` and `THIRD_PARTY_NOTICES.md`).
 //!
 //! **Strict scope: data + loading + pure composition only.** This module adds no
 //! request sending, no model loop and no autonomy. It is the prompt knowledge
@@ -72,7 +72,7 @@ pub enum PromptSource {
     Project,
 }
 
-/// One attack-class hunt-methodology prompt: the id, title, verbatim text, the
+/// One attack-class hunt-methodology prompt: the id, title, text, the
 /// `run_check` check ids it names, and a [`ScanClass`] gating association.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HuntPrompt {
@@ -95,7 +95,7 @@ impl HuntPrompt {
         &self.title
     }
 
-    /// The methodology text, verbatim.
+    /// The methodology text, as in the file.
     pub fn body(&self) -> &str {
         &self.body
     }

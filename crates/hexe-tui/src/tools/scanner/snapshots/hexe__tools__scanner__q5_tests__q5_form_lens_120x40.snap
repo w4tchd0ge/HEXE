@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/scanner/q5_tests.rs
 expression: wide.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  Jobs ▾ tools  scans · 4 tasks                                                                                1 running 
 ━ ▸ Scan tasks · 1 running ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Issues ──────────────────────────────────────────────────
   #     Check           Point             Requests  Issues  │                                                           
@@ -10,7 +12,6 @@ expression: wide.screen()
     2 ✓ Time-based bli… body.json.value … 22/30     0       │                                                           
     3 ↻ Host header in… header:Host       9/20      0       │                                                           
     4 ✗ Reflected i… ↻1 param.value q     0/5       0       │                                                           
-                                                            │                                                           
                                                             │                                                           
                                                             │                                                           
                                                             │                                                           
@@ -36,7 +37,6 @@ Max requests   40
 Calibrate      on  2 control samples                                                                                    
 Shared cookies on                                                                                                       
 Target         http://127.0.0.1:9000                                                                                    
-                                                                                                                        
                                                                                                                         
                                                                                                                         
                                                                                                                         

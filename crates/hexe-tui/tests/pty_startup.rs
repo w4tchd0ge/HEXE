@@ -48,6 +48,53 @@ fn the_prompt_opens_a_temporary_project_that_quitting_deletes() {
     assert!(temporaries(run.root()).is_empty(), "{}", run.diagnose());
 }
 
+/// START-SIGN: with motion the prompt opens with the moving sign. Enter
+/// during the start only skips it (no project opens); the next Enter
+/// picks, and the shell takes over.
+#[test]
+fn the_moving_sign_is_skipped_by_enter_and_then_enter_opens() {
+    let mut run = Spawn::hexe()
+        .startup("prompt")
+        .env_remove("NO_MOTION")
+        .env_remove("NO_COLOR")
+        .env("COLORTERM", "truecolor")
+        .spawn();
+    // The storm: something is on the screen, the picker is not.
+    run.wait_for_text("Only test systems you own");
+    assert!(
+        !run.screen_text().contains("Open a project"),
+        "{}",
+        run.diagnose()
+    );
+    run.write(b"\r");
+    run.wait_for_text("Open a project");
+    run.wait_for_text("Temporary project");
+    // Her letters stand at rest over the picker.
+    run.wait_for_text("\u{2588}\u{2588}\u{2591} \u{2588}\u{2588}");
+    assert!(
+        !run.log().contains("project opened"),
+        "the skip opened nothing"
+    );
+    assert!(temporaries(run.root()).is_empty(), "{}", run.diagnose());
+    std::thread::sleep(Duration::from_millis(600));
+    run.write(b"\r");
+    run.wait_for_log("project opened");
+    run.wait_for_text("Intercept off");
+    // The sign has faded out of the shell.
+    let limit = Duration::from_secs(5);
+    let began = std::time::Instant::now();
+    while run.screen_text().contains("Open a project") {
+        assert!(began.elapsed() < limit, "{}", run.diagnose());
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    run.write(b"\x11");
+    run.wait_for_text("temporary project will be deleted");
+    run.write(b"y");
+    let exit = run.wait_exit(EXIT);
+    assert_eq!(exit.code, 0, "{exit:?}\n{}", run.diagnose());
+    assert_restored(&run);
+}
+
 #[test]
 fn esc_at_the_prompt_quits_without_opening_a_project() {
     let mut run = Spawn::hexe().startup("prompt").spawn();

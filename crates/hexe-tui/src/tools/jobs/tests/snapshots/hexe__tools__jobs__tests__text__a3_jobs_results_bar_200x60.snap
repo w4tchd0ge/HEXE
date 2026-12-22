@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/jobs/tests/text.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ◆               │ tools  scans                                                                                                                                                                   1 job 
                  │━ ▸ Jobs ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ + Run a tool ━
   Traffic      – │   Status        #▼  Action                       Target                                                                                                      UTC      Duration Exit  
@@ -16,7 +18,6 @@ expression: app.screen()
   Recast       0 │                                                                                                                                                                                      
   Ritual       0 │                                                                                                                                                                                      
   Scanner      0 │                                                                                                                                                                                      
-                 │                                                                                                                                                                                      
                  │                                                                                                                                                                                      
                  │                                                                                                                                                                                      
                  │                                                                                                                                                                                      
@@ -58,7 +59,6 @@ expression: app.screen()
                  │ url    200     21 B  https://app.test/p21                                                                                                                                           │
                  │ url    200     22 B  https://app.test/p22                                                                                                                                           │
                  │ url    200     23 B  https://app.test/p23                                                                                                                                           │
-                 │ url    200     24 B  https://app.test/p24                                                                                                                                           │
-  Apprentice   0 │ url    200     25 B  https://app.test/p25                                                                                                                                           │
-  ○ off          │ url    200     26 B  https://app.test/p26                                                                                                                                           │
+  Apprentice   0 │ url    200     24 B  https://app.test/p24                                                                                                                                           │
+  ○ off          │ url    200     25 B  https://app.test/p25                                                                                                                                           │
  Jobs › 1/1 │ Intercept off                                                                         r again · Enter output · n run · M-V views · F8 mode · ^Q quit · ^G go to · ^P palette · Space menu

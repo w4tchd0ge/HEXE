@@ -1,10 +1,10 @@
 //! Rendering. Pure functions of [`AppState`]: no I/O, no blocking.
 //!
 //! [`render`] returns the frame's [`HitMap`] so mouse input can be resolved
-//! against exactly what is on screen. Layout, top to bottom: under the lens
-//! shell the stats bar (one row, `shell::stats_bar`); tab bar (one row; the
-//! context line under the lens shell, U2), the active tool, status bar (one
-//! row); modal overlays on top.
+//! against exactly what is on screen. Layout, top to bottom: the top bar's
+//! panel (one to three rows by the screen's height, `shell::top_panel`), the
+//! context line (one row, U2), the active tool, status bar (one row); modal
+//! overlays on top.
 //! Below [`MIN_WIDTH`]×[`MIN_HEIGHT`] a "terminal too small" notice
 //! replaces everything but overlays.
 //!
@@ -29,9 +29,12 @@ pub mod port_prompt;
 pub mod quick_menu;
 pub mod roles;
 pub mod scan_params;
+mod start;
 pub(crate) mod status_bar;
 mod strip;
 pub mod tutorial;
+
+pub use start::{render_startup, start_geom};
 
 /// The verbs of the status line's hints for `state` (tests outside `ui`).
 #[cfg(test)]
@@ -141,18 +144,17 @@ pub fn render(state: &AppState, frame: &mut Frame) -> HitMap {
         // Q8: a live tip is a strip above the status line, in the layout
         // (the panes give up its rows, so nothing is covered).
         let strip_rows = if state.tip_up() { live::STRIP_ROWS } else { 0 };
-        // The lens shell's stats bar takes row 0; the rail, the context
-        // line and the body move down one row (the classic shell keeps its
-        // rows).
-        let (bar_row, area) = {
-            (
-                Some(Rect { height: 1, ..area }),
-                Rect {
-                    y: area.y.saturating_add(1),
-                    height: area.height.saturating_sub(1),
-                    ..area
-                },
-            )
+        // The top bar's panel (one to three rows); the rail, the context
+        // line and the body start below it.
+        let bar_rows = crate::shell::top_panel::rows(area.height).min(area.height);
+        let bar = Rect {
+            height: bar_rows,
+            ..area
+        };
+        let area = Rect {
+            y: area.y.saturating_add(bar_rows),
+            height: area.height - bar_rows,
+            ..area
         };
         let [tabs, body, tip_strip, status] = Layout::vertical([
             Constraint::Length(1),
@@ -161,16 +163,14 @@ pub fn render(state: &AppState, frame: &mut Frame) -> HitMap {
             Constraint::Length(1),
         ])
         .areas(area);
-        if let Some(row) = bar_row {
-            crate::shell::stats_bar::render(
-                &state.stats_bar_model(),
-                &state.bars,
-                row,
-                frame.buffer_mut(),
-                &mut hits,
-                &state.theme,
-            );
-        }
+        crate::shell::stats_bar::render(
+            &state.stats_bar_model(),
+            &state.bars,
+            bar,
+            frame.buffer_mut(),
+            &mut hits,
+            &state.theme,
+        );
         // U5 (L3, L10): from 150 cells the rail takes the left 17 cells and
         // its `│`, rows 0..h-2; the tool and its context line get the rest.
         // F9 (§8.2): a view's own rail page shows it from 100 cells and may
@@ -725,46 +725,6 @@ fn render_modes(state: &AppState, buf: &mut Buffer, hits: &HitMap) {
     }
 }
 
-/// Draws the startup prompt (`[startup] mode = "prompt"`): an empty screen
-/// with hexe's name on top, the authorised-use line at the bottom and the
-/// project picker ([`AppState::overlay`]) over it. Pure, like [`render`].
-pub fn render_startup(state: &AppState, frame: &mut Frame) -> HitMap {
-    let mut hits = HitMap::new();
-    let area = frame.area();
-    hits.note(SCREEN_NOTE, 0, crate::hit::LayoutNote::Area(area));
-    frame.render_widget(Block::default().style(state.theme.base()), area);
-    let line = |y: u16| Rect {
-        y: area.y.saturating_add(y),
-        height: 1,
-        ..area
-    };
-    if area.height >= 3 {
-        frame.render_widget(
-            Paragraph::new(Line::styled(
-                ellipsize("hexe · HTTP EXploitation Engine", area.width),
-                state.theme.accented(),
-            ))
-            .alignment(Alignment::Center),
-            line(1),
-        );
-        frame.render_widget(
-            Paragraph::new(Line::styled(
-                ellipsize(
-                    "Only test systems you own or are authorised to test",
-                    area.width,
-                ),
-                state.theme.muted(),
-            ))
-            .alignment(Alignment::Center),
-            line(area.height - 1),
-        );
-    }
-    if let Some(overlay) = &state.overlay {
-        overlay::render(state, overlay, area, frame, &mut hits);
-    }
-    hits
-}
-
 /// Restyles the control under the pointer (see the module docs). A
 /// disabled menu row never lights up: it cannot run.
 fn paint_hover(state: &AppState, hits: &HitMap, buf: &mut Buffer) {
@@ -787,6 +747,14 @@ fn paint_hover(state: &AppState, hits: &HitMap, buf: &mut Buffer) {
     // QA-2740: a menu row's region can reach its frame (a menu opened at
     // column 0 is pushed right onto its border): the hover stays inside.
     let menu_row = matches!(region.target, HitTarget::MenuRow { .. });
+    // An entry of the top bar lights over the panel's rows, in its colours.
+    let top = state.overlay.is_none() && state.scry.is_none();
+    if let Some(panel) = crate::shell::top_panel::of(hits).filter(|_| top) {
+        if region.rect.intersection(panel) == region.rect {
+            crate::shell::top_panel::paint_hover(panel, region.rect, buf, &state.theme);
+            return;
+        }
+    }
     let rect = region.rect.intersection(buf.area);
     for y in rect.top()..rect.bottom() {
         for x in rect.left()..rect.right() {

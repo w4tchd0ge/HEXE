@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/menu/tests.rs
 expression: app.screen()
 ---
- int┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓▁▁▁▁▁▁▁▁▁▁▁         findings 0 
+ int┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
  Rec┃  ↻   Cast request              Ctrl+Space █                               
    ▶┃      Change method                 GET  ▸ █l      Cast Settings  Tab list 
 ─ Re┃───────────────────────────────────────────█se ────────────────────────────

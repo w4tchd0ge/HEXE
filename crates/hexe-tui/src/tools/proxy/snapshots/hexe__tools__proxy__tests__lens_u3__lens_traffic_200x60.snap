@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/proxy/lens_tests.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ◆               │ proxy ▾   / filter…  2xx 3xx 4xx 5xx  static scope  20 flows │ #11                                                                                                                   
                  │   #▲ Method Path                           Status  Size      │─ Request ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 ▸ Traffic     20 │    1 GET    /                                 200   481 ▌    │                                                                                                                       
@@ -17,15 +19,14 @@ expression: app.screen()
   Ritual       0 │   10 GET    /api/v1/orders                    200  2299 ██▍  │                                                                                                                       
   Scanner      0 │▸  11 POST   /api/v1/cart                      201   193 ▎    │                                                                                                                       
                  │   12 GET    /api/v1/export?fmt=csv&from=2026… 500   264 ▎    │                                                                                                                       
-                 │   13 GET    /admin                            401   216 ▎    │                                                                                                                       
-                 │   14 GET    /search?q=%3Cscript%3E&sort=price 200  2852 ███  │                                                     Loading #11…                                                      
+                 │   13 GET    /admin                            401   216 ▎    │                                                     Loading #11…                                                      
+                 │   14 GET    /search?q=%3Cscript%3E&sort=price 200  2852 ███  │                                                                                                                       
                  │   15 PUT    /api/v1/users/42                  200   266 ▎    │                                                                                                                       
                  │   16 DELETE /api/v1/users/42                  200   266 ▎    │                                                                                                                       
                  │   17 GET    /favicon.ico                      404   182 ▎    │                                                                                                                       
                  │   18 GET    /api/v1/orders                    200  2299 ██▍  │                                                                                                                       
                  │   19 GET    /account                          200   441 ▌    │                                                                                                                       
                  │   20 GET    /search?q=shoes&sort=name&page=2  200  2844 ███  │                                                                                                                       
-                 │                                                              │                                                                                                                       
                  │                                                              │                                                                                                                       
                  │                                                              │                                                                                                                       
                  │                                                              │                                                                                                                       
@@ -47,7 +48,6 @@ expression: app.screen()
                  │                                                              │                                                                                                                       
                  │                                                              │                                                                                                                       
                  │                                                              │                                                     Loading #11…                                                      
-                 │                                                              │                                                                                                                       
                  │                                                              │                                                                                                                       
                  │                                                              │                                                                                                                       
                  │                                                              │                                                                                                                       

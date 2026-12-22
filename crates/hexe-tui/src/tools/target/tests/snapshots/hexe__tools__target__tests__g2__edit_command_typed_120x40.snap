@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/target/tests/g2.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places     Map hosts │ / filter…   hide:404 hide:static   3 │ 443 https on www.example                       service 
                         │ all  • visited 0  ◌ found 0          │ Traffic  Copy URL  ● Include  Run…                     
  3 hosts                │     ssh 22  OpenSSH 9.7p1            │                                                        
@@ -12,12 +14,11 @@ expression: app.screen()
  [x] mail             1 │                                      │                                                        
  [x] other            2 │                                      │                                                        
                         │                                      │                                                        
- ▼ Open Ports Identi… 2 │                                      │                                                        
-▸  www.example          │ ┏ Edit command · ffuf: common paths · www.example:443/tcp ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ 
-   192.0.2.20           │ ┃ ── ▾ Wordlist ─────────────────────────────────────────────────────────────────────────── ┃ 
- ▼ No Open Ports Ide… 1 │ ┃   List [common                     ▾]     Extensions [e.g. .php,.bak  ]                   ┃ 
-   internal.example     │ ┃ ── ▾ Filter ───────────────────────────────────────────────────────────────────────────── ┃ 
-                        │ ┃   [x] Auto-calibrate (-ac)     Match codes [ffuf's default      ]                         ┃ 
+ ▼ Open Ports Identi… 2 │ ┏ Edit command · ffuf: common paths · www.example:443/tcp ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ 
+▸  www.example          │ ┃ ── ▾ Wordlist ─────────────────────────────────────────────────────────────────────────── ┃ 
+   192.0.2.20           │ ┃   List [common                     ▾]     Extensions [e.g. .php,.bak  ]                   ┃ 
+ ▼ No Open Ports Ide… 1 │ ┃ ── ▾ Filter ───────────────────────────────────────────────────────────────────────────── ┃ 
+   internal.example     │ ┃   [x] Auto-calibrate (-ac)     Match codes [ffuf's default      ]                         ┃ 
                         │ ┃   Hide codes [            ]     Hide sizes [            ]     Hide words [          ]     ┃ 
                         │ ┃ ── ▾ Speed ────────────────────────────────────────────────────────────────────────────── ┃ 
                         │ ┃   Threads [40   ]     Rate/s [100   ]     Timeout [     ]     Delay [e.g. 0.2]            ┃ 
@@ -32,7 +33,6 @@ expression: app.screen()
                         │ ┃ /tmp/hexe-job-XXXXXX/output -noninteractive                                               ┃ 
                         │ ┃                  [ Reset ]  [ Save for project ]  [ Once ]  [ Cancel ]                    ┃ 
                         │ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
-                        │                                      │                                                        
                         │                                      │                                                        
                         │                                      │                                                        
                         │                                      │                                                        

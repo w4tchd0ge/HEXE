@@ -36,6 +36,7 @@ use tachyonfx::{fx, Effect, Interpolation, Motion};
 
 use crate::action::Action;
 use crate::hit::{HitMap, HitTarget, LayoutNote};
+use crate::shell::top_panel;
 use crate::theme::{Depth, Theme};
 use crate::ui::roles::Part;
 
@@ -49,12 +50,30 @@ pub const FRAME: Duration = Duration::from_millis(33);
 /// The smallest screen effects are drawn on (the full layout's minimum).
 pub const MIN_SIZE: (u16, u16) = (crate::ui::MIN_WIDTH, crate::ui::MIN_HEIGHT);
 
+/// Least time between two glints: a scan that finds many things in a row
+/// lights the bar now and then, never all the time. A finding inside the
+/// gap gets none (its count and notification say it).
+pub const GLINT_GAP: Duration = Duration::from_secs(2);
+
 /// Least time between two new-row fades: a flood of proxied traffic fades
 /// at most one row per gap (the newest), never one per request.
 pub const ROW_GAP: Duration = Duration::from_millis(120);
 
 /// Most effects alive at once; the oldest give way.
 const MAX_LIVE: usize = 8;
+/// New rows that fade in a row before arriving traffic counts as a
+/// flood: from then on no row fades until traffic pauses for
+/// [`FLOOD_QUIET`], so a flood costs what it costs with eye candy off.
+pub const FLOOD_ROWS: u8 = 4;
+/// The pause in arriving rows that ends a flood.
+pub const FLOOD_QUIET: Duration = Duration::from_millis(1000);
+/// A frame with an effect in it that takes longer than this to draw and
+/// write is slow (a thin line, a slow terminal).
+pub const SLOW_FRAME: Duration = Duration::from_millis(45);
+/// Slow frames in a row before the effects rest.
+const SLOW_FRAMES: u8 = 2;
+/// How long the effects rest on a slow terminal: input goes first.
+pub const SLOW_REST: Duration = Duration::from_secs(20);
 
 /// Environment variables that ask for reduced motion: any of them set and
 /// non-empty turns eye candy off (`docs/CONFIG.md`, `[ui] eyecandy`).
@@ -66,6 +85,37 @@ pub fn reduced_motion_env() -> bool {
     REDUCED_MOTION_VARS
         .iter()
         .any(|v| std::env::var_os(v).is_some_and(|s| !s.is_empty()))
+}
+
+#[cfg(test)]
+thread_local! {
+    /// This test asked for the effects ([`with_config_effects`]).
+    static CONFIG_EFFECTS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// True when `[ui] eyecandy` may turn the effects on. Always in the app.
+/// In tests and captures only when the test asks for it
+/// ([`with_config_effects`]): `eyecandy` is on by default, and a frame
+/// drawn in the middle of a fade is not what a snapshot should hold.
+/// (A test that sets [`EyeCandy::configure`] itself is not affected.)
+pub fn from_config() -> bool {
+    #[cfg(test)]
+    {
+        CONFIG_EFFECTS.with(std::cell::Cell::get)
+    }
+    #[cfg(not(test))]
+    {
+        true
+    }
+}
+
+/// Runs `f` with `[ui] eyecandy` taking effect in this test's thread.
+#[cfg(test)]
+pub fn with_config_effects<T>(f: impl FnOnce() -> T) -> T {
+    CONFIG_EFFECTS.with(|c| c.set(true));
+    let out = f();
+    CONFIG_EFFECTS.with(|c| c.set(false));
+    out
 }
 
 /// One effect the app knows.
@@ -88,12 +138,15 @@ pub enum Kind {
     /// The newly selected row of a view's tab list fades in from the
     /// accent (F9: the Recast tab list).
     TabShift,
+    /// A new finding: one light runs along the top bar's lower edge to its
+    /// findings entry (F15).
+    Glint,
 }
 
 impl Kind {
     /// Every kind, in the order the GIFs and docs list them.
     #[cfg(test)]
-    pub const ALL: [Kind; 8] = [
+    pub const ALL: [Kind; 9] = [
         Kind::NewRow,
         Kind::Signal,
         Kind::ToastIn,
@@ -102,12 +155,13 @@ impl Kind {
         Kind::LensSwitch,
         Kind::Held,
         Kind::TabShift,
+        Kind::Glint,
     ];
 
     /// How long the effect runs.
     pub const fn duration(self) -> Duration {
         Duration::from_millis(match self {
-            Kind::NewRow | Kind::Signal | Kind::Held => 400,
+            Kind::NewRow | Kind::Signal | Kind::Held | Kind::Glint => 400,
             Kind::ToastIn => 250,
             Kind::ToastOut => 300,
             Kind::Focus => 300,
@@ -120,8 +174,8 @@ impl Kind {
 /// Where an effect draws, resolved against each frame's hit map.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Target {
-    /// The screen without its first row (the stats bar) and last row (the
-    /// status line).
+    /// The screen without the top bar's panel and its last row (the status
+    /// line).
     Body,
     /// A tree node's rect in the frame's layout map.
     Node(NodeId),
@@ -130,13 +184,17 @@ pub enum Target {
     /// focused pane's.
     PaneTop(Vec<NodeId>),
     /// Every region whose (lowered) target is a button running `action`,
-    /// on screen row `row` when given.
+    /// only those on the top bar when `bar` is set.
     Button {
         /// The button's action.
         action: Action,
-        /// Only regions on this screen row.
-        row: Option<u16>,
+        /// Only the top bar's entries.
+        bar: bool,
     },
+    /// The top bar's lower edge from the screen's side farther from the
+    /// bar entry `0` to that entry's far end. Nothing when the entry is not
+    /// drawn (hidden by `[ui.bars]`).
+    BarEdge(NodeId),
     /// The toast in the status line ([`TOAST_SLOT`]).
     Toast,
 }
@@ -166,6 +224,9 @@ pub struct Watch {
     pub history: u64,
     /// Requests intercept holds.
     pub held: usize,
+    /// The newest scanner finding's `seq`, and how many findings of this
+    /// session the user has not looked at.
+    pub findings: (u64, usize),
     /// Unseen Oracle interactions.
     pub signals: u64,
     /// The toast shown: its expiry and text.
@@ -197,10 +258,21 @@ pub struct EyeCandy {
     pub(crate) watch: Option<Watch>,
     /// When the last new-row fade started (coalescing).
     pub(crate) last_row: Option<Instant>,
+    /// When the last glint started ([`GLINT_GAP`]).
+    pub(crate) last_glint: Option<Instant>,
     /// The newest Traffic row id faded so far.
     pub(crate) newest_row: Option<u64>,
     /// The newest Oracle interaction pulsed so far.
     pub(crate) newest_signal: Option<u64>,
+    /// The startup screen fading out over the first frames.
+    outro: Option<outro::Outro>,
+    /// When the last new Traffic row was seen, and how many faded in a
+    /// row ([`FLOOD_ROWS`]).
+    pub(crate) last_arrival: Option<Instant>,
+    pub(crate) row_streak: u8,
+    /// Slow frames in a row, and until when the effects rest for them.
+    slow: u8,
+    rest_until: Option<Instant>,
 }
 
 impl EyeCandy {
@@ -228,8 +300,25 @@ impl EyeCandy {
         self.on && !self.reduced && !self.env_reduced
     }
 
+    /// The startup screen's last frame, to fade out of over the first
+    /// frames (not with reduced motion; whatever `[ui] eyecandy` says).
+    pub fn set_outro(&mut self, from: Buffer) {
+        if !self.reduced && !self.env_reduced {
+            self.outro = Some(outro::Outro::new(from));
+        }
+    }
+
+    /// True while the startup screen fades out.
+    #[cfg(test)]
+    pub fn leaving(&self) -> bool {
+        self.outro.is_some()
+    }
+
     /// Off: forget the effects and what the app looked like.
     fn settle(&mut self) {
+        if self.reduced || self.env_reduced {
+            self.outro = None;
+        }
         if !self.effective() {
             self.live.clear();
             self.watch = None;
@@ -239,6 +328,12 @@ impl EyeCandy {
     /// Stamps the time of the frame about to be drawn.
     pub fn stamp(&mut self, now: Instant) {
         self.now = Some(now);
+        if let Some(o) = &mut self.outro {
+            o.start.get_or_insert(now);
+            if o.over(now) {
+                self.outro = None;
+            }
+        }
     }
 
     /// Effects in flight (tests, the recorder).
@@ -249,7 +344,7 @@ impl EyeCandy {
 
     /// Starts `kind` at `start` over `targets`.
     pub fn start(&mut self, kind: Kind, targets: Vec<Target>, start: Instant) {
-        if !self.effective() || targets.is_empty() {
+        if !self.effective() || targets.is_empty() || self.resting(start) {
             return;
         }
         // One of a kind on the same targets: the new one replaces it.
@@ -263,6 +358,45 @@ impl EyeCandy {
             targets,
             start,
         });
+    }
+
+    /// True while the effects rest because the terminal is slow.
+    pub fn resting(&self, now: Instant) -> bool {
+        self.rest_until.is_some_and(|until| now < until)
+    }
+
+    /// A frame was drawn and written in `cost`, at `now`. Two slow ones
+    /// in a row with an effect in them: the effects (and the startup
+    /// screen's fade) are dropped and rest for [`SLOW_REST`], so drawing
+    /// never holds input up on a slow terminal.
+    pub fn drew(&mut self, cost: Duration, now: Instant) {
+        let busy = self.outro.is_some() || self.running(now);
+        if !busy || cost < SLOW_FRAME {
+            self.slow = 0;
+            return;
+        }
+        self.slow = self.slow.saturating_add(1);
+        if self.slow >= SLOW_FRAMES {
+            self.slow = 0;
+            self.live.clear();
+            self.outro = None;
+            self.rest_until = Some(now + SLOW_REST);
+        }
+    }
+
+    /// A new Traffic row arrived at `now`: true when it may fade. In a
+    /// flood (more than [`FLOOD_ROWS`] without a pause of
+    /// [`FLOOD_QUIET`]) none does.
+    pub fn row_may_fade(&mut self, now: Instant) -> bool {
+        let quiet = self
+            .last_arrival
+            .is_none_or(|t| now.saturating_duration_since(t) >= FLOOD_QUIET);
+        if quiet {
+            self.row_streak = 0;
+        }
+        self.last_arrival = Some(now);
+        self.row_streak = self.row_streak.saturating_add(1);
+        self.row_streak <= FLOOD_ROWS
     }
 
     /// Drops the effects of `kinds`.
@@ -287,6 +421,9 @@ impl EyeCandy {
     /// one while an effect runs, else when the next one starts. `None` with
     /// nothing alive (or eye candy off): the loop is as without it.
     pub fn deadline(&self) -> Option<Instant> {
+        if self.outro.is_some() {
+            return self.now.map(|now| now + FRAME);
+        }
         if !self.effective() || self.live.is_empty() {
             return None;
         }
@@ -305,6 +442,9 @@ impl EyeCandy {
     /// The loop's timer fired at `now`: true when a frame is due (an
     /// effect runs, or one just ended and the plain frame must be drawn).
     pub fn tick(&mut self, now: Instant) -> bool {
+        if self.outro.is_some() {
+            return true;
+        }
         if !self.effective() {
             return false;
         }
@@ -315,6 +455,10 @@ impl EyeCandy {
     /// The post-pass: draws the live effects over `buf`, which
     /// [`crate::ui::render`] has just drawn (with `hits` its hit map).
     pub fn post_pass(&self, theme: &Theme, hits: &HitMap, buf: &mut Buffer) {
+        if let (Some(o), Some(now)) = (&self.outro, self.now) {
+            let pictures: Vec<Rect> = hits.images().iter().map(|p| p.rect).collect();
+            o.draw(theme, now, &pictures, buf);
+        }
         if !self.effective() || self.live.is_empty() {
             return;
         }
@@ -368,11 +512,14 @@ impl EyeCandy {
 /// The rects `target` covers in a frame of `area` with hit map `hits`.
 fn resolve(target: &Target, hits: &HitMap, area: Rect) -> Vec<Rect> {
     match target {
-        Target::Body => vec![Rect {
-            y: area.y.saturating_add(1),
-            height: area.height.saturating_sub(2),
-            ..area
-        }],
+        Target::Body => {
+            let bar = top_panel::of(hits).map_or(1, |p| p.height);
+            vec![Rect {
+                y: area.y.saturating_add(bar),
+                height: area.height.saturating_sub(bar.saturating_add(1)),
+                ..area
+            }]
+        }
         Target::Node(id) => hits
             .layout()
             .iter()
@@ -392,13 +539,47 @@ fn resolve(target: &Target, hits: &HitMap, area: Rect) -> Vec<Rect> {
             })
             .into_iter()
             .collect(),
-        Target::Button { action, row } => hits
-            .lowered()
-            .filter(|(r, t)| {
-                matches!(t, HitTarget::Button(a) if **a == *action) && row.is_none_or(|y| r.y == y)
-            })
-            .map(|(r, _)| r)
-            .collect(),
+        Target::Button { action, bar } => {
+            let panel = top_panel::of(hits).unwrap_or(Rect { height: 1, ..area });
+            hits.lowered()
+                .filter(|(_, t)| matches!(t, HitTarget::Button(a) if **a == *action))
+                .map(|(r, _)| r)
+                .filter(|r| !*bar || r.intersects(panel))
+                // A bar entry's own cells, not the air it answers on.
+                .map(|r| {
+                    if r.intersects(panel) {
+                        r.intersection(top_panel::entry_row(panel))
+                    } else {
+                        r
+                    }
+                })
+                .collect()
+        }
+        Target::BarEdge(id) => {
+            let Some(panel) = top_panel::of(hits) else {
+                return Vec::new();
+            };
+            let entry = hits.layout().iter().find(|(_, n, _)| n == id);
+            entry
+                .map(|(r, _, _)| r.intersection(panel))
+                .filter(|r| !r.is_empty())
+                .map(|r| {
+                    let edge = top_panel::edge_row(panel);
+                    let from_left = r.left() - panel.left() >= panel.right() - r.right();
+                    let (x, right) = if from_left {
+                        (panel.left(), r.right())
+                    } else {
+                        (r.left(), panel.right())
+                    };
+                    Rect {
+                        x,
+                        width: right - x,
+                        ..edge
+                    }
+                })
+                .into_iter()
+                .collect()
+        }
         Target::Toast => hits
             .notes_for(crate::ui::SCREEN_NOTE)
             .filter_map(|(slot, n)| match n {
@@ -421,6 +602,12 @@ fn draw(kind: Kind, theme: &Theme, elapsed: Duration, buf: &mut Buffer, rect: Re
         }
         // A single step: bold for the first half, then the plain frame.
         Depth::C16 | Depth::None => {
+            // The glint does not run here: only where it would come to rest.
+            let rect = if kind == Kind::Glint {
+                glint_rest(rect, buf.area)
+            } else {
+                rect
+            };
             if elapsed < kind.duration() / 2 {
                 for p in rect.positions() {
                     buf[p].set_style(Style::default().add_modifier(Modifier::BOLD));
@@ -433,7 +620,12 @@ fn draw(kind: Kind, theme: &Theme, elapsed: Duration, buf: &mut Buffer, rect: Re
 /// Builds `kind`'s effect and processes it for `elapsed` over `rect`.
 fn run(kind: Kind, theme: &Theme, elapsed: Duration, buf: &mut Buffer, rect: Rect) {
     let ms = u32::try_from(elapsed.as_millis()).unwrap_or(u32::MAX);
-    let mut effect = effect(kind, theme).with_area(rect);
+    let from_right = rect.x > buf.area.x;
+    let mut effect = match kind {
+        Kind::Glint => glint(theme, from_right),
+        _ => effect(kind, theme),
+    }
+    .with_area(rect);
     effect.process(tachyonfx::Duration::from_millis(ms), buf, rect);
 }
 
@@ -472,7 +664,86 @@ pub fn effect(kind: Kind, theme: &Theme) -> Effect {
             theme.bg,
             (ms(kind), Interpolation::QuadOut),
         ),
+        Kind::Glint => glint(theme, false),
     }
+}
+
+/// Cells of the glint's tail.
+const GLINT_TAIL: f32 = 22.0;
+/// Cells of its soft front.
+const GLINT_FRONT: f32 = 3.0;
+/// Cells the light rests on at the end: about the findings entry.
+const GLINT_REST: u16 = 12;
+/// The part of its time it runs; the rest of it fades out in place.
+const GLINT_RUN: f32 = 0.75;
+
+/// Where the glint over `rect` comes to rest: its last cells, on the side
+/// away from the screen edge it started at.
+fn glint_rest(rect: Rect, screen: Rect) -> Rect {
+    let width = rect.width.min(GLINT_REST);
+    let x = if rect.x > screen.x {
+        rect.x
+    } else {
+        rect.right() - width
+    };
+    Rect { x, width, ..rect }
+}
+
+/// The glint: a light with a short tail runs over the area (from its right
+/// end with `from_right`), then fades where it stops. It lights the panel's
+/// own cells only: the band's half row in the foreground, or, where the
+/// edge is the entries' row, the background (weaker, so text stays
+/// readable) and the underline. Whatever lies over the panel is left alone.
+fn glint(theme: &Theme, from_right: bool) -> Effect {
+    let (band, accent, line) = (theme.surface_raised, theme.accent, theme.text_disabled);
+    let timer = u32::try_from(Kind::Glint.duration().as_millis()).unwrap_or(u32::MAX);
+    fx::effect_fn((), timer, move |(), cx, cells| {
+        let at = cx.alpha();
+        let run = (at / GLINT_RUN).min(1.0);
+        // Ease out: it arrives rather than hits.
+        let run = 1.0 - (1.0 - run) * (1.0 - run);
+        let fade = ((1.0 - at) / (1.0 - GLINT_RUN)).min(1.0);
+        let area = cx.area;
+        let rest = f32::from(area.width.min(GLINT_REST)) / 2.0;
+        let head = run * (f32::from(area.width) - rest);
+        for (pos, cell) in cells {
+            let from = if from_right {
+                area.right().saturating_sub(pos.x + 1)
+            } else {
+                pos.x.saturating_sub(area.x)
+            };
+            let off = f32::from(from) - head;
+            // Behind the head the tail, before it a soft front; at rest
+            // both ends close in on the entry.
+            let tail = GLINT_TAIL + (rest - GLINT_TAIL) * run * run;
+            let front = GLINT_FRONT + (rest - GLINT_FRONT) * run * run;
+            let reach = if off < 0.0 { tail } else { front };
+            let light = (1.0 - off.abs() / reach).max(0.0) * fade;
+            if light <= 0.0 {
+                continue;
+            }
+            if cell.fg == band && cell.bg != band {
+                cell.set_fg(mix_rgb(accent, band, light * 0.9));
+            } else if cell.bg == band {
+                cell.set_bg(mix_rgb(accent, band, light * 0.28));
+                if cell.modifier.contains(Modifier::UNDERLINED) {
+                    cell.underline_color = mix_rgb(accent, line, light);
+                }
+            }
+        }
+    })
+}
+
+/// [`mix`] for colours of any depth: an indexed one by its xterm RGB.
+fn mix_rgb(a: Color, b: Color, t: f32) -> Color {
+    let rgb = |c: Color| match c {
+        Color::Indexed(i) => {
+            let crate::theme::color::Rgb(r, g, b) = crate::theme::color::xterm_rgb(i);
+            Color::Rgb(r, g, b)
+        }
+        other => other,
+    };
+    mix(rgb(a), rgb(b), t)
 }
 
 /// `a` mixed into `b` by `t` (0: `b`, 1: `a`), when both are RGB; else `a`.
@@ -503,9 +774,11 @@ fn quantize(buf: &mut Buffer, rect: Rect) {
         let cell = &mut buf[p];
         cell.fg = q(cell.fg);
         cell.bg = q(cell.bg);
+        cell.underline_color = q(cell.underline_color);
     }
 }
 
+pub mod outro;
 #[cfg(test)]
 mod scenes;
 #[cfg(test)]

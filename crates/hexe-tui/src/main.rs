@@ -269,6 +269,8 @@ fn main() -> anyhow::Result<ExitCode> {
         config.settings.startup.mode
     };
     let mut prompt_guard = None;
+    // The startup screen's last frame, for the app to fade out of.
+    let mut outro = None;
     let opened = match (&data_dir, mode) {
         (Some(data), _) if example => project::open_example(data),
         (None, _) if example => {
@@ -276,9 +278,10 @@ fn main() -> anyhow::Result<ExitCode> {
         }
         (Some(data), StartupMode::Temporary) => project::open_temporary(data),
         (Some(data), StartupMode::Prompt) => match runtime.block_on(startup::run(&config, data)) {
-            Ok(Some((session, guard))) => {
-                prompt_guard = Some(guard);
-                Ok(session)
+            Ok(Some(started)) => {
+                prompt_guard = Some(started.guard);
+                outro = started.outro;
+                Ok(started.session)
             }
             Ok(None) => {
                 tracing::info!("hexe exiting from the startup prompt");
@@ -331,6 +334,7 @@ fn main() -> anyhow::Result<ExitCode> {
     let start = app::SessionStart {
         // QA-2563: the tutorial's progress follows `--data-dir`.
         state_dir: data_dir.clone(),
+        outro,
         paths: session.paths.clone(),
         info: session.info.clone(),
         // R10: the project's `[render]` override, layered over global config.

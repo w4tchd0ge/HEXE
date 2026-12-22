@@ -98,7 +98,7 @@ fn all_nodes(name: &str, app: &App) {
     let mut nodes = 0;
     for (r, t) in hits.regions() {
         // The shell's chrome: the stats bar, context line, status line.
-        if r.y + 1 >= h || r.y < 2 {
+        if r.y + 1 >= h || r.y <= app.state.context_row() {
             continue;
         }
         let bare = match t {

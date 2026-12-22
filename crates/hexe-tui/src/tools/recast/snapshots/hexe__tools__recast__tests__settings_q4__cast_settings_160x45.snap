@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/recast/settings_tests.rs
 expression: screen
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places                           │ Recast ▾ http 127.0.0.1:9000                                                                                              
                                     │   ▶ Cast ^Space       GET ▾  redirects off  → Ritual                                         Group…  Cast Settings  + New 
  / search tabs                      │━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ─────────────────────────────────────────────────
@@ -17,7 +19,6 @@ expression: screen
                                     │                                                              │                                                            
                                     │                                                              │                       No response yet                      
                                     │                                                              │             Appears after you send the request             
-                                    │                                                              │                                                            
                                     │                                                              │                                                            
                                     │                                                              │                                                            
                                     │                                                              │                                                            
@@ -43,7 +44,6 @@ expression: screen
                                     │                                                              │                                                            
                                     │                                                              │               Edit decoded changes the request: HEXE       
                                     │                                                              │               encodes it back the same way.                
-                                    │                                                              │                                                            
   Apprentice                      0 │                                                              │                                                            
   ○ off                             │ 134 B │ / find                                               │                                                            
  Recast │ Intercept off  1:27 · 12 B sel          ^Sh-Up expand · ^Space cast · M-Sh-. history · M-. next tab · ^N new tab · ^G go to · ^P palette · M-; menu

@@ -2,13 +2,15 @@
 source: crates/hexe-tui/src/ui/scroll_bar_tests.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                             findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places                           │ Recast ▾ a.test                                                                                       
                                     │   ▶ Cast ^Space       GET ▾  redirects off  → Ritual                     Group…  Cast Settings  + New 
  / search tabs                      │━ ▸ Request ━━━━━━━━━━━━━━━━━━━━━━ brief  raw  hex ━│─ Response ───────────────────────────────────────
  1 tab · a.test                     │  1 GET /a HTTP/1.1                                █│                                                  
 ▸ 1 GET    /a                       │  2 Host: a.test                                   █│                                                  
-                                    │  3 X-Row-0: value 0                               █│                                                  
+                                    │  3 X-Row-0: value 0                               ││                                                  
                                     │  4 X-Row-1: value 1                               ││                                                  
                                     │  5 X-Row-2: value 2                               ││                                                  
                                     │  6 X-Row-3: value 3                               ││                                                  
@@ -21,9 +23,9 @@ expression: app.screen()
                                     │ 13 X-Row-10: value 10                             ││                                                  
                                     │ 14 X-Row-11: value 11                             ││                                                  
                                     │ 15 X-Row-12: value 12                             ││                                                  
-                                    │ 16 X-Row-13: value 13                             ││                                                  
-                                    │ 17 X-Row-14: value 14                             ││                  No response yet                 
-                                    │ 18 X-Row-15: value 15                             ││        Appears after you send the request        
+                                    │ 16 X-Row-13: value 13                             ││                  No response yet                 
+                                    │ 17 X-Row-14: value 14                             ││        Appears after you send the request        
+                                    │ 18 X-Row-15: value 15                             ││                                                  
                                     │ 19 X-Row-16: value 16                             ││                                                  
                                     │ 20 X-Row-17: value 17                             ││                                                  
                                     │ 21 X-Row-18: value 18                             ││                                                  
@@ -37,8 +39,6 @@ expression: app.screen()
                                     │ 29 X-Row-26: value 26                             ││                                                  
                                     │ 30 X-Row-27: value 27                             ││                                                  
                                     │ 31 X-Row-28: value 28                             ││                                                  
-                                    │ 32 X-Row-29: value 29                             ││                                                  
-                                    │ 33 X-Row-30: value 30                             ││                                                  
-  Apprentice                      0 │ 34 X-Row-31: value 31                             ││                                                  
+  Apprentice                      0 │ 32 X-Row-29: value 29                             ││                                                  
   ○ off                             │ 6,413 B │ / find                                   │                                                  
  Recast │ Intercept off                                   ✓ Sent to Recast #1 · Alt+Shift+R shows it ↗ · ^G go to · ^P palette · M-; menu

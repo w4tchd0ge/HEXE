@@ -113,7 +113,11 @@ fn the_lens_line_shows_the_chip_and_the_count() {
     let mut app = App::with_state(state_with(p), 80, 24);
     app.lens();
     let screen = app.screen();
-    let line = screen.lines().nth(1).unwrap_or_default().to_owned();
+    let line = screen
+        .lines()
+        .nth(app.below_bar(1))
+        .unwrap_or_default()
+        .to_owned();
     assert!(line.contains("● assets"), "{line}");
     assert!(line.contains("5 of 12"), "{line}");
     assert!(
@@ -512,7 +516,11 @@ async fn a_start_with_no_config_hides_page_assets_in_traffic() {
     app.pump(&mut rig, Duration::from_millis(600)).await;
     app.settle();
     let screen = app.screen();
-    let line = screen.lines().nth(1).unwrap_or_default().to_owned();
+    let line = screen
+        .lines()
+        .nth(app.below_bar(1))
+        .unwrap_or_default()
+        .to_owned();
     assert!(line.contains("● assets"), "{line}\n{screen}");
     assert!(line.contains("2 of 3"), "{line}\n{screen}");
     assert!(screen.contains("/app"), "{screen}");
@@ -529,7 +537,11 @@ async fn a_start_with_no_config_hides_page_assets_in_traffic() {
     app.pump(&mut rig, Duration::from_millis(600)).await;
     app.settle();
     let screen = app.screen();
-    let line = screen.lines().nth(1).unwrap_or_default().to_owned();
+    let line = screen
+        .lines()
+        .nth(app.below_bar(1))
+        .unwrap_or_default()
+        .to_owned();
     assert!(
         line.contains(" assets") && !line.contains("● assets"),
         "{line}"

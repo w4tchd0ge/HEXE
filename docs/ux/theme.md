@@ -115,7 +115,7 @@ Existing `Theme` fields are kept. New tokens are marked +.
 |---|---|
 | `bg` | screen background |
 | `surface` | tab bar, status bar, overlays |
-| + `surface_raised` | **[WP-01]** a lifted surface: the selected card in a list of cards, a dialog's command-review block, the event-log row under the pointer. Nothing that is not "lifted". `reset` in 16 colours and `none` |
+| + `surface_raised` | **[WP-01]** a lifted surface: the top bar's panel [TOPBAR], the selected card in a list of cards, a dialog's command-review block, the event-log row under the pointer. Nothing that is not "lifted". `reset` in 16 colours and `none` |
 | `border` | unfocused pane borders, splitter grips, separators in the status bar |
 | `border_focus` | the focused pane's border (thick) and overlay borders |
 | `text` | body text, unfocused pane titles |
@@ -825,8 +825,8 @@ Proxy, Intercept, Recast, Oracle, Ritual and `ui` snapshots at
 
 ## 11. Eye candy (`[ui] eyecandy`) [eyecandy]
 
-Off by default. When on, a few short effects play over the finished
-frame. They are the one exception to "no decorative motion"
+On by default since 0.4.1 (user decision 2026-12-22); `eyecandy = false`
+turns it off. A few short effects play over the finished frame. They are the one exception to "no decorative motion"
 (`hexe-tui-design` §6), so they follow the restraint principle hard:
 
 - **Visual only.** A post-pass after the pure render (rule 4) changes
@@ -838,12 +838,21 @@ frame. They are the one exception to "no decorative motion"
   or from `accent` mixed 35 % into `bg`) and the surface they sit on
   (`bg`, `surface`) for sweeps and fades: no new tokens, and a theme
   override reaches them.
+- **Never in the way.** A flood of traffic fades nothing: after 4 new
+  rows without a pause of 1 s no row fades until traffic pauses, so a
+  flood draws as often as with eye candy off. A terminal that is slow to
+  take frames (two frames in a row with an effect in them over 45 ms: a
+  thin SSH line) drops the effects and gets none for 20 s; input goes
+  first. Measured 2026-12-22 (release build, 100×30, a local
+  origin through the proxy as fast as curl sends, about 145 requests a
+  second for 15 s): 1.18 ms of CPU per request with eye candy on and
+  with it off; idle 0.1 % of a core either way.
 - **Cheap.** The loop wakes at 30 fps only while an effect runs; off, or
   with nothing alive, it is exactly as without eye candy. The post-pass
   is budgeted at < 1 ms at 200×60 (measured by a test).
 - **Degrade.** Truecolor: full. 256 colours: full, the in-between colours
-  mapped to the nearest xterm-256 index. 16 colours and `none`: one step,
-  bold for the first half of the effect, then plain. Under 60×16: none.
+  mapped to the nearest xterm-256 index. 16 colours: one step,
+  bold for the first half of the effect, then plain. `none`: nothing. Under 60×16: none.
   `[ui] reduced_motion = true` or `NO_MOTION` / `HEXE_NO_MOTION` /
   `REDUCED_MOTION` set and non-empty: off.
 
@@ -851,15 +860,46 @@ frame. They are the one exception to "no decorative motion"
 |---|---|---|---|
 | New row | the proxy history grows | the newest Traffic row | text and band fade from `accent` (400 ms) |
 | Oracle hit | an unseen interaction | its row, the rail's Signals tab | pulse to `accent` and back (400 ms) |
-| Held | intercept holds one more | stats bar Held, rail Held tab | pulse (400 ms) |
+| Held | intercept holds one more | top bar Held, rail Held tab | pulse (400 ms) |
+| Glint [F15] | a new scanner finding (active or passive) | the top bar's lower edge | one light with a short tail runs once from the far side to the findings entry and fades there (400 ms) |
 | Toast | a new toast | the toast | sweeps in from the right (250 ms); fades into `surface` in its last 300 ms |
 | Focus | focus moves to another pane | its rule (header) row | sweeps in left to right (300 ms) |
 | Lens switch | another lens or tool | the body | sweeps in left to right (250 ms) |
 | Tab shift | the selection of a view's tab list moved (Recast's tab list, `recast.md` §H.6) | the newly selected row | fades from the accent (240 ms); never on arriving in the view |
 
+**The glint [TOPBAR, F15].** Decided by the user: "the panel with the glint for new
+findings". It tells nothing on its own; the count and the notification do.
+- Trigger: the newest finding's number moved on and the user has not seen it. A
+  project opened with old findings plays nothing. Several at once are one
+  glint; at most one every 2 seconds, and one that falls into the gap is
+  dropped, not queued, so nothing wakes the app later.
+- Path: the panel's last row, from the side farther from the findings entry
+  to that entry (`[ui.bars]` may have moved it; hidden, there is no glint).
+  300 ms of run, easing out, then 100 ms of fading in place.
+- Look: the band's half row takes `accent` (up to 90 %). On a one-row bar the
+  background takes at most 28 % and the underline the full accent, so the
+  entries stay readable. Only cells of the bare panel are lit: hover, menus
+  and dialogs over it are left alone.
+- 16 colours and `none`: no run; the 12 cells at the entry are bold for 200 ms.
+
 Settings › Display has "Eye candy" and "Reduced motion" (`Field(Bool)`);
 the palette has *Toggle eye candy* (`{ui.eyecandy.toggle}`, no default
 chord, session only). GIFs of each effect: `scripts/eyecandy-gif.py`.
 
-Tutorial checklist: none (an opt-in look; no step, tour, tip or practice
-task teaches it).
+Tests and captures draw plain frames: in a test `[ui] eyecandy` takes
+effect only inside `eyecandy::with_config_effects` (a snapshot must not
+hold the middle of a fade); the docs' screenshots turn it off.
+
+### 11.1 The start sign and its way out [START-SIGN]
+
+The startup prompt's sign (`docs/ux/projects.md` §12) is its own thing:
+it does not depend on `[ui] eyecandy`, only on reduced motion, colour
+and the screen's size. Its palette (`theme/sign.rs`) is derived from
+`accent` and `bg`, so a theme override reaches it. When a project opens,
+the prompt's last frame fades into the shell over 360 ms
+(`eyecandy/outro.rs`): a post-pass like the effects above, with
+truecolor or 256 colours, not with reduced motion, and dropped on a slow
+terminal like them.
+
+Tutorial checklist: none (a look; no step, tour, tip or practice task
+teaches it).

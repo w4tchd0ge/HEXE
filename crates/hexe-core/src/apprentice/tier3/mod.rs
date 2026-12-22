@@ -16,23 +16,17 @@
 //!   restart**. [`ExplorationStore::new`] keeps a private in-memory backend for
 //!   the gates and tests; the JSON round-trip and hard caps are unchanged.
 //! - [`gates`] — the provenance / evidence / `prove_goal` quality gates
-//!   (roadmap §3.3/§3.4, AT2). **No model**: every gate is a pure function over
+//!   (AT2). **No model**: every gate is a pure function over
 //!   the store, so a goal is only ever "proven" on recorded, evidence-bound
 //!   activity, never on model prose.
-//! - [`prompts`] — the verbatim planner/worker/decompose prompt and gate text
-//!   (roadmap §6, AT1). *"The prompts and gates are the product."* The §2.3
-//!   planner decision-flow, the §2.4 worker write-back + adversarial-gate +
-//!   quality-bar rules, the §2.5 `prove_goal` refusals and the §3.5
-//!   untrusted-content tails are held as `&'static str` constants, each pinned
-//!   against a recorded fixture by a byte-match test so a later accidental edit
-//!   fails CI. Pure data + pure functions; no model, no network.
-//! - [`envelope`] — the untrusted-data envelope (AT6, §3.5/§7.3): the per-message
-//!   nonce-framed `[[DATA … ]]`/`[[END_DATA …]]` wrapping, the marker
-//!   neutraliser, the tool-output boundary and the two code-owned prompt tails,
-//!   all pure functions + verbatim static data pinned by byte-match tests, so a
-//!   malicious target cannot smuggle instructions into the model's context.
+//! - [`prompts`] — every text the planner, the worker and the setup stage are
+//!   sent (AT1, rewritten in AT-CLEAN): HEXE's own wording, one file per text.
+//!   Tests check that a text names only tools and arguments its reader has.
+//! - [`envelope`] — the frame around text HEXE did not write (AT6): marker
+//!   lines with a random id, and content that can never spell a marker. Pure
+//!   functions; not called in production yet (QA-3078).
 //! - [`decompose`] — the goal-decomposition / task-seeding **setup stage**
-//!   (roadmap §2.1/§2.2, AT4): a short, bounded model loop over a strictly
+//!   (AT4): a short, bounded model loop over a strictly
 //!   confined toolset (`set_goals`/`set_constraints`/`add_test_scope` only) that
 //!   seeds goals, constraints and test scope before anything runs. It exposes
 //!   **no send tool**; recorded test scope feeds the [`ScopeCage`](super::ScopeCage),
@@ -67,10 +61,7 @@ pub use decompose::{
     run_decompose, Constraint, ConstraintKind, DecomposeFacade, DecomposeGoal, DecomposeReport,
     DecomposeStop, SeedStore,
 };
-pub use envelope::{
-    append_tail, frame, frame_tool_output, neutralise, neutralise_str, tail_for_role,
-    EnvelopeError, Nonce,
-};
+pub use envelope::{frame, frame_tool_output, neutralise, FrameError};
 pub use gates::{
     check_provenance, finding_clears_bar, prove_goal, ProveOutcome, ProveRefusal, QualityFailure,
 };

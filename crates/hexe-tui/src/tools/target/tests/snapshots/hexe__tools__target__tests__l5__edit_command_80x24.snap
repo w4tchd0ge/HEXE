@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/target/tests/l5.rs
 expression: app.screen()
 ---
- intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
  Map ▾ surface  scope  creds   / filter…         hide:404 hide:static   3 hosts 
  ┏ Edit command · ffuf: common paths · www.example:443/tcp ━━━━━━━━━━━━━━━━━━━┓ 
  ┃ ── ▾ Wordlist ──────────────────────────────────────────────────────────── ┃ 

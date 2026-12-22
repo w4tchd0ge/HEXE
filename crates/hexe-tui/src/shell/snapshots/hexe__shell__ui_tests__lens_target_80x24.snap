@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/shell/ui_tests.rs
 expression: app.screen()
 ---
- intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
  Map ▾ surface  scope 1  creds   / filter…    in scope hide:404 hide:static   2 
  all  • visited 7  ◌ found 0                              ● in scope · ○ partly 
 ▸  ▶ cdn.test  443 https                                         1 2xx          

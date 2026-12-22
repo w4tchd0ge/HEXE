@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/scanner/a3_bar_tests.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                             findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  Jobs ▾ tools  scans · 40 tasks                                                                                                 source: all 
 ─ Scan tasks ─────────────────────────────────────────────────────────│━ ▸ Issues (40) · Traversal 1 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   #     Check           Point          Requests  Issues  State        │   sev  conf src   × check                    target                 
@@ -15,7 +17,7 @@ expression: app.screen()
       ✓ Path traversal… param.value    7         1 HIGH  done        █│ ▸ high   90 act   · Traversal 7                                    █
       ✓ Path traversal… param.value    7         1 HIGH  done        █│ ▸ high   90 act   · Traversal 8                                    █
       ✓ Path traversal… param.value    7         1 HIGH  done        █│ ▸ high   90 act   · Traversal 9                                    █
-      ✓ Path traversal… param.value    7         1 HIGH  done        █│ ▸ high   90 act   · Traversal 10                                   █
+      ✓ Path traversal… param.value    7         1 HIGH  done         │ ▸ high   90 act   · Traversal 10                                   │
       ✓ Path traversal… param.value    7         1 HIGH  done         │ ▸ high   90 act   · Traversal 11                                   │
       ✓ Path traversal… param.value    7         1 HIGH  done         │ ▸ high   90 act   · Traversal 12                                   │
       ✓ Path traversal… param.value    7         1 HIGH  done         │ ▸ high   90 act   · Traversal 13                                   │
@@ -25,9 +27,7 @@ expression: app.screen()
       ✓ Path traversal… param.value    7         1 HIGH  done         │ ▸ high   90 act   · Traversal 17                                   │
       ✓ Path traversal… param.value    7         1 HIGH  done         │ ▸ high   90 act   · Traversal 18                                   │
       ✓ Path traversal… param.value    7         1 HIGH  done         │ ▸ high   90 act   · Traversal 19                                   │
-      ✓ Path traversal… param.value    7         1 HIGH  done         │ ▸ high   90 act   · Traversal 20                                   │
 ─ Issue detail ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-                                                                                                                                            
                                                                                                                                             
                                                                                                                                             
                                                                                                                                             

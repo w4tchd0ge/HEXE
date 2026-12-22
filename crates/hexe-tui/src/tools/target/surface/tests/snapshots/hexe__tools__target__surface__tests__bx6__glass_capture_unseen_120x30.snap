@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/tools/target/surface/tests/bx6.rs
 expression: app.screen()
 ---
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places     Map hosts │ /   in scope hide:404 hide:static  3 │ /api/v1/refunds                    endpoint · in scope 
                         │ all  • visited 14  ◌ found 3         │  → Recast ^R   → Ritual  Traffic  Copy URL  × Exclude  
  3 hosts · 2 in scope   │     ssh 22  OpenSSH 9.7p1            │                                                        
@@ -25,9 +26,8 @@ expression: app.screen()
                         │     • /favicon.ico  GET       1      │                                                        
                         │     • /login  POST            1      │                                                        
                         │     • /search  GET  ?page …   3      │                                                        
-                        │     ▶ /static  2 files        2      │                                                        
-  Scope rules       3 › │     http 8080  Jetty 11 · not brows… │                                                        
-  Credentials         › │                                      │                                                        
+  Scope rules       3 › │     ▶ /static  2 files        2      │                                                        
+  Credentials         › │     http 8080  Jetty 11 · not brows… │                                                        
                         │                                      │                                                        
   Apprentice          0 │                                      │                                                        
   ○ off                 │                                      │                                                        

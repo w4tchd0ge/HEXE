@@ -1,26 +1,25 @@
 ---
 source: crates/hexe-tui/src/ui/hover_tests.rs
-assertion_line: 149
 expression: snap
 ---
 before
 truecolor:
- 4| ┃    Peek                           v ┃=hexe  200  1703 │  2 Host: www.example.com
+ 5| ┃    Peek                           v ┃=hexe  200  1703 │  2 Host: www.example.com
     · 0-5 border_focus@surface | 5-36 text@surface | 36-38 key@surface | 38-39 border_focus@surface | 39-46 text_muted@selection | 46-51 ok@selection b | 51-55 selection_fg@selection | 56-57 border | 59-60 text_muted | 61-65 http.header_name | 65-66 http.header_separator | 67-82 http.header_value
 16 colours:
- 4| ┃    Peek                           v ┃=hexe  200  1703 │  2 Host: www.example.com
+ 5| ┃    Peek                           v ┃=hexe  200  1703 │  2 Host: www.example.com
     · 0-5 border_focus@surface | 5-36 text@surface | 36-38 key@surface | 38-39 border_focus@surface | 39-44 text_muted | 46-49 ok b | 51-55 text | 56-57 border | 59-60 text_muted | 61-65 http.header_name | 65-66 http.header_separator | 67-82 http.header_value
 no colour:
- 4| ┃    Peek                           v ┃=hexe  200  1703 │  2 Host: www.example.com
+ 5| ┃    Peek                           v ┃=hexe  200  1703 │  2 Host: www.example.com
     · 0-44 default | 46-49 default b | 51-82 default
 
-hovered at (0, 4)
+hovered at (0, 5)
 truecolor:
- 4| ┃▸   Peek                           v ┃=hexe  200  1703 │  2 Host: www.example.com
+ 5| ┃▸   Peek                           v ┃=hexe  200  1703 │  2 Host: www.example.com
     · 0-1 border_focus@surface | 1-5 accent@selection b | 5-38 selection_fg@selection b | 38-39 border_focus@surface | 39-46 text_muted@selection | 46-51 ok@selection b | 51-55 selection_fg@selection | 56-57 border | 59-60 text_muted | 61-65 http.header_name | 65-66 http.header_separator | 67-82 http.header_value
 16 colours:
- 4| ┃▸   Peek                           v ┃=hexe  200  1703 │  2 Host: www.example.com
+ 5| ┃▸   Peek                           v ┃=hexe  200  1703 │  2 Host: www.example.com
     · 0-1 border_focus@surface | 1-38 text@surface br | 38-39 border_focus@surface | 39-44 text_muted | 46-49 ok b | 51-55 text | 56-57 border | 59-60 text_muted | 61-65 http.header_name | 65-66 http.header_separator | 67-82 http.header_value
 no colour:
- 4| ┃▸   Peek                           v ┃=hexe  200  1703 │  2 Host: www.example.com
+ 5| ┃▸   Peek                           v ┃=hexe  200  1703 │  2 Host: www.example.com
     · 0-1 default | 1-38 default br | 38-44 default | 46-49 default b | 51-82 default

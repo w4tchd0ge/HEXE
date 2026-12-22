@@ -31,11 +31,11 @@ Drag the `│` between list and exchange with the mouse to change the list's wid
 
 ## The stats bar
 
-The very top row is the stats bar: `intercept off` (click to toggle), `held 0` (click for the held requests), the proxy's throughput with a sparkline, HEXE's memory use (`ram 131 MB`), `findings 4 · 4 new` (click for a findings menu), the project (`◆ example`, with the demo shop's port in the example project) and the clock. On a narrow terminal the sparklines, the clock, the memory and the project name give way, in that order; intercept, held, throughput and findings always stay.
+The lighter band at the very top is the stats bar (three rows on a terminal of 40 rows or more, two from 30 rows, else one underlined row): `intercept off` (click to toggle), `held 0` (click for the held requests), the proxy's throughput with a sparkline, HEXE's memory use (`ram 131 MB`), `findings 4 · 4 new` (click for a findings menu), the project (`◆ example`, with the demo shop's port in the example project) and the clock. On a narrow terminal the sparklines, the clock, the memory and the project name give way, in that order; intercept, held, throughput and findings always stay.
 
 ## The context line
 
-The row under it says where you are and what the list shows. From the left: the lens (`Traffic ▾`, click it for the lens menu), the view (`proxy ▾`: Traffic also has `all` and `sockets`), the filter (`/` starts one, `clear` removes it), quick filters (`2xx 3xx 4xx 5xx static scope`, and `● assets` while images, styles and fonts are hidden; click to toggle) and the row count (`5 of 20`). Over the exchange column, the same row names the exchange: `#16 · proxy · <time> UTC`.
+The row under the stats bar says where you are and what the list shows. From the left: the lens (`Traffic ▾`, click it for the lens menu), the view (`proxy ▾`: Traffic also has `all` and `sockets`), the filter (`/` starts one, `clear` removes it), quick filters (`2xx 3xx 4xx 5xx static scope`, and `● assets` while images, styles and fonts are hidden; click to toggle) and the row count (`5 of 20`). Over the exchange column, the same row names the exchange: `#16 · proxy · <time> UTC`.
 
 ![The context line with the filter users applied: Traffic, proxy, / users, clear, 5 of 20; the list shows rows 7, 8, 9, 15 and 16, all under /api/v1/users.](../assets/shots/start-tour-context.svg)
 

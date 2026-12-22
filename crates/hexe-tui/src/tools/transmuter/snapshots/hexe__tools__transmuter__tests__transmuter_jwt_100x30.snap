@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/tools/transmuter/tests.rs
 expression: app.screen()
 ---
  intercept off │ held 0            0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                         findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  Transmuter ▾ │ panels  recipe                                                                      
 ━ ▸ Input · 84 B · JWT ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  Text  Hex  JWT   Decode as ▾  Encode as ▾  Hash with ▾  Smart decode                               
@@ -21,7 +22,6 @@ expression: app.screen()
                                                                                                     
  Signature · 9 bytes · not verified                                                                 
  7369676e6174757265                                                                                 
-                                                                                                    
                                                                                                     
                                                                                                     
                                                                                                     

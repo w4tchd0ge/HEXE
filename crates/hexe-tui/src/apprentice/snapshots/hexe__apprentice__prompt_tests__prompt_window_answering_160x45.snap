@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/apprentice/prompt_tests.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ◆               │ proxy ▾   / filter…            2xx 3xx 4xx 5xx  static scope │                                                                               
                  │                                                              │─ Request ─────────────────────────────────────────────────────────────────────
 ▸ Traffic      – │                                                              │                                                                               
@@ -21,13 +23,11 @@ expression: app.screen()
                  │                                                              │                                                                               
                  │                                                              │                                                                               
                  │                                                              │                                                                               
-                 │                                                              │                                                                               
                  │                        No traffic yet                        │                                                                               
                  │             Point your browser at 127.0.0.1:8080             │                                                                               
                  │     Get the CA certificate at http://127.0.0.1:8080/cert     │                                                                               
-                 │                   Ctrl+T toggles intercept                   │─ Response ────────────────────────────────────────────────────────────────────
-                 │         Select a row · . pivots to every next action         │          ┏ Apprentice · main ━[ Halt ]━━━━━━━━━━━ Tier 1 read-only · local ━┓ 
-                 │                                                              │          ┃ about  #23                                                       ┃ 
+                 │                   Ctrl+T toggles intercept                   │─ Response┏ Apprentice · main ━[ Halt ]━━━━━━━━━━━ Tier 1 read-only · local ━┓─
+                 │         Select a row · . pivots to every next action         │          ┃ about  #23                                                       ┃ 
                  │                                                              │          ┃                                                                  ┃ 
                  │                                                              │          ┃ > cook a recipe for url encoding the payload twice and then      ┃ 
                  │                                                              │          ┃   base32 encoding it                                             ┃ 

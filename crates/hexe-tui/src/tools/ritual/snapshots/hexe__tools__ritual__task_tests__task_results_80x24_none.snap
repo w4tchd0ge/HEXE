@@ -2,8 +2,8 @@
 source: crates/hexe-tui/src/tools/ritual/task_tests.rs
 expression: plain
 ---
- intercept off │ held 0    0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁     findings 0 │ 14:00
-    · 0-1 @surface | 1-15 text_muted@surface u | 15-17 border@surface u | 17-22 text_muted@surface u | 22-31 text@surface u | 31-70 text_muted@surface u | 70-72 text@surface u | 72-74 border@surface u | 74-80 text@surface u
+ intercept off │ held 0    0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤     findings 0 │ 14:00
+    · 0-1 @surface_raised | 1-15 text_muted@surface_raised u | 15-17 border@surface_raised u | 17-22 text_muted@surface_raised u | 22-31 text@surface_raised u | 31-70 text_muted@surface_raised u | 70-72 text@surface_raised u | 72-74 border@surface_raised u | 74-80 text@surface_raised u
  Ritual ▾ 1 Quick Cast: Byte range …  +                             256 results
     · 0-1 @surface r | 1-8 accent@surface br | 8-10 text_muted@surface | 10-38 text@surface bu | 38-68 accent@surface b | 68-72 text@surface b | 72-80 text_muted@surface
  Positions  Payloads  Options  Results 256         256/256 finished  ▶ Start F4

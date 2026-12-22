@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/tools/target/surface/tests/shares.rs
 expression: app.screen()
 ---
  intercept off │ held 0            0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                         findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places     Map hosts │ / filter…                                                       7 entries 
                         │ ← services  fs01.corp.acme.test  › Finance$                               
  3 hosts · 2 in scope   │                                    Re-list  Find ^F  Download…  Copy path 
@@ -16,7 +17,6 @@ expression: app.screen()
  ● shop.acme.test    23 │     budget_2027_draft.xlsx                470 KiB  │ \\192.0.2.20\        
 ▸● fs01.corp.acme.test  │     desktop.ini                             282 B  │ Finance$\Payroll     
  × cdn.acme.test     12 │                                                    │                      
-                        │                                                    │                      
                         │                                                    │                      
                         │                                                    │                      
                         │                                                    │                      

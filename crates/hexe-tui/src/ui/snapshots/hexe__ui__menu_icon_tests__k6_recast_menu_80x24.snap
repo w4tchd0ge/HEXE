@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/ui/menu_icon_tests.rs
 expression: screen
 ---
- inte┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓▁▁▁▁▁▁▁▁▁▁         findings 0 
+ inte┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
  Reca┃▸ ↻   Cast request              Ctrl+Space █                              
    ▶ ┃      Change method                 GET  ▸ █      Cast Settings  Tab list 
 ─ Req┃───────────────────────────────────────────█e ────────────────────────────

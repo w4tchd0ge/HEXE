@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/target/tests/g2.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places     Map hosts │ / filter…   hide:404 hide:static   3 │ 443 https on www.example                       service 
                         │ all  • visited 0  ◌ found 0          │ Traffic  Copy URL  ● Include  Run…                     
  3 hosts                │     ssh 22  OpenSSH 9.7p1            │                                                        
@@ -12,12 +14,11 @@ expression: app.screen()
  [x] mail             1 │                                      │                                                        
  [x] other            2 │                                      │                                                        
                         │                                      │                                                        
- ▼ Open Ports Identi… 2 │                                      │                                                        
-▸  www.example          │ ┏ Edit command · sslscan: protocols, ciphers, certificate · www.example:443/tcp ━━━━━━━━━━━━┓ 
-   192.0.2.20           │ ┃ ── ▾ Protocols ────────────────────────────────────────────────────────────────────────── ┃ 
- ▼ No Open Ports Ide… 1 │ ┃   Protocols [All (sslscan default)  ▾]                                                    ┃ 
-   internal.example     │ ┃ ── ▾ Certificate ──────────────────────────────────────────────────────────────────────── ┃ 
-                        │ ┃   [ ] Full certificate     [ ] OCSP stapling     [ ] Signature algorithms                 ┃ 
+ ▼ Open Ports Identi… 2 │ ┏ Edit command · sslscan: protocols, ciphers, certificate · www.example:443/tcp ━━━━━━━━━━━━┓ 
+▸  www.example          │ ┃ ── ▾ Protocols ────────────────────────────────────────────────────────────────────────── ┃ 
+   192.0.2.20           │ ┃   Protocols [All (sslscan default)  ▾]                                                    ┃ 
+ ▼ No Open Ports Ide… 1 │ ┃ ── ▾ Certificate ──────────────────────────────────────────────────────────────────────── ┃ 
+   internal.example     │ ┃   [ ] Full certificate     [ ] OCSP stapling     [ ] Signature algorithms                 ┃ 
                         │ ┃ ── ▾ Skip checks ──────────────────────────────────────────────────────────────────────── ┃ 
                         │ ┃   [ ] Skip Heartbleed     [ ] Skip renegotiation     [ ] Skip compression                 ┃ 
                         │ ┃   [ ] Skip fallback SCSV     [ ] Skip key exchange groups                                 ┃ 
@@ -31,7 +32,6 @@ expression: app.screen()
                         │ ┃ /usr/bin/sslscan --no-colour --xml=- www.example:443                                      ┃ 
                         │ ┃                  [ Reset ]  [ Save for project ]  [ Once ]  [ Cancel ]                    ┃ 
                         │ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ 
-                        │                                      │                                                        
                         │                                      │                                                        
                         │                                      │                                                        
                         │                                      │                                                        

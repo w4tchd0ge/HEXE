@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/target/tests/g23.rs
 expression: app.screen()
 ---
- intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
  Map ▾ surface  scope 5  creds   / filter…    in scope hide:404 hide:static   3 
  ┏ Edit command · nmap: Quick (top 1000) · 192.0.2.0/24 app.test ━━━━━━━━━━━━━┓ 
  ┃ ── ▾ Detection ─────────────────────────────────────────────────────────── ┃ 

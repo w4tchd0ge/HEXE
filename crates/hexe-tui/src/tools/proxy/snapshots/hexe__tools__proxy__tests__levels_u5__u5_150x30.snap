@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/tools/proxy/levels_tests.rs
 expression: app.screen()
 ---
  intercept off │ held 0                                     0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                    findings 0 │ ◆ temporary 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ◆ temporary     │ proxy ▾   / filter…  2xx 3xx 4xx 5xx  static scope  20 flows │ #11 · proxy · 13:46:10 UTC                                          
                  │   #▲ Method Path                           Status  Size      │─ Request ───────────────────────────────────────── brief  raw  hex ─
 ▸ Traffic     20 │    1 GET    /                                 200   481 ▌    │  1 POST /api/v1/cart HTTP/1.1                                       
@@ -26,7 +27,6 @@ expression: app.screen()
                  │   19 GET    /account                          200   441 ▌    │  6 Server: shopd/2.4                                                
                  │   20 GET    /search?q=shoes&sort=name&page=2  200  2844 ███  │  7                                                                  
                  │                                                              │  8 {"ok": true, "items": 3}                                         
-                 │                                                              │                                                                     
                  │                                                              │                                                                     
                  │                                                              │                                                                     
   Apprentice   0 │                                                              │                                                                     

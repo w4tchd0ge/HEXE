@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/target/surface/tests/shares/sources.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places     Map hosts │ / filter…                                                                           0 entries 
                         │ ← services  nas.corp.acme.test  › /export/data         Re-list  Find ^F  Download…  Copy path 
  4 hosts · 3 in scope   │                                                                                               
@@ -13,11 +15,10 @@ expression: app.screen()
  [x] rdp/vnc          1 │                                                                  │                            
  [x] other            4 │                                                                  │ nfs://192.0.2.30/export/   
                         │                                                                  │ data                       
- ● shop.acme.test    23 │                                                                  │                            
- ● fs01.corp.acme.test  │      ┏ Browse /export/data on nas.corp.acme.test? ━━━━━━━━━━━━┓  │                            
-▸● nas.corp.acme.test   │      ┃                                                        ┃  │                            
- × cdn.acme.test     12 │      ┃  As no login · in scope                                ┃  │                            
-                        │      ┃  Lists one folder per press. No file is read.          ┃  │                            
+ ● shop.acme.test    23 │      ┏ Browse /export/data on nas.corp.acme.test? ━━━━━━━━━━━━┓  │                            
+ ● fs01.corp.acme.test  │      ┃                                                        ┃  │                            
+▸● nas.corp.acme.test   │      ┃  As no login · in scope                                ┃  │                            
+ × cdn.acme.test     12 │      ┃  Lists one folder per press. No file is read.          ┃  │                            
                         │      ┃  Asked once for this export, until you leave the       ┃  │                            
                         │      ┃  host.                                                 ┃  │                            
                         │      ┃  nxc also runs its own extra NFS check on each call:   ┃  │                            
@@ -29,7 +30,6 @@ expression: app.screen()
                         │      ┃                                                        ┃  │                            
                         │      ┃                [ Browse ]   [ Cancel ]                 ┃  │                            
                         │      ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  │                            
-                        │                                                                  │                            
                         │                                                                  │                            
                         │                                                                  │                            
                         │                                                                  │                            

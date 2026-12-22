@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/tools/target/surface/tests/shares.rs
 expression: app.screen()
 ---
  intercept off │ held 0            0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                         findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places     Map hosts │ / filter…                                                       7 entries 
                         │ ← services  fs01.corp.acme.test  › Finance$  › Backups                    
  3 hosts · 2 in scope   │                                    Re-list  Find ^F  Download…  Copy path 
@@ -21,7 +22,6 @@ expression: app.screen()
                         │                                                    │ \\192.0.2.20\        
                         │                                                    │ Finance$\Backups\    
                         │                                                    │ finance-vault.kdbx   
-                        │                                                    │                      
                         │                                                    │                      
                         │                                                    │                      
                         │                                                    │                      

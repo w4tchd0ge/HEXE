@@ -2,8 +2,11 @@
 source: crates/hexe-tui/src/tools/insertion/structural_tests.rs
 expression: none
 ---
+
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
-    · 0-1 @surface | 1-15 text_muted@surface u | 15-17 border@surface u | 17-22 text_muted@surface u | 22-49 text@surface u | 49-118 text_muted@surface u | 118-120 text@surface u
+    · 0-1 @surface_raised | 1-15 text_muted@surface_raised | 15-17 border@surface_raised | 17-22 text_muted@surface_raised | 22-49 text@surface_raised | 49-118 text_muted@surface_raised | 118-120 text@surface_raised
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    · 0-120 border
  ← Places                           │ Recast ▾ a.test
     · 1-2 accent b | 3-9 text | 36-37 border | 37-38 @surface r | 38-45 accent@surface br | 45-47 text_muted@surface | 47-120 text@surface
                                     │   ▶ Cast ^Space    POST ▾  redirects off  → Ritual   Group…  Cast Settings  + New
@@ -40,14 +43,10 @@ expression: none
     · 36-80 border
                                     │                                          │
     · 36-80 border
-                                    │                                          │
-    · 36-80 border
                                     │                                          │             No response yet
     · 36-80 border | 93-108 text b
                                     │                                          │   Appears after you send the request
     · 36-80 border | 83-117 text_muted
-                                    │                                          │
-    · 36-80 border
                                     │                                          │
     · 36-80 border
                                     │                                          │

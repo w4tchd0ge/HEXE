@@ -462,7 +462,7 @@ impl Default for UiConfig {
             brief_fold_headers: FoldHeaders::default(),
             traffic_layout: "auto".to_owned(),
             recast_layout: "auto".to_owned(),
-            eyecandy: false,
+            eyecandy: true,
             reduced_motion: false,
             bars: crate::shell::bars::BarsConfig::default(),
         }

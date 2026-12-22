@@ -2,8 +2,8 @@
 source: crates/hexe-tui/src/ui/onboarding/terminal/tests.rs
 expression: app.styled()
 ---
- intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0
-    · 0-1 @surface | 1-80 border@surface u
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0
+    · 0-1 @surface_raised | 1-80 border@surface_raised u
 ┏ Your terminal ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
     · 0-2 border_focus@surface | 2-16 accent@surface b | 16-80 border_focus@surface
 ┃ HEXE thinks this is kitty. Is that right? This only picks which keys and     ┃

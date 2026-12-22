@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/target/tests/l8.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places            Map hosts │ / filter…                          hide:404 hide:static   3 hosts │ www.example                                                                    host · not in scope 
                                │ all  • visited 0  ◌ found 0               No rules · all in scope │ Traffic  ● Include  Run…                                                                           
  3 hosts                       │   → or a click opens this host                                    │                                                                                                    
@@ -25,7 +27,6 @@ expression: app.screen()
                                │                                                                   │                                                                                                    
                                │                                                                   │                                                                                                    
                                │                                                                   │                                                                                                    
-                               │                                                                   │                                                                                                    
                                │                                          ┏ Add which origins as services? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                          
                                │                                          ┃                                                                                  ┃                                          
                                │                                          ┃    [ ] 12 URLs  https://app.test:443                                             ┃                                          
@@ -38,7 +39,6 @@ expression: app.screen()
                                │                                          ┃                                                                                  ┃                                          
                                │                                          ┃                             [ Add 2 ]   [ Skip all ]                             ┃                                          
                                │                                          ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                          
-                               │                                                                   │                                                                                                    
                                │                                                                   │                                                                                                    
                                │                                                                   │                                                                                                    
                                │                                                                   │                                                                                                    

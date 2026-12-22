@@ -544,6 +544,14 @@ impl App {
         self.term.get_cursor_position().ok().map(|p| (p.x, p.y))
     }
 
+    /// Row `y` of a screen whose top bar is one row high, on this screen:
+    /// further down by the rows the bar's panel has more. Tests that name a
+    /// row near the top count from it (0 the bar, 1 the context line).
+    pub fn below_bar<T: std::ops::Add<Output = T> + From<u8>>(&self, y: T) -> T {
+        let more = self.state.context_row().saturating_sub(1);
+        y + T::from(u8::try_from(more).unwrap_or(0))
+    }
+
     /// The last frame's hit regions.
     pub fn hits(&self) -> &HitMap {
         &self.hits

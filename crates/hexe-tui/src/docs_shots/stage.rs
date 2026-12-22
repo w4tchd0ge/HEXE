@@ -158,6 +158,8 @@ impl Stage {
         };
         // Keys arrive as a kitty-protocol terminal reports them.
         let mut state = app::start_state(&config, &start, true);
+        // A shot is the plain frame, never the middle of a fade.
+        state.eyecandy.configure(false, false);
         // Copies stay inside the app: never the machine's clipboard.
         state.clipboard = crate::clipboard::Clipboard::default();
         // No terminal answered a graphics query: text only.

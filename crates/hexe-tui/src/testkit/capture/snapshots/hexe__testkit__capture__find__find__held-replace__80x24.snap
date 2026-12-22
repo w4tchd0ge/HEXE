@@ -2,8 +2,8 @@
 source: crates/hexe-tui/src/testkit/capture/find.rs
 expression: app.styled()
 ---
- intercept on │ held 1   0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁               findings 0
-    · 0-1 @surface | 1-14 accent@surface bu | 14-16 border@surface u | 16-25 accent@surface bu | 25-29 text@surface u | 29-78 text_muted@surface u | 78-80 text@surface u
+ intercept on │ held 1   0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤               findings 0
+    · 0-1 @surface_raised | 1-14 accent@surface_raised bu | 14-16 border@surface_raised u | 16-25 accent@surface_raised bu | 25-29 text@surface_raised u | 29-78 text_muted@surface_raised u | 78-80 text@surface_raised u
  Held ▾ proxy 127.0.0.1:8080                                          1 pending
     · 0-1 @accent | 1-6 accent_fg@accent b | 6-8 text_muted@surface | 8-70 text@surface | 70-72 text@surface b | 72-80 text_muted@surface
  [ Forward ] [ Drop ] [ Forward all ]     [ Intercept is on ] [ Responses off ]

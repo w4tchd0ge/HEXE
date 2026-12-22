@@ -2,9 +2,18 @@
 source: crates/hexe-tui/src/startup/tests.rs
 expression: screen
 ---
-                                                                                
-                         hexe · HTTP EXploitation Engine                        
-                                                                                
+                    ▗▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▖                     
+                    ▐                                     ▌                     
+                    ▐    ██░ ██ ▓█████ ▒██   ██▒▓█████    ▌                     
+                    ▐   ▓██░ ██▒▓█   ▀ ▒▒ █ █ ▒░▓█   ▀    ▌                     
+                    ▐   ▒██▀▀██░▒███   ░░  █   ░▒███      ▌                     
+                    ▐   ░▓█ ░██ ▒▓█  ▄  ░ █ █ ▒ ▒▓█  ▄    ▌                     
+                    ▐   ░▓█▒░██▓░▒████▒▒██▒ ▒██▒░▒████▒   ▌                     
+                    ▐    ▒ ░░▒░▒░░ ▒░ ░▒▒ ░ ░▓ ░░░ ▒░ ░   ▌                     
+                    ▐    ▒ ░▒░ ░ ░ ░  ░░░   ░▒ ░ ░ ░  ░   ▌                     
+                    ▐    ░  ░░ ░   ░    ░    ░     ░      ▌                     
+                    ▐    ░  ░  ░   ░  ░ ░    ░     ░  ░   ▌                     
+                    ▝▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘                     
   ┏ Open a project ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  
   ┃› Type to filter, a new name, or a path                                   ┃  
   ┃▸ Temporary project  deleted on quit unless saved                         ┃  
@@ -12,15 +21,6 @@ expression: screen
   ┃  acme  /d/projects/acme                                                  ┃  
   ┃  Create project 2026-11-18  Enter creates it · or type a name, or a path ┃  
   ┗ hexe ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Enter open · Esc quit ┛  
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
                                                                                 
                                                                                 
                                                                                 

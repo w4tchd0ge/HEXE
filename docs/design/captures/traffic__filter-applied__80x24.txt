@@ -1,4 +1,4 @@
- intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0
  Traffic ▾ proxy ▾   / api/v1     2xx 3xx 4xx 5xx scope ● assets clear  9 of 20
    #▼ Method Path                                  Status  Size      Type  Time
    18 GET    /api/v1/orders                           200  2299 ████ json 57 ms

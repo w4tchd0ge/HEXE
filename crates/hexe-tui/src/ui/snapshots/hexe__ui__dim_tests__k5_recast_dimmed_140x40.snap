@@ -2,8 +2,12 @@
 source: crates/hexe-tui/src/ui/dim_tests.rs
 expression: app.styled()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+    · 0-140 surface_raised
  intercept off │ held 0                                0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                             findings 0
-    · 0-1 @surface | 1-15 text_muted@surface u | 15-17 border@surface u | 17-22 text_muted@surface u | 22-59 text@surface u | 59-138 text_muted@surface u | 138-140 text@surface u
+    · 0-1 @surface_raised | 1-15 text_muted@surface_raised | 15-17 border@surface_raised | 17-22 text_muted@surface_raised | 22-59 text@surface_raised | 59-138 text_muted@surface_raised | 138-140 text@surface_raised
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+    · 0-140 surface_raised
  ← Places                           │ Recast ▾ a.test
     · 1-2 accent b | 3-9 text | 36-37 border | 37-38 @accent | 38-45 accent_fg@accent b | 45-47 text_muted@surface | 47-140 text@surface
                                     │   ▶ Cast ^Space       GET ▾  redirects off  → Ritual                     Group…  Cast Settings  + New
@@ -40,14 +44,10 @@ expression: app.styled()
     · 36-90 border
                                     │                                                    │
     · 36-90 border
-                                    │                                                    │
-    · 36-90 border
                                     │                                                    │                  No response yet
     · 36-90 border | 108-123 text_muted b
                                     │                                                    │        Appears after you send the request
     · 36-90 border | 98-132 text_muted
-                                    │                                                    │
-    · 36-90 border
                                     │                                                    │
     · 36-90 border
                                     │                                                    │

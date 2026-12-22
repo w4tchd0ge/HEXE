@@ -1,4 +1,6 @@
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ◆               │ proxy ▾   /  2xx 3xx 4xx 5xx scope ● assets   19 of 20 flows │ #11 · proxy · 13:41:17 UTC                                                                      coupon applied twice?
                  │   #▼ Method Path                           Status  Size      │─ Request ─────────────────────────────────────────────────────────────────────────────────────────── brief  raw  hex ─
 ▸ Traffic     20 │   20 GET    /search?q=shoes&sort=name&page=2  200  2844 ███  │  1 POST /api/v1/cart HTTP/1.1
@@ -14,13 +16,12 @@
   Scanner      0 │   10 GET    /api/v1/orders                    200  2299 ██▍  │
                  │    9 GET    /api/v1/users/9001                404   196 ▎    │
                  │    8 GET    /api/v1/users/1                   403   219 ▎    │
-                 │    7 GET    /api/v1/users/42                  200   266 ▎    │
-                 │    6 GET    /search?q=hexe&sort=name&page=1   200  28┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-                 │    5 GET    /account                          200   4┃  Lenses                     Tools and pages         ┃
-                 │    4 POST   /login                            302   2┃▸ Traffic             20     Recast                  ┃
-                 │    2 GET    /static/app.js                    200  37┃  Held                 0     Ritual                  ┃
-                 │    1 GET    /                                 200   4┃  Map                  0     Transmuter              ┃
-                 │                                                      ┃  Findings             –     Scry                    ┃
+                 │    7 GET    /api/v1/users/42                  200   2┏ Go to ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+                 │    6 GET    /search?q=hexe&sort=name&page=1   200  28┃  Lenses                     Tools and pages         ┃
+                 │    5 GET    /account                          200   4┃▸ Traffic             20     Recast                  ┃
+                 │    4 POST   /login                            302   2┃  Held                 0     Ritual                  ┃
+                 │    2 GET    /static/app.js                    200  37┃  Map                  0     Transmuter              ┃
+                 │    1 GET    /                                 200   4┃  Findings             –     Scry                    ┃
                  │                                                      ┃  Signals              0     v HEXE's browser        ┃
                  │                                                      ┃  Jobs                 0     Dashboard               ┃
                  │                                                      ┃  Apprentice           0     Settings                ┃
@@ -36,7 +37,6 @@
                  │                                                              │  5 Content-Length: 24
                  │                                                              │  6
                  │                                                              │  7 {"ok": true, "items": 3}
-                 │                                                              │
                  │                                                              │
                  │                                                              │
                  │                                                              │

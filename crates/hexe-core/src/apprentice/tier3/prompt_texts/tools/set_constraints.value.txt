@@ -1,0 +1,1 @@
+The limit, worded so that it makes sense without the operator's original text.

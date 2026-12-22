@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/shell/quick_tests.rs
 expression: a.screen()
 ---
- intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
  Traffic ▾ ‹ back │ #19 · proxy · 11-14 22:13 UTC                               
 ━ ▸ Request ━━━━━━━━━━━━━ brief  raw  hex ━┃─ Response ────── raw  hex  render ─
   1 GET /search?q=hexe HTTP/1.1            ┃  1 HTTP/1.1 200 OK                 

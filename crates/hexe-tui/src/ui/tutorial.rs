@@ -167,7 +167,7 @@ fn copy(state: &AppState, inner: u16) -> Option<Copy> {
 fn scene(state: &AppState, screen: Rect) -> Scene {
     let mut s = Scene {
         screen,
-        context_row: state.context_row(),
+        context_row: crate::shell::top_panel::rows(screen.height),
         ..Scene::default()
     };
     if let Some(Overlay::Menu(m)) = &state.overlay {
@@ -280,6 +280,7 @@ fn draw(state: &AppState, frame: &mut Frame, hits: &mut HitMap) {
     let saved =
         crate::render_view::image::save_half_blocks(hits.images(), area, frame.buffer_mut());
     dim(frame.buffer_mut(), area, status, &lit_rects, theme);
+    crate::shell::top_panel::repaint_edges(hits, frame.buffer_mut(), theme);
     crate::render_view::image::dim_half_blocks(
         &saved,
         frame.buffer_mut(),
@@ -349,10 +350,10 @@ pub(crate) fn inked(buf: &Buffer, r: Rect) -> Option<Rect> {
     (x1 > x0 && y1 > y0).then(|| Rect::new(x0, y0, x1 - x0, y1 - y0))
 }
 
-/// `area` below the lens shell's stats bar: [`place_clear`] keeps its top
+/// `area` below the top bar's panel: [`place_clear`] keeps its top
 /// row (then the context line) clear, as it kept row 0 before the bar.
-pub(crate) fn under_bar(state: &AppState, area: Rect) -> Rect {
-    let bar = state.context_row().min(area.height);
+pub(crate) fn under_bar(area: Rect) -> Rect {
+    let bar = crate::shell::top_panel::rows(area.height).min(area.height);
     Rect {
         y: area.y + bar,
         height: area.height - bar,
@@ -714,7 +715,9 @@ pub(crate) fn mark_lit(buf: &mut Buffer, r: Rect, area: Rect, theme: &crate::the
     }
     let plain = theme.glyphs == Glyphs::Plain;
     let (open, close) = if plain { (">", "<") } else { ("▶", "◀") };
-    let y = r.y.saturating_add(r.height / 2);
+    // The middle row; of two the upper one (an entry of a two-row top bar).
+    let down = if r.height == 2 { 0 } else { r.height / 2 };
+    let y = r.y.saturating_add(down);
     // Just outside the anchor, or in its own edge cell at the screen edge.
     let left = if r.x > area.x { r.x - 1 } else { r.x };
     let right = if r.right() < area.right() {
@@ -869,7 +872,7 @@ fn draw_callout(
             .unwrap_or(8)
             .saturating_add(4)
             .min(10);
-        if let Some((rect, tail_top)) = place_clear(under_bar(state, area), lit, keep, w, h) {
+        if let Some((rect, tail_top)) = place_clear(under_bar(area), lit, keep, w, h) {
             let tail = lit.filter(|a| touches(*a, rect));
             draw_box(state, cc, rect, tail, tail_top, frame, hits);
             return;
@@ -1105,7 +1108,7 @@ fn draw_strip(state: &AppState, c: &Copy, area: Rect, frame: &mut Frame, hits: &
 fn light_help_hint(state: &AppState, buf: &mut Buffer, hits: &HitMap, area: Rect) {
     let scene = Scene {
         screen: area,
-        context_row: state.context_row(),
+        context_row: crate::shell::top_panel::rows(area.height),
         ..Scene::default()
     };
     let help = Anchor::Hint(crate::tutorial::model::ActionMatcher {

@@ -2,8 +2,11 @@
 source: crates/hexe-tui/src/tutorial/app_tests.rs
 expression: styled
 ---
+
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                     findings 7 · 7 new │ ◆ example :9000 │ 14:00
-    · 0-1 @surface | 1-15 text_muted@surface | 15-17 border@surface | 17-22 text_muted@surface | 22-69 text@surface | 69-115 text_muted@surface | 115-134 accent@surface | 134-136 border@surface | 136-138 text_muted@surface | 138-152 text@surface | 152-154 border@surface | 154-160 text@surface
+    · 0-1 @surface_raised | 1-15 text_muted@surface_raised | 15-17 border@surface_raised | 17-22 text_muted@surface_raised | 22-69 text@surface_raised | 69-115 text_muted@surface_raised | 115-134 accent@surface_raised | 134-136 border@surface_raised | 136-138 text_muted@surface_raised | 138-152 text@surface_raised | 152-154 border@surface_raised | 154-160 text@surface_raised
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    · 0-160 border
  ◆ example :9000 │ proxy ▾  ▶/◀ 2xx 3xx 4xx▶5xx◀scope ● assets   19 of 20 flows │ #20 · proxy · MM-DD HH:MM UTC
     · 0-1 @surface | 1-17 text_muted@surface | 17-18 border | 18-19 @surface | 19-25 text@surface | 25-28 text_muted@surface | 28-29 text@surface b | 29-30 key@surface b | 30-32 text@surface b | 32-43 text_muted@surface | 43-44 text@surface b | 44-47 text_muted@surface b | 47-48 text@surface b | 48-54 text_muted@surface | 54-65 key@surface | 65-74 text@surface | 74-80 text_muted@surface | 80-81 border | 81-82 @surface | 82-86 text@surface | 86-88 border@surface | 88-94 text_muted@surface | 94-96 border@surface | 96-160 text_muted@surface
                  │   #▼ Method Path                           Status  Size      │─ Request ─────────────────────────────────────────────────── brief  raw  hex ─
@@ -44,10 +47,8 @@ expression: styled
     · 17-18 border | 22-23 text_muted | 24-37 text | 65-68 info | 71-74 text | 75-76 text_disabled | 80-81 border
                  │    2 GET    /static/app.js                    200  2031 ████ │
     · 17-18 border | 22-23 text_muted | 24-45 text | 65-68 ok | 70-74 text | 75-79 text_disabled | 80-81 border
-                 │    1 GET    /                                 200   914 █▊   │
-    · 17-18 border | 22-23 text_muted | 24-32 text | 65-68 ok | 71-74 text | 75-77 text_disabled | 80-81 border
-                 │                                                              │ 288 B │ / find
-    · 17-81 border | 82-87 text_muted | 88-89 border | 90-96 text_muted
+                 │    1 GET    /                                 200   914 █▊   │ 288 B │ / find
+    · 17-18 border | 22-23 text_muted | 24-32 text | 65-68 ok | 71-74 text | 75-77 text_disabled | 80-81 border | 82-87 text_muted | 88-89 border | 90-96 text_muted
                  │                                                              │─ Response ──────────────────────────────────────── raw  decoded  hex  render ─
     · 17-82 border | 83-91 text | 92-132 border | 133-136 text | 138-158 text_muted | 159-160 border
                  │                                                              │  1 HTTP/1.1 200 OK                                                           █
@@ -70,8 +71,8 @@ expression: styled
     · 17-81 border | 83-84 text_muted | 159-160 text
                  │                                                              │  9 <!doctype html>                                                           █
     · 17-81 border | 83-84 text_muted | 85-100 markup.declaration i | 159-160 text
-                 │                                                              │ 10 <html lang="en">                                                          █
-    · 17-81 border | 82-84 text_muted | 85-86 markup.punctuation | 86-90 markup.tag_name | 91-95 markup.attr_name | 95-96 markup.punctuation | 96-100 markup.attr_value | 100-101 markup.punctuation | 159-160 text
+                 │                                                              │ 10 <html lang="en">                                                          │
+    · 17-81 border | 82-84 text_muted | 85-86 markup.punctuation | 86-90 markup.tag_name | 91-95 markup.attr_name | 95-96 markup.punctuation | 96-100 markup.attr_value | 100-101 markup.punctuation | 159-160 text_muted
                  │                                                              │ 11 <head>                                                                    │
     · 17-81 border | 82-84 text_muted | 85-86 markup.punctuation | 86-90 markup.tag_name | 90-91 markup.punctuation | 159-160 text_muted
                  │                                                              │ 12 <meta charset="utf-8">                                                    │
@@ -84,10 +85,8 @@ expression: styled
     · 17-81 border | 82-84 text_muted | 85-87 markup.punctuation | 87-91 markup.tag_name | 91-92 markup.punctuation | 159-160 text_muted
                  │                                                              │ 16 <body>                                                                    │
     · 17-81 border | 82-84 text_muted | 85-86 markup.punctuation | 86-90 markup.tag_name | 90-91 markup.punctuation | 159-160 text_muted
-                 │                                                              │ 17 <header><h1>Acme demo shop</h1><nav><a href="/">Home</a> <a href="/account│
-    · 17-81 border | 82-84 text_muted | 85-86 markup.punctuation | 86-92 markup.tag_name | 92-94 markup.punctuation | 94-96 markup.tag_name | 96-97 markup.punctuation | 97-111 markup.text | 111-113 markup.punctuation | 113-115 markup.tag_name | 115-117 markup.punctuation | 117-120 markup.tag_name | 120-122 markup.punctuation | 122-123 markup.tag_name | 124-128 markup.attr_name | 128-129 markup.punctuation | 129-132 markup.attr_value | 132-133 markup.punctuation | 133-137 markup.text | 137-139 markup.punctuation | 139-140 markup.tag_name | 140-143 markup.punctuation | 143-144 markup.tag_name | 145-149 markup.attr_name | 149-150 markup.punctuation | 150-159 markup.attr_value | 159-160 text_muted
-  Apprentice   0 │                                                              │    ">Account</a></nav></header>                                              │
-    · 2-12 text | 15-16 text_disabled | 17-81 border | 85-86 markup.attr_value | 86-87 markup.punctuation | 87-94 markup.text | 94-96 markup.punctuation | 96-97 markup.tag_name | 97-100 markup.punctuation | 100-103 markup.tag_name | 103-106 markup.punctuation | 106-112 markup.tag_name | 112-113 markup.punctuation | 159-160 text_muted
+  Apprentice   0 │                                                              │ 17 <header><h1>Acme demo shop</h1><nav><a href="/">Home</a> <a href="/account│
+    · 2-12 text | 15-16 text_disabled | 17-81 border | 82-84 text_muted | 85-86 markup.punctuation | 86-92 markup.tag_name | 92-94 markup.punctuation | 94-96 markup.tag_name | 96-97 markup.punctuation | 97-111 markup.text | 111-113 markup.punctuation | 113-115 markup.tag_name | 115-117 markup.punctuation | 117-120 markup.tag_name | 120-122 markup.punctuation | 122-123 markup.tag_name | 124-128 markup.attr_name | 128-129 markup.punctuation | 129-132 markup.attr_value | 132-133 markup.punctuation | 133-137 markup.text | 137-139 markup.punctuation | 139-140 markup.tag_name | 140-143 markup.punctuation | 143-144 markup.tag_name | 145-149 markup.attr_name | 149-150 markup.punctuation | 150-159 markup.attr_value | 159-160 text_muted
   ○ off          │ assets hides 1: images, media, CSS, fonts, source maps       │ 891 B · 0 ms │ / find
     · 2-7 text_muted | 17-18 border | 19-73 text_muted | 80-81 border | 82-94 text_muted | 95-96 border | 97-103 text_muted
  Tutorial │ example project · nothing leaves this machine                                                                                  / filter · Esc leave

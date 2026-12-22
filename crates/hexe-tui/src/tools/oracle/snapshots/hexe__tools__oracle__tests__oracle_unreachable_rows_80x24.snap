@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/oracle/tests.rs
 expression: app.screen()
 ---
- intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
  Signals ▾ oracle ▾  │ Interactions 4 ▾ · oast.fun ✗ unreachable [ Retry now ]  
  Payload  ssrf1.c58bduhe008dovpvhvugmz6kfa5g00001.oast.fun         [ Copy new ] 
 ━ ▸ Interactions · 4 ━━━━━━━━━━ ! oracle server unreachable: connect timed out ━

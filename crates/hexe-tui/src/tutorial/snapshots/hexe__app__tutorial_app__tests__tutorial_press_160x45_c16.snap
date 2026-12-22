@@ -2,8 +2,11 @@
 source: crates/hexe-tui/src/tutorial/app_tests.rs
 expression: styled
 ---
+
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                     findings 7 · 7 new │ ◆ example :9000 │ 14:00
-    · 0-1 @surface | 1-160 border@surface
+    · 0-1 @surface_raised | 1-160 border@surface_raised
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    · 0-160 border
  ◆ example :9000 │ proxy ▾   /  2xx 3xx 4xx 5xx scope ● assets   19 of 20 flows │ #20 · proxy · MM-DD HH:MM UTC
     · 0-1 @surface | 1-17 border@surface | 17-18 border | 18-19 @surface | 19-80 border@surface | 80-81 border | 81-82 @surface | 82-160 border@surface
                  │   #▼ Method Path                           Status  Size      │─ Request ─────────────────────────────────────────────────── brief  raw  hex ─
@@ -44,9 +47,7 @@ expression: styled
     · 17-81 border
                  │    2 GET    /static/app.js                    200  2031 ████ │
     · 17-81 border
-                 │    1 GET    /                                 200   914 █▊   │
-    · 17-81 border
-                 │                                                              │ 288 B │ / find
+                 │    1 GET    /                                 200   914 █▊   │ 288 B │ / find
     · 17-96 border
                  │                                                              │─ Response ──────────────────────────────────────── raw  decoded  hex  render ─
     · 17-160 border
@@ -70,7 +71,7 @@ expression: styled
     · 17-160 border
                  │                                                              │  9 <!doctype html>                                                           █
     · 17-84 border | 85-100 border i | 159-160 border
-                 │                                                              │ 10 <html lang="en">                                                          █
+                 │                                                              │ 10 <html lang="en">                                                          │
     · 17-160 border
                  │                                                              │ 11 <head>                                                                    │
     · 17-160 border
@@ -78,15 +79,13 @@ expression: styled
     · 17-160 border
                  │                                                              │ 13 <title>Search · Acme demo shop</title>                                    │
     · 17-160 border
-                 │                                                              │ 14 <link rel="stylesheet" href="/static/site.css">                           │
-    · 17-160 border
-                 │                                                              │ 15 </head>   ┏ Tutorial · Look around ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 5 of 6 ━┓│
-    · 17-92 border | 95-97 border_focus@surface | 97-120 accent@surface b | 120-150 border_focus@surface | 150-157 text_muted@surface | 157-159 border_focus@surface | 159-160 border
-                 │                                                              │ 16 <body>    ┃ ? lists every key for this place.                            ┃│
-    · 17-91 border | 95-97 border_focus@surface | 97-158 text@surface | 158-159 border_focus@surface | 159-160 border
-                 │                                                              │ 17 <header><h┃                                                              ┃│
-    · 17-95 border | 95-159 border_focus@surface | 159-160 border
-  Apprentice   0 │                                                              │    ">Account<┃ [ Show me ]                               [ Back ]  [ Skip ] ┃│
+                 │                                                              │ 14 <link rel=┏ Tutorial · Look around ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 5 of 6 ━┓│
+    · 17-95 border | 95-97 border_focus@surface | 97-120 accent@surface b | 120-150 border_focus@surface | 150-157 text_muted@surface | 157-159 border_focus@surface | 159-160 border
+                 │                                                              │ 15 </head>   ┃ ? lists every key for this place.                            ┃│
+    · 17-92 border | 95-97 border_focus@surface | 97-158 text@surface | 158-159 border_focus@surface | 159-160 border
+                 │                                                              │ 16 <body>    ┃                                                              ┃│
+    · 17-91 border | 95-159 border_focus@surface | 159-160 border
+  Apprentice   0 │                                                              │ 17 <header><h┃ [ Show me ]                               [ Back ]  [ Skip ] ┃│
     · 2-95 border | 95-97 border_focus@surface | 97-158 accent@surface | 158-159 border_focus@surface | 159-160 border
   ○ off          │ assets hides 1: images, media, CSS, fonts, source maps       │ 891 B · 0 ms ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━▼━━━━━━━━━━━━━┛
     · 2-94 border | 95-144 border_focus@surface | 144-145 accent@surface | 145-159 border_focus@surface

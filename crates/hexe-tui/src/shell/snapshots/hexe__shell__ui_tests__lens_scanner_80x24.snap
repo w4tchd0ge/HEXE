@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/shell/ui_tests.rs
 expression: app.screen()
 ---
- intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
  Jobs ▾ tools  scans · 2 tasks                          source: all   1 running 
 ━ ▸ Scan tasks · 1 running ━━━━━━━│─ Issues (1) · Path traversal (Unix) ────────
   #     Check           Requests  │   sev  conf s   × check                     

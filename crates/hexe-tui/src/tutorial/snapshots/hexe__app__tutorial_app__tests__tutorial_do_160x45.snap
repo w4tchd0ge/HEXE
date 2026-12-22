@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tutorial/app_tests.rs
 expression: steady(app.screen())
 ---
+                                                                                                                                                                
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                     findings 7 · 7 new │ ◆ example :9000 │ 14:00 
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
  ◆ example :9000 │ proxy ▾   /  2xx 3xx 4xx 5xx scope ● assets   19 of 20 flows │ #20 · proxy · MM-DD HH:MM UTC                                                 
                  │   #▼ Method Path                           Status  Size      │─ Request ─────────────────────────────────────────────────── brief  raw  hex ─
 ▸ Traffic     20 │▸  20 GET    /search?q=shoes&sort=name&page=2  200   891 █▊   │derived · this host also has 9000 tcp open · q seen 3 times here · sort seen 3…
@@ -23,8 +25,7 @@ expression: steady(app.screen())
                  │    5 GET    /account                          200   815 █▋   │                                                                               
                  │    4 POST   /login                            302   462 ▉    │                                                                               
                  │    2 GET    /static/app.js                    200  2031 ████ │                                                                               
-                 │    1 GET    /                                 200   914 █▊   │                                                                               
-                 │                                                              │ 288 B │ / find                                                                
+                 │    1 GET    /                                 200   914 █▊   │ 288 B │ / find                                                                
                  │                                                              │─ Response ──────────────────────────────────────── raw  decoded  hex  render ─
                  │                                                              │  1 HTTP/1.1 200 OK                                                           █
                  │                                                              │  2 Server: shopd/2.4                                                         █
@@ -36,14 +37,13 @@ expression: steady(app.screen())
                  │                                                              │    lf'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'          █
                  │                                                              │  8                                                                           █
                  │                                                              │  9 <!doctype html>                                                           █
-                 │                                                              │ 10 <html lang="en">                                                          █
+                 │                                                              │ 10 <html lang="en">                                                          │
                  │                                                              │ 11 <head>                                                                    │
                  │                                                              │ 12 <meta charset="utf-8">                                                    │
                  │                                                              │ 13 <title>Search · Acme demo shop</title>                                    │
                  │                                                              │ 14 <link rel="stylesheet" href="/static/site.css">                           │
                  │                                                              │ 15 </head>                                                                   │
                  │                                                              │ 16 <body>                                                                    │
-                 │                                                              │ 17 <header><h1>Acme demo shop</h1><nav><a href="/">Home</a> <a href="/account│
-  Apprentice   0 │                                                              │    ">Account</a></nav></header>                                              │
+  Apprentice   0 │                                                              │ 17 <header><h1>Acme demo shop</h1><nav><a href="/">Home</a> <a href="/account│
   ○ off          │ assets hides 1: images, media, CSS, fonts, source maps       │ 891 B · 0 ms │ / find                                                         
  Tutorial │ example project · nothing leaves this machine                                                                                  / filter · Esc leave

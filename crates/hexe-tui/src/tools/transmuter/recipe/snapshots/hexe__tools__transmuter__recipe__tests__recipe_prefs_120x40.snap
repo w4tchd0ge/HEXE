@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/transmuter/recipe/tests.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  Transmuter ▾ │ panels  recipe · Untitled •                                               payload-safe  open save share 
 ─ Operations · 146 ────────────────────────│─ Input · 24 B ─────────────────────────────────────────────────────────────
  ›                                         │ eyJ0aGVtZSI6ImxpZ2h0In0=                                                   
@@ -18,9 +20,9 @@ expression: app.screen()
  Enter add · Esc back                      │                                                                            
 ━ ▸ Recipe · 3 steps ━━━━━━━━━━━━━━━━━━━━━━│                                                                            
  ≡ 1 [x] ✓ Base64 decode            17 B   │                                                                            
-▸≡ 2 [x] ✓ Find & replace  "light"… 16 B ✕ │                                                                            
-           Find        light               │─ Output · 24 B ──────────────────────────────────────────────── text  hex ─
-           Replace     dark                │ eyJ0aGVtZSI6ImRhcmsifQ==                                                   
+▸≡ 2 [x] ✓ Find & replace  "light"… 16 B ✕ │─ Output · 24 B ──────────────────────────────────────────────── text  hex ─
+           Find        light               │ eyJ0aGVtZSI6ImRhcmsifQ==                                                   
+           Replace     dark                │                                                                            
            Regex       [ ]                 │                                                                            
            Match case  [x]                 │                                                                            
            Whole word  [ ]                 │                                                                            
@@ -30,8 +32,6 @@ expression: app.screen()
            Extended    [ ]                 │                                                                            
            The text or regular expression …│                                                                            
  ≡ 3 [x] ✓ Base64 encode            24 B   │                                                                            
-                                           │                                                                            
-                                           │                                                                            
                                            │                                                                            
                                            │                                                                            
                                            │                                                                            

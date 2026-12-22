@@ -2,13 +2,14 @@
 source: crates/hexe-tui/src/tools/scanner/sc2_tests.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  Jobs ▾ tools  scans · 2 tasks                                                                              source: all 
 ─ Scan tasks ───────────────────────────────────────────────│━ ▸ Issues (2) · Reflected input ━━━━━━━━━━━━━━━━━━━━━━━━━━
   #     Check           Point             Requests  Issues  │   sev  conf s   × check                                   
 ▸   1 ✓ Reflected input param.value q     6/40      1 MED   │ ▸ med    90 A   2 Reflected input                         
     2 ✓ Reflected input param.value q     6/40      1 MED   │ ▸ low   100 P   · HSTS missing                            
-                                                            │                                                           
                                                             │                                                           
                                                             │                                                           
                                                             │                                                           
@@ -36,7 +37,6 @@ Max requests   40
 Calibrate      on  2 control samples                                                                                    
 Shared cookies on                                                                                                       
 Target         http://127.0.0.1:9000                                                                                    
-                                                                                                                        
                                                                                                                         
                                                                                                                         
                                                                                                                         

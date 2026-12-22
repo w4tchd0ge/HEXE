@@ -4,7 +4,7 @@
 <g font-family="'JetBrains Mono','DejaVu Sans Mono','Cascadia Mono',Menlo,Consolas,monospace" font-size="15" fill="#d8dce3">
 <text x="9" y="33" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8c42">$</text>
 <text x="27" y="33" textLength="99" lengthAdjust="spacingAndGlyphs" font-weight="bold">hexe --help</text>
-<text x="9" y="52" textLength="414" lengthAdjust="spacingAndGlyphs">hexe 0.4.0: HEXE, the HTTP EXploitation Engine</text>
+<text x="9" y="52" textLength="414" lengthAdjust="spacingAndGlyphs">hexe 0.4.1: HEXE, the HTTP EXploitation Engine</text>
 <text x="9" y="71" textLength="522" lengthAdjust="spacingAndGlyphs">A terminal workbench for web application security testing.</text>
 <text x="9" y="109" textLength="189" lengthAdjust="spacingAndGlyphs">Usage: hexe [OPTIONS]</text>
 <text x="72" y="128" textLength="657" lengthAdjust="spacingAndGlyphs">hexe launch [--term kitty|wezterm|ghostty] [--no-user-style] [-- OPTIONS]</text>

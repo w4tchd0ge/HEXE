@@ -1,4 +1,6 @@
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  Traffic ▾ proxy ▾    2xx 3xx 4xx 5xx ● assets  19 of 20 │ #11 · proxy · 13:41:17 UTC             coupon applied twice?
    #▼ Method Path                           Status  Size │─ Request ────────────────────────────────── brief  raw  hex ─
    20 GET    /se┏ Command palette ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
@@ -16,17 +18,15 @@
     8 GET    /api/v1/users/1                   403   219 │
     7 GET    /api/v1/users/42                  200   266 │
     6 GET    /search?q=hexe&sort=name&page=1   200  2844 │
-    5 GET    /account                          200   441 │
-    4 POST   /login                            302   217 │ 245 B │ / find
-    2 GET    /static/app.js                    200  3784 │─ Response ─────────────────────── raw  decoded  hex  render ─
-    1 GET    /                                 200   481 │  1 HTTP/1.1 201 Created
-                                                         │  2 Server: shopd/2.4
+    5 GET    /account                          200   441 │ 245 B │ / find
+    4 POST   /login                            302   217 │─ Response ─────────────────────── raw  decoded  hex  render ─
+    2 GET    /static/app.js                    200  3784 │  1 HTTP/1.1 201 Created
+    1 GET    /                                 200   481 │  2 Server: shopd/2.4
                                                          │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT
                                                          │  4 Content-Type: application/json
                                                          │  5 Content-Length: 24
                                                          │  6
                                                          │  7 {"ok": true, "items": 3}
-                                                         │
                                                          │
                                                          │
                                                          │

@@ -2,8 +2,11 @@
 source: crates/hexe-tui/src/tools/apprentice/ap6_tests.rs
 expression: styled.styled_at(depth)
 ---
+
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                         findings 0 │ ◆ temporary
-    · 0-1 @surface | 1-15 text_muted@surface u | 15-17 border@surface u | 17-22 text_muted@surface u | 22-69 text@surface u | 69-144 text_muted@surface u | 144-146 text@surface u | 146-148 border@surface u | 148-150 text_muted@surface u | 150-160 text@surface u
+    · 0-1 @surface_raised | 1-15 text_muted@surface_raised | 15-17 border@surface_raised | 17-22 text_muted@surface_raised | 22-69 text@surface_raised | 69-144 text_muted@surface_raised | 144-146 text@surface_raised | 146-148 border@surface_raised | 148-150 text_muted@surface_raised | 150-160 text@surface_raised
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    · 0-160 border
  ◆ temporary     │ inbox  thread  activity  cage  memory                                                                                                  1 new
     · 0-1 @surface | 1-17 text_muted@surface | 17-18 border | 18-19 @surface | 19-50 text_muted@surface | 50-154 text@surface bu | 154-160 warn@surface b
                  │ your pentest data never leaves this box
@@ -52,10 +55,6 @@ expression: styled.styled_at(depth)
     · 17-18 border
                  │ [ Open its card to accept or discard ]
     · 17-18 border | 19-57 text b
-                 │
-    · 17-18 border
-                 │
-    · 17-18 border
                  │
     · 17-18 border
                  │

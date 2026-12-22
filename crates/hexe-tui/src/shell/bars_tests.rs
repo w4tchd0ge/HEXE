@@ -70,10 +70,10 @@ fn moving_an_entry_keeps_its_id() {
     );
     assert!(view.tree().by_path(&view.tree().path(node)).is_some());
     // The drawn bar moved it too: findings now reads from the left.
-    let row0 = app.screen().lines().next().unwrap_or_default().to_owned();
+    let bar = app.screen().lines().nth(1).unwrap_or_default().to_owned();
     assert!(
-        row0.starts_with(" intercept off │ held 0 │ findings 0"),
-        "{row0:?}"
+        bar.starts_with(" intercept off │ held 0 │ findings 0"),
+        "{bar:?}"
     );
 }
 
@@ -257,7 +257,8 @@ fn a_page_shows_the_rail_from_100_columns_at_its_clamped_width() {
             assert_eq!(rail.width, want, "{w}");
             let screen = app.screen();
             let rows: Vec<&str> = screen.lines().collect();
-            assert!(rows[1].starts_with("Places"), "{w}: {:?}", rows[1]);
+            let first = rows[usize::from(app.state.context_row())];
+            assert!(first.starts_with("Places"), "{w}: {first:?}");
             assert!(screen.contains("Tabs"), "{w}\n{screen}");
             assert!(
                 !screen.lines().any(|l| l.starts_with("▸ Traffic")),

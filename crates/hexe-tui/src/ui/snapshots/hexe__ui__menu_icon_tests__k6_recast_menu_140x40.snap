@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/ui/menu_icon_tests.rs
 expression: "menu(140, 40).screen()"
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                             findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places                           │ Recast ▾ a.test                                                                                       
                                     │   ▶ Cast ^Space       GET ▾  redirects off  → Ritual                     Group…  Cast Settings  + New 
  / search tabs                      │─ Request ──────────────────────── brief  raw  hex ─│─ Response ───────────────────────────────────────
@@ -21,9 +23,9 @@ expression: "menu(140, 40).screen()"
                                     │    ┃      Add as evidence to…                  ┃   │                                                  
                                     │    ┃───────────────────────────────────────────┃   │                                                  
                                     │    ┃  −   Cut                 nothing selected ┃   │                                                  
-                                    │    ┃  □   Copy                nothing selected ┃   │                                                  
-                                    │    ┃  ▣   Paste                         Ctrl+V ┃   │                  No response yet                 
-                                    │    ┃      Select all                    Ctrl+A ┃   │        Appears after you send the request        
+                                    │    ┃  □   Copy                nothing selected ┃   │                  No response yet                 
+                                    │    ┃  ▣   Paste                         Ctrl+V ┃   │        Appears after you send the request        
+                                    │    ┃      Select all                    Ctrl+A ┃   │                                                  
                                     │    ┃      Expand selection        Ctrl+Shift+↑ ┃   │                                                  
                                     │    ┃  −   Delete line                          ┃   │                                                  
                                     │    ┃      Convert selection   nothing selected ┃   │                                                  
@@ -37,8 +39,6 @@ expression: "menu(140, 40).screen()"
                                     │    ┃───────────────────────────────────────────┃   │                                                  
                                     │    ┃    ✓ Line wrap                      Alt+Z ┃   │                                                  
                                     │    ┃    ✓ Line numbers                   Alt+L ┃   │                                                  
-                                    │    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛   │                                                  
-                                    │                                                    │                                                  
-  Apprentice                      0 │                                                    │                                                  
+  Apprentice                      0 │    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛   │                                                  
   ○ off                             │ 37 B │ / find                                      │                                                  
  Recast │ Intercept off                                                                          ✓ Sent to Recast #1 · Alt+Shift+R shows it

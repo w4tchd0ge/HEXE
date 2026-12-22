@@ -2,8 +2,8 @@
 source: crates/hexe-tui/src/tools/proxy/websockets_tests.rs
 expression: app.styled()
 ---
- intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0
-    · 0-1 @surface | 1-15 text_muted@surface u | 15-17 border@surface u | 17-22 text_muted@surface u | 22-35 text@surface u | 35-78 text_muted@surface u | 78-80 text@surface u
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0
+    · 0-1 @surface_raised | 1-15 text_muted@surface_raised u | 15-17 border@surface_raised u | 17-22 text_muted@surface_raised u | 22-35 text@surface_raised u | 35-78 text_muted@surface_raised u | 78-80 text@surface_raised u
  Traffic ▾ all  proxy  sockets   / filter…  both ways all types edited hex   12
     · 0-1 @accent | 1-9 accent_fg@accent b | 9-22 text_muted@surface | 22-23 @selection | 23-31 selection_fg@selection b | 31-33 @surface | 33-35 key@surface b | 35-44 text_disabled@surface | 44-77 text_muted@surface | 77-80 text@surface b
     #▲ Conn Dir      Type    Length UTC      Flags URL

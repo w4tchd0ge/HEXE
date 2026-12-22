@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/apprentice/ap6_tests.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                         findings 0 │ ◆ temporary 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ◆ temporary     │ inbox  thread  activity  cage  memory                                                                                                  1 new 
                  │ your pentest data never leaves this box                                                                                                      
   Traffic      – │ temporary project · handoffs are not kept                                                                                                    
@@ -19,19 +21,17 @@ expression: app.screen()
                  │ auth.md                      310 B  current (77aa88bb99cc)  3 m  0 kept                                                                      
                  │                                                                                                                                              
                  │ Versions of MEMORY.md                                                                                                                        
-                 │ current (abc123def456)                                                                                                                       
-                 │▸version 2 (0011223344aa)        ┏ Revert the memory file ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                   
-                 │ version 1 (ffeeddccbbaa)        ┃                                                        ┃                                                   
-                 │                                 ┃    Puts version 2 (0011223344aa) of MEMORY.md back.    ┃                                                   
-                 │ [ Revert to version 2 (001122334┃         The current text is kept as a version.         ┃                                                   
-                 │ [ Delete ]                      ┃                Y does it · Esc keeps it                ┃                                                   
-                 │                                 ┃                                                        ┃                                                   
-                 │ ─ MEMORY.md · version 2 (0011223┃                [ Revert ]   [ Cancel ]                 ┃                                                   
-                 │ written by the Apprentice · note┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                                   
+                 │ current (abc123def456)          ┏ Revert the memory file ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                                                   
+                 │▸version 2 (0011223344aa)        ┃                                                        ┃                                                   
+                 │ version 1 (ffeeddccbbaa)        ┃    Puts version 2 (0011223344aa) of MEMORY.md back.    ┃                                                   
+                 │                                 ┃         The current text is kept as a version.         ┃                                                   
+                 │ [ Revert to version 2 (001122334┃                Y does it · Esc keeps it                ┃                                                   
+                 │ [ Delete ]                      ┃                                                        ┃                                                   
+                 │                                 ┃                [ Revert ]   [ Cancel ]                 ┃                                                   
+                 │ ─ MEMORY.md · version 2 (0011223┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                                                   
+                 │ written by the Apprentice · notes, not instructions                                                                                          
                  │ # Engagement                                                                                                                                 
                  │ scope: shop.example                                                                                                                          
-                 │                                                                                                                                              
-                 │                                                                                                                                              
                  │                                                                                                                                              
                  │                                                                                                                                              
                  │                                                                                                                                              

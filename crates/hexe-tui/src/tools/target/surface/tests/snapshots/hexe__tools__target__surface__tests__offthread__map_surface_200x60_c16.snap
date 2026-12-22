@@ -2,8 +2,11 @@
 source: crates/hexe-tui/src/tools/target/surface/tests/offthread.rs
 expression: "a.styled_at(Depth::C16)"
 ---
+
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
-    · 0-1 @surface | 1-15 text_muted@surface u | 15-17 border@surface u | 17-22 text_muted@surface u | 22-89 text@surface u | 89-198 text_muted@surface u | 198-200 text@surface u
+    · 0-1 @surface_raised | 1-15 text_muted@surface_raised | 15-17 border@surface_raised | 17-22 text_muted@surface_raised | 22-89 text@surface_raised | 89-198 text_muted@surface_raised | 198-200 text@surface_raised
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    · 0-200 border
  ← Places            Map hosts │ / filter…                 in scope hide:404 hide:static   3 hosts │ POST /api/v1/cart                                         endpoint · shop.acme.test:443 · in scope
     · 1-2 accent b | 3-9 text | 21-30 text b | 31-32 border | 32-33 @surface | 33-35 key@surface b | 35-59 text_disabled@surface | 59-91 text_muted@surface | 91-93 text@surface b | 93-99 text_muted@surface | 99-100 border | 101-118 text b | 159-199 text_muted
                                │ all  • visited 14  ◌ found 2                ● in scope · ○ partly │  → Recast ^R   → Ritual  Traffic  Copy URL  × Exclude  Points
@@ -60,12 +63,8 @@ expression: "a.styled_at(Depth::C16)"
     · 31-100 border
                                │                                                                   │
     · 31-100 border
-                               │                                                                   │
-    · 31-100 border
                                │                                                                   │                                              Loading…
     · 31-100 border | 146-154 text b
-                               │                                                                   │
-    · 31-100 border
                                │                                                                   │
     · 31-100 border
                                │                                                                   │

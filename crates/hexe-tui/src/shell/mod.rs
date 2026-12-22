@@ -35,6 +35,7 @@ pub mod levels;
 pub mod quick_menu;
 pub mod rail;
 pub mod stats_bar;
+pub mod top_panel;
 pub mod tree;
 
 use ratatui::buffer::Buffer;

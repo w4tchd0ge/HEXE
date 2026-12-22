@@ -1,8 +1,8 @@
 ---
 source: crates/hexe-tui/src/tools/ritual/qc3_tests.rs
-expression: out
+expression: "out.trim_end_matches('\\n')"
 ---
- intercept off │ held 0    0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁     findings 0 │ 14:00 
+ intercept off │ held 0    0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤     findings 0 │ 14:00 
  Ritual ▾ 1 Quick Cast: Byte range …  +                             256 results 
  Positions  Payloads  Options  Results 256         256/256 finished  ▶ Start F4 
 ━ ▸ Results · 5 of 256 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

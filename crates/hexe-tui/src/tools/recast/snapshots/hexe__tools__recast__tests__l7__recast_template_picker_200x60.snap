@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/recast/tests.rs
 expression: "draw(&s, w, h)"
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places                           │ Recast ▾ 192.0.2.10                                                                                                                                               
                                     │   ▶ Cast ^Space       GET ▾  redirects off  → Ritual                                                                                 Group…  Cast Settings  + New 
  / search tabs                      │ Template: #1234 GET /account · proxy 12:03 · Cookie, Authorization carried                                                                             M-T change 
@@ -32,10 +34,8 @@ expression: "draw(&s, w, h)"
                                     │                                                                                  │                                                                                
                                     │                                                                                  │                                                                                
                                     │                                                                                  │                                                                                
-                                    │                                                                                  │                                                                                
                                     │                                                                                  │                                 No response yet                                
                                     │                                                                                  │                       Appears after you send the request                       
-                                    │                                                                                  │                                                                                
                                     │                                                                                  │                                                                                
                                     │                                                                                  │                                                                                
                                     │                                                                                  │                                                                                

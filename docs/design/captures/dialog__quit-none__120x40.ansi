@@ -1,4 +1,6 @@
-[4m intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 [0m
+                                                                                                                        [0m
+ intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0 [0m
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[0m
 [1;7m Traffic [0m▾[0m[1;4m proxy [0m▾    2xx 3xx 4xx 5xx [0m[1;7m● assets[0m  [0m[1m19 of 20[0m │ [0m[1m#11[0m · proxy · 13:41:17 UTC             coupon applied twice? [0m
 [1m   #▼ Method Path                           Status  Size [0m│─ Request ────────────────────────────────── brief [0m[1;4m raw [0m hex ─[0m
    20 [0m[1mGET   [0m /search?q=shoes&sort=name&page=2  [0m[1m200[0m  2844 │  1 [0m[1mPOST[0m /api/v1/cart HTTP/1.1                                [0m
@@ -13,20 +15,18 @@
 ▸● 11 [0m[1mPOST  [0m /api/v1/cart                      [0m[1m201[0m   193 │                                                              [0m
    10 [0m[1mGET   [0m /api/v1/orders                    [0m[1m200[0m  2299 │                                                              [0m
     9 [0m[1mGET   [0m /api/v1/users/9001                [0m[1m404[0m   196 │                                                              [0m
-    8 [0m[1mGET   [0m /api/v1/users/1                   [0m[1m403[0m   219 │                                                              [0m
-    7 [0m[1mGET   [0m /api/v1/users/42  ┏[0m[1m Quit hexe? [0m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                               [0m
-    6 [0m[1mGET   [0m /search?q=hexe&sor┃                                                        ┃                               [0m
-    5 [0m[1mGET   [0m /account          ┃          The proxy on 127.0.0.1:8080 will stop         ┃                               [0m
-    4 [0m[1mPOST  [0m /login            ┃            Enter or Ctrl+Q quits · Esc stays           ┃                               [0m
-    2 [0m[1mGET   [0m /static/app.js    ┃                                                        ┃───[0m[1;4m raw [0m decoded  hex  render ─[0m
-    1 [0m[1mGET   [0m /                 ┃                 [0m[1;7m[ Quit ][0m   [ Cancel ]                  ┃                               [0m
-                               ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                               [0m
+    8 [0m[1mGET   [0m /api/v1/users/1   ┏[0m[1m Quit hexe? [0m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                               [0m
+    7 [0m[1mGET   [0m /api/v1/users/42  ┃                                                        ┃                               [0m
+    6 [0m[1mGET   [0m /search?q=hexe&sor┃          The proxy on 127.0.0.1:8080 will stop         ┃                               [0m
+    5 [0m[1mGET   [0m /account          ┃            Enter or Ctrl+Q quits · Esc stays           ┃                               [0m
+    4 [0m[1mPOST  [0m /login            ┃                                                        ┃───[0m[1;4m raw [0m decoded  hex  render ─[0m
+    2 [0m[1mGET   [0m /static/app.js    ┃                 [0m[1;7m[ Quit ][0m   [ Cancel ]                  ┃                               [0m
+    1 [0m[1mGET   [0m /                 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                               [0m
                                                          │  3 Date: Wed, 18 Nov 2026 13:46:10 GMT                       [0m
                                                          │  4 Content-Type: application/json                            [0m
                                                          │  5 Content-Length: 24                                        [0m
                                                          │  6                                                           [0m
                                                          │  7 {"ok": [0m[1mtrue[0m, "items": 3}                                  [0m
-                                                         │                                                              [0m
                                                          │                                                              [0m
                                                          │                                                              [0m
                                                          │                                                              [0m

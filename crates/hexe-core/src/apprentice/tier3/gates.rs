@@ -1,5 +1,5 @@
 //! The Tier-3 **quality gates** — provenance, evidence and `prove_goal`
-//! (roadmap §3.3/§3.4, AT2). **Model-free, fully unit-testable.**
+//! (AT2). **Model-free, fully unit-testable.**
 //!
 //! These are the mechanism that makes an autonomous run's output *trustworthy*
 //! instead of just plausible: a goal is only ever "proven" on recorded,
@@ -7,15 +7,14 @@
 //! function here is pure over the [`ExplorationStore`] and typed facts — no
 //! model, no I/O, no panic.
 //!
-//! The honest caveat from the source design §1 (and roadmap §10) stands: these
-//! are quality *mechanisms*, not a measured score. They make it hard to record
-//! a false result; they do not assert effectiveness.
+//! What the gates check is where a result came from, not whether a run is any
+//! good: a run can pass every gate and still miss the bug.
 
 use super::store::{Confidence, ExplorationStore, Fact, GoalKind, GoalStatus, Provenance};
 use crate::matcher::TransactionId;
 
-/// Computes a fact's server-attached provenance against recorded activity
-/// (roadmap §3.3). [`Provenance::Verified`] requires **all** of:
+/// Computes a fact's server-attached provenance against recorded
+/// activity. [`Provenance::Verified`] requires **all** of:
 ///
 /// 1. the fact's source can verify on its own ([`FactSource::can_verify`] — an
 ///    [`FactSource::Inference`] never does), and
@@ -42,20 +41,20 @@ pub fn check_provenance(
     }
 }
 
-/// Why a fact-backed finding does not clear the quality bar (roadmap §3.4). The
+/// Why a fact-backed finding does not clear the quality bar. The
 /// bar is deliberately strict: a finding the operator would throw away must not
 /// be able to prove a goal.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
 pub enum QualityFailure {
-    /// The finding's fact is not [`Provenance::Verified`] (roadmap §3.3): its
+    /// The finding's fact is not [`Provenance::Verified`]: its
     /// evidence matches no recorded activity, so it is provisional, not proof.
     #[error("unverified: the finding's evidence matches no recorded activity")]
     Unverified,
     /// The fact names no evidence transaction at all.
     #[error("no evidence: the finding references no recorded transaction")]
     NoEvidence,
-    /// The fact is not bound to a `hxfi` finding id (the "two identities"): a
+    /// The fact is not bound to a `hxfi` finding id: a
     /// fact alone is not a finding.
     #[error("unbound: the result is not bound to a finding")]
     Unbound,
@@ -64,7 +63,7 @@ pub enum QualityFailure {
     LowConfidence,
 }
 
-/// Whether a fact clears the finding quality bar (roadmap §3.4): it is bound to
+/// Whether a fact clears the finding quality bar: it is bound to
 /// a finding, is [`Provenance::Verified`], names evidence, and meets
 /// `min_confidence`. Pure; the caller supplies the acceptance confidence.
 pub fn finding_clears_bar(fact: &Fact, min_confidence: Confidence) -> Result<(), QualityFailure> {
@@ -84,7 +83,7 @@ pub fn finding_clears_bar(fact: &Fact, min_confidence: Confidence) -> Result<(),
 }
 
 /// How a finding was triaged by the operator — a finding the operator marked
-/// away cannot prove a goal (roadmap §4: the `false_positive`·`duplicate`·
+/// away cannot prove a goal (the `false_positive`·`duplicate`·
 /// `ignored` refusal). The caller resolves a `finding_ref` to this from `hxfi`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FindingStatus {
@@ -117,8 +116,7 @@ pub struct ProofCandidate {
     pub finding_status: Option<FindingStatus>,
 }
 
-/// Why [`prove_goal`] refused to mark a goal proven (roadmap §4; the source's
-/// `prove_goal` refusal set). Each variant is a distinct, testable path.
+/// Why [`prove_goal`] refused to mark a goal proven. Each variant is a distinct, testable path.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
 pub enum ProveRefusal {
@@ -165,8 +163,8 @@ pub enum ProveOutcome {
     Refused(ProveRefusal),
 }
 
-/// Decides whether a goal is proven by the offered candidates — **model-free**
-/// (roadmap §2.5/§3). Every candidate must:
+/// Decides whether a goal is proven by the offered candidates —
+/// **model-free**. Every candidate must:
 ///
 /// - be bound to a real finding (`finding_status` is `Some`), else
 ///   [`ProveRefusal::UnboundFinding`];
@@ -180,7 +178,7 @@ pub enum ProveOutcome {
 ///
 /// The goal must exist and be [`GoalStatus::Open`]. This function does not
 /// mutate the store — the caller applies the status on [`ProveOutcome::Proven`]
-/// so the single-emit-point discipline (roadmap §7) stays intact.
+/// so the single emit point (roadmap §8 risk 6) stays intact.
 pub fn prove_goal(
     store: &ExplorationStore,
     goal_id: u64,

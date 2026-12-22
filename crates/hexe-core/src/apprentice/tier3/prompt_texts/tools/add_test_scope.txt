@@ -1,0 +1,1 @@
+Store the targets the operator named, exactly as written. This is only a record. It does not permit any request; HEXE's scope check decides what may be sent.

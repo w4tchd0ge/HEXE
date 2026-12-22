@@ -39,6 +39,23 @@ impl Recorder {
         }
     }
 
+    /// Records the `crop` region of frames drawn with `theme` (a screen
+    /// that is not the app's: the startup prompt).
+    pub fn themed(theme: &crate::theme::Theme, crop: Rect) -> Self {
+        Self {
+            crop,
+            fg: theme.text,
+            bg: theme.bg,
+            frames: Vec::new(),
+        }
+    }
+
+    /// Records `buf` as the next frame.
+    pub fn frame_of(&mut self, buf: &Buffer) {
+        let frame = self.cells(buf);
+        self.frames.push(frame);
+    }
+
     /// Frames recorded.
     pub fn len(&self) -> usize {
         self.frames.len()

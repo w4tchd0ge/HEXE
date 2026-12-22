@@ -2,8 +2,12 @@
 source: crates/hexe-tui/src/testkit/capture/find.rs
 expression: app.styled()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+    · 0-200 surface_raised
  intercept on │ held 1                                                               0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
-    · 0-1 @surface | 1-14 accent@surface bu | 14-16 border@surface u | 16-85 accent@surface bu | 85-89 text@surface u | 89-198 text_muted@surface u | 198-200 text@surface u
+    · 0-1 @surface_raised | 1-14 accent@surface_raised b | 14-16 border@surface_raised | 16-85 accent@surface_raised b | 85-89 text@surface_raised | 89-198 text_muted@surface_raised | 198-200 text@surface_raised
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+    · 0-200 surface_raised
  ◆               │ proxy 127.0.0.1:8080                                                                                                                                                       1 pending
     · 0-1 @surface | 1-17 text_muted@surface | 17-18 border | 18-19 @surface | 19-190 text@surface | 190-192 text@surface b | 192-200 text_muted@surface
                  │ [ Forward ] [ Drop ] [ Forward all ]                                                                                                           [ Intercept is on ] [ Responses off ]
@@ -30,10 +34,6 @@ expression: app.styled()
     · 2-8 text | 15-16 text_disabled | 17-18 border
   Scanner      0 │
     · 2-9 text | 15-16 text_disabled | 17-18 border
-                 │
-    · 17-18 border
-                 │
-    · 17-18 border
                  │
     · 17-18 border
                  │

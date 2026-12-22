@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/target/surface/tests/remove_form.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                       findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places            Map hosts │ / filter…       in scope hide:404 hide:static   3 │ shop.acme.test                                             host · in scope 
                                │ all  • visited 14  ◌ found 2                      │ Traffic  × Exclude  Run…                                                   
  3 hosts · 2 in scope          │     ssh 22  OpenSSH 9.7p1                         │                                                                            
@@ -16,23 +18,21 @@ expression: app.screen()
 ▸● shop.acme.test           23 │       ◌ debug  found by ffuf 403                  │                                                                            
  ● fs01.corp.acme.test         │       • export  GET  ?fmt ?from    1 5xx     MED  │                                                                            
  × cdn.acme.test            12 │       • orders  GET                2 2xx          │                                                                            
-                               │       ▼ users                      5 2·4          │                                                                            
-                               │         • 1  GE┏ Remove from the Map ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                
-                               │         ▶ 42  G┃                                                                                              ┃                
-                               │         • 9001 ┃    Everything              every host, service and entry                                     ┃                
-                               │     ◌ /backup  ┃    Shown by the filter     no filter is on                                                   ┃                
-                               │     • /favicon.┃  ▸ By status code          404 · 403 404 · 500-599 · 4xx                                     ┃                
-                               │     • /login  P┃    By text in the path     case does not matter                                              ┃                
-                               │     • /search  ┃    By regex over the path  as typed · (?i) ignores case                                      ┃                
-                               │     ▶ /static  ┃                                                                                              ┃                
-                               │     http 8080  ┃  Codes ›  9xx                                                                                ┃                
-                               │                ┃  9xx is not a status class                                                                   ┃                
+                               │       ▼ users  ┏ Remove from the Map ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                
+                               │         • 1  GE┃                                                                                              ┃                
+                               │         ▶ 42  G┃    Everything              every host, service and entry                                     ┃                
+                               │         • 9001 ┃    Shown by the filter     no filter is on                                                   ┃                
+                               │     ◌ /backup  ┃  ▸ By status code          404 · 403 404 · 500-599 · 4xx                                     ┃                
+                               │     • /favicon.┃    By text in the path     case does not matter                                              ┃                
+                               │     • /login  P┃    By regex over the path  as typed · (?i) ignores case                                      ┃                
+                               │     • /search  ┃                                                                                              ┃                
+                               │     ▶ /static  ┃  Codes ›  9xx                                                                                ┃                
+                               │     http 8080  ┃  9xx is not a status class                                                                   ┃                
                                │                ┃  Captured traffic stays · Map menu › Remove from the Map › Restore…                          ┃                
                                │                ┃  ↑↓ rule · type to narrow · Enter removes · Esc cancels                                      ┃                
                                │                ┃                                                                                              ┃                
                                │                ┃                                   [ Remove ]   [ Cancel ]                                    ┃                
                                │                ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                
-                               │                                                   │                                                                            
                                │                                                   │                                                                            
                                │                                                   │                                                                            
                                │                                                   │                                                                            

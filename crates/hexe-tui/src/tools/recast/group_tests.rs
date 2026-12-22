@@ -97,7 +97,11 @@ fn mock3() -> Recast {
 }
 
 fn bar_line(app: &App) -> String {
-    app.screen().lines().nth(2).unwrap_or_default().to_owned()
+    app.screen()
+        .lines()
+        .nth(app.below_bar(2))
+        .unwrap_or_default()
+        .to_owned()
 }
 
 #[tokio::test]
@@ -607,7 +611,7 @@ async fn change_marks_follow_edits_under_the_lens_only() {
     };
     assert_eq!(marks(&app), None, "no edit, no marks");
     // Line 2 (`Host:`): type at its end.
-    app.click(30, 5);
+    app.click(30, app.below_bar(5));
     app.keys("end");
     app.type_text("x");
     let m = marks(&app).unwrap_or_default();

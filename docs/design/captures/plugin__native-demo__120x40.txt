@@ -1,4 +1,6 @@
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ◇ Hosts seen    hexe.demo · 2 hosts, 3 requests  [ Note this host ] [ Send to Recast ] [ Record as a finding ] [ ⋯ ] 2
 ━ ▸ Hosts · 2 rows ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Host ────────────────────────────────────────────────────────────────
 ▸ shop.test  2                                  │ host      shop.test
@@ -9,8 +11,6 @@
                                                 │ what      Every request the proxy records is counted under its Host
                                                 │           header. Nothing is sent and nothing is stored: the list
                                                 │           lives in memory until the plugin is unloaded.
-                                                │
-                                                │
                                                 │
                                                 │
                                                 │

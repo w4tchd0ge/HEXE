@@ -92,7 +92,10 @@ fn layouts_at_80x24() {
     let screen = app.screen();
     assert_eq!(bar_at(&app, 5, 0), None, "{screen}");
     // 20 rows of panes (3..23): the request 10, the response 10.
-    assert!(line(&app, 3).contains("▸ Request"), "{screen}");
+    assert!(
+        line(&app, app.below_bar(3)).contains("▸ Request"),
+        "{screen}"
+    );
     assert_eq!(response_row(&app), Some(13), "{screen}");
     insta::assert_snapshot!("e3r_stacked_80x24", screen);
     insta::assert_snapshot!("e3r_stacked_80x24_styled", app.styled());
@@ -115,7 +118,7 @@ fn layouts_at_160x45() {
     assert_eq!(bar_at(&app, 6, 38), Some(37 + 62), "{screen}");
     let app = at(RecastLayout::Stacked, 160, 45);
     let screen = app.screen();
-    assert_eq!(response_row(&app), Some(24), "{screen}");
+    assert_eq!(response_row(&app), Some(25), "{screen}");
 }
 
 /// Under 80 cells `auto` stacks (as before E3) and `side` keeps the

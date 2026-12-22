@@ -2,9 +2,11 @@
 source: crates/hexe-tui/src/tools/settings/tests/keymap.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ◆               │ Settings ▾ / filter…                                                                                                                                                                 
-                 │─ Sections ───────────────│━ ▸ Keymap · keymap.toml ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ↓ 33 more ━
+                 │─ Sections ───────────────│━ ▸ Keymap · keymap.toml ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ↓ 35 more ━
   Traffic      – │   Proxy                  │   Context                          ‹ Recast ›   [recast] · inherits Global · 16 bound here                                                               █
   Held         0 │   Scope                  │   Search                           / an action's title, id or key                                                                                        █
   Map          0 │   Browser                │   keymap.toml · 1 override · 0 warnings                                                                                                                  █
@@ -35,9 +37,9 @@ expression: app.screen()
                  │                          │   Rename group…                     unbound here  + add                                          recast.group_rename                                     █
                  │                          │   Delete group…                     unbound here  + add                                          recast.group_delete                                     █
                  │                          │   Group marked items…               unbound here  + add                                          recast.group_marked                                     █
-                 │                          │   Collapse or expand group          Ctrl+Shift+F5  + add                                         recast.group_collapse                                   █
-                 │                          │   Remove from group                 unbound here  + add                                          recast.group_remove_item                                █
-                 │                          │   Fix Content-Length now            Ctrl+Shift+K (kitty)  Alt+K  + add                           editor.fix_content_length                               █
+                 │                          │   Collapse or expand group          Ctrl+Shift+F5  + add                                         recast.group_collapse                                   │
+                 │                          │   Remove from group                 unbound here  + add                                          recast.group_remove_item                                │
+                 │                          │   Fix Content-Length now            Ctrl+Shift+K (kitty)  Alt+K  + add                           editor.fix_content_length                               │
                  │                          │                                                                                                                                                          │
                  │                          │   From Global ────────────────────────────────────────                                                                                                   │
                  │                          │   Quit hexe                         Ctrl+Q · global  + add                                       app.quit                                                │
@@ -56,8 +58,6 @@ expression: app.screen()
                  │                          │   Open navigation menu              Ctrl+G  Ctrl+Shift+G (kitty) · global  + add                 shell.go_menu                                           │
                  │                          │   Open mode menu                    F8 · global  + add                                           shell.mode_menu                                         │
                  │                          │   Open Space menu                   Alt+; · global  + add                                        leader.open                                             │
-                 │                          │   Open the findings menu            Alt+O · global  + add                                        shell.findings_menu                                     │
-                 │                          │   Confirm                           Enter · global  + add                                        nav.confirm                                             │
                  │                          │ [recast] "recast.history_prev" ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
   Apprentice   0 │                          │ Previous request in history · Enter changes Ctrl+Shift+, · Del removes it                                                                                 
   ○ off          │                          │ Default Ctrl+Shift+,, Alt+Shift+,, Alt+← · not in keymap.toml                                                                                             

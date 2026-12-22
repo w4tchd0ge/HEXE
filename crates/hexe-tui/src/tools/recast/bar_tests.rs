@@ -44,14 +44,14 @@ fn three_attempts() -> Recast {
 async fn the_bar_holds_the_verbs_under_the_context_line() {
     let app = lens_at(tab_with_response(), 80, 24);
     let screen = app.screen();
-    let bar = screen.lines().nth(2).unwrap_or_default();
+    let bar = screen.lines().nth(app.below_bar(2)).unwrap_or_default();
     // Cast leads the row, filled; under 100 cells there is no tab list
     // beside the panes, so the row's last control is the way to it.
     assert!(bar.trim_start().starts_with("▶ Cast"), "{screen}");
     assert!(bar.contains(" 1 200 "), "the attempt beside Cast: {bar}");
     assert!(bar.trim_end().ends_with("Tab list"), "{bar}");
     // The `+` left the tab switcher: New is in the bar only.
-    let line = screen.lines().nth(1).unwrap_or_default();
+    let line = screen.lines().nth(app.below_bar(1)).unwrap_or_default();
     assert!(!line.contains(" + "), "{line}");
     // Content rows at 80×24: 24 − stats bar − context line − bar − rule − status = 19.
     let rule = screen
@@ -221,9 +221,19 @@ async fn the_attempts_strip_names_every_cast_with_its_status() {
     let app = lens_at(r, 120, 40);
     // Beside Cast, between older and newer; the context line has neither
     // the strip nor the old `3/3`.
-    let bar = app.screen().lines().nth(2).unwrap_or_default().to_owned();
+    let bar = app
+        .screen()
+        .lines()
+        .nth(app.below_bar(2))
+        .unwrap_or_default()
+        .to_owned();
     assert!(bar.contains("‹   1 201   2 400   3 201   ›"), "{bar}");
-    let line = app.screen().lines().nth(1).unwrap_or_default().to_owned();
+    let line = app
+        .screen()
+        .lines()
+        .nth(app.below_bar(1))
+        .unwrap_or_default()
+        .to_owned();
     assert!(
         !line.contains("attempts") && !line.contains("3/3"),
         "{line}"
@@ -234,7 +244,7 @@ async fn the_attempts_strip_names_every_cast_with_its_status() {
 async fn clicking_an_attempt_steps_back_to_it_and_keys_step_too() {
     let mut app = lens_at(three_attempts(), 120, 40);
     let (x, y) = app.find_text("1 201");
-    assert_eq!(y, 2, "the attempts are on the action row");
+    assert_eq!(y, app.below_bar(2), "the attempts are on the action row");
     app.click(x, y);
     assert_eq!(active(recast(&app)).view(), HistoryView::Entry(0));
     // The shown attempt is the filled cell.
@@ -259,7 +269,12 @@ async fn an_edit_adds_a_draft_attempt_last() {
     let (x, y) = app.pane(REQUEST);
     app.click(x + 10, y + 2);
     app.type_text("x");
-    let bar = app.screen().lines().nth(2).unwrap_or_default().to_owned();
+    let bar = app
+        .screen()
+        .lines()
+        .nth(app.below_bar(2))
+        .unwrap_or_default()
+        .to_owned();
     let cells: Vec<&str> = bar.split_whitespace().collect();
     assert!(
         cells.windows(4).any(|w| w == ["3", "201", "draft", "›"]),
@@ -288,9 +303,9 @@ async fn the_strip_gives_way_older_first_and_the_target_stays() {
             24,
         );
         let screen = app.screen();
-        let line = screen.lines().nth(1).unwrap_or_default();
+        let line = screen.lines().nth(app.below_bar(1)).unwrap_or_default();
         assert!(line.contains("shop.test"), "target dropped at {w}: {line}");
-        let bar = screen.lines().nth(2).unwrap_or_default();
+        let bar = screen.lines().nth(app.below_bar(2)).unwrap_or_default();
         assert!(
             bar.contains(" 9 200 "),
             "the shown attempt dropped at {w}: {bar}"

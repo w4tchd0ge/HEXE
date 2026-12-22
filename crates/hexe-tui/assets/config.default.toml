@@ -64,8 +64,9 @@ color = "auto"
 set_title = true
 # Eye candy: short fades and sweeps over the frame (a new Traffic row, an
 # Oracle hit, a held request, a toast, a focus or lens change). Visual
-# only, at most 400 ms each. Off by default.
-eyecandy = false
+# only, at most 400 ms each, and none while traffic floods in or the
+# terminal is slow to draw. On by default; `false` turns them off.
+eyecandy = true
 # Reduced motion: keeps eye candy off (so does NO_MOTION, HEXE_NO_MOTION or
 # REDUCED_MOTION set to a non-empty value).
 reduced_motion = false

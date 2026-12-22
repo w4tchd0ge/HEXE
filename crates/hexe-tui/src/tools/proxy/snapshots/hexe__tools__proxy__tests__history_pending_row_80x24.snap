@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/proxy/tests.rs
 expression: screen
 ---
- intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
  Traffic ▾ ‹ back │ #5 · proxy · 11-14 22:13 UTC                                
 ━ ▸ Request ━━━━━━━━━━ brief  raw  hex ━│─ Response ────────────────────────────
   1 POST / HTTP/1.1                     │                                       

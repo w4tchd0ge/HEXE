@@ -2,7 +2,7 @@
 source: crates/hexe-tui/src/tools/canary/tests.rs
 expression: screen
 ---
- intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0 
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0 
  Signals ▾ oracle  canary                                           30 canaries 
 ─ Canaries ─────── ↓ 18 more ─│─ Forms ─────────────────────────────────────────
  ● cnry_AAAAbbbb00  c0       █│[x]raw·20 [x]url-encode·0 [x]url-encode-all·0    

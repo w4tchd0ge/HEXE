@@ -2,8 +2,11 @@
 source: crates/hexe-tui/src/tools/extensions/tests_pc6.rs
 expression: "app.styled_at(Depth::None)"
 ---
+
  intercept off | held 0                                 0.0 Mb/s                                             findings 0
-    · 0-1 @surface | 1-15 text_muted@surface u | 15-17 border@surface u | 17-22 text_muted@surface u | 22-60 text@surface u | 60-118 text_muted@surface u | 118-120 text@surface u
+    · 0-1 @surface_raised | 1-15 text_muted@surface_raised | 15-17 border@surface_raised | 17-22 text_muted@surface_raised | 22-60 text@surface_raised | 60-118 text_muted@surface_raised | 118-120 text@surface_raised
+------------------------------------------------------------------------------------------------------------------------
+    · 0-120 border
  Extensions ▾
     · 0-1 @surface r | 1-12 accent@surface br | 12-120 text_muted@surface
 ━ ▸ Extensions (12) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│─ Details ───────────────────────────────────────────────────────
@@ -34,10 +37,6 @@ expression: "app.styled_at(Depth::None)"
     · 2-12 text_muted | 13-18 text | 54-55 border
                                                       │Oracle provider for Acme's interaction server
     · 54-55 border | 55-100 text_muted
-                                                      │
-    · 54-55 border
-                                                      │
-    · 54-55 border
                                                       │
     · 54-55 border
                                                       │

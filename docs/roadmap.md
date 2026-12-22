@@ -319,11 +319,10 @@ only); reverse-Canary deep-scan (manual action, not insert-time).
     activity; claim / heartbeat / TTL sweep; evidence by transaction & finding id) + the model-free
     quality gates (`prove_goal` with every refusal path). DB-backed in the one engagement DB (F5
     pattern, own connection, `subsystem_schema` version, dual-mode migrate), **resumable after restart**.
-  - **AT1** — the planner / worker / `prove_goal` / untrusted-tail prompt + five-axis adversarial
-    quality-gate text as **verbatim static data**, pinned by a byte-match test against the source.
-  - **AT6** — the **untrusted-data envelope** (nonce framing so a target body cannot forge the close
-    marker, marker neutraliser, code-owned prompt tails, tool-output boundary + caps): the
-    prompt-injection defense.
+  - **AT1** — the planner / worker / setup prompt texts and closing safety rules as static data
+    (HEXE's own wording since AT-CLEAN, 2026-12-22), checked against the real tools and limits.
+  - **AT6** — the **frame around outside text** (marker lines with a random id, content that cannot
+    spell a marker, a size cap): the prompt-injection defense.
   - **AT4** — goal decomposition + task seeding (`set_goals` / `set_constraints` / `add_test_scope`,
     exact spellings), conservative extraction (nothing the operator did not state is invented),
     scripted-transport tested; recorded test-scope only feeds the cage, never bypasses it.

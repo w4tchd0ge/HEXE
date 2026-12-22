@@ -69,7 +69,7 @@ impl AppState {
     fn entity_edit_one(&mut self, action: &Action) {
         // QA-EG5b-6: a click in the note's text places the caret there.
         if let (Action::Click(at), Some(screen), Some(Overlay::EntityEdit(d))) =
-            (action, self.screen, &self.overlay)
+            (action, self.overlay_screen(), &self.overlay)
         {
             if d.waiting.is_none() {
                 if let Some((w, row, col)) =

@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tutorial/app_tests.rs
 expression: steady(app.screen())
 ---
+                                                                                                                                                                
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                     findings 7 · 7 new │ ◆ example :9000 │ 14:00 
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
  ◆ example :9000 │ proxy ▾   /  2xx 3xx 4xx 5xx scope ● assets   19 of 20 flows │ #20 · proxy · MM-DD HH:MM UTC                                                 
                  │   #▼ Method Path                           Status  Size      │─ Request ─────────────────────────────────────────────────── brief  raw  hex ─
 ▸ Traffic     20 │▸  20 GET    /search?q=shoes&sort=name&page=2  200   891 █▊   │derived · this host also has 9000 tcp open · q seen 3 times here · sort seen 3…
@@ -16,15 +18,14 @@ expression: steady(app.screen())
   Recast       0 │   12 GET    /api/v1/export?fmt=csv&from=2026… 500   641 █▎   │  8                                                                            
   Ritual       0 │   11 POST   /api/v1/cart                      201   329 ▋    │                                                                               
   Scanner      0 │   10 GET    /api/v1/orders                    200   936 █▉   │                                                                               
-                 │    9 GET    /api/v1/users/9001                404   342 ▋    │                                                                               
-                 │    8 GET    /api/v1/users/┏ Tutorial ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ leads found 1 of 3 ━┓                                             
-                 │    7 GET    /api/v1/users/┃                                                                    ┃                                             
-                 │    6 GET    /search?q=hexe┃✓ 1 Look around        1 min   top line, bottom line, help          ┃                                             
-                 │    5 GET    /account      ┃▸ 2 Traffic            2 min   filter, peek, open, back             ┃                                             
-                 │    4 POST   /login        ┃  3 Getting around     1 min   navigation menu, Space, palette      ┃                                             
-                 │    2 GET    /static/app.js┃  4 Map                1 min   the tree and the card                ┃                                             
-                 │    1 GET    /             ┃  5 Recast             3 min   change a request and send it         ┃                                             
-                 │                           ┃  6 Insertion points   1 min   where a test value can go            ┃                                             
+                 │    9 GET    /api/v1/users/┏ Tutorial ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ leads found 1 of 3 ━┓                                             
+                 │    8 GET    /api/v1/users/┃                                                                    ┃                                             
+                 │    7 GET    /api/v1/users/┃✓ 1 Look around        1 min   top line, bottom line, help          ┃                                             
+                 │    6 GET    /search?q=hexe┃▸ 2 Traffic            2 min   filter, peek, open, back             ┃                                             
+                 │    5 GET    /account      ┃  3 Getting around     1 min   navigation menu, Space, palette      ┃                                             
+                 │    4 POST   /login        ┃  4 Map                1 min   the tree and the card                ┃                                             
+                 │    2 GET    /static/app.js┃  5 Recast             3 min   change a request and send it         ┃                                             
+                 │    1 GET    /             ┃  6 Insertion points   1 min   where a test value can go            ┃                                             
                  │                           ┃  7 Scan               2 min   run a check, read the evidence       ┃───────────────── raw  decoded  hex  render ─
                  │                           ┃  8 Settings           1 min   make it yours                        ┃                                            █
                  │                           ┃                                                                    ┃                                            █
@@ -36,14 +37,13 @@ expression: steady(app.screen())
                  │                                                              │    lf'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'          █
                  │                                                              │  8                                                                           █
                  │                                                              │  9 <!doctype html>                                                           █
-                 │                                                              │ 10 <html lang="en">                                                          █
+                 │                                                              │ 10 <html lang="en">                                                          │
                  │                                                              │ 11 <head>                                                                    │
                  │                                                              │ 12 <meta charset="utf-8">                                                    │
                  │                                                              │ 13 <title>Search · Acme demo shop</title>                                    │
                  │                                                              │ 14 <link rel="stylesheet" href="/static/site.css">                           │
                  │                                                              │ 15 </head>                                                                   │
                  │                                                              │ 16 <body>                                                                    │
-                 │                                                              │ 17 <header><h1>Acme demo shop</h1><nav><a href="/">Home</a> <a href="/account│
-  Apprentice   0 │                                                              │    ">Account</a></nav></header>                                              │
+  Apprentice   0 │                                                              │ 17 <header><h1>Acme demo shop</h1><nav><a href="/">Home</a> <a href="/account│
   ○ off          │ assets hides 1: images, media, CSS, fonts, source maps       │ 891 B · 0 ms │ / find                                                         
  Tutorial │ example project · nothing leaves this machine                                                                            Enter continue · Esc close

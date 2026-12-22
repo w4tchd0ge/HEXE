@@ -5,11 +5,15 @@ Builds on the Apprentice milestones M10 (Tier 1), M11 (Tier 2) and **Phase AP �
 the built-in driver** (AP0–AP6).*
 
 > Status legend: **[built]** already exists and is reused · **[decide]** a
-> load-bearing decision the operator must make · **[verbatim]** text copied
-> exactly from the source design, never paraphrased · **[v2]** deferred past the
+> load-bearing decision the operator must make · **[v2]** deferred past the
 > first Tier 3.
 
-This roadmap lands the *"autonomous goal-driven exploration harness"* design as
+> **Texts (2026-12-22, AT-CLEAN).** This roadmap was built on a design document
+> pasted into a session. Its prompt texts turned out to match those of ARTEX, an
+> AGPL-3.0 project, so HEXE replaced them clean-room with its own. See §6 and
+> `docs/design/decisions.md`.
+
+This roadmap lands an autonomous, goal-driven exploration harness as
 **Tier 3 of the Apprentice**. The important correction over the first draft of
 this file: HEXE is **already the driver** — the hard part (HEXE calling a local
 model in a loop over the tool facade) is built and approved. Tier 3 is a
@@ -45,9 +49,8 @@ What is **[built]** and directly reusable (do not rebuild):
   mechanism.**
 - **Context policy is already owned, not inherited** — `driver::convo` builds a
   bounded context (system prompt + memory block + capped earlier exchanges); the
-  caps table (`apprentice-driver.md` §4.4) is explicit and configurable. This is
-  exactly the thing the source design §7 warns is the #1 silent-divergence risk,
-  and HEXE already owns it.
+  caps table (`apprentice-driver.md` §4.4) is explicit and configurable. What
+  a model is shown decides how it behaves, so HEXE keeps this in its own code.
 - **Durable conversational state** — project memory (`apprentice/memory.rs`,
   `MEMORY.md` + topic files), threads (`driver/thread.rs`, `apprentice/threads/*.jsonl`),
   an **observer** that digests new in-scope traffic into memory on an interval
@@ -88,10 +91,9 @@ evidence/quality gates**:
    verifiable goals + minimal test scope, before anything runs.
 5. **Provenance / evidence / `prove_goal` gates** and the **five-axis adversarial
    gate + finding quality bar** — model-free, fully unit-testable.
-6. **The untrusted-data envelope**: nonce-framed `[[DATA … ]]`/`[[END_DATA …]]`
-   wrapping + a marker neutraliser + code-owned prompt tails. (AP6 treats tool
-   output as data in prose; the nonce envelope + neutraliser are new and belong
-   here if runs are ever to be compared byte-for-byte.)
+6. **The frame around outside text**: marker lines with a random id, content
+   that cannot spell a marker, and closing safety rules in the system message.
+   (AP6 only says in prose that tool output is data.)
 7. **An orchestrator**: event loop, debounced planner wake, worker pool, claim
    sweep (heartbeat + TTL), budgets, deadline, model-error retry.
 8. **An autonomy/approval policy** above the existing per-send `ConfirmQueue`, so
@@ -106,7 +108,7 @@ evidence/quality gates**:
    Out-of-scope is dropped before it leaves the box. Autonomy adds no send path
    that skips the facade.
 2. **Local-LLM-first, cloud opt-in and loud.** Reuses the AP6 endpoint rules and
-   banners verbatim. Note the source design's §9 caveat already lives here: an
+   banners unchanged. An
    autonomous loop + remote endpoint uploads far more than a single prompt, so
    **Tier 3 at a remote endpoint needs its own explicit, loud opt-in** (D-T3.4).
 3. **Quarantine / attribution.** Findings and facts the worker writes are
@@ -143,7 +145,7 @@ approvals? Or a third *tier* the whole Apprentice runs at?
 
 ### D-T3.2 — The worker's toolset confinement (vs. the Main/Task role)
 
-Source §3.2/§7.8: the executor must *not* get plan-reading, bulk, or the memory
+The executor must *not* get plan-reading, bulk, or the memory
 tools, or it re-plans. The AP6 Main/Task roles *do* have memory + tasks. So the
 `Role::Worker` tool set must be a **new, strictly smaller** set: the read tools
 (`query_history`, `get_entity`, `list_insertion_points`), the caged send tools
@@ -153,20 +155,19 @@ no intent-creation, no thread tools.
 
 - **[decide]** does the worker get a confined **shell** for external tools (nmap /
   ffuf / nxc via the S3/S4 job runner + L5 edit denylist + M9c orchestration), or
-  is Tier-3 v1 **HTTP-only**? Source §3.2 names shell in the worker toolset; this
+  is Tier-3 v1 **HTTP-only**? This
   is a real scope/safety call. **Recommend HTTP-only first**, shell as a later item.
 
 ### D-T3.3 — Autonomy / approval policy (what keeps Tier 3 safe to run unattended)
 
 The Tier-2 `ConfirmQueue` confirms *every* mutation one at a time — unusable for an
-autonomous loop. Tier 3 needs a policy layer above it (source §4.1
-`Approve`/`Deny`/`ApprovalBatch`/`AllowAlways`, `approval_request` events).
+autonomous loop. Tier 3 needs a policy layer above it (`Approve`/`Deny`/
+`ApprovalBatch`/`AllowAlways`, `approval_request` events).
 
 - **Recommendation:** cage stays unconditional (out-of-scope never prompts, always
   drops); add an autonomy policy for *in-scope* sends with `AllowAlways` rules and
   a per-run posture. Default: **free safe-method sends, confirm mutations** (mirrors
-  Tier 2 and the source "testing bounds" — state-change is in bounds *as the
-  finding's mechanism*, still gated). Alternatives: confirm-all, or a per-run
+  Tier 2: a state change is allowed where a finding needs it, still gated). Alternatives: confirm-all, or a per-run
   budget of unattended mutations.
 - **As built (AT7, corrected by the AT9 second fix round, 2026-11-27):** the
   policy facade runs a **scope pre-flight** before it decides
@@ -186,7 +187,7 @@ autonomous loop. Tier 3 needs a policy layer above it (source §4.1
 ### D-T3.4 — Remote-endpoint posture for an autonomous run
 
 A conversational prompt uploads one prompt + memory; an autonomous run uploads
-continuously for hours. Source §9 already made the observer/namer refuse to run
+continuously for hours. The observer and the namer already refuse to run
 remote. Tier 3's planner/worker loops are the same risk, larger.
 
 - **Recommendation:** **Tier-3 autonomous runs refuse a remote endpoint by
@@ -198,7 +199,7 @@ remote. Tier 3's planner/worker loops are the same risk, larger.
 The exploration store (goals/intents/facts/coverage) is genuinely new durable
 planning memory — not derivable from traffic, so it does **not** violate "the
 graph is a view" (D0.2). Findings keep their identity in `hxfi`; an exploration
-finding-node references the finding id (the source's "two identities").
+finding-node references the finding id.
 
 - **Recommendation:** new tables **in the one engagement DB** (F5 pattern, own
   connection, `subsystem_schema` version), so a run archives/absorbs with the
@@ -209,8 +210,7 @@ finding-node references the finding id (the source's "two identities").
 ### D-T3.6 — Intrusive checks under autonomy
 
 Tier 2 already hard-refuses intrusive checks to the agent. Keep that for the Tier-3
-worker, or gate behind a per-run operator opt-in + the §2.4 testing-bounds
-discipline? **Recommend keep the hard refusal for v1.**
+worker, or gate behind a per-run operator opt-in? **Recommend keep the hard refusal for v1.**
 
 ### D-T3.7 — Default keychords
 
@@ -222,24 +222,24 @@ chord stays a **placeholder** here — not settled, not asked. New actions/conte
 
 ## 4. Mechanism → HEXE seam (reuse vs new)
 
-| Source-design mechanism | HEXE realisation | Status |
+| Mechanism | HEXE realisation | Status |
 |---|---|---|
 | HEXE drives the model (loop, SSE, transport, caps, cancellation) | `apprentice::driver` (`run`/`sse`/`wire`/`convo`) | **[built]** reuse |
 | Tool dispatch = "just another operator" | `tools::call_tool(&facade, tier, role, …)` | **[built]** reuse |
 | Scope enforced at request layer + dial-time re-check | `apprentice::cage::ScopeCage` in the facade | **[built]** reuse |
 | Confined worker send / run_check | Tier-2 `send_request` / `run_check` facade paths | **[built]** reuse |
-| Context policy owned & instrumented (§7 #1 risk) | `driver::convo` + caps table | **[built]** reuse/extend |
-| Command/event contract (§4) | `EngineHandle::apprentice()` methods + `EngineNotice::Apprentice(Changed)` + `ApprenticeSnapshot` | **[built]** extend |
-| Asset store (§2.0) | F5 assets tables (`hxas`), append-merge | **[built]** reuse |
-| Finding = two identities (§2.0) | `hxfi` finding + exploration finding-node ref | **[built]** reuse + new ref |
+| Context policy owned & instrumented | `driver::convo` + caps table | **[built]** reuse/extend |
+| Command/event contract | `EngineHandle::apprentice()` methods + `EngineNotice::Apprentice(Changed)` + `ApprenticeSnapshot` | **[built]** extend |
+| Asset store | F5 assets tables (`hxas`), append-merge | **[built]** reuse |
+| A finding's identity stays in the findings store | `hxfi` finding + exploration finding-node ref | **[built]** reuse + new ref |
 | Durable project memory / observer (precursor to coverage) | `apprentice::memory` + `observer` | **[built]** reuse |
 | Role-gated toolsets | `apprentice::role::Role` + `list_tools(tier, role)` | **[built]** extend: add Planner/Worker |
 | **Planner (sole authority) / worker (one-shot)** | **new** `Role::Planner` + `Role::Worker` driver runs + an orchestrator | new |
 | **Exploration store: goals/intents/facts/coverage** | **new** tables in the engagement DB | new |
 | **Goal decomposition + seeding** | **new** `set_goals`/`set_constraints`/`add_test_scope` facade tools + stage | new |
 | **Provenance/evidence/`prove_goal` gates** | **new** `tier3::gates` (model-free, unit-tested) | new |
-| **Five-axis adversarial gate + quality bar** | **new**, verbatim in the worker system-prompt tail | new, [verbatim] |
-| **Untrusted-data nonce envelope + neutraliser** | **new** `tier3::envelope` (code-owned tails) | new, [verbatim] markers |
+| **Doubting a result, and what a finding must hold** | **new**, HEXE's own texts in the worker system prompt | new |
+| **Frame around outside text + neutraliser** | **new** `tier3::envelope` | new |
 | **Orchestrator: event loop, debounce, claim sweep, budgets** | **new** `tier3::orchestrator` (tokio, off UI thread) | new |
 | **Autonomy/approval policy** above the confirm queue | **new** policy layer; `Approve`/`Deny`/`AllowAlways`/`approval_request` | new |
 | Runs/plan/activity/findings/approval views | extend the Apprentice window + lens | extend |
@@ -249,26 +249,25 @@ chord stays a **placeholder** here — not settled, not asked. New actions/conte
 ## 5. Where the new code lives (extends the existing driver tree)
 
 - **`hexe-core/src/apprentice/tier3/`** (new, feature-gated with the driver):
-  - `prompts.rs` / `prompts/*.toml` — **all planner/worker/decompose/gate text,
-    verbatim** (source §2.3/§2.4/§2.5/§3.5) + the code-owned untrusted-content
-    tails, with a byte-match test. *This is the product.*
-  - `envelope.rs` — nonce data envelope + marker neutraliser + tail assembly.
+  - `prompts.rs` + `prompt_texts/` — every text the planner, the worker and the
+    setup stage are sent, one file per text (§6).
+  - `envelope.rs` — the frame around outside text + the marker neutraliser.
   - `store.rs` — the exploration store (goals/intents/facts/coverage/activity) in
     the engagement DB.
   - `gates.rs` — provenance/evidence/`prove_goal` refusals + fact `source` and
     `confidence` enums; **no model**, fully unit-tested.
   - `planner.rs` / `worker.rs` — the two stages as driver runs under the new roles
     (situation in the *user* message for the planner; intent in the *system*
-    message for the worker — the §7.1 asymmetry).
+    message for the worker — §8 risk 2).
   - `orchestrator.rs` — event loop, debounce, worker pool, claim sweep, budgets.
 - **`apprentice/role.rs`** — add `Role::Planner`, `Role::Worker`; extend
   `list_tools(tier, role)` / `call_tool` with their confined sets.
 - **`apprentice/tools.rs`** + facade (`engine/apprentice*.rs`) — new facade tools:
   `set_goals`, `set_constraints`, `add_test_scope`, record-intent, `write_fact`,
-  `report_finding` (named exactly so — §7.4), `prove_goal`, `operator_request`.
+  `report_finding`, `prove_goal`, `operator_request`.
   `exposes_no_target_tool()` must still hold for the read roles.
 - **`engine/apprentice_tier3.rs`** (new) — the orchestrator's engine glue
-  (run slot, worker pool, budgets, the §4 command surface) beside the existing
+  (run slot, worker pool, budgets, the command surface) beside the existing
   `apprentice_driver.rs` / `apprentice_background.rs`.
 - **`hexe-tui/src/apprentice/`** + `tools/apprentice/` — new run/plan/findings/
   approval views in the window + lens; new `ApprenticeCmd` variants. Pure render +
@@ -278,26 +277,26 @@ chord stays a **placeholder** here — not settled, not asked. New actions/conte
 
 ---
 
-## 6. The prompts and gates are the product  **[verbatim]**
+## 6. The texts
 
-Source §5 ranks prompt wording and the evidence/quality gates as the two things
-that must be carried over exactly. In HEXE:
+All text a Tier-3 model is sent is HEXE's own. It lives once, one file per text,
+in `crates/hexe-core/src/apprentice/tier3/prompt_texts/`; `tier3/prompts.rs`
+loads the files and everything else refers to it.
 
-- The planner decision-flow prompt (§2.3), the worker write-back + five-axis
-  adversarial gate + quality-bar prompt (§2.4), the `prove_goal` refusals (§2.5),
-  and the two code-owned untrusted-content tails (§3.5) are **verbatim** static
-  data in `tier3/prompts`, pinned by a byte-match test against the recorded source.
-- Tool **names** are fixed by the source (`report_finding` not `add_finding`;
-  `set_goals`, `set_constraints`, `add_test_scope`, `prove_goal`): renaming
-  changes model behaviour (§7.4). Tier 3 keeps these exact names even though they
-  differ in style from the T1/T2 tool names.
-- Envelope markers, the neutraliser keyword rewrite, and the caps/budget numbers
-  (§7.3/§7.5) are copied exactly and pinned by tests — not "close enough". Note the
-  AP6 caps table is its own set; Tier 3's planner/worker caps are the source's and
-  must not be silently merged with AP6's conversational caps.
+- **Planner:** how to choose and word the next steps, then its closing safety
+  rules.
+- **Worker:** its limits, what to do when a call is blocked, recording results,
+  doubting a result, writing a finding, then its closing safety rules. Only the
+  assigned step comes after them.
+- **Setup stage:** its whole system message, and the descriptions of its three
+  tools.
+- **Frame:** the note in front of a framed tool result. The marker lines and the
+  cleaning rules are described in `tier3/envelope.rs`.
 
-This roadmap does not re-paste that text; the implementation reads it verbatim
-from the Tier-3 design spec in the project record.
+To change a text, edit its file. The tests do not repeat the wording. They check
+that a text names only tools, arguments and values its reader has, that the
+limits it states are the enforced ones, that the closing rules come last, that no
+operator or target text gets into the fixed part, and that the texts stay small.
 
 ---
 
@@ -313,13 +312,12 @@ green → tick). Feature-gated with the driver so the default build is unaffecte
 > AT1–AT4 need **no model** and are fully testable offline — build them first.
 
 - **AT1 — Prompts & gate text as static data.** `tier3/prompts` holding the
-  §2.3/§2.4/§2.5/§3.5 text verbatim + the byte-match test. *Prereq:* AP6.
+  planner, worker, setup and closing texts (§6). *Prereq:* AP6.
 - **AT2 — Exploration store + write-back tools + `prove_goal` refusals.**
   New tables in the engagement DB (F5 pattern); the fact `source`/`confidence`
   enums and server-attached `provenance` (unverified when evidence matches no
   recorded activity); the asset write-back (`hxas`) and finding write-back
-  (`hxfi` + the two-identity link); every `prove_goal` refusal path (`target_response`
-  / `unverified` / `false_positive`·`duplicate`·`ignored` / unbound-finding /
+  (`hxfi` + the link to it); every `prove_goal` refusal path (`unverified` / `false_positive`·`duplicate`·`ignored` / unbound-finding /
   unmet-quantitative). **No model.** *Prereq:* AT1.
 - **AT3 — The two confined roles + one planner round + one worker run.** Add
   `Role::Planner`/`Role::Worker` and their tool sets to `role.rs`/`list_tools`/
@@ -327,8 +325,8 @@ green → tick). Feature-gated with the driver so the default build is unaffecte
   only) and the worker (one intent in the system message, confined toolset) as
   driver runs. Drive with the existing `testkit::driver` scripted transport first,
   then a real model. *Prereq:* AT2, AP6 driver.
-- **AT4 — Goal decomposition + task seeding.** The setup/decompose stages
-  (§2.1/§2.2): goal in the user message, conservative constraint/scope extraction,
+- **AT4 — Goal decomposition + task seeding.** The setup/decompose stage:
+  goal in the user message, conservative constraint/scope extraction,
   only `set_goals`/`set_constraints`/`add_test_scope` exposed, ~8-turn bound.
   *Prereq:* AT2.
 - **AT5 — The orchestrator.** Event loop, debounced planner wake, worker pool,
@@ -336,14 +334,14 @@ green → tick). Feature-gated with the driver so the default build is unaffecte
   model-error retry — all tokio tasks managed like `apprentice_background.rs`,
   never on the UI thread. Terminal state on all-goals-met / budget / timeout /
   exhaustion. *Prereq:* AT3, AT4.
-- **AT6 — The untrusted-data envelope.** Nonce-framed envelope + marker
-  neutraliser + tool-output boundary on by default + code-owned prompt tails
-  rendered after any editable body (§3.5/§7.3). Applied to the Tier-3 roles'
+- **AT6 — The frame around outside text.** Marker lines with a random id + the
+  marker neutraliser + a note in front of every framed tool result + closing
+  safety rules at the end of the system message (§8 risk 4). Applied to the Tier-3 roles'
   messages. *Prereq:* AT3.
 - **AT7 — Autonomy / approval policy.** The `approval_request` side-channel,
   `Approve`/`Deny`/`ApprovalBatch`/`AllowAlways` commands, and the per-run autonomy
   posture (D-T3.3) above the fail-closed `ConfirmQueue`. *Prereq:* AT5.
-- **AT8 — The §4 command/event surface.** `StartRun`/`PauseRun`/`ResumeRun`/
+- **AT8 — The command/event surface.** `StartRun`/`PauseRun`/`ResumeRun`/
   `ControlWorkItem`/`InterruptAndMessage`/`InjectGoal`/… as typed
   `EngineHandle::apprentice()` methods; run-state / finding-status / approvals
   signals on the coalescing notice. *Prereq:* AT5 (lands with AT9).
@@ -359,11 +357,11 @@ green → tick). Feature-gated with the driver so the default build is unaffecte
   confined shell for nmap/ffuf/nxc via the S3/S4 job runner + L5 denylist + M9c
   orchestration, fed back into assets/findings (graph stays a view). *Prereq:* AT5.
 
-**Explicitly deferred past the first Tier 3** (source §5 latitude): rich graph /
+**Explicitly deferred past the first Tier 3**: rich graph /
 ASCII node-link rendering (a list is enough), third-party scan ingestion, reuse /
 lesson extraction, multi-viewer / SSE replay (single operator, in-memory ring),
 model profile-chain / rotation / failover (the AP6 driver is single-endpoint
-today — a later item), and the separate human-chat + retest agent (§2.6 — the AP6
+today — a later item), and the separate human-chat + retest agent (the AP6
 prompt line already covers conversational chat).
 
 **Roadmap.md:** add a milestone stub **M12 — Apprentice Tier 3** pointing here,
@@ -371,7 +369,7 @@ prereqs F5, M10, M11, **AP6-on-main**.
 
 ---
 
-## 8. Silent-divergence risks to guard (HEXE-specific, source §7)
+## 8. Risks to guard
 
 1. **Context policy.** AP6 already owns it (`convo` + caps). Tier 3 must keep the
    planner/worker caps **separate** from the AP6 conversational caps, not merge
@@ -379,12 +377,13 @@ prereqs F5, M10, M11, **AP6-on-main**.
 2. **Situation placement asymmetry.** Planner situation → **user** message (static
    cacheable system prompt, compaction-tolerant); worker intent → **system**
    message (survives compaction). Pin with a test on the assembled messages.
-3. **Verbatim prompts & tool names.** Byte-match test in AT1; `report_finding`
-   (not `add_finding`), `set_goals`, etc. exact.
-4. **Envelope byte-compat.** Markers, neutraliser, caps copied exactly, pinned.
-5. **Caps & budgets are tuned behaviour.** Overview caps, fact caps, spill cap,
-   decompose ~8-turn bound, duration clamp — copied and pinned; not reused from the
-   AP6 table by accident.
+3. **Prompts and tools drift apart.** A text that names a tool, argument, value
+   or limit its reader does not have costs rounds. Pinned by tests on the names
+   and numbers, not on the wording.
+4. **A frame the content can break.** No marker may survive inside a frame,
+   whatever the bytes, the letter case or the position of the cut. Property test.
+5. **Caps and budgets change behaviour.** Tier 3's own are pinned by tests and
+   never reused from the AP6 table by accident.
 6. **Single emit point.** Store persists and the live view projects from one path
    (the existing single-writer-then-coalescing-notice pattern), so record and view
    never diverge.
@@ -410,18 +409,16 @@ prereqs F5, M10, M11, **AP6-on-main**.
    in-memory first; per-run beside the AP6 per-project memory (recommended)?
 6. **D-T3.6:** keep the hard refusal of intrusive checks to the worker
    (recommended), or a per-run opt-in?
-7. **Headless mode** (source §8): must a run keep going with the TUI unfocused, and
+7. **Headless mode**: must a run keep going with the TUI unfocused, and
    how is the operator pulled back for an approval (a push ping, or park-and-wait)?
 
 ---
 
-## 10. Honest caveat (carried from source §1)
+## 10. What this does not claim
 
-These are **quality mechanisms, not a measured score.** This roadmap defines how
-Tier 3 would *produce trustworthy output* and *how to measure it*; it does not
-assert effectiveness. Single runs are noisy — any observed difference between two
-builds or two models must be replicated across several runs before it is believed.
-No performance claim is made or implied.
+The gates make a wrong result harder to record. They do not show that Tier 3
+finds more or better bugs, and nothing here has been measured. One run proves
+little either way: compare builds or models only over several runs each.
 
 ---
 

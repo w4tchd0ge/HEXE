@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/tools/target/surface/tests/card.rs
 expression: app.screen()
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places            Map hosts │ / filter…                 in scope hide:404 hide:static   3 hosts │ POST /api/v1/cart                                         endpoint · shop.acme.test:443 · in scope 
                                │ all  • visited 14  ◌ found 2                ● in scope · ○ partly │  → Recast ^R   → Ritual  Traffic  Copy URL  × Exclude  Points                                      
  3 hosts · 2 in scope          │     ssh 22  OpenSSH 9.7p1                                         │─ #23 · recast · 11:07:03 UTC ──────────────────────────── 194 B · 4 ms   brief  raw  decoded  hex ─
@@ -26,8 +28,6 @@ expression: app.screen()
                                │     • /search  GET  ?page ?q ?sort                 3 2xx          │                                                                                                    
                                │     ▶ /static  2 files                             2 2xx          │                                                                                                    
                                │     http 8080  Jetty 11 · not browsed                             │                                                                                                    
-                               │                                                                   │                                                                                                    
-                               │                                                                   │                                                                                                    
                                │                                                                   │                                                                                                    
                                │                                                                   │                                                                                                    
                                │                                                                   │                                                                                                    

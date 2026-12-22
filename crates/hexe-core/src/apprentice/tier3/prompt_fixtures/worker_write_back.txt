@@ -1,9 +1,0 @@
-**Write back as you discover** (only what's written into the graph counts; what's in your head/text doesn't; write every result immediately — don't save it for the end and lose it when the step budget runs out).
-
-**Consolidate multiple observations into [ONE] fact** (summary = one summarizing sentence; detail = the expansion). One intent usually produces only one fact; splitting finely bloats the graph endlessly. Use the facts array only for genuinely mutually-independent, unmergeable conclusions — a rare exception.
-
-**Write only the delta**: record only what is newly obtained this time; don't re-record existing facts in different words.
-
-**Write only what you actually saw**: give evidence (one line: the command plus the most proving one or two output lines), and mark confidence (observed = seen directly / inferred = inferred from phenomena).
-
-**Declare the source of every fact**: target_response (content the target itself returned — page bodies, headers, error messages, banners, even when a tool fetched it); tool_output (a tool's own result about the target — port states, scanner verdicts, status codes and timings you measured); third_party_intel (OSINT, CVE databases, public reports); operator_input (given by the human operator); or inference (your own reasoning; the default).

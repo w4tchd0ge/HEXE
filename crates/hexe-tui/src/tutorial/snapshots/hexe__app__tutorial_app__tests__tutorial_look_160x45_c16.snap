@@ -2,8 +2,11 @@
 source: crates/hexe-tui/src/tutorial/app_tests.rs
 expression: styled
 ---
+
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                     findings 7 · 7 new │ ◆ example :9000 │ 14:00
-    · 0-1 @surface | 1-160 border@surface
+    · 0-1 @surface_raised | 1-160 border@surface_raised
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    · 0-160 border
  ◆ example :9000 │ proxy ▾   /  2xx 3xx 4xx 5xx scope ● assets   19 of 20 flows │ #20 · proxy · MM-DD HH:MM UTC
     · 0-1 @surface | 1-17 border@surface | 17-18 border | 18-19 @surface | 19-80 border@surface | 80-81 border | 81-82 @surface | 82-160 border@surface
                  │   #▼ Method Path                           Status  Size      │─ Request ─────────────────────────────────────────────────── brief  raw  hex ─
@@ -44,22 +47,20 @@ expression: styled
     · 17-18 border | 22-23 text_muted b | 24-37 text b | 65-68 info b | 71-74 text b | 75-76 text_disabled b | 80-81 border
                  │    2 GET    /static/app.js                    200  2031 ████ │
     · 17-18 border | 22-23 text_muted b | 24-45 text b | 65-68 ok b | 70-74 text b | 75-79 text_disabled b | 80-81 border
-                 │    1 GET    /                                 200   914 █▊   │
-    · 17-18 border | 22-23 text_muted b | 24-32 text b | 65-68 ok b | 71-74 text b | 75-77 text_disabled b | 80-81 border
-                 ┏ Tutorial · Look around ━━━━━━━━━━━━━━━━━ leads found 0 of 3 ━┓ 288 B │ / find
-    · 17-19 border_focus@surface | 19-42 accent@surface b | 42-60 border_focus@surface | 60-79 text_muted@surface | 79-81 border_focus@surface | 82-96 border
-                 ┃ Someone browsed the Acme demo shop for you. These are the    ┃─ Response ──────────────────────────────────────── raw  decoded  hex  render ─
-    · 17-19 border_focus@surface | 19-80 text@surface | 80-81 border_focus@surface | 81-160 border
-                 ┃ requests HEXE saw.                                           ┃  1 HTTP/1.1 200 OK                                                           █
+                 │    1 GET    /                                 200   914 █▊   │ 288 B │ / find
+    · 17-18 border | 22-23 text_muted b | 24-32 text b | 65-68 ok b | 71-74 text b | 75-77 text_disabled b | 80-96 border
+                 ┏ Tutorial · Look around ━━━━━━━━━━━━━━━━━ leads found 0 of 3 ━┓─ Response ──────────────────────────────────────── raw  decoded  hex  render ─
+    · 17-19 border_focus@surface | 19-42 accent@surface b | 42-60 border_focus@surface | 60-79 text_muted@surface | 79-81 border_focus@surface | 81-160 border
+                 ┃ Someone browsed the Acme demo shop for you. These are the    ┃  1 HTTP/1.1 200 OK                                                           █
     · 17-19 border_focus@surface | 19-80 text@surface | 80-81 border_focus@surface | 83-160 border
-                 ┃                                                              ┃  2 Server: shopd/2.4                                                         █
+                 ┃ requests HEXE saw.                                           ┃  2 Server: shopd/2.4                                                         █
+    · 17-19 border_focus@surface | 19-80 text@surface | 80-81 border_focus@surface | 83-160 border
+                 ┃                                                              ┃  3 Date: Wed, 18 Nov 2026 13:46:10 GMT                                       █
     · 17-81 border_focus@surface | 83-160 border
-                 ┃ [ Show me ]                     [ Next ]  [ Back ]  [ Skip ] ┃  3 Date: Wed, 18 Nov 2026 13:46:10 GMT                                       █
+                 ┃ [ Show me ]                     [ Next ]  [ Back ]  [ Skip ] ┃  4 Content-Type: text/html; charset=utf-8                                    █
     · 17-19 border_focus@surface | 19-80 accent@surface | 80-81 border_focus@surface | 83-160 border
-                 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  4 Content-Type: text/html; charset=utf-8                                    █
+                 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  5 Content-Length: 582                                                       █
     · 17-81 border_focus@surface | 83-160 border
-                 │                                                              │  5 Content-Length: 582                                                       █
-    · 17-160 border
                  │                                                              │  6 X-Content-Type-Options: nosniff                                           █
     · 17-160 border
                  │                                                              │  7 Content-Security-Policy: default-src 'none'; style-src 'self'; img-src 'se█
@@ -70,7 +71,7 @@ expression: styled
     · 17-160 border
                  │                                                              │  9 <!doctype html>                                                           █
     · 17-84 border | 85-100 border i | 159-160 border
-                 │                                                              │ 10 <html lang="en">                                                          █
+                 │                                                              │ 10 <html lang="en">                                                          │
     · 17-160 border
                  │                                                              │ 11 <head>                                                                    │
     · 17-160 border
@@ -84,9 +85,7 @@ expression: styled
     · 17-160 border
                  │                                                              │ 16 <body>                                                                    │
     · 17-160 border
-                 │                                                              │ 17 <header><h1>Acme demo shop</h1><nav><a href="/">Home</a> <a href="/account│
-    · 17-160 border
-  Apprentice   0 │                                                              │    ">Account</a></nav></header>                                              │
+  Apprentice   0 │                                                              │ 17 <header><h1>Acme demo shop</h1><nav><a href="/">Home</a> <a href="/account│
     · 2-160 border
   ○ off          │ assets hides 1: images, media, CSS, fonts, source maps       │ 891 B · 0 ms │ / find
     · 2-103 border

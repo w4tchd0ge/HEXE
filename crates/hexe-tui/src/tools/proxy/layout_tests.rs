@@ -103,9 +103,9 @@ fn bottom_at_80x24_puts_the_pair_under_the_list() {
 fn layouts_at_160x45() {
     let app = at(TrafficLayout::Bottom, 160, 45);
     let screen = app.screen();
-    // The rail stays; beside it the list 21 rows, the pair 21.
+    // The rail stays; beside it the list and the pair share 40 rows.
     let rule = row_of(&app, 18, "─ Request").unwrap_or_else(|| panic!("{screen}"));
-    assert_eq!(rule, 23, "{screen}");
+    assert_eq!(rule, 24, "{screen}");
     insta::assert_snapshot!("e3_bottom_160x45", screen);
     let app = at(TrafficLayout::Side, 160, 45);
     insta::assert_snapshot!("e3_side_160x45", app.screen());
@@ -227,7 +227,7 @@ fn the_peek_rule_drags() {
     assert_eq!(row_of(&app, 0, "─ #11"), Some(9), "{}", app.screen());
     assert_eq!(ratio(&app).len(), 4);
     // `raw` on the rule is still a button, not the divider.
-    let rule_line: Vec<char> = line(&app, 9).chars().collect();
+    let rule_line: Vec<char> = line(&app, app.below_bar(9)).chars().collect();
     let raw = (0..rule_line.len().saturating_sub(5))
         .find(|&i| rule_line[i..i + 5].iter().collect::<String>() == " raw ")
         .unwrap_or_else(|| panic!("{}", app.screen()));

@@ -3,6 +3,7 @@ source: crates/hexe-tui/src/tools/ritual/tests.rs
 expression: app.screen()
 ---
  intercept off │ held 0            0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                         findings 0 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  Traffic ▾ proxy ▾   /    2xx 3xx 4xx 5xx  static scope │                                           
                                                         │─ Request ─────────────────────────────────
                                                         │                                           
@@ -15,17 +16,16 @@ expression: app.screen()
                      ┃                                                        ┃                     
                      ┃  https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  ┃                     
                      ┃  aaaaaaaaaaaaaaaa.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb  ┃                     
-                     ┃  bbbbbbbbbbb.example.test:65535 is not in scope        ┃                     
-          Point your ┃  3 requests will be sent there                         ┃                     
-  Get the CA certific┃  Add to scope adds the host · then press Start again   ┃─────────────────────
-                Ctrl+┃  Tab, Enter starts it · A adds to scope · Esc cancels  ┃                     
-      Select a row · ┃                                                        ┃                     
+          Point your ┃  bbbbbbbbbbb.example.test:65535 is not in scope        ┃                     
+  Get the CA certific┃  3 requests will be sent there                         ┃                     
+                Ctrl+┃  Add to scope adds the host · then press Start again   ┃─────────────────────
+      Select a row · ┃  Tab, Enter starts it · A adds to scope · Esc cancels  ┃                     
+                     ┃                                                        ┃                     
                      ┃    [ Start attack ]   [ Add to scope ]   [ Cancel ]    ┃                     
                      ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                     
                                                         │                                           
                                                         │           No response selected            
                                                         │           Select one in Traffic           
-                                                        │                                           
                                                         │                                           
                                                         │                                           
                                                         │                                           

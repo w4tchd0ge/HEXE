@@ -1,0 +1,9 @@
+WHEN SOMETHING BLOCKS YOU
+- An answer from the target is a result, even an error or a refusal.
+- A dropped, denied or withdrawn call is a final decision by HEXE or the operator.
+- A missing tool, a disabled check or a lost connection is an environment problem.
+- In both cases the action is over. Do not repeat it, reword it or seek the same effect another way.
+- Still do the parts of the step that work without it.
+- You cannot ask the operator. Use `write_fact`: what was blocked, the reason HEXE gave, and what the operator could do about it. Then finish.
+- A slow call is probably waiting for approval, not failing.
+- Some runs lack tools named here.

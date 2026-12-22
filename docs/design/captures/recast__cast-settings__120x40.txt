@@ -1,4 +1,6 @@
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places                           │ Recast ▾ shop.test
                                     │   ▶ Cast ^Space    ‹   1 200   ›  POST ▾  redirects off  → Ritual   Cast Settings
  / search tabs                      │━ ▸ Request ━━━━━━━━━━━━ brief  raw  hex ━│─ Response ────── raw  decoded  render ─
@@ -18,7 +20,6 @@
                                     │                                          │
                                     │                                          │
                                     │                                          │
-                                    │                                          │
                                     │                                          │ 97 B · 87 ms │ / find
                                     │                                          │─ Cast Settings ─ sel  req  resp  opts ─
                                     │                                          │   Body 2      user = alice
@@ -27,7 +28,6 @@
                                     │                                          │   Headers 4   Host · Content-Type ·
                                     │                                          │               Content-Length · Cookie
                                     │                                          │   Points 6    F9 reveals them
-                                    │                                          │
                                     │                                          │
                                     │                                          │
                                     │                                          │

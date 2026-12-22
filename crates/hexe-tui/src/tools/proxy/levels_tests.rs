@@ -38,7 +38,7 @@ fn cells(app: &App, x: u16, y: u16, n: u16) -> String {
 fn separators(app: &App) -> Vec<u16> {
     let (w, h) = app.size();
     (0..w)
-        .filter(|&x| (1..h - 1).all(|y| app.buffer()[(x, y)].symbol() == "│"))
+        .filter(|&x| (app.state.context_row()..h - 1).all(|y| app.buffer()[(x, y)].symbol() == "│"))
         .collect()
 }
 
@@ -46,7 +46,10 @@ fn separators(app: &App) -> Vec<u16> {
 fn gutters(app: &App) -> Vec<u16> {
     let (w, h) = app.size();
     (0..w)
-        .filter(|&x| (1..h - 1).all(|y| matches!(app.buffer()[(x, y)].symbol(), "│" | "┃")))
+        .filter(|&x| {
+            (app.state.context_row()..h - 1)
+                .all(|y| matches!(app.buffer()[(x, y)].symbol(), "│" | "┃"))
+        })
         .collect()
 }
 
@@ -63,7 +66,7 @@ fn focus(app: &App) -> usize {
 }
 
 fn path_cells(app: &App, list_x: u16) -> usize {
-    let header = line(app, 2);
+    let header = line(app, app.below_bar(2));
     let chars: Vec<char> = header.chars().skip(usize::from(list_x)).collect();
     let find = |w: &str| {
         let w: Vec<char> = w.chars().collect();
@@ -85,46 +88,46 @@ fn mock_1_three_columns_at_160x45() {
     let app = u5(160, 45);
     let screen = app.screen();
     assert_eq!(separators(&app), [17, 80], "{screen}");
-    // Under the stats bar (row 0); the bottom block keeps its rows.
-    assert_eq!(cells(&app, 0, 1, 17), " ◆ temporary     ");
-    assert_eq!(cells(&app, 0, 3, 17), "▸ Traffic     20 ");
+    // Under the top bar; the bottom block keeps its rows.
+    assert_eq!(cells(&app, 0, app.below_bar(1), 17), " ◆ temporary     ");
+    assert_eq!(cells(&app, 0, app.below_bar(3), 17), "▸ Traffic     20 ");
     // F13: the Bench one blank row under the lenses, the Apprentice block
     // on the rail's last rows; F3: no proxy block.
-    assert_eq!(cells(&app, 0, 10, 17), "  Bench          ");
-    assert_eq!(cells(&app, 0, 11, 17), "  Recast       0 ");
-    assert_eq!(cells(&app, 0, 12, 17), "  Ritual       0 ");
-    assert_eq!(cells(&app, 0, 13, 17), "  Scanner      0 ");
+    assert_eq!(cells(&app, 0, app.below_bar(10), 17), "  Bench          ");
+    assert_eq!(cells(&app, 0, app.below_bar(11), 17), "  Recast       0 ");
+    assert_eq!(cells(&app, 0, app.below_bar(12), 17), "  Ritual       0 ");
+    assert_eq!(cells(&app, 0, app.below_bar(13), 17), "  Scanner      0 ");
     assert_eq!(cells(&app, 0, 42, 17), "  Apprentice   0 ");
     assert_eq!(cells(&app, 0, 43, 17), "  ○ off          ");
     assert_eq!(cells(&app, 0, 41, 17).trim(), "");
     // The list's line drops the chip (the rail names the lens).
     // UX-02-04: over the 62-cell list the crumb gives way to the chips.
-    let list_line = cells(&app, 18, 1, 62);
+    let list_line = cells(&app, 18, app.below_bar(1), 62);
     assert!(list_line.starts_with(" proxy ▾ "), "{list_line}");
     assert!(list_line.contains("2xx 3xx 4xx 5xx"), "{list_line}");
     assert!(!list_line.contains("Traffic"), "{list_line}");
     // The exchange header: `#id · source · time`, nothing from the panes.
-    let ex = cells(&app, 81, 1, 79);
+    let ex = cells(&app, 81, app.below_bar(1), 79);
     assert_eq!(ex.trim_end(), " #11 · proxy · 13:46:10 UTC");
     // Size and time are the bottom bars' (F5).
-    assert!(cells(&app, 81, 2, 79).starts_with("─ Request ─"));
+    assert!(cells(&app, 81, app.below_bar(2), 79).starts_with("─ Request ─"));
     assert!(
         screen.contains("275 B") && screen.contains("193 B · 0 ms"),
         "{screen}"
     );
-    // 42 body rows: the request 21 (rule + 20), the response 21.
+    // 40 body rows: the request 20 (rule + 19), the response 20.
     assert!(
-        cells(&app, 81, 23, 79).starts_with("─ Response ─"),
+        cells(&app, 81, 24, 79).starts_with("─ Response ─"),
         "{screen}"
     );
     assert!(
-        cells(&app, 81, 24, 79).contains("HTTP/1.1 201 Created"),
+        cells(&app, 81, 25, 79).contains("HTTP/1.1 201 Created"),
         "{screen}"
     );
     assert!(path_cells(&app, 18) >= 32, "{screen}");
     // Every list row shows; the selected one carries the cue.
     assert!(
-        cells(&app, 18, 13, 62).starts_with("▸  11 POST"),
+        cells(&app, 18, app.below_bar(13), 62).starts_with("▸  11 POST"),
         "{screen}"
     );
     let status = line(&app, 44);
@@ -150,15 +153,21 @@ fn mock_2_two_columns_at_120x40() {
     let app = u5(120, 40);
     let screen = app.screen();
     assert_eq!(separators(&app), [57], "{screen}");
-    assert!(line(&app, 1).starts_with(" Traffic ▾ proxy"), "{screen}");
+    assert!(
+        line(&app, app.below_bar(1)).starts_with(" Traffic ▾ proxy"),
+        "{screen}"
+    );
     assert_eq!(
-        cells(&app, 58, 1, 62).trim_end(),
+        cells(&app, 58, app.below_bar(1), 62).trim_end(),
         " #11 · proxy · 13:46:10 UTC"
     );
-    // 37 body rows under the stats bar: 18 and 19.
-    assert!(cells(&app, 58, 2, 62).starts_with("─ Request"), "{screen}");
+    // 35 body rows under the top bar: 17 and 18.
     assert!(
-        cells(&app, 58, 20, 62).starts_with("─ Response"),
+        cells(&app, 58, app.below_bar(2), 62).starts_with("─ Request"),
+        "{screen}"
+    );
+    assert!(
+        cells(&app, 58, app.below_bar(19), 62).starts_with("─ Response"),
         "{screen}"
     );
     let status = line(&app, 39);
@@ -171,10 +180,10 @@ fn mock_2_two_columns_at_120x40() {
 fn mock_3_one_column_at_80x24_is_unchanged() {
     let mut app = u5(80, 24);
     assert!(separators(&app).is_empty(), "{}", app.screen());
-    assert!(line(&app, 1).starts_with(" Traffic ▾ proxy"));
+    assert!(line(&app, app.below_bar(1)).starts_with(" Traffic ▾ proxy"));
     app.keys("v").settle();
     assert!(
-        line(&app, 12).starts_with("─ #11 · proxy · 13:46:10 UTC"),
+        line(&app, app.below_bar(12)).starts_with("─ #11 · proxy · 13:46:10 UTC"),
         "{}",
         app.screen()
     );
@@ -189,7 +198,7 @@ fn opened_exchange_takes_the_two_widest_columns() {
     let screen = app.screen();
     assert_eq!(separators(&app).len(), 0, "the header row has no `│`");
     assert_eq!(
-        line(&app, 1).trim_end(),
+        line(&app, app.below_bar(1)).trim_end(),
         " Traffic ▾ ‹ back │ #11 · proxy · 13:46:10 UTC",
         "{screen}"
     );
@@ -210,16 +219,20 @@ fn opened_exchange_takes_the_two_widest_columns() {
     let mut app = u5(160, 45);
     app.keys("enter").settle();
     let screen = app.screen();
-    assert_eq!(cells(&app, 0, 3, 17), "▸ Traffic     20 ", "the rail stays");
+    assert_eq!(
+        cells(&app, 0, app.below_bar(3), 17),
+        "▸ Traffic     20 ",
+        "the rail stays"
+    );
     assert_eq!(separators(&app), [17], "{screen}");
     assert_eq!(
-        cells(&app, 18, 1, 142).trim_end(),
+        cells(&app, 18, app.below_bar(1), 142).trim_end(),
         " ‹ back │ #11 · proxy · 13:46:10 UTC"
     );
     // W − 18 = 142: request 71, `│`, response 70.
     assert_eq!(app.buffer()[(89, 5)].symbol(), "│", "{screen}");
     assert!(
-        cells(&app, 18, 2, 20).starts_with("━ ▸ Request"),
+        cells(&app, 18, app.below_bar(2), 20).starts_with("━ ▸ Request"),
         "{screen}"
     );
     insta::assert_snapshot!("u5_mock6_exchange_160x45", screen);
@@ -266,9 +279,10 @@ fn the_rail_keeps_its_order_and_gives_way_on_short_terminals() {
     }
     let app = u5(160, 45);
     let rows = rail_rows(&app);
-    // Under the stats bar (row 0); the bottom block keeps its rows.
-    assert_eq!(rows[3], "▸ Traffic     20 ");
-    assert_eq!(rows[10], "  Bench          ");
+    // Under the top bar; the bottom block keeps its rows.
+    let top = usize::from(app.state.context_row());
+    assert_eq!(rows[top + 2], "▸ Traffic     20 ");
+    assert_eq!(rows[top + 9], "  Bench          ");
     // F11: the Apprentice block on the rail's last rows; F3: no proxy block.
     assert_eq!(rows[42], "  Apprentice   0 ");
     assert_eq!(rows[43], "  ○ off          ");
@@ -399,7 +413,7 @@ fn rail_arrows_open_at_once() {
     assert_eq!(app.state.active, ToolId::Proxy.tab());
     assert!(app.screen().contains("pending"), "Held:\n{}", app.screen());
     assert!(
-        cells(&app, 0, 4, 17).starts_with("▸ Held"),
+        cells(&app, 0, app.below_bar(4), 17).starts_with("▸ Held"),
         "{}",
         app.screen()
     );
@@ -408,7 +422,7 @@ fn rail_arrows_open_at_once() {
     assert_eq!(app.state.active, ToolId::Target.tab());
     app.keys("up up").settle();
     assert!(
-        cells(&app, 0, 3, 17).starts_with("▸ Traffic"),
+        cells(&app, 0, app.below_bar(3), 17).starts_with("▸ Traffic"),
         "{}",
         app.screen()
     );
@@ -424,7 +438,7 @@ fn enter_esc_ladder() {
         let mut app = u5(w, h);
         app.keys("enter").settle();
         assert_eq!(focus(&app), 1, "{w}: the request");
-        assert!(!line(&app, 1).is_empty());
+        assert!(!line(&app, app.below_bar(1)).is_empty());
         // A selection in the request editor: the first Esc clears it.
         app.keys("shift+right shift+right").settle();
         app.keys("esc").settle();
@@ -474,7 +488,7 @@ fn crossing_100_and_150_keeps_selection_and_focus_kind() {
     app.resize(80, 24).settle();
     assert_eq!(focus(&app), 2, "{}", app.screen());
     assert_eq!(
-        line(&app, 1).trim_end(),
+        line(&app, app.below_bar(1)).trim_end(),
         " Traffic ▾ ‹ back │ #11 · proxy · 13:46:10 UTC",
         "{}",
         app.screen()
@@ -510,7 +524,7 @@ fn resize_by_key_and_hide_the_rail() {
     app.act(Action::Shell(ShellCmd::RailToggle)).settle();
     assert_eq!(separators(&app), [62], "{}", app.screen());
     assert!(
-        line(&app, 1).starts_with(" Traffic ▾ proxy"),
+        line(&app, app.below_bar(1)).starts_with(" Traffic ▾ proxy"),
         "{}",
         app.screen()
     );
@@ -527,23 +541,23 @@ fn resize_by_key_and_hide_the_rail() {
 #[tokio::test]
 async fn rail_rows_are_clickable() {
     let mut app = u5(160, 45);
-    app.click(4, 4).settle();
+    app.click(4, app.below_bar(4)).settle();
     assert!(app.screen().contains("pending"), "Held:\n{}", app.screen());
-    app.click(4, 3).settle();
+    app.click(4, app.below_bar(3)).settle();
     assert!(app.screen().contains("/api/v1/cart"), "{}", app.screen());
     let intercept = app.state.proxy.intercept;
     app.click(4, 43).settle();
     assert_eq!(app.state.proxy.intercept, intercept, "never toggles");
-    app.click(4, 3).settle();
+    app.click(4, app.below_bar(3)).settle();
     // A bench item: a Recast tab.
     app.install(Box::new(crate::tools::recast::tests::tab_with_response()));
     app.settle();
     assert!(
-        !cells(&app, 0, 11, 17).contains("nothing"),
+        !cells(&app, 0, app.below_bar(11), 17).contains("nothing"),
         "{}",
         app.screen()
     );
-    app.click(4, 11).settle();
+    app.click(4, app.below_bar(11)).settle();
     assert_eq!(app.state.active, ToolId::Recast.tab());
     // Recast lists its tabs where the places were; `← Places` puts them
     // back.
@@ -551,12 +565,12 @@ async fn rail_rows_are_clickable() {
     app.act(Action::RecastList(crate::action::ListCmd::Places))
         .settle();
     assert!(
-        cells(&app, 0, 11, 17).starts_with('▸'),
+        cells(&app, 0, app.below_bar(11), 17).starts_with('▸'),
         "the bench item is active\n{}",
         app.screen()
     );
     assert!(
-        cells(&app, 0, 3, 17).starts_with("  Traffic"),
+        cells(&app, 0, app.below_bar(3), 17).starts_with("  Traffic"),
         "{}",
         app.screen()
     );
@@ -608,9 +622,9 @@ fn separator_drag_wheel_and_clicks_per_column() {
         app.screen()
     );
     // A click on a list row selects it; a click in the column focuses it.
-    app.click(10, 6).settle();
+    app.click(10, app.below_bar(6)).settle();
     assert!(line(&app, 39).contains("4/20"), "{}", app.screen());
-    app.click(80, 5).settle();
+    app.click(80, app.below_bar(5)).settle();
     assert_eq!(focus(&app), 1, "the request pane");
 }
 
@@ -769,7 +783,7 @@ fn the_apprentice_window_over_the_rail_keeps_the_status_line() {
         "no frame on the status line: {status}"
     );
     // The rail stays beside it.
-    assert_eq!(cells(&app, 0, 3, 17), "▸ Traffic     20 ");
+    assert_eq!(cells(&app, 0, app.below_bar(3), 17), "▸ Traffic     20 ");
 }
 
 // ---- U5 review fixes ----------------------------------------------------------
@@ -812,7 +826,7 @@ fn the_opened_exchange_keeps_the_lens_chip() {
     let mut app = u5(80, 24);
     app.keys("enter").settle();
     assert_eq!(
-        line(&app, 1).trim_end(),
+        line(&app, app.below_bar(1)).trim_end(),
         " Traffic ▾ ‹ back │ #11 · proxy · 13:46:10 UTC"
     );
     assert_eq!(
@@ -822,7 +836,7 @@ fn the_opened_exchange_keeps_the_lens_chip() {
     let mut app = u5(160, 45);
     app.keys("enter").settle();
     assert_eq!(
-        cells(&app, 18, 1, 142).trim_end(),
+        cells(&app, 18, app.below_bar(1), 142).trim_end(),
         " ‹ back │ #11 · proxy · 13:46:10 UTC"
     );
 }

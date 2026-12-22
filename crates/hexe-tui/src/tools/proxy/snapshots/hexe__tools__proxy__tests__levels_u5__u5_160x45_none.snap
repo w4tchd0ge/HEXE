@@ -2,8 +2,11 @@
 source: crates/hexe-tui/src/tools/proxy/levels_tests.rs
 expression: "app.styled_at(Depth::None)"
 ---
+
  intercept off │ held 0                                          0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                         findings 0 │ ◆ temporary
-    · 0-1 @surface | 1-15 text_muted@surface u | 15-17 border@surface u | 17-22 text_muted@surface u | 22-69 text@surface u | 69-144 text_muted@surface u | 144-146 text@surface u | 146-148 border@surface u | 148-150 text_muted@surface u | 150-160 text@surface u
+    · 0-1 @surface_raised | 1-15 text_muted@surface_raised | 15-17 border@surface_raised | 17-22 text_muted@surface_raised | 22-69 text@surface_raised | 69-144 text_muted@surface_raised | 144-146 text@surface_raised | 146-148 border@surface_raised | 148-150 text_muted@surface_raised | 150-160 text@surface_raised
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    · 0-160 border
  ◆ temporary     │ proxy ▾   / filter…  2xx 3xx 4xx 5xx  static scope  20 flows │ #11 · proxy · 13:46:10 UTC
     · 0-1 @surface | 1-17 text_muted@surface | 17-18 border | 18-19 @surface | 19-25 text@surface bu | 25-29 text_muted@surface | 29-31 key@surface b | 31-40 text_disabled@surface | 40-71 text_muted@surface | 71-74 text@surface b | 74-80 text_muted@surface | 80-81 border | 81-82 @surface | 82-86 text@surface b | 86-88 border@surface | 88-94 text_muted@surface | 94-96 border@surface | 96-160 text_muted@surface
                  │   #▲ Method Path                           Status  Size      │─ Request ─────────────────────────────────────────────────── brief  raw  hex ─
@@ -44,12 +47,10 @@ expression: "app.styled_at(Depth::None)"
     · 17-18 border | 21-23 text_muted | 24-27 text b | 31-43 text | 65-68 warn b | 71-74 text | 75-76 text_disabled | 80-81 border
                  │   18 GET    /api/v1/orders                    200  2299 ██▍  │
     · 17-18 border | 21-23 text_muted | 24-27 text b | 31-45 text | 65-68 ok b | 70-74 text | 75-78 text_disabled | 80-81 border
-                 │   19 GET    /account                          200   441 ▌    │
-    · 17-18 border | 21-23 text_muted | 24-27 text b | 31-39 text | 65-68 ok b | 71-74 text | 75-76 text_disabled | 80-81 border
-                 │   20 GET    /search?q=shoes&sort=name&page=2  200  2844 ███  │ 275 B │ / find
-    · 17-18 border | 21-23 text_muted | 24-27 text b | 31-38 text | 38-63 text_muted | 65-68 ok b | 70-74 text | 75-78 text_disabled | 80-81 border | 82-87 text_muted | 88-89 border | 90-96 text_muted
-                 │                                                              │─ Response ──────────────────────────────────────── raw  decoded  hex  render ─
-    · 17-82 border | 83-91 text | 92-132 border | 133-136 text bu | 138-158 text_muted | 159-160 border
+                 │   19 GET    /account                          200   441 ▌    │ 275 B │ / find
+    · 17-18 border | 21-23 text_muted | 24-27 text b | 31-39 text | 65-68 ok b | 71-74 text | 75-76 text_disabled | 80-81 border | 82-87 text_muted | 88-89 border | 90-96 text_muted
+                 │   20 GET    /search?q=shoes&sort=name&page=2  200  2844 ███  │─ Response ──────────────────────────────────────── raw  decoded  hex  render ─
+    · 17-18 border | 21-23 text_muted | 24-27 text b | 31-38 text | 38-63 text_muted | 65-68 ok b | 70-74 text | 75-78 text_disabled | 80-82 border | 83-91 text | 92-132 border | 133-136 text bu | 138-158 text_muted | 159-160 border
                  │                                                              │  1 HTTP/1.1 201 Created
     · 17-81 border | 83-84 text_muted | 85-93 http.version | 94-97 http.status_2xx b | 98-105 http.reason
                  │                                                              │  2 Server: BaseHTTP/0.6 Python/3.13.18
@@ -66,8 +67,6 @@ expression: "app.styled_at(Depth::None)"
     · 17-81 border | 83-84 text_muted
                  │                                                              │  8 {"ok": true, "items": 3}
     · 17-81 border | 83-84 text_muted | 85-86 json.punctuation | 86-90 json.key | 90-91 json.punctuation | 92-96 json.literal b | 96-97 json.punctuation | 98-105 json.key | 105-106 json.punctuation | 107-108 json.number | 108-109 json.punctuation
-                 │                                                              │
-    · 17-81 border
                  │                                                              │
     · 17-81 border
                  │                                                              │

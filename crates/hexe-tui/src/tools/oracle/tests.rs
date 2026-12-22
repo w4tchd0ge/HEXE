@@ -1872,7 +1872,12 @@ fn the_oracle_header_at_80_and_60_columns() {
     for (w, h) in [(80u16, 24u16), (60, 16)] {
         for (name, make) in cases {
             let a = app(make(), w, h);
-            let line = a.screen().lines().nth(1).unwrap_or_default().to_owned();
+            let line = a
+                .screen()
+                .lines()
+                .nth(a.below_bar(1))
+                .unwrap_or_default()
+                .to_owned();
             table.push_str(&format!("{name:>20} {w:>3} │{}\n", line.trim_end()));
             if name.contains("unreachable") {
                 assert!(line.contains("✗ unreachable"), "{name} {w}: {line}");
@@ -1901,7 +1906,12 @@ fn the_oracle_header_at_80_and_60_columns() {
     // Where the tightened markers buy the room (96 columns) the server
     // name and `[ Retry ]` stay beside both markers.
     let wide = app(insecure_down(), 96, 30);
-    let line = wide.screen().lines().nth(1).unwrap_or_default().to_owned();
+    let line = wide
+        .screen()
+        .lines()
+        .nth(wide.below_bar(1))
+        .unwrap_or_default()
+        .to_owned();
     assert!(
         line.contains("oast.invalid:9 !http !no cert ✗ unreachable [ Retry ]"),
         "{line}"

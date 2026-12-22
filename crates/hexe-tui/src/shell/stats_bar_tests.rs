@@ -100,7 +100,7 @@ fn the_bar_at_200_120_80_and_60_columns() {
         "{}",
         r(200)
     );
-    assert!(r(200).contains("1.2 Mb/s ▁"), "{}", r(200));
+    assert!(r(200).contains("1.2 Mb/s ⠤"), "{}", r(200));
     assert!(r(200).contains(" │ ram 182 MB "), "{}", r(200));
     assert!(
         r(200).ends_with("findings 4 │ ◆ acme-shop │ 14:00"),
@@ -112,12 +112,12 @@ fn the_bar_at_200_120_80_and_60_columns() {
         "{}",
         r(120)
     );
-    assert!(r(120).contains("1.2 Mb/s ▁"), "{}", r(120));
+    assert!(r(120).contains("1.2 Mb/s ⠤"), "{}", r(120));
     assert!(r(120).contains(" │ ram 182 MB "), "{}", r(120));
     assert!(r(80).ends_with("findings 4 │ ◆ acme-shop"), "{}", r(80));
     assert!(r(80).contains(" 1.2 Mb/s │ ram 182 MB "), "{}", r(80));
     assert!(
-        !r(80).contains('▁') && !r(80).contains("14:00"),
+        !r(80).contains('⠤') && !r(80).contains("14:00"),
         "{}",
         r(80)
     );

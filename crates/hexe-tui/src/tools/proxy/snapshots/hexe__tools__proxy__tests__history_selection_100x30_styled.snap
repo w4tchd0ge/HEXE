@@ -3,7 +3,9 @@ source: crates/hexe-tui/src/tools/proxy/tests.rs
 expression: app.styled()
 ---
  intercept off │ held 0            0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                         findings 0
-    · 0-1 @surface | 1-15 text_muted@surface u | 15-17 border@surface u | 17-22 text_muted@surface u | 22-39 text@surface u | 39-98 text_muted@surface u | 98-100 text@surface u
+    · 0-1 @surface_raised | 1-15 text_muted@surface_raised | 15-17 border@surface_raised | 17-22 text_muted@surface_raised | 22-39 text@surface_raised | 39-98 text_muted@surface_raised | 98-100 text@surface_raised
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+    · 0-100 surface_raised
  Traffic ▾ proxy ▾   /  2xx 3xx 4xx 5xx scope  20 flows │ #2 · proxy · 11-14 22:13 UTC
     · 0-1 @accent | 1-9 accent_fg@accent b | 9-10 text_muted@surface | 10-11 @selection | 11-17 selection_fg@selection b | 17-21 text_muted@surface | 21-24 key@surface b | 24-47 text_muted@surface | 47-50 text@surface b | 50-56 text_muted@surface | 56-57 border | 57-58 @surface | 58-61 text@surface b | 61-63 border@surface | 63-69 text_muted@surface | 69-71 border@surface | 71-100 text_muted@surface
    #▲ Method Host             Path         Status  Size │─ Request ─────────────── brief  raw  hex ─
@@ -48,8 +50,6 @@ expression: app.styled()
     · 3-5 text_muted | 6-9 text b | 13-37 text | 37-44 text_muted | 46-49 ok b | 51-55 text | 56-57 border | 59-60 text_muted
    20 GET    www.example.com  /               200  1740 │
     · 3-5 text_muted | 6-9 text b | 13-31 text | 46-49 ok b | 51-55 text | 56-57 border
-                                                        │
-    · 56-57 border
                                                         │
     · 56-57 border
                                                         │

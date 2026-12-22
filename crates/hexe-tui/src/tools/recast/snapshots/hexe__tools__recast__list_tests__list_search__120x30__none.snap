@@ -3,7 +3,9 @@ source: crates/hexe-tui/src/tools/recast/list_tests.rs
 expression: "app.styled_at(crate::theme::Depth::None)"
 ---
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
-    · 0-1 @surface | 1-15 text_muted@surface u | 15-17 border@surface u | 17-22 text_muted@surface u | 22-49 text@surface u | 49-118 text_muted@surface u | 118-120 text@surface u
+    · 0-1 @surface_raised | 1-15 text_muted@surface_raised | 15-17 border@surface_raised | 17-22 text_muted@surface_raised | 22-49 text@surface_raised | 49-118 text_muted@surface_raised | 118-120 text@surface_raised
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    · 0-120 border
  ← Places                           │ Recast ▾ shop.test
     · 1-2 accent b | 3-9 text | 36-37 border | 37-38 @surface r | 38-45 accent@surface br | 45-47 text_muted@surface | 47-120 text@surface
                                     │   ▶ Cast ^Space    ‹   1 401   2 401   3 302   ›  POST ▾  redirects off  → Ritual
@@ -20,8 +22,6 @@ expression: "app.styled_at(crate::theme::Depth::None)"
     · 2-3 text_muted | 4-7 text b | 11-23 text | 32-35 http.status_2xx b | 36-37 border | 39-40 text_muted | 79-80 border | 82-83 text_muted | 84-85 json.punctuation | 85-92 json.key | 92-93 json.punctuation | 93-107 json.string | 107-108 json.punctuation
     resp #1 …lice","hint":"hunter2… │  5 {"user":"alice","pass":"hunter2"}     │
     · 4-11 text_muted | 12-27 text | 27-34 match_fg@match bu | 34-35 text | 36-37 border | 39-40 text_muted | 41-42 json.punctuation | 42-48 json.key | 48-49 json.punctuation | 49-56 json.string | 56-57 json.punctuation | 57-63 json.key | 63-64 json.punctuation | 64-65 json.string | 65-72 match_fg@match bur | 72-73 json.string | 73-74 json.punctuation | 79-80 border
-                                    │                                          │
-    · 36-80 border
                                     │                                          │
     · 36-80 border
                                     │                                          │

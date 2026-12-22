@@ -1,0 +1,6 @@
+---
+source: crates/hexe-tui/src/startup/tests.rs
+expression: plain
+---
+Window "hexe" #startup
+  Custom(sign) "HEXE" #sign

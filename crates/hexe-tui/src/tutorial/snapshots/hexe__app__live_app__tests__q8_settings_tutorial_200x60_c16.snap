@@ -2,8 +2,11 @@
 source: crates/hexe-tui/src/tutorial/live_tests.rs
 expression: app.styled_at(depth)
 ---
+
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                           findings 0
-    · 0-1 @surface | 1-15 text_muted@surface u | 15-17 border@surface u | 17-22 text_muted@surface u | 22-89 text@surface u | 89-198 text_muted@surface u | 198-200 text@surface u
+    · 0-1 @surface_raised | 1-15 text_muted@surface_raised | 15-17 border@surface_raised | 17-22 text_muted@surface_raised | 22-89 text@surface_raised | 89-198 text_muted@surface_raised | 198-200 text@surface_raised
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    · 0-200 border
  ◆               │ Settings ▾ / filter…
     · 0-1 @surface | 1-17 text_muted@surface | 17-18 border | 18-19 @surface r | 19-28 accent@surface br | 28-30 text_muted@surface | 30-32 key@surface b | 32-200 text_disabled@surface
                  │─ Sections ───────────────│━ ▸ Tutorial · [tutorial] ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -84,10 +87,6 @@ expression: app.styled_at(depth)
     · 17-45 border | 48-66 accent
                  │                          │   [ Reset tutorial progress ]
     · 17-45 border | 48-75 accent
-                 │                          │
-    · 17-45 border
-                 │                          │
-    · 17-45 border
                  │                          │
     · 17-45 border
                  │                          │

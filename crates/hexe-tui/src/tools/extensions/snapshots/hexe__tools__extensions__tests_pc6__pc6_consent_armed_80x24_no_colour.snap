@@ -2,8 +2,8 @@
 source: crates/hexe-tui/src/tools/extensions/tests_pc6.rs
 expression: "app.styled_at(Depth::None)"
 ---
- intercept off │ held 0        0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁         findings 0
-    · 0-1 @surface | 1-80 border@surface u
+ intercept off │ held 0        0.0 Mb/s ⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤         findings 0
+    · 0-1 @surface_raised | 1-80 border@surface_raised u
  Extensions ▾
     · 0-1 @surface r | 1-12 border@surface br | 12-80 border@surface
 ─ Extensions (1) ───────────────────│─ Details ─────────────────────────────────

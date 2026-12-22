@@ -2,7 +2,9 @@
 source: crates/hexe-tui/src/glass/tests.rs
 expression: "masked.join(\"\\n\")"
 ---
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                                                              0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                                                   findings 0 │ 14:00 
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  ← Places                           │ Recast ▾ shop.example                                                                                                                                             
                                     │   ▶ Cast ^Space       GET ▾  redirects off  → Ritual                                                                                 Group…  Cast Settings  + New 
  / search tabs                      │ From the browser · page #12 · GET https://shop.example/cart?item=7 · wire bytes, not sent                                                                         
@@ -32,10 +34,8 @@ expression: "masked.join(\"\\n\")"
                                     │                                                                                  │                                                                                
                                     │                                                                                  │                                                                                
                                     │                                                                                  │                                                                                
-                                    │                                                                                  │                                                                                
                                     │                                                                                  │                                 No response yet                                
                                     │                                                                                  │                       Appears after you send the request                       
-                                    │                                                                                  │                                                                                
                                     │                                                                                  │                                                                                
                                     │                                                                                  │                                                                                
                                     │                                                                                  │                                                                                

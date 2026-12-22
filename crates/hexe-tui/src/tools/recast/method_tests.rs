@@ -240,7 +240,7 @@ fn method_toasts_fit() {
 fn the_bar_button_opens_the_picker_and_a_click_on_a_row_sets_the_method() {
     let mut app = lens_at(tab_with(FORM), 120, 40);
     let (x, y) = app.find_text("POST ▾");
-    assert_eq!(y, 2, "the action bar");
+    assert_eq!(y, app.below_bar(2), "the action bar");
     assert_eq!(
         app.hits().hit(x + 2, y),
         Some(&HitTarget::Button(Box::new(Action::RecastMethodMenu)))

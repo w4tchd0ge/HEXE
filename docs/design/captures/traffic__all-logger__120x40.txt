@@ -1,4 +1,6 @@
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
  intercept off │ held 0                      0.0 Mb/s ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   findings 0
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  Traffic ▾ all ▾       from proxy recast ritual ffuf  24 │ #23 · ritual · 11-14 22:13 UTC
    #▼ Tool    Method Host             Path  Status  Size │─ Request ────────────────────────────────── brief  raw  hex ─
    24 Proxy   GET    shop.test        /        200   524 │  1 GET /search?q=x HTTP/1.1
@@ -16,17 +18,15 @@
    12 Proxy   GET    shop.test        /        200   512 │
    11 Ritual  GET    api.shop.test    /search… 500   511 │
    10 Recast  POST   shop.test        /api/us… 404   510 │
-    9 Proxy   GET    api.shop.test    /login   302   509 │
-    8 Ritual  GET    shop.test        /        ERR       │ 72 B │ / find
-    7 Recast  GET    api.shop.test    /search… 500   507 │─ Response ──────────────────────────────────── raw  decoded ─
-    6 Proxy   GET    shop.test        /api/us… 404   506 │  1 HTTP/1.1 200 OK
- ●  5 Ritual  POST   api.shop.test    /login   302   505 │  2 Content-Type: text/html
-    4 Recast  GET    shop.test        /        200   504 │  3 Content-Length: 2
-    3 Proxy   GET    api.shop.test    /search… 500   503 │  4
-    2 Ritual  GET    shop.test        /api/us… 404   502 │  5 hi
+    9 Proxy   GET    api.shop.test    /login   302   509 │ 72 B │ / find
+    8 Ritual  GET    shop.test        /        ERR       │─ Response ──────────────────────────────────── raw  decoded ─
+    7 Recast  GET    api.shop.test    /search… 500   507 │  1 HTTP/1.1 200 OK
+    6 Proxy   GET    shop.test        /api/us… 404   506 │  2 Content-Type: text/html
+ ●  5 Ritual  POST   api.shop.test    /login   302   505 │  3 Content-Length: 2
+    4 Recast  GET    shop.test        /        200   504 │  4
+    3 Proxy   GET    api.shop.test    /search… 500   503 │  5 hi
+    2 Ritual  GET    shop.test        /api/us… 404   502 │
     1 Recast  GET    api.shop.test    /login   302   501 │
-                                                         │
-                                                         │
                                                          │
                                                          │
                                                          │
